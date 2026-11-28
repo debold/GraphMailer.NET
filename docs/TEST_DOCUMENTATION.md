@@ -1609,18 +1609,10 @@ paths that need no tenant are covered here; acquiring a real token belongs to th
 | Test | Scenario | Expected result |
 |---|---|---|
 | `Every_target_maps_to_an_existing_sidebar_entry` | Every `RecommendationTarget` | Maps to an `x:Name` that exists on `MainWindow`, so a link never goes nowhere (the Malware Scan links did) |
+| `Every_recommendation_has_an_anchor_on_its_target_page` | Every recommendation in the catalogue | Has an anchor (`*RecBadge`) that exists on its target page, so the link scrolls to the setting instead of leaving the page wherever it was |
+| `Every_target_has_a_page` | Every `RecommendationTarget` | Maps to a ConfigTool page class |
+| `Unknown_recommendation_has_no_anchor` | An id not in the catalogue | `null` — the page then opens at the top |
 | `Targets_map_to_distinct_sidebar_entries` | All targets | No two targets share a sidebar entry |
-
-### ActivityRow search — ConfigTool Metrics page (`ConfigTool/ActivityRowSearchTests.cs`)
-
-| Test | Scenario | Expected result |
-|---|---|---|
-| `Matches_EmptySearch_MatchesEveryRow` | Empty and whitespace-only search term | `true` — an empty box filters nothing |
-| `Matches_TermInAnyDisplayedColumn_ReturnsTrue` (Theory) | Term found in subject / sender / recipient / event / auth user / listener port / detail | `true` for each column |
-| `Matches_IsCaseInsensitive` | `"NIGHTLY"` against subject `"Nightly Backup Report"` | `true` |
-| `Matches_SurroundingWhitespaceIsIgnored` | `"  backup  "` | `true` — the user's search input is trimmed |
-| `Matches_TermInNoColumn_ReturnsFalse` | Term appearing in no column | `false` |
-| `Matches_ErrorDetail_FindsFailedDeliveries` | Error string in the detail column, searched lowercase | `true` — filtering for an error is the main use of the search box |
 
 ---
 
@@ -2547,7 +2539,7 @@ release of its own repository, the filter is an allow-list of exactly that — h
 
 ### List counter line — shared by the paged ConfigTool lists (`ConfigTool/ListCountLabelTests.cs`)
 
-Metrics → Recent Activity, Logs and Messages all page their rows and cap what they scan, so the
+Logs and Messages both page their rows and cap what they scan, so the
 counter next to their search box must never let a capped list read as a complete one.
 
 | Test | Scenario | Expected result |

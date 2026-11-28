@@ -367,8 +367,11 @@ public partial class MainWindow : Window
         RefreshRecommendations();
     }
 
-    /// <summary>Opens the ConfigTool page that holds the setting behind a recommendation.</summary>
-    private void NavigateToRecommendationTarget(RecommendationTarget target)
+    /// <summary>
+    /// Opens the ConfigTool page that holds the setting behind a recommendation and scrolls to the
+    /// card with that setting.
+    /// </summary>
+    private void NavigateToRecommendationTarget(string recommendationId, RecommendationTarget target)
     {
         // Raise the sidebar entry's own click so the jump runs the same handler as a real click.
         // The target → entry mapping lives in RecommendationNavigation, where a unit test checks
@@ -384,6 +387,14 @@ public partial class MainWindow : Window
             RoutedEvent = UIElement.MouseLeftButtonUpEvent,
             Source = navItem,
         });
+
+        // The config pages are created once and reused, so the page keeps its scroll position
+        // from the last visit. Scroll once the page is laid out in the host.
+        if (PageHost.Content is FrameworkElement page)
+        {
+            var anchor = RecommendationNavigation.AnchorName(recommendationId);
+            Dispatcher.InvokeAsync(() => RecommendationReveal.Reveal(page, anchor), DispatcherPriority.Loaded);
+        }
     }
 
     // ── Config file watcher ─────────────────────────────────────────────────────
