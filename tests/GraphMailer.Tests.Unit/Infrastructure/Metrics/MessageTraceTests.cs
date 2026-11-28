@@ -224,9 +224,10 @@ public sealed class MessageTraceTests : IDisposable
             Authenticated = true,
             AuthUser = "scanner",
             SizeBytes = 1234,
+            AttachmentCount = 3,
         });
 
-        MessageTraceReader.ReadReceipt(DbPath, "legacy").Should().Be(new ReceiptFacts(587, true, "scanner", 1234));
+        MessageTraceReader.ReadReceipt(DbPath, "legacy").Should().Be(new ReceiptFacts(587, true, "scanner", 1234, 3));
     }
 
     // ── Messages from before 1.6.0: rebuilt from the email_events metrics ─────────────────────

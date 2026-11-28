@@ -3,8 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="{StaticResource BackgroundBrush}">
     <!-- One card holding toolbar, list and details — the details panel is part of the
-         same surface as the list (same layout as the Messages page and the Metrics
-         page's Activity tab). -->
+         same surface as the list (same layout as the Messages page). -->
     <!-- Bottom padding = the card's corner radius: the grid paints an opaque background
          and would otherwise cover the rounded bottom corners (the header solves the same
          problem with its own CornerRadius, which a DataGrid cannot carry). -->
@@ -264,7 +263,7 @@
                             Click="LogDetailsClose_Click"/>
 
                     <!-- Label/value raster with fixed label columns and fixed row heights,
-                         identical to the Messages page and the Activity tab. -->
+                         identical to the Messages page. -->
                     <Grid Grid.Row="1"
                           Grid.Column="0"
                           Grid.ColumnSpan="2"

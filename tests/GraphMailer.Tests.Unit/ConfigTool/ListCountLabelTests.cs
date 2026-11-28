@@ -3,7 +3,7 @@ using GraphMailer.ConfigTool.Helpers;
 namespace GraphMailer.Tests.Unit.ConfigTool;
 
 /// <summary>
-/// Counter line shared by the paged monitoring lists (Metrics → Recent Activity, Logs, Messages).
+/// Counter line shared by the paged monitoring lists (Logs, Messages).
 /// Each of them caps what it loads, so the label carries the whole contract that the user never
 /// mistakes a capped list for a complete one.
 /// </summary>

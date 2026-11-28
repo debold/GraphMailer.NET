@@ -13,24 +13,13 @@ using WpfShapes = System.Windows.Shapes;
 namespace GraphMailer.ConfigTool.Views;
 
 /// <summary>
-/// Statistics page: six tabs (Overview, Activity, Reception, Delivery, End-to-End, Server)
+/// Statistics page: five tabs (Overview, Reception, Delivery, End-to-End, Server)
 /// over the read-only metrics.db (schema v2). All queries are best-effort — a
 /// missing database, table or column degrades the affected section to "—".
 /// </summary>
 public partial class MetricsPage : UserControl
 {
     private readonly DispatcherTimer _timer;
-    private readonly DispatcherTimer _searchDebounce;
-
-    /// <summary>Rows added per page — matches <c>MailFolderReader.MaxEntries</c> on the Messages page.</summary>
-    private const int ActivityPageSize = 500;
-
-    /// <summary>
-    /// Upper bound on the rows a *search* walks through. Without a match the scan would
-    /// otherwise materialize every event in the retention window (90 days by default) on
-    /// every 5 s refresh. Hitting the cap is surfaced in the count line, never silently.
-    /// </summary>
-    private const int ActivityMaxScan = 25_000;
 
     /// <summary>
     /// Length of the "top" rankings (busiest hosts, most frequent failure causes). One number for
@@ -43,15 +32,8 @@ public partial class MetricsPage : UserControl
     private List<double> _cpuSamples = [];
     private List<double> _diskSamples = [];
     private List<DailyBar> _dailyBars = [];
-    private List<ActivityRow> _activityRows = [];
-    private readonly string _noActivityText;
-    private bool _metricsDbAvailable;
+    private readonly string _noDataText;
     private int _rangeDays = 7;
-
-    private int _activityLimit = ActivityPageSize;
-    private long _activityTotalInRange;
-    private bool _activityHasMore;
-    private bool _activityScanCapped;
 
     private static string DbPath => Path.Combine(AppPaths.DataDir, "metrics.db");
 
@@ -61,24 +43,13 @@ public partial class MetricsPage : UserControl
 
     public MetricsPage()
     {
-        // Built before InitializeComponent(): the search box raises TextChanged while the
-        // XAML is being parsed, and the handler must not find a null timer.
-        // The search runs against the database, so it must not fire on every keystroke.
-        _searchDebounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
-        _searchDebounce.Tick += (_, _) =>
-        {
-            _searchDebounce.Stop();
-            _activityLimit = ActivityPageSize;   // a new search starts at the first page
-            ReloadActivity();
-        };
-
         InitializeComponent();
         // No LoadData() here: IsVisibleChanged below loads the data when the
         // page is first shown.
 
-        // The "no data" hint doubles as the "no search match" hint — keep the
-        // XAML wording as the single source for the empty-database case.
-        _noActivityText = NoDataText.Text;
+        // The XAML wording is the single source for the empty-database hint; a read error
+        // replaces it for as long as the error lasts.
+        _noDataText = NoDataText.Text;
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         _timer.Tick += (_, _) => LoadData();
@@ -89,79 +60,10 @@ public partial class MetricsPage : UserControl
         };
     }
 
-    private void ActivitySearch_Changed(object sender, TextChangedEventArgs e)
-    {
-        // Restart the window: only the last keystroke of a burst reaches the database
-        _searchDebounce.Stop();
-        _searchDebounce.Start();
-    }
-
-    private void ActivitySearchClear_Click(object sender, RoutedEventArgs e)
-    {
-        ActivitySearchBox.Clear();      // TextChanged re-runs the (now empty) search
-        ActivitySearchBox.Focus();
-    }
-
-    /// <summary>
-    /// Pages in another <see cref="ActivityPageSize"/> events. The raised limit survives the
-    /// 5 s auto-refresh — it is only reset by a range change or a new search term.
-    /// </summary>
-    private void ActivityLoadMore_Click(object sender, RoutedEventArgs e)
-    {
-        _activityLimit += ActivityPageSize;
-        ReloadActivity();
-    }
-
-    /// <summary>
-    /// Closes the details panel. Dropping the selection is what hides it — keeping the
-    /// row selected while the panel is gone would re-open it on the next refresh.
-    /// </summary>
-    private void ActivityDetailsClose_Click(object sender, RoutedEventArgs e) => ActivityGrid.UnselectAll();
-
-    /// <summary>Fills the details panel below the grid from the selected event.</summary>
-    private void ActivityGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (ActivityGrid.SelectedItem is not ActivityRow row)
-        {
-            ActivityDetails.Visibility = Visibility.Collapsed;
-            return;
-        }
-
-        DetailSubject.Text = string.IsNullOrEmpty(row.Subject) ? "—" : row.Subject;
-        DetailFrom.Text = row.From;
-        DetailTo.Text = row.To;
-        DetailSize.Text = row.Size;
-        DetailAttachments.Text = row.Attachments;
-        DetailListener.Text = row.Listener;
-        DetailTls.Text = row.Tls;
-        DetailAuth.Text = row.Auth;
-        DetailDuration.Text = row.Duration;
-
-        // The detail column carries either the failure reason or the message id
-        DetailDetailLabel.Text = row.IsError ? "Error" : "Message ID";
-        DetailDetail.Text = row.Detail;
-
-        ActivityDetails.Visibility = Visibility.Visible;
-    }
-
-    /// <summary>Context-menu copy for the message id / error text of the selected event.</summary>
-    private void DetailDetail_Copy(object sender, RoutedEventArgs e)
-    {
-        if (string.IsNullOrEmpty(DetailDetail.Text)) return;
-
-        try { Clipboard.SetText(DetailDetail.Text); }
-        catch (Exception ex)
-        {
-            // The clipboard can be locked by another process — never take down the page for it
-            ConfigToolLog.ErrorOnChange("MetricsPage", ex, "Could not copy the event detail to the clipboard");
-        }
-    }
-
     private void Range_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button btn || !int.TryParse(btn.Tag?.ToString(), out var days)) return;
         _rangeDays = days;
-        _activityLimit = ActivityPageSize;   // a different range starts at the first page again
 
         foreach (var b in new[] { Range24h, Range7d, Range30d, Range90d })
             b.Style = (Style)FindResource("SmallButton");
@@ -185,8 +87,6 @@ public partial class MetricsPage : UserControl
             return;
         }
 
-        _metricsDbAvailable = true;
-
         try
         {
             var cutoff = DateTime.UtcNow.AddDays(-_rangeDays).ToString("O");
@@ -200,37 +100,15 @@ public partial class MetricsPage : UserControl
             TrySection(() => LoadDelivery(conn, cutoff));
             TrySection(() => LoadEndToEnd(conn, cutoff));
             LoadServer(conn);
-            LoadActivity(conn, cutoff);
+
+            NoDataText.Text = _noDataText;
+            NoDataText.Visibility = Visibility.Collapsed;
         }
         catch (Exception ex)
         {
             ConfigToolLog.ErrorOnChange("MetricsPage", ex, "Could not read metrics database");
             NoDataText.Text = $"Could not read metrics database: {ex.Message}";
             NoDataText.Visibility = Visibility.Visible;
-        }
-    }
-
-    /// <summary>
-    /// Reloads only the activity list. Searching and paging change nothing the other
-    /// sections show, so they must not pay for a full page refresh.
-    /// </summary>
-    private void ReloadActivity()
-    {
-        if (!File.Exists(DbPath))
-        {
-            ClearAll();
-            return;
-        }
-
-        try
-        {
-            using var conn = new SqliteConnection(MetricsDatabase.ConnectionString(DbPath, readOnly: true));
-            conn.Open();
-            LoadActivity(conn, DateTime.UtcNow.AddDays(-_rangeDays).ToString("O"));
-        }
-        catch (Exception ex)
-        {
-            ConfigToolLog.ErrorOnChange("MetricsPage", ex, "Could not read metrics database");
         }
     }
 
@@ -257,12 +135,6 @@ public partial class MetricsPage : UserControl
         _cpuSamples = [];
         _diskSamples = [];
         _dailyBars = [];
-        _metricsDbAvailable = false;
-        _activityRows = [];
-        _activityTotalInRange = 0;
-        _activityHasMore = false;
-        _activityScanCapped = false;
-        UpdateActivityGrid();
         RcAbortStages.ItemsSource = null;
         RcRejectionsGrid.ItemsSource = null;
         RcTopHostsGrid.ItemsSource = null;
@@ -274,6 +146,7 @@ public partial class MetricsPage : UserControl
         DlErrorsGrid.ItemsSource = null;
         E2Funnel.ItemsSource = null;
         E2Failures.ItemsSource = null;
+        NoDataText.Text = _noDataText;
         NoDataText.Visibility = Visibility.Visible;
         NoPerfText.Visibility = Visibility.Visible;
         DrawPerfCharts();
@@ -748,154 +621,6 @@ public partial class MetricsPage : UserControl
 
     // ── Recent activity ──────────────────────────────────────────────────────
 
-    /// <summary>
-    /// Loads the newest <see cref="_activityLimit"/> events within the page's time range.
-    /// </summary>
-    /// <remarks>
-    /// With a search term the rows are streamed in newest-first order and matched in C# via
-    /// <see cref="ActivityRow.Matches"/> until the limit is full. Mirroring that predicate in SQL
-    /// was the alternative, but half the searchable columns are *formatted* values (size "1.2 MB",
-    /// TLS "Yes", local timestamps) whose SQL twin would silently drift from the C# formatter.
-    /// Streaming keeps one predicate and still searches the whole range instead of the loaded page.
-    /// </remarks>
-    private void LoadActivity(SqliteConnection conn, string cutoff)
-    {
-        var search = ActivitySearchBox.Text.Trim();
-        _activityTotalInRange = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE occurred_at >= $c", cutoff);
-        _activityScanCapped = false;
-
-        var rows = new List<ActivityRow>();
-        var scanned = 0;
-        var stoppedAtLimit = false;
-
-        using var cmd = conn.CreateCommand();
-        // Honours the page's time range like every other section. Without a search the row
-        // limit belongs in SQL; with one it cannot, because the match runs in C# — there the
-        // scan cap bounds the work instead.
-        cmd.CommandText = """
-            SELECT occurred_at, event_type, from_addr, to_addrs, message_id, subject, size_bytes, duration_ms, error_detail,
-                   attachment_count, listener_port, tls, authenticated, auth_user
-            FROM email_events
-            WHERE occurred_at >= $c
-            ORDER BY occurred_at DESC
-            """ + (search.Length == 0 ? "\nLIMIT $limit" : "");
-        cmd.Parameters.AddWithValue("$c", cutoff);
-        if (search.Length == 0) cmd.Parameters.AddWithValue("$limit", _activityLimit);
-
-        using var reader = cmd.ExecuteReader();
-        while (reader.Read())
-        {
-            var ts = reader.GetString(0);
-            var evt = reader.GetString(1);
-            var from = reader.GetString(2);
-            var toAddrs = reader.IsDBNull(3) ? "" : reader.GetString(3);
-            var msgId = reader.GetString(4);
-            var subject = reader.IsDBNull(5) ? "" : reader.GetString(5);
-            var sizeB = reader.GetInt64(6);
-            var durMs = reader.GetInt32(7);
-            var error = reader.IsDBNull(8) ? "" : reader.GetString(8);
-            var attCount = reader.IsDBNull(9) ? 0 : reader.GetInt32(9);
-            var port = reader.IsDBNull(10) ? 0 : reader.GetInt32(10);
-            var tls = !reader.IsDBNull(11) && reader.GetInt32(11) == 1;
-            var authed = !reader.IsDBNull(12) && reader.GetInt32(12) == 1;
-            var authUser = reader.IsDBNull(13) ? "" : reader.GetString(13);
-
-            var displayTs = DateTime.TryParse(ts, null,
-                System.Globalization.DateTimeStyles.RoundtripKind, out var dt)
-                ? dt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")
-                : ts;
-
-            var isReceived = evt == "received";
-            var row = new ActivityRow(
-                Timestamp: displayTs,
-                Event: evt,
-                From: from,
-                To: !string.IsNullOrEmpty(toAddrs) ? toAddrs : "—",
-                Subject: subject,
-                Attachments: isReceived || evt == "sent" ? attCount.ToString() : "—",
-                Listener: isReceived && port > 0 ? port.ToString() : "—",
-                // Plain words rather than a ✔ glyph: the details panel lines these values
-                // up in fixed-height rows, and a glyph from a fallback font changes the
-                // line height. They are searchable this way, too.
-                Tls: isReceived ? (tls ? "Yes" : "No") : "—",
-                Auth: isReceived ? (authed ? authUser : "—") : "—",
-                Size: sizeB > 0 ? FormatBytes(sizeB) : "—",
-                Duration: durMs > 0 ? $"{durMs} ms" : "—",
-                Detail: !string.IsNullOrEmpty(error) ? error : msgId,
-                IsError: !string.IsNullOrEmpty(error));
-
-            if (search.Length == 0 || row.Matches(search))
-                rows.Add(row);
-
-            if (rows.Count >= _activityLimit)
-            {
-                stoppedAtLimit = true;
-                break;
-            }
-
-            if (search.Length > 0 && ++scanned >= ActivityMaxScan)
-            {
-                _activityScanCapped = true;
-                break;
-            }
-        }
-
-        // Without a search the total is known, so "more" is exact. A search stops as soon as
-        // the page is full and cannot know whether older matches follow — offer another page.
-        _activityHasMore = search.Length == 0
-            ? rows.Count < _activityTotalInRange
-            : stoppedAtLimit;
-
-        _activityRows = rows;
-        UpdateActivityGrid();
-    }
-
-    /// <summary>
-    /// Pushes the loaded rows into the grid. Replacing the ItemsSource makes the DataGrid
-    /// re-apply the column widths declared in XAML and drops the selection — both are
-    /// captured and written back around the assignment so the 5 s auto-refresh does not
-    /// disturb the user (same pattern as the Logs and Messages pages).
-    /// </summary>
-    private void UpdateActivityGrid()
-    {
-        // Guard: the search debounce can fire before the grid exists
-        if (ActivityGrid is null) return;
-
-        var rows = _activityRows;
-        var searching = ActivitySearchBox.Text.Trim().Length > 0;
-
-        var widths = ActivityGrid.Columns.Select(c => c.Width).ToList();
-        var selected = ActivityGrid.SelectedItem as ActivityRow;
-
-        ActivityGrid.ItemsSource = rows;
-
-        for (int i = 0; i < widths.Count; i++)
-            ActivityGrid.Columns[i].Width = widths[i];
-
-        // Rows are records, so the reloaded instance of the same event compares equal
-        if (selected is not null)
-        {
-            var restored = rows.FirstOrDefault(r => r == selected);
-            if (restored is not null)
-                ActivityGrid.SelectedItem = restored;
-        }
-
-        ActivityCountText.Text = ListCountLabel.Build(
-            rows.Count, _activityTotalInRange, "events", searching, _activityHasMore,
-            _activityScanCapped ? $"stopped after {Num(ActivityMaxScan)} events" : null);
-
-        ActivityLoadMore.Content = $"Load {Num(ActivityPageSize)} more";
-        ActivityLoadMore.Visibility = _activityHasMore ? Visibility.Visible : Visibility.Collapsed;
-
-        NoDataText.Text = (_activityTotalInRange, rows.Count, _metricsDbAvailable) switch
-        {
-            ( > 0, 0, _) => "No events match the search.",
-            (0, _, true) => "No events in the selected time range.",
-            _ => _noActivityText,
-        };
-        NoDataText.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-    }
-
     // ═════════════════════════════════════════════════════════════════════════
     // Chart drawing
     // ═════════════════════════════════════════════════════════════════════════
@@ -1193,39 +918,6 @@ public partial class MetricsPage : UserControl
 
     private sealed record DailyBar(string Label, long Sent, long Failed);
     private sealed record NameCountRaw(string Name, long Count);
-}
-
-public record ActivityRow(
-    string Timestamp,
-    string Event,
-    string From,
-    string To,
-    string Subject,
-    string Attachments,
-    string Listener,
-    string Tls,
-    string Auth,
-    string Size,
-    string Duration,
-    string Detail,
-    bool IsError = false)
-{
-    /// <summary>
-    /// Live-search predicate for the Recent Activity grid: case-insensitive substring
-    /// match across every displayed field. Blank search matches everything.
-    /// </summary>
-    public bool Matches(string search)
-    {
-        if (string.IsNullOrWhiteSpace(search)) return true;
-
-        var term = search.Trim();
-        return Contains(Timestamp) || Contains(Event) || Contains(From) || Contains(To)
-            || Contains(Subject) || Contains(Attachments) || Contains(Listener)
-            || Contains(Tls) || Contains(Auth) || Contains(Size) || Contains(Duration)
-            || Contains(Detail);
-
-        bool Contains(string value) => value.Contains(term, StringComparison.OrdinalIgnoreCase);
-    }
 }
 
 public record NameCount(string Name, long Count);

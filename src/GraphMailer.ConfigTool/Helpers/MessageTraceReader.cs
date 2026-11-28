@@ -25,7 +25,7 @@ internal sealed record TraceEventRow(
     DateTime OccurredAt, string Stage, string Outcome, string Summary, string? Detail, int? Attempt);
 
 /// <summary>How a message arrived, from the metrics recorded before message history existed.</summary>
-internal sealed record ReceiptFacts(int ListenerPort, bool Tls, string AuthUser, long SizeBytes);
+internal sealed record ReceiptFacts(int ListenerPort, bool Tls, string AuthUser, long SizeBytes, int AttachmentCount);
 
 /// <summary>
 /// Reads the message history (<c>message_traces</c>, <c>message_trace_events</c>) from
@@ -291,7 +291,7 @@ internal static class MessageTraceReader
             using var conn = Open(dbPath);
             using var cmd = conn.CreateCommand();
             cmd.CommandText = """
-                SELECT listener_port, tls, auth_user, size_bytes
+                SELECT listener_port, tls, auth_user, size_bytes, attachment_count
                 FROM email_events
                 WHERE message_id = $id AND event_type = 'received'
                 LIMIT 1
@@ -300,7 +300,8 @@ internal static class MessageTraceReader
             using var r = cmd.ExecuteReader();
             if (!r.Read()) return null;
             return new ReceiptFacts(
-                r.GetInt32(0), r.GetInt32(1) != 0, r.IsDBNull(2) ? string.Empty : r.GetString(2), r.GetInt64(3));
+                r.GetInt32(0), r.GetInt32(1) != 0, r.IsDBNull(2) ? string.Empty : r.GetString(2), r.GetInt64(3),
+                r.IsDBNull(4) ? 0 : r.GetInt32(4));
         }
         catch (Exception)
         {
