@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using GraphMailer.ConfigTool.Helpers;
@@ -96,11 +97,21 @@ public sealed class MessageRow
 /// <param name="HasMore">More messages exist than the limit allowed.</param>
 internal sealed record MailFolderResult(List<MessageRow> Rows, int Total, bool HasMore);
 
+/// <summary>What one <see cref="MailFolderCache.Read"/> did, for the timing line in the ConfigTool log.</summary>
+/// <param name="Files">Sidecars found in the folders.</param>
+/// <param name="Parsed">Sidecars read from disk this time; the rest came from the cache.</param>
+/// <param name="Elapsed">Wall time of the whole read.</param>
+internal readonly record struct MailFolderReadStats(int Files, int Parsed, TimeSpan Elapsed);
+
 /// <summary>
 /// Reads the *.meta.json files the service writes next to each queued/failed/archived
 /// message (see MailQueueWriter / QueueProcessor) and maps them to display rows.
 /// Corrupt or mid-write files are skipped — the next refresh picks them up.
 /// </summary>
+/// <remarks>
+/// Stateless convenience wrappers around a throw-away <see cref="MailFolderCache"/>. The Messages
+/// page keeps one cache for its lifetime instead, so its 5 s refresh does not read every sidecar again.
+/// </remarks>
 internal static class MailFolderReader
 {
     /// <summary>
@@ -120,16 +131,10 @@ internal static class MailFolderReader
     /// in favour of older ones from a quiet one.
     /// </summary>
     internal static MailFolderResult ReadFolders(int limit, string? search, params string[] directories)
-    {
-        var rows = new List<MessageRow>();
-        foreach (var directory in directories)
-            rows.AddRange(ReadAll(directory));
-
-        return Page(rows, limit, search);
-    }
+        => Page(new MailFolderCache().Read(directories, out _), limit, search);
 
     internal static MailFolderResult ReadFolder(string directory, int limit, string? search)
-        => Page(ReadAll(directory), limit, search);
+        => ReadFolders(limit, search, directory);
 
     /// <summary>
     /// Sorts, filters and cuts to the page. The search runs over the whole folder rather than the
@@ -149,49 +154,161 @@ internal static class MailFolderReader
             rows.Count,
             matching.Count > limit);
     }
+}
 
-    private static List<MessageRow> ReadAll(string directory)
+/// <summary>
+/// Reads the mail folders and remembers every parsed sidecar, keyed by path, size and last write
+/// time. Only new or changed sidecars are read again, so the Messages page's 5 s refresh costs one
+/// directory listing per folder instead of opening thousands of files.
+/// </summary>
+/// <remarks>
+/// <para>Why it matters: with the sent archive on, a busy server keeps thousands of messages in
+/// <c>mail\sent\</c>. Opening each sidecar on a cold file cache, with the virus scanner checking
+/// every open, took 10–15 s for about 3,000 messages before anything showed up.</para>
+/// <para>The first read parses the sidecars in parallel, because the time goes into waiting for
+/// the disk and the scanner, not into the CPU. Whether a message's <c>.eml</c> still exists comes
+/// from the same directory listing, not from one <c>File.Exists</c> per message. The listing
+/// also supplies size and last write time, so checking the cache costs no extra disk access.</para>
+/// <para>A sidecar that cannot be parsed (being written, corrupt) is not cached and is tried
+/// again on the next read. Thread-safe, though the page never reads concurrently.</para>
+/// </remarks>
+internal sealed class MailFolderCache
+{
+    private const string MetaSuffix = ".meta.json";
+    private const string EmlSuffix = ".eml";
+
+    // Enough to keep a disk and the scanner busy; more only adds contention on a small server.
+    private static readonly int Parallelism = Math.Clamp(Environment.ProcessorCount, 2, 8);
+
+    private readonly object _gate = new();
+    private Dictionary<string, Entry> _entries = new(StringComparer.OrdinalIgnoreCase);
+
+    private sealed record Entry(DateTime LastWriteUtc, long Length, MailMetadata Meta);
+
+    /// <summary>Sidecars currently remembered.</summary>
+    internal int Count
     {
-        var rows = new List<MessageRow>();
-        if (!Directory.Exists(directory))
-            return rows;
+        get { lock (_gate) return _entries.Count; }
+    }
 
-        foreach (var metaPath in Directory.EnumerateFiles(directory, "*.meta.json"))
+    /// <summary>All messages in <paramref name="directories"/>, unsorted.</summary>
+    internal List<MessageRow> Read(IReadOnlyList<string> directories, out MailFolderReadStats stats)
+    {
+        lock (_gate)
         {
-            try
+            var watch = Stopwatch.StartNew();
+            var next = new Dictionary<string, Entry>(_entries.Count, StringComparer.OrdinalIgnoreCase);
+            var found = new List<(FileInfo Meta, string? EmlPath)>();
+            var misses = new List<int>();
+
+            foreach (var directory in directories)
+                List(directory, found);
+
+            for (int i = 0; i < found.Count; i++)
             {
-                var meta = JsonSerializer.Deserialize<MailMetadata>(File.ReadAllText(metaPath));
-                if (meta is null) continue;
-
-                // RetryCount counts FAILED attempts; for a delivered message the
-                // successful attempt is part of the story (first-try delivery = "1").
-                var attemptsUsed = meta.Status == "sent" ? meta.RetryCount + 1 : meta.RetryCount;
-
-                rows.Add(new MessageRow
-                {
-                    MessageId = meta.MessageId,
-                    ReceivedAt = meta.ReceivedAt.ToLocalTime(),
-                    From = meta.From,
-                    To = string.Join(", ", meta.To),
-                    Subject = meta.Subject,
-                    Status = meta.Status,
-                    Attempts = attemptsUsed.ToString(),
-                    FailedAttempts = meta.RetryCount,
-                    LastAttemptAt = meta.LastAttemptAt?.ToLocalTime(),
-                    LastError = meta.LastError ?? string.Empty,
-                    NextRetryAt = meta.NextRetryAt?.ToLocalTime(),
-                    SentAt = meta.SentAt?.ToLocalTime(),
-                    ClientIp = meta.ClientIp,
-                    SmtpMessageId = meta.SmtpMessageId,
-                    EmlPath = MailPairLocator.EmlPathFor(metaPath) is { } eml && File.Exists(eml) ? eml : null,
-                });
+                var file = found[i].Meta;
+                if (_entries.TryGetValue(file.FullName, out var cached)
+                    && cached.LastWriteUtc == file.LastWriteTimeUtc && cached.Length == file.Length)
+                    next[file.FullName] = cached;
+                else
+                    misses.Add(i);
             }
-            catch
+
+            // Parsed outside the dictionary: each slot is written by exactly one iteration.
+            var parsed = new Entry?[misses.Count];
+            Parallel.For(0, misses.Count, new ParallelOptions { MaxDegreeOfParallelism = Parallelism },
+                k => parsed[k] = Parse(found[misses[k]].Meta));
+
+            for (int k = 0; k < misses.Count; k++)
             {
-                // corrupt or currently being written — skip silently
+                if (parsed[k] is { } entry)
+                    next[found[misses[k]].Meta.FullName] = entry;
+            }
+
+            // Sidecars that disappeared (delivered, cleaned up) drop out with the old dictionary.
+            _entries = next;
+
+            var rows = new List<MessageRow>(found.Count);
+            foreach (var (meta, emlPath) in found)
+            {
+                if (next.TryGetValue(meta.FullName, out var entry))
+                    rows.Add(ToRow(entry.Meta, emlPath));
+            }
+
+            stats = new MailFolderReadStats(found.Count, misses.Count, watch.Elapsed);
+            return rows;
+        }
+    }
+
+    /// <summary>
+    /// Adds the folder's sidecars to <paramref name="found"/>, each with its message file when
+    /// that is on disk. One listing serves both, so no file is opened here.
+    /// </summary>
+    private static void List(string directory, List<(FileInfo Meta, string? EmlPath)> found)
+    {
+        if (!Directory.Exists(directory)) return;
+
+        var metas = new List<FileInfo>();
+        var emls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var file in new DirectoryInfo(directory).EnumerateFiles())
+            {
+                if (file.Name.EndsWith(MetaSuffix, StringComparison.OrdinalIgnoreCase))
+                    metas.Add(file);
+                else if (file.Name.EndsWith(EmlSuffix, StringComparison.OrdinalIgnoreCase))
+                    emls.Add(file.FullName);
             }
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Folder removed or locked mid-listing: show what was listed, the next refresh retries
+        }
 
-        return rows;
+        foreach (var meta in metas)
+        {
+            var eml = MailPairLocator.EmlPathFor(meta.FullName);
+            found.Add((meta, eml is not null && emls.Contains(eml) ? eml : null));
+        }
+    }
+
+    private static Entry? Parse(FileInfo file)
+    {
+        try
+        {
+            var meta = JsonSerializer.Deserialize<MailMetadata>(File.ReadAllText(file.FullName));
+            return meta is null ? null : new Entry(file.LastWriteTimeUtc, file.Length, meta);
+        }
+        catch
+        {
+            // corrupt or currently being written — skip silently, not cached, tried again next time
+            return null;
+        }
+    }
+
+    private static MessageRow ToRow(MailMetadata meta, string? emlPath)
+    {
+        // RetryCount counts FAILED attempts; for a delivered message the
+        // successful attempt is part of the story (first-try delivery = "1").
+        var attemptsUsed = meta.Status == "sent" ? meta.RetryCount + 1 : meta.RetryCount;
+
+        return new MessageRow
+        {
+            MessageId = meta.MessageId,
+            ReceivedAt = meta.ReceivedAt.ToLocalTime(),
+            From = meta.From,
+            To = string.Join(", ", meta.To),
+            Subject = meta.Subject,
+            Status = meta.Status,
+            Attempts = attemptsUsed.ToString(),
+            FailedAttempts = meta.RetryCount,
+            LastAttemptAt = meta.LastAttemptAt?.ToLocalTime(),
+            LastError = meta.LastError ?? string.Empty,
+            NextRetryAt = meta.NextRetryAt?.ToLocalTime(),
+            SentAt = meta.SentAt?.ToLocalTime(),
+            ClientIp = meta.ClientIp,
+            SmtpMessageId = meta.SmtpMessageId,
+            EmlPath = emlPath,
+        };
     }
 }

@@ -1,6 +1,6 @@
 # GraphMailer.NET – Test Documentation
 
-**Total: 2164 tests** (2071 unit · 93 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-11-20
+**Total: 2173 tests** (2080 unit · 93 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-12-04
 
 > **Maintenance rule**: Every new test must be documented in this file before the PR/commit is considered complete.  
 > Add a row to the matching section. If a new section is needed, follow the existing heading pattern.
@@ -1557,6 +1557,25 @@ paths that need no tenant are covered here; acquiring a real token belongs to th
 | `Matches_EmptySearch_MatchesEveryRow` | Whitespace-only search | `true` |
 | `Matches_TermInNoField_ReturnsFalse` | Term in no field | `false` |
 | `ReadFolder_StoredMessageFile_IsReportedWithItsPath` | One message with its `.eml`, one with only the `.meta.json` | `EmlPath`/`HasFile` set only for the stored one — drives the envelope icon and "Stored file" |
+
+---
+
+### MailFolderCache — Messages page refresh (`ConfigTool/MailFolderCacheTests.cs`)
+
+The page refreshes every 5 seconds. With the sent archive on, a busy server keeps thousands of
+sidecars, so only new or changed ones may be read again — without missing a change.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Read_SecondTimeWithoutChanges_ParsesNothing` | 20 sidecars read twice | Second read: 20 rows, 0 parsed from disk |
+| `Read_NewSidecar_IsTheOnlyOneParsed` | One sidecar added after the first read | Both rows, 1 parsed |
+| `Read_ChangedSidecar_IsReadAgain` | A queued message's sidecar is rewritten as failed | New status and subject, 1 parsed |
+| `Read_DeletedSidecar_DropsOut` | One of two sidecars deleted | Only the remaining row; the cache holds 1 entry |
+| `Read_MessageFileRemovedLater_LosesItsPath` | `.eml` deleted, sidecar unchanged | `EmlPath` null although the sidecar came from the cache |
+| `Read_CorruptSidecar_IsSkippedAndTriedAgain` | Invalid JSON, later rewritten | Skipped at first, listed once valid — failures are not cached |
+| `Read_OtherFilesInTheFolder_AreIgnored` | `.eml.tmp` and `.txt` next to a sidecar | 1 row, 1 sidecar counted |
+| `Read_ManySidecars_AllArrive` | 300 sidecars on a cold cache (parallel parse) | 300 unique rows, 300 parsed |
+| `Read_MissingFolder_ReturnsEmpty` | Folder does not exist | Empty, no exception |
 
 ---
 
