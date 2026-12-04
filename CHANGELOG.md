@@ -12,6 +12,16 @@
 
 ### Fixed
 
+- **The Messages page shows its list right away on a busy server.** With the
+  sent archive on, the page read every `.meta.json` in `queue\`, `failed\` and `sent\` one by one,
+  and checked each message's `.eml` with its own file access, every time it refreshed. With about
+  3,000 archived messages, a cold file cache and the virus scanner checking each file, the first
+  display took 10–15 seconds. The list now appears right away from the message history in
+  `metrics.db`; the folder details (envelope icon, live queue state) follow once the folders are
+  read. That first read runs in parallel and takes the `.eml` files from the same directory
+  listing, and the refresh every 5 seconds reads only messages that are new or changed. The
+  ConfigTool log notes how long the first load took, split into history and mail folders.
+
 - **A recommendation's link now goes to the setting, not just to the page.** The ConfigTool keeps
   each settings page once it has been opened, so a link from **Recommendations** opened the page
   wherever it had last been scrolled to — on the long Notifications page often far away from the

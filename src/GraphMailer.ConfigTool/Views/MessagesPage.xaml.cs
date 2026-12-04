@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -14,7 +16,9 @@ namespace GraphMailer.ConfigTool.Views;
 /// the right. The list combines the message history the service records in <c>metrics.db</c>
 /// (every step since 1.6.0, kept for the metrics retention) with the mail folders (queue, failed,
 /// sent), so messages from before the history existed still show up, with a reduced timeline.
-/// Refreshes every 5 seconds while visible. Read-only; not part of the config load/save cycle.
+/// The history is shown as soon as it is read; on the first opening the folder half can follow a
+/// moment later. Refreshes every 5 seconds while visible, re-reading only changed folder entries.
+/// Read-only; not part of the config load/save cycle.
 /// </summary>
 public partial class MessagesPage : UserControl
 {
@@ -37,6 +41,8 @@ public partial class MessagesPage : UserControl
     private readonly DispatcherTimer _timer;
     private readonly DispatcherTimer _searchDebounce;
     private readonly DispatcherTimer _copyConfirm;
+    // One per page: the 5 s refresh reads only new or changed sidecars (see MailFolderCache).
+    private readonly MailFolderCache _folderCache = new();
     private bool _loadInProgress;
     private int _limit = MailFolderReader.PageSize;
     private string _copyText = string.Empty;
@@ -121,56 +127,110 @@ public partial class MessagesPage : UserControl
             var limit = _limit;
             var dbPath = DbPath;
             var metricsEnabled = _metricsEnabled();
+            var firstLoad = MessagesGrid.ItemsSource is null;
+            var watch = Stopwatch.StartNew();
 
-            var (rows, total, hasMore, readError, dbExists) = await Task.Run(() =>
+            // The history in metrics.db answers in milliseconds; the mail folders can take seconds
+            // the first time (one sidecar per message, see MailFolderCache). Both start at once.
+            var recordedTask = Task.Run(() =>
             {
                 var traced = MessageTraceReader.ReadList(dbPath, filter, search, limit, out var traceError);
                 // Messages from before 1.6.0 have no history, only their receipt/delivery metrics.
                 // Without archived mail those rows are the only trace of them left.
                 var legacy = MessageTraceReader.ReadMetricsList(dbPath, filter, search, limit, out var legacyError);
-                // Folders are read whole anyway (see MailFolderReader); the merge pages the result.
-                var folders = MailFolderReader.ReadFolders(int.MaxValue, null,
-                    Path.Combine(baseDir, "queue"),
-                    Path.Combine(baseDir, "failed"),
-                    Path.Combine(baseDir, "sent")).Rows;
-                var recorded = traced.Rows.Concat(legacy.Rows).ToList();
-                var merged = MessageTimeline.Merge(recorded, traced.Total + legacy.Total, folders, filter, search, limit,
-                    out var mergedTotal, out var mergedHasMore);
-                return (merged, mergedTotal, mergedHasMore || traced.HasMore || legacy.HasMore,
-                        traceError ?? legacyError, File.Exists(dbPath));
+                return new RecordedList(
+                    [.. traced.Rows, .. legacy.Rows], traced.Total + legacy.Total,
+                    traced.HasMore || legacy.HasMore, traceError ?? legacyError, File.Exists(dbPath),
+                    watch.Elapsed);
+            });
+            string[] directories =
+            [
+                Path.Combine(baseDir, "queue"),
+                Path.Combine(baseDir, "failed"),
+                Path.Combine(baseDir, "sent"),
+            ];
+            var folderTask = Task.Run(() =>
+            {
+                var rows = _folderCache.Read(directories, out var stats);
+                return (Rows: rows, Stats: stats);
             });
 
-            // Replacing the ItemsSource must not throw away user-resized column
-            // widths or the current selection (the details panel depends on it).
-            var widths = MessagesGrid.Columns.Select(c => c.Width).ToList();
-            var selectedId = (MessagesGrid.SelectedItem as MessageRow)?.MessageId;
+            var recorded = await recordedTask;
 
-            MessagesGrid.ItemsSource = rows;
+            // First opening with a cold folder cache: show the recorded history right away rather
+            // than an empty grid. The folder half (envelope icons, live queue state) follows.
+            if (firstLoad && !folderTask.IsCompleted)
+                await Show([], folderPending: true);
 
-            for (int i = 0; i < widths.Count; i++)
-                MessagesGrid.Columns[i].Width = widths[i];
+            var folders = await folderTask;
+            await Show(folders.Rows, folderPending: false);
 
-            if (selectedId is not null)
+            // One line per slow load, so a report like "the page takes 15 s" can be checked in the
+            // ConfigTool log. Fast refreshes stay out of it.
+            if (firstLoad || watch.Elapsed > SlowLoad)
             {
-                var restored = rows.FirstOrDefault(r => r.MessageId == selectedId);
-                if (restored is not null)
-                    MessagesGrid.SelectedItem = restored;
+                var (history, folderTime) = (recorded.Elapsed.TotalMilliseconds, folders.Stats.Elapsed.TotalMilliseconds);
+                ConfigToolLog.Info("MessagesPage", string.Create(CultureInfo.InvariantCulture,
+                    $"Messages loaded in {watch.ElapsedMilliseconds} ms: history {history:F0} ms, mail folders {folderTime:F0} ms ({folders.Stats.Files} sidecars, {folders.Stats.Parsed} read from disk)"));
             }
 
-            CountText.Text = ListCountLabel.Build(rows.Count, total, "messages", search.Length > 0, hasMore);
-
-            LoadMoreButton.Content = $"Load {MailFolderReader.PageSize:N0} more";
-            LoadMoreButton.Visibility = hasMore ? Visibility.Visible : Visibility.Collapsed;
-
-            var hint = MessageListHint.Build(rows.Count, search.Length > 0, filter, archiveSent,
-                metricsEnabled, dbExists, readError);
-            EmptyHint.Text = hint ?? string.Empty;
-            EmptyHint.Visibility = hint is null ? Visibility.Collapsed : Visibility.Visible;
+            async Task Show(List<MessageRow> folderRows, bool folderPending)
+            {
+                var (rows, total, hasMore) = await Task.Run(() =>
+                {
+                    var merged = MessageTimeline.Merge(recorded.Rows, recorded.Total, folderRows, filter, search, limit,
+                        out var mergedTotal, out var mergedHasMore);
+                    return (merged, mergedTotal, mergedHasMore || recorded.HasMore);
+                });
+                Render(rows, total, hasMore, search, filter, archiveSent, metricsEnabled, recorded, folderPending);
+            }
         }
         finally
         {
             _loadInProgress = false;
         }
+    }
+
+    // A load slower than this is logged even after the first one.
+    private static readonly TimeSpan SlowLoad = TimeSpan.FromSeconds(2);
+
+    /// <summary>What metrics.db contributed to one load.</summary>
+    private sealed record RecordedList(
+        List<MessageRow> Rows, int Total, bool HasMore, string? ReadError, bool DbExists, TimeSpan Elapsed);
+
+    private void Render(List<MessageRow> rows, int total, bool hasMore, string search, MessageListFilter filter,
+        bool archiveSent, bool metricsEnabled, RecordedList recorded, bool folderPending)
+    {
+        // Replacing the ItemsSource must not throw away user-resized column
+        // widths or the current selection (the details panel depends on it).
+        var widths = MessagesGrid.Columns.Select(c => c.Width).ToList();
+        var selectedId = (MessagesGrid.SelectedItem as MessageRow)?.MessageId;
+
+        MessagesGrid.ItemsSource = rows;
+
+        for (int i = 0; i < widths.Count; i++)
+            MessagesGrid.Columns[i].Width = widths[i];
+
+        if (selectedId is not null)
+        {
+            var restored = rows.FirstOrDefault(r => r.MessageId == selectedId);
+            if (restored is not null)
+                MessagesGrid.SelectedItem = restored;
+        }
+
+        CountText.Text = ListCountLabel.Build(rows.Count, total, "messages", search.Length > 0, hasMore)
+            + (folderPending ? " · reading mail folders…" : string.Empty);
+
+        LoadMoreButton.Content = $"Load {MailFolderReader.PageSize:N0} more";
+        LoadMoreButton.Visibility = hasMore && !folderPending ? Visibility.Visible : Visibility.Collapsed;
+
+        // An empty list is not "no mail" while the folders are still being read.
+        var hint = folderPending
+            ? (rows.Count == 0 ? "Reading the mail folders…" : null)
+            : MessageListHint.Build(rows.Count, search.Length > 0, filter, archiveSent,
+                metricsEnabled, recorded.DbExists, recorded.ReadError);
+        EmptyHint.Text = hint ?? string.Empty;
+        EmptyHint.Visibility = hint is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     // ── Details panel ─────────────────────────────────────────────────────────
