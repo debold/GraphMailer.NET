@@ -19,12 +19,12 @@ public partial class RecommendationsPage : UserControl
 {
     private readonly Func<RecommendationSummary> _load;
     private readonly Action<string, bool> _setDismissed;
-    private readonly Action<RecommendationTarget> _navigate;
+    private readonly Action<string, RecommendationTarget> _navigate;
 
     internal RecommendationsPage(
         Func<RecommendationSummary> load,
         Action<string, bool> setDismissed,
-        Action<RecommendationTarget> navigate)
+        Action<string, RecommendationTarget> navigate)
     {
         _load = load;
         _setDismissed = setDismissed;
@@ -64,7 +64,7 @@ public partial class RecommendationsPage : UserControl
     private void GoToSetting_Click(object sender, RoutedEventArgs e)
     {
         if (((Button)sender).Tag is RecommendationItem item)
-            _navigate(item.Target);
+            _navigate(item.Id, item.Target);
     }
 
     private void ToggleDismiss_Click(object sender, RoutedEventArgs e)

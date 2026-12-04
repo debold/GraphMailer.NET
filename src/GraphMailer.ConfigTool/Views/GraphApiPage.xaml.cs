@@ -11,7 +11,7 @@ using GraphMailer.Service.Services.Advisor;
 
 namespace GraphMailer.ConfigTool.Views;
 
-public partial class GraphApiPage : UserControl
+public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
 {
     private readonly Action _markDirty;
     private readonly Action<bool> _setOwnerSuppressDirty;
@@ -507,10 +507,19 @@ public partial class GraphApiPage : UserControl
         => SmtpPage.LoadClientAuthCertificates(ManualCertList);
 
     private void ToggleManual_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        => SetManualExpanded(ManualPanel.Visibility != Visibility.Visible);
+
+    private void SetManualExpanded(bool expanded)
     {
-        bool expanded = ManualPanel.Visibility == Visibility.Visible;
-        ManualPanel.Visibility = expanded ? Visibility.Collapsed : Visibility.Visible;
-        ManualToggleIcon.Text = expanded ? "▶" : "▼";
+        ManualPanel.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+        ManualToggleIcon.Text = expanded ? "▼" : "▶";
+    }
+
+    /// <summary>The certificate recommendation points into Manual Configuration, which starts collapsed.</summary>
+    void IRevealsRecommendationAnchor.PrepareReveal(string anchorName)
+    {
+        if (anchorName == nameof(GraphCertRecBadge))
+            SetManualExpanded(true);
     }
 
     private void AnyField_Changed(object sender, TextChangedEventArgs e)

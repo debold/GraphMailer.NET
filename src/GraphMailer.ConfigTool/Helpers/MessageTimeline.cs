@@ -177,7 +177,13 @@ internal static class MessageTimeline
                     $"port {receipt.ListenerPort}",
                     receipt.Tls ? "TLS" : "no TLS",
                     string.IsNullOrEmpty(receipt.AuthUser) ? "not signed in" : $"signed in as {receipt.AuthUser}",
-                    FormatSize(receipt.SizeBytes)),
+                    FormatSize(receipt.SizeBytes),
+                    receipt.AttachmentCount switch
+                    {
+                        <= 0 => "no attachments",
+                        1 => "1 attachment",
+                        _ => $"{receipt.AttachmentCount} attachments",
+                    }),
                 "SMTP"),
         };
 

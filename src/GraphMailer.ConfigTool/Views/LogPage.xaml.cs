@@ -133,7 +133,7 @@ public partial class LogPage : UserControl
     /// <summary>
     /// Pushes the loaded entries into the grid. Replacing the ItemsSource drops the selection and
     /// re-applies the column widths declared in XAML — restore both so an auto-refresh does not
-    /// disturb the user (same pattern as the Messages page and the Metrics Activity tab).
+    /// disturb the user (same pattern as the Messages page).
     /// </summary>
     private void ShowEntries()
     {

@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **The message timeline now shows how many attachments a message had.** The SMTP step
+  *Accepted and queued* names the count next to the recipients (*1 recipient: … · 2 attachments*),
+  taken after the message rules, so it is what was actually delivered. Messages from before 1.6.0
+  show it in their receipt line, from the statistics. It was the one detail the old **Recent
+  Activity** list had that the timeline did not.
+
+### Fixed
+
+- **A recommendation's link now goes to the setting, not just to the page.** The ConfigTool keeps
+  each settings page once it has been opened, so a link from **Recommendations** opened the page
+  wherever it had last been scrolled to — on the long Notifications page often far away from the
+  setting. The link now scrolls the card with the setting to the top and briefly highlights its
+  border. The Graph client certificate recommendation also opens the collapsed **Manual
+  Configuration** section, where that setting lives.
+
+### Removed
+
+- **The Activity tab on the Metrics page.** Its per-event list was the predecessor of the message
+  timeline on the **Messages** page, which shows the same facts per message and in context —
+  receipt (client, port, TLS, sign-in, size, attachments), each delivery attempt with its error,
+  and the result — and searches them the same way. The Metrics page keeps its five statistics
+  tabs; the hint that no metrics data is available now sits next to the time range, where every
+  tab shows it.
+
 ## 1.6.0.1133 — 2026-11-20
 
 ### Added
