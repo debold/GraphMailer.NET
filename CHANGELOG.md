@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Dependency update (December 2026).** Packages: Microsoft.Graph 6.10.0 → 6.12.0,
+  Microsoft.Identity.Client 4.92.0 → 4.93.0, Serilog 4.4.0 → 4.4.2, Serilog.Sinks.Console 6.1.1 →
+  6.1.2, SkiaSharp 4.156.1 → 4.159.0, SkiaSharp.NativeAssets.Win32 4.156.1 → 4.159.0,
+  xunit.runner.visualstudio 4.0.1 → 4.0.2.
+
 ## 1.6.0.1133 — 2026-11-20
 
 ### Added
