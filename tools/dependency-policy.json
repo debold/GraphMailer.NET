@@ -1,0 +1,36 @@
+{
+  "$comment": "Rules for tools/Update-Dependencies.ps1 and the monthly workflow (.github/workflows/dependency-update.yml). Everything not named here moves to its newest stable version. Each rule says why it exists; remove it once the reason is gone. Patterns are PowerShell -like wildcards, matched case-insensitively against the package ID or action name.",
+
+  "dotnet": {
+    "channel": "10.0",
+    "reason": "Stay on .NET 10 (LTS) until .NET 12 (LTS); skip .NET 11 (STS). setup-dotnet ('10.0.x') and the installer's runtime download pick up each 10.0 servicing release by themselves; the report only shows newer channels."
+  },
+
+  "nuget": [
+    {
+      "match": ["Microsoft.Extensions.*", "Microsoft.AspNetCore.*", "Microsoft.Data.Sqlite", "System.*",
+                "Serilog.Extensions.Hosting", "Serilog.Settings.Configuration"],
+      "maxMajor": 10,
+      "reason": "Stay on .NET 10 until .NET 12 (LTS). These packages follow the runtime's major version (Serilog's hosting/configuration packages track Microsoft.Extensions); servicing releases 10.0.x keep coming."
+    },
+    {
+      "match": ["MimeKit", "MailKit"],
+      "skipVersions": ["5.0.0"],
+      "reason": "MimeKit 5 only from 5.0.1 on (decision Nov 2026). MailKit 5 requires MimeKit 5, so both move together."
+    }
+  ],
+
+  "githubActions": [],
+
+  "tools": [
+    {
+      "name": "wix",
+      "maxMajor": 5,
+      "reason": "A WiX major version changes the installer toolchain (extensions, OSMF EULA from v6, local setup on the dev PC). Patch and minor releases within 5.x move automatically; a new major is reported for a deliberate migration."
+    },
+    {
+      "name": "Markdig",
+      "reason": "Help renderer used by build-help.ps1 (no limit)."
+    }
+  ]
+}
