@@ -21,8 +21,6 @@ on:
   schedule:
     - cron: '41 4 * * 3'   # Wednesdays 04:41 UTC; the gate below keeps only the one after Patch Tuesday
   workflow_dispatch:
-  push:                    # TEMPORARY: test run on the feature branch
-    branches: [claude/project-thread-b2ncf3]
 
 permissions:
   contents: read

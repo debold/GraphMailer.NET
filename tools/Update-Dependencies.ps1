@@ -421,6 +421,8 @@ if ($dotnetLine -or $notes.Count -gt 0) {
     foreach ($n in $notes) { $r.Add("- $n") }
 }
 $report = $r -join "`n"
+# In GitHub Actions, failed lookups and other notes also become annotations on the run.
+if ($env:GITHUB_ACTIONS -eq 'true') { foreach ($n in $notes) { Write-Host "::warning title=Dependency update::$($n -replace '`', '')" } }
 Write-Host ''; Write-Host $report
 if ($ReportPath) { Set-Content -Path $ReportPath -Value $report -Encoding utf8 }
 
