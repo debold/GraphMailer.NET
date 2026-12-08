@@ -18,7 +18,8 @@ namespace GraphMailer.ConfigTool.Views;
 /// sent), so messages from before the history existed still show up, with a reduced timeline.
 /// The history is shown as soon as it is read; on the first opening the folder half can follow a
 /// moment later. Refreshes every 5 seconds while visible, re-reading only changed folder entries.
-/// Read-only; not part of the config load/save cycle.
+/// The one write is "Retry delivery": failed messages go back to the queue (see FailedMailRequeue).
+/// Not part of the config load/save cycle.
 /// </summary>
 public partial class MessagesPage : UserControl
 {
@@ -44,6 +45,8 @@ public partial class MessagesPage : UserControl
     // One per page: the 5 s refresh reads only new or changed sidecars (see MailFolderCache).
     private readonly MailFolderCache _folderCache = new();
     private bool _loadInProgress;
+    // Set while Render puts the extra rows of a multi-selection back: one details read per refresh.
+    private bool _restoringSelection;
     private int _limit = MailFolderReader.PageSize;
     private string _copyText = string.Empty;
 
@@ -205,6 +208,8 @@ public partial class MessagesPage : UserControl
         // widths or the current selection (the details panel depends on it).
         var widths = MessagesGrid.Columns.Select(c => c.Width).ToList();
         var selectedId = (MessagesGrid.SelectedItem as MessageRow)?.MessageId;
+        var alsoSelected = MessagesGrid.SelectedItems.OfType<MessageRow>()
+            .Select(r => r.MessageId).Where(id => id != selectedId).ToHashSet(StringComparer.Ordinal);
 
         MessagesGrid.ItemsSource = rows;
 
@@ -217,6 +222,22 @@ public partial class MessagesPage : UserControl
             if (restored is not null)
                 MessagesGrid.SelectedItem = restored;
         }
+
+        // The rest of a Ctrl/Shift selection, so the 5 s refresh does not undo it before Retry.
+        if (alsoSelected.Count > 0)
+        {
+            _restoringSelection = true;
+            try
+            {
+                foreach (var row in rows.Where(r => alsoSelected.Contains(r.MessageId)))
+                    MessagesGrid.SelectedItems.Add(row);
+            }
+            finally
+            {
+                _restoringSelection = false;
+            }
+        }
+        UpdateRetryButtons();
 
         CountText.Text = ListCountLabel.Build(rows.Count, total, "messages", search.Length > 0, hasMore)
             + (folderPending ? " · reading mail folders…" : string.Empty);
@@ -243,6 +264,9 @@ public partial class MessagesPage : UserControl
 
     private async void MessagesGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (_restoringSelection) return;
+        UpdateRetryButtons();
+
         if (MessagesGrid.SelectedItem is not MessageRow row)
         {
             MessageDetails.Visibility = Visibility.Collapsed;
@@ -285,6 +309,86 @@ public partial class MessagesPage : UserControl
         _copyText = MessageTimeline.BuildCopyText(row, summary);
         HistoryHint.Visibility = events.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         TimelineList.ItemsSource = MessageTimeline.Build(row, events, receipt);
+    }
+
+    // ── Retry delivery ────────────────────────────────────────────────────────
+
+    /// <summary>The selected rows that can go back to the queue.</summary>
+    private List<MessageRow> RetryableSelection()
+        => MessagesGrid.SelectedItems.OfType<MessageRow>().Where(FailedMailRequeue.CanRetry).ToList();
+
+    /// <summary>
+    /// The toolbar button counts the retryable rows of the selection; the details button stands
+    /// for the message shown there.
+    /// </summary>
+    private void UpdateRetryButtons()
+    {
+        var count = RetryableSelection().Count;
+        RetryButton.Content = count == 1 ? "Retry delivery" : $"Retry delivery ({count})";
+        RetryButton.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        DetailRetryButton.Visibility = MessagesGrid.SelectedItem is MessageRow shown && FailedMailRequeue.CanRetry(shown)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
+    private void Retry_Click(object sender, RoutedEventArgs e) => RetryAsync(RetryableSelection());
+
+    private void DetailRetry_Click(object sender, RoutedEventArgs e)
+    {
+        if (MessagesGrid.SelectedItem is MessageRow row && FailedMailRequeue.CanRetry(row))
+            RetryAsync([row]);
+    }
+
+    private async void RetryAsync(List<MessageRow> targets)
+    {
+        if (targets.Count == 0) return;
+
+        var what = targets.Count == 1
+            ? (string.IsNullOrWhiteSpace(targets[0].Subject) ? "this failed message" : $"\"{targets[0].Subject}\"")
+            : $"{targets.Count} failed messages";
+        var confirm = MessageBox.Show(
+            $"Send {what} back to the queue?\n\n" +
+            "The service tries to deliver " + (targets.Count == 1 ? "it" : "them") + " again within a few seconds, " +
+            "with the full retry period. Do this once the cause of the failure is fixed.\n\n" +
+            "The sender has already received a non-delivery report. If the delivery works now, the " +
+            "recipients get the message anyway; if it fails again, the sender gets another report.",
+            "Retry delivery", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        RetryButton.IsEnabled = DetailRetryButton.IsEnabled = false;
+        try
+        {
+            var user = Environment.UserName;
+            var result = await Task.Run(() => FailedMailRequeue.Requeue(targets, user, DateTime.UtcNow));
+
+            ConfigToolLog.Info("MessagesPage",
+                $"Retry delivery: {result.Requeued} of {targets.Count} failed message(s) sent back to the queue"
+                + (result.Problems.Count > 0 ? " — " + string.Join(" | ", result.Problems) : string.Empty));
+
+            if (result.Problems.Count > 0)
+            {
+                const int shown = 10;
+                var lines = result.Problems.Take(shown).ToList();
+                if (result.Problems.Count > shown) lines.Add($"… and {result.Problems.Count - shown} more (see the ConfigTool log).");
+                MessageBox.Show(
+                    (result.Requeued > 0 ? $"{result.Requeued} message(s) went back to the queue. " : string.Empty)
+                    + (result.Problems.Count == 1 ? "This one stayed where it was:" : "These stayed where they were:")
+                    + "\n\n" + string.Join("\n", lines),
+                    "Retry delivery", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            ConfigToolLog.Error("MessagesPage", ex, "Retry delivery failed");
+            MessageBox.Show($"Could not send the messages back to the queue:\n{ex.Message}",
+                "Retry delivery", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            RetryButton.IsEnabled = DetailRetryButton.IsEnabled = true;
+            LoadData();   // the rows now read "Queued"
+        }
     }
 
     private void CopySummary_Click(object sender, RoutedEventArgs e)

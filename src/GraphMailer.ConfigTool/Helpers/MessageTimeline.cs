@@ -43,7 +43,14 @@ internal static class MessageTimeline
         MessageListFilter filter, string? search, int limit,
         out int total, out bool hasMore)
     {
-        var byId = folders.ToDictionary(f => f.MessageId, StringComparer.Ordinal);
+        // A message can sit in two folders for a moment while it moves (Retry delivery, the
+        // service archiving it): the queued copy is the live one.
+        var byId = new Dictionary<string, MessageRow>(folders.Count, StringComparer.Ordinal);
+        foreach (var f in folders)
+        {
+            if (!byId.TryAdd(f.MessageId, f) && f.Status == TraceStatuses.Queued)
+                byId[f.MessageId] = f;
+        }
         var merged = new List<MessageRow>(traced.Count + folders.Count);
 
         foreach (var t in traced)

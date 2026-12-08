@@ -82,6 +82,22 @@ public sealed class MessageTimelineTests
         hasMore.Should().BeTrue();
     }
 
+    [Fact]
+    public void Merge_message_in_two_folders_while_it_moves_shows_the_queued_copy()
+    {
+        // Retry delivery: for a moment the sidecar exists in failed\ and in queue\
+        var traced = new[] { Row("moving", "failed", 12) };
+        var folders = new[]
+        {
+            Row("moving", "failed", 12, traced: false),
+            Row("moving", "queued", 12, traced: false),
+        };
+
+        var rows = MessageTimeline.Merge(traced, 1, folders, MessageListFilter.All, null, 50, out _, out _);
+
+        rows.Should().ContainSingle().Which.Status.Should().Be("queued");
+    }
+
     // ── Timeline ─────────────────────────────────────────────────────────────
 
     [Fact]

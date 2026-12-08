@@ -34,6 +34,7 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="16"/>
                             <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="12"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
@@ -112,10 +113,21 @@
                             </Button>
                         </Grid>
 
+                        <!-- Only while the selection holds failed messages that still have their
+                             file: sends them back to the queue (Ctrl/Shift+click selects several). -->
+                        <Button x:Name="RetryButton"
+                                Grid.Column="3"
+                                Margin="12,0,0,0"
+                                VerticalAlignment="Center"
+                                Visibility="Collapsed"
+                                Style="{StaticResource SmallButton}"
+                                ToolTip="Sends the selected failed messages back to the queue, so the service tries to deliver them again.&#x0a;Use it once the cause of the failure is fixed. Select several with Ctrl+click or Shift+click."
+                                Click="Retry_Click"/>
+
                         <!-- No refresh button: the page reloads itself every 5 seconds while it is
                              visible. Selecting a row opens the details, their ✕ closes them. -->
                         <TextBlock x:Name="CountText"
-                                   Grid.Column="4"
+                                   Grid.Column="5"
                                    Style="{StaticResource HintText}"
                                    VerticalAlignment="Center"/>
                     </Grid>
@@ -126,7 +138,7 @@
                           Grid.Row="1"
                           Margin="0"
                           IsReadOnly="True"
-                          SelectionMode="Single"
+                          SelectionMode="Extended"
                           GridLinesVisibility="Horizontal"
                           HeadersVisibility="Column"
                           CanUserAddRows="False"
@@ -293,6 +305,13 @@
                                     Style="{StaticResource SmallButton}"
                                     ToolTip="Copies the summary with subject, sender, recipient and times, for a reply to whoever asked"
                                     Click="CopySummary_Click"/>
+                            <Button x:Name="DetailRetryButton"
+                                    Content="Retry delivery"
+                                    Margin="8,0,0,0"
+                                    Visibility="Collapsed"
+                                    Style="{StaticResource SmallButton}"
+                                    ToolTip="Sends this message back to the queue, so the service tries to deliver it again. Use it once the cause of the failure is fixed."
+                                    Click="DetailRetry_Click"/>
                             <TextBlock x:Name="CopyConfirm"
                                        Text="Copied"
                                        Style="{StaticResource HintText}"

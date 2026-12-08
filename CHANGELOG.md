@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Added
+
+- **Retry delivery for failed messages.** On the **Messages** page, a failed message whose file
+  is still on disk can be sent back to the queue with **Retry delivery**, once the cause is fixed
+  (a missing Send As permission, a full mailbox, an outage). The button sits in the details and,
+  for several messages selected with Ctrl+click or Shift+click, in the list's toolbar. It replaces
+  moving the `.eml` and `.meta.json` from `failed\` to `queue\` by hand. The service tries the
+  message on its next run with the full retry period again, counted from the retry, and the
+  timeline shows the step *Sent back to the queue for another try* with the Windows account that
+  did it. Messages Microsoft 365 already accepted are never sent twice.
+
 ### Changed
 
 - **The message timeline now shows how many attachments a message had.** The SMTP step
