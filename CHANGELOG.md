@@ -37,6 +37,15 @@
 
 ### Fixed
 
+- **Sender Routing shows which setting depends on which.** On the **Access Control** page the
+  card now hangs two equal ways off the master switch: *Routes*, which send through their own
+  mailbox and need no relay mailbox, and *Relay mailbox for all other senders*, which is optional
+  once a route exists. *Accept groups, public folders and mail users as senders* sits under the
+  relay mailbox, with chips for what it needs (relay mailbox set, sender validation on). Below, a
+  short summary says how a routed sender, other groups and everyone else are handled with the
+  current settings. The relay mailbox was flagged as required as soon as routing was on, although
+  the service never needed it for a routed sender.
+
 - **The Messages page shows its list right away on a busy server.** With the
   sent archive on, the page read every `.meta.json` in `queue\`, `failed\` and `sent\` one by one,
   and checked each message's `.eml` with its own file access, every time it refreshed. With about

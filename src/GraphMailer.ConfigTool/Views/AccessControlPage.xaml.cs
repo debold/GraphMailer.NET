@@ -4,6 +4,8 @@ using System.IO;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Media;
 using System.Windows.Threading;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.ConfigTool.Services;
@@ -41,6 +43,8 @@ public partial class AccessControlPage : UserControl
         RecipientsGrid.ItemsSource = _recipients;
         BlockedRecipientsGrid.ItemsSource = _blockedRecipients;
         RoutesGrid.ItemsSource = _routes;
+        // The route count decides whether the relay mailbox is required — re-evaluate on add/remove.
+        _routes.CollectionChanged += (_, _) => UpdateRoutingAvailability(fromUser: false);
 
         // Directory sync status comes from a file the service maintains —
         // poll it only while the page is visible (pattern of Status/Metrics pages)
@@ -272,11 +276,13 @@ public partial class AccessControlPage : UserControl
     /// <summary>
     /// Keeps the routing card honest about what it can actually do.
     ///
-    /// Routing without a relay mailbox silently does nothing, and the two recognition options are
-    /// worse than useless on their own: they let a group or public folder through MAIL FROM, and
+    /// Routes and the relay mailbox are two independent ways: a routed sender goes through the
+    /// route's own mailbox, the relay mailbox only catches senders without a route. So the relay
+    /// mailbox is required only while there is no route at all. The "accept groups" option is the
+    /// one setting that does depend on it: it lets a group or public folder through MAIL FROM, and
     /// without a relay to deliver it the message is then bounced by Graph with a 404 — an NDR
-    /// where the operator would otherwise have got a clean 550. So both are gated on a usable
-    /// relay mailbox and cleared when that goes away.
+    /// where the operator would otherwise have got a clean 550. So it is gated on a usable relay
+    /// mailbox and cleared when that goes away. The wording lives in SenderRoutingAdvisor.
     /// </summary>
     /// <param name="fromUser">
     /// False while loading a document — clearing a stale flag then must not raise the
@@ -284,41 +290,67 @@ public partial class AccessControlPage : UserControl
     /// </param>
     private void UpdateRoutingAvailability(bool fromUser)
     {
-        if (SrRelayMailboxError is null) return;   // during InitializeComponent
+        if (SrSummary is null) return;             // during InitializeComponent
         if (_loading) return;                      // half-filled page — LoadFrom calls this at the end
 
-        var address = SrRelayMailbox.Text.Trim();
-        var routingOn = SrEnabled.IsChecked == true;
+        var state = SenderRoutingAdvisor.Evaluate(
+            routingOn: SrEnabled.IsChecked == true,
+            relayMailbox: SrRelayMailbox.Text,
+            routeCount: _routes.Count,
+            validationOn: SvEnabled.IsChecked == true,
+            acceptOn: SvAcceptMailboxless.IsChecked == true);
 
-        string? error = null;
-        if (routingOn)
-        {
-            if (address.Length == 0)
-                error = "Required — without a relay mailbox nothing can be sent as a group or public folder.";
-            else if (!EmailValidation.IsValidRecipient(address))
-                error = "Enter a valid mailbox address, e.g. relay@contoso.com.";
-        }
+        SrRelayMailboxError.Text = state.RelayError ?? "";
+        SrRelayMailboxError.Visibility = state.RelayError is null ? Visibility.Collapsed : Visibility.Visible;
 
-        SrRelayMailboxError.Text = error ?? "";
-        SrRelayMailboxError.Visibility = error is null ? Visibility.Collapsed : Visibility.Visible;
-
-        var canRelay = routingOn && error is null;
-        SvAcceptMailboxless.IsEnabled = canRelay;
-
-        if (!canRelay)
+        SvAcceptMailboxless.IsEnabled = state.CanRelay;
+        if (!state.CanRelay)
         {
             var cleared = SvAcceptMailboxless.IsChecked == true;
             SvAcceptMailboxless.IsChecked = false;
             if (cleared && fromUser) _markDirty();
         }
 
-        // It only takes effect through sender validation; without it every sender is accepted
-        // anyway and the option does nothing.
-        var validationOff = canRelay && SvEnabled.IsChecked != true;
-        SrValidationHint.Text = validationOff
-            ? "Microsoft 365 sender validation is off, so this option has no effect — every sender is accepted regardless. Routing itself works either way."
-            : "";
-        SrValidationHint.Visibility = validationOff ? Visibility.Visible : Visibility.Collapsed;
+        SetChip(SrRoutesChip, SrRoutesChipText, state.RoutesStatus, state.RoutesTone);
+        SetChip(SrRelayChip, SrRelayChipText, state.RelayStatus, state.RelayTone);
+        SetChip(SrReqRelayChip, SrReqRelayChipText,
+            state.CanRelay ? "\u2713 Relay mailbox set" : "\u2715 Relay mailbox set",
+            state.CanRelay ? RoutingTone.Ok : RoutingTone.Error);
+        var validationOn = SvEnabled.IsChecked == true;
+        SetChip(SrReqValidationChip, SrReqValidationChipText,
+            validationOn ? "\u2713 Sender validation on" : "\u2013 Sender validation off",
+            validationOn ? RoutingTone.Ok : RoutingTone.Warn);
+        SrAcceptHint.Text = state.AcceptHint;
+
+        SrSummary.Children.Clear();
+        var n = 0;
+        foreach (var line in state.Summary)
+        {
+            var text = new TextBlock
+            {
+                Style = (Style)FindResource("BodyText"),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 3),
+            };
+            text.Inlines.Add(new Run($"{++n}. "));
+            text.Inlines.Add(new Run(line.Lead) { FontWeight = FontWeights.SemiBold });
+            text.Inlines.Add(new Run(line.Outcome));
+            SrSummary.Children.Add(text);
+        }
+    }
+
+    private void SetChip(Border chip, TextBlock text, string label, RoutingTone tone)
+    {
+        var (bg, fg) = tone switch
+        {
+            RoutingTone.Ok    => ("BadgeOkBg", "OkBrush"),
+            RoutingTone.Warn  => ("BadgeWarnBg", "WarnBrush"),
+            RoutingTone.Error => ("BadgeErrBg", "DangerBrush"),
+            _                 => ("BadgePlainBg", "TextSecondaryBrush"),
+        };
+        chip.Background = (Brush)FindResource(bg);
+        text.Foreground = (Brush)FindResource(fg);
+        text.Text = label;
     }
 
     private void AddRoute_Click(object sender, RoutedEventArgs e)
@@ -384,7 +416,9 @@ public partial class AccessControlPage : UserControl
         {
             MessageBox.Show(
                 Window.GetWindow(this),
-                "Enter the relay mailbox first — the script grants SendAs to that mailbox.",
+                "Enter the relay mailbox first — the script grants SendAs to that mailbox.\n\n" +
+                "Using routes only? Then grant each route's mailbox SendAs on its sender yourself:\n" +
+                "Add-RecipientPermission -Identity <sender> -Trustee <route mailbox> -AccessRights SendAs",
                 "Relay mailbox missing",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);

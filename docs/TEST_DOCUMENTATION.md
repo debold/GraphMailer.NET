@@ -1443,6 +1443,27 @@ silently. Windows-only. (3 tests)
 | `KeyRingUnavailableException_PreservesMessageAndInnerCause` | Construct the exception with a message + inner cause | Both survive, so the ConfigTool message and the service log stay actionable |
 
 ---
+### Sender Routing card — ConfigTool (`ConfigTool/SenderRoutingAdvisorTests.cs`)
+
+`SenderRoutingAdvisor` decides what the Sender Routing card on the Access Control page says:
+the status chips of *Routes* and *Relay mailbox*, the relay mailbox error, whether *Accept groups…*
+is available, and the summary *How a sender is routed with these settings*. It mirrors
+`SenderRouter.Resolve`: a routed sender goes through the route's own mailbox, the relay mailbox
+only catches senders without a route. (9 tests)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `RoutesOnly_RelayMailboxIsNotRequired` | Routing on, one route, no relay mailbox | No error, relay chip "Off — routes only" — **regression**: the card used to call the relay mailbox required |
+| `NoRouteAndNoRelay_AsksForOneOfThem` | Routing on, no route, relay blank | Error asking for a route or a relay mailbox, warn chip |
+| `RoutingOff_RaisesNoError` | Master switch off | No error, single summary line "Routing is off" |
+| `InvalidRelayMailbox_IsAnErrorEvenWithRoutes` | Routes present, relay `not-an-address` | Format error, relay unusable |
+| `AcceptOption_NeedsAUsableRelayMailbox` | Routes without relay / routing off / relay set | Accept option available only with routing on and a valid relay mailbox |
+| `AcceptHint_SaysWhenValidationIsOff` | Relay set, sender validation off | Hint says the option has no effect |
+| `Summary_RoutesAndRelayWithAcceptance_DescribesAllThreeWays` | Route + relay + accept, validation on | Route → its mailbox; other groups → accepted, then relay; everyone else → own mailbox with relay fallback |
+| `Summary_RoutesOnly_GroupsWithoutRouteAreRejectedAtMailFrom` | Route, no relay, validation on | Unrouted groups rejected at MAIL FROM, no fallback mentioned |
+| `Summary_AcceptRequestedWithoutRelay_IsTreatedAsOff` | Accept flag still set, relay empty | Summary never claims groups are accepted |
+
+---
 ### SendAs script generator — ConfigTool (`ConfigTool/SendAsScriptGeneratorTests.cs`)
 
 The Exchange Online PowerShell script the ConfigTool hands to the admin. Graph can neither grant

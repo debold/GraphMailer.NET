@@ -389,126 +389,192 @@
                                        VerticalAlignment="Center"/>
                         </Grid>
 
-                        <TextBlock Text="Microsoft 365 only accepts a real mailbox as the sending account. Mail from distribution groups, mail-enabled public folders and mail users is therefore sent through the relay mailbox below, keeping the original address in the From header. Exchange authorises that pairing via the SendAs permission, which has to be granted on each object to the relay mailbox — use the button above to generate the script. A shared mailbox works as the relay and needs no licence; it keeps no copy of relayed mail."
+                        <TextBlock Text="Microsoft 365 only sends from a real mailbox. Mail from distribution groups, mail-enabled public folders and mail users is sent through a mailbox that holds the SendAs permission on them, and the From header keeps the original address. Use one or both of the ways below."
                                    Style="{StaticResource HintText}"
                                    TextWrapping="Wrap"
-                                   Margin="0,8,0,12"/>
+                                   Margin="0,8,0,0"/>
 
-                        <StackPanel HorizontalAlignment="Left"
-                                    IsEnabled="{Binding IsChecked, ElementName=SrEnabled}">
-                            <TextBlock Text="Relay mailbox"
-                                       Style="{StaticResource LabelText}"
-                                       Margin="0,0,0,4"/>
-                            <TextBox x:Name="SrRelayMailbox"
-                                     Width="320"
-                                     ToolTip="UPN or primary SMTP address of an existing mailbox, e.g. relay@contoso.com."
-                                     TextChanged="SrText_Changed"/>
-                            <TextBlock x:Name="SrRelayMailboxError"
-                                       Style="{StaticResource HintText}"
-                                       Foreground="#FFC42B1C"
-                                       Visibility="Collapsed"
-                                       Margin="0,4,0,0"/>
-                        </StackPanel>
+                        <!-- Both ways hang off the master switch: the rail shows that dependency. -->
+                        <Border BorderBrush="{StaticResource CertSelectedBorder}"
+                                BorderThickness="2,0,0,0"
+                                Margin="19,14,0,0"
+                                Padding="22,0,0,0"
+                                IsEnabled="{Binding IsChecked, ElementName=SrEnabled}">
+                            <StackPanel>
 
-                        <TextBlock Text="Recognising these senders"
-                                   Style="{StaticResource LabelText}"
-                                   Margin="0,18,0,2"/>
-                        <TextBlock Text="Only relevant while Microsoft 365 sender validation is on: without this, a group or public folder is rejected at MAIL FROM before routing ever sees it. Needs one more Graph permission — if the app registration predates it, run the Entra setup again on the Graph API page; it keeps the registration and certificate and only adds what is missing."
-                                   Style="{StaticResource HintText}"
-                                   TextWrapping="Wrap"
-                                   Margin="0,0,0,6"/>
-
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="34"/>
-                            </Grid.RowDefinitions>
-
-                            <CheckBox Grid.Row="0"
-                                      Grid.Column="0"
-                                      Style="{StaticResource ToggleSwitch}"
-                                      x:Name="SvAcceptMailboxless"
-                                      Checked="SrField_Changed"
-                                      Unchecked="SrField_Changed"/>
-                            <TextBlock Grid.Row="0"
-                                       Grid.Column="1"
-                                       Text="Accept groups, public folders and mail users as senders (needs Group.Read.All)"
-                                       Style="{StaticResource BodyText}"
-                                       ToolTip="Syncs distribution groups, mail-enabled security groups and Microsoft 365 groups into the directory, so they pass MAIL FROM.&#x0a;Mail-enabled public folders and dynamic distribution groups do not exist in Graph at all — for those, an address is accepted when its domain is one the tenant's own mailboxes and groups use.&#x0a;That last part is weaker than an address-exact check: a made-up address in an own domain passes too. Every external sender is still rejected.&#x0a;Requires the Group.Read.All application permission."
-                                       Margin="10,0,0,0"
-                                       VerticalAlignment="Center"/>
-                        </Grid>
-
-                        <TextBlock x:Name="SrValidationHint"
-                                   Style="{StaticResource HintText}"
-                                   TextWrapping="Wrap"
-                                   Visibility="Collapsed"
-                                   Margin="0,6,0,0"/>
-                    </StackPanel>
-
-                    <Border Style="{StaticResource CardHeader}"
-                            BorderThickness="0,1,0,1">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="Routes (optional)"
-                                           Style="{StaticResource SectionHeader}"/>
-                                <TextBlock Text="Only needed to pin a sender to a specific mailbox, or for senders Microsoft 365 cannot report."
+                                <!-- A: explicit routes — self-sufficient, no relay mailbox needed -->
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0"
+                                                Orientation="Horizontal">
+                                        <TextBlock Text="Routes"
+                                                   Style="{StaticResource BodyText}"
+                                                   FontWeight="SemiBold"
+                                                   VerticalAlignment="Center"/>
+                                        <Border x:Name="SrRoutesChip"
+                                                Style="{StaticResource Badge}"
+                                                Margin="10,0,0,0"
+                                                VerticalAlignment="Center">
+                                            <TextBlock x:Name="SrRoutesChipText"
+                                                       FontSize="11"/>
+                                        </Border>
+                                    </StackPanel>
+                                    <Button Grid.Column="1"
+                                            Content="+ Add"
+                                            Style="{StaticResource SmallPrimaryButton}"
+                                            Click="AddRoute_Click"/>
+                                </Grid>
+                                <TextBlock Text="Each route names the mailbox it sends through, so it works without a relay mailbox. Required for mail-enabled public folders and dynamic distribution groups, which Microsoft 365 cannot report. A routed sender also passes sender validation."
                                            Style="{StaticResource HintText}"
-                                           Margin="0,2,0,0"/>
+                                           TextWrapping="Wrap"
+                                           Margin="0,4,0,8"/>
+                                <Border BorderBrush="{StaticResource BorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="4">
+                                    <DataGrid x:Name="RoutesGrid"
+                                              Margin="0"
+                                              MinHeight="40"
+                                              MaxHeight="200"
+                                              CanUserAddRows="False"
+                                              CanUserDeleteRows="False"
+                                              AutoGenerateColumns="False"
+                                              IsReadOnly="True">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Sender address / Pattern"
+                                                                Binding="{Binding Sender}"
+                                                                Width="*"/>
+                                            <DataGridTextColumn Header="Send through mailbox"
+                                                                Binding="{Binding Mailbox}"
+                                                                Width="*"/>
+                                            <DataGridTemplateColumn Header=""
+                                                                    Width="90">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Orientation="Horizontal"
+                                                                    HorizontalAlignment="Center">
+                                                            <Button Content="&#x270E;"
+                                                                    Style="{StaticResource SmallButton}"
+                                                                    Padding="6,2"
+                                                                    Height="22"
+                                                                    Margin="0,0,4,0"
+                                                                    Click="EditRoute_Click"/>
+                                                            <Button Content="&#x2715;"
+                                                                    Style="{StaticResource SmallDangerButton}"
+                                                                    Padding="6,2"
+                                                                    Height="22"
+                                                                    Click="RemoveRoute_Click"/>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Border>
+
+                                <!-- B: relay mailbox — optional catch-all for senders without a route -->
+                                <StackPanel Orientation="Horizontal"
+                                            Margin="0,22,0,0">
+                                    <TextBlock Text="Relay mailbox for all other senders"
+                                               Style="{StaticResource BodyText}"
+                                               FontWeight="SemiBold"
+                                               VerticalAlignment="Center"/>
+                                    <Border x:Name="SrRelayChip"
+                                            Style="{StaticResource Badge}"
+                                            Margin="10,0,0,0"
+                                            VerticalAlignment="Center">
+                                        <TextBlock x:Name="SrRelayChipText"
+                                                   FontSize="11"/>
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Text="Optional. Catches senders without a route: groups found in the directory, and any sender Microsoft 365 rejects for having no mailbox (then relayed for the next 60 minutes). Leave empty if routes cover all your senders."
+                                           Style="{StaticResource HintText}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,4,0,10"/>
+                                <StackPanel HorizontalAlignment="Left">
+                                    <TextBlock Text="Relay mailbox"
+                                               Style="{StaticResource LabelText}"
+                                               Margin="0,0,0,4"/>
+                                    <TextBox x:Name="SrRelayMailbox"
+                                             Width="320"
+                                             ToolTip="UPN or primary SMTP address of an existing mailbox, e.g. relay@contoso.com.&#x0a;A shared mailbox works and needs no licence; it keeps no copy of relayed mail."
+                                             TextChanged="SrText_Changed"/>
+                                    <TextBlock x:Name="SrRelayMailboxError"
+                                               Style="{StaticResource HintText}"
+                                               Foreground="#FFC42B1C"
+                                               TextWrapping="Wrap"
+                                               MaxWidth="560"
+                                               Visibility="Collapsed"
+                                               Margin="0,4,0,0"/>
+                                </StackPanel>
+
+                                <!-- Depends on the relay mailbox (and only bites with sender validation on) -->
+                                <Border BorderBrush="{StaticResource CertSelectedBorder}"
+                                        BorderThickness="2,0,0,0"
+                                        Margin="19,14,0,0"
+                                        Padding="22,0,0,0">
+                                    <StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="34"/>
+                                            </Grid.RowDefinitions>
+
+                                            <CheckBox Grid.Row="0"
+                                                      Grid.Column="0"
+                                                      Style="{StaticResource ToggleSwitch}"
+                                                      x:Name="SvAcceptMailboxless"
+                                                      Checked="SrField_Changed"
+                                                      Unchecked="SrField_Changed"/>
+                                            <TextBlock Grid.Row="0"
+                                                       Grid.Column="1"
+                                                       Text="Accept groups, public folders and mail users as senders (needs Group.Read.All)"
+                                                       Style="{StaticResource BodyText}"
+                                                       TextWrapping="Wrap"
+                                                       ToolTip="Syncs distribution groups, mail-enabled security groups and Microsoft 365 groups into the directory, so they pass MAIL FROM.&#x0a;Mail-enabled public folders and dynamic distribution groups do not exist in Graph at all — for those, an address is accepted when its domain is one the tenant's own mailboxes and groups use.&#x0a;That last part is weaker than an address-exact check: a made-up address in an own domain passes too. Every external sender is still rejected.&#x0a;Requires the Group.Read.All application permission — if the app registration predates it, run the Entra setup again on the Graph API page."
+                                                       Margin="10,0,0,0"
+                                                       VerticalAlignment="Center"/>
+                                        </Grid>
+                                        <WrapPanel Margin="0,4,0,0">
+                                            <Border x:Name="SrReqRelayChip"
+                                                    Style="{StaticResource Badge}"
+                                                    Margin="0,0,6,0">
+                                                <TextBlock x:Name="SrReqRelayChipText"
+                                                           FontSize="11"/>
+                                            </Border>
+                                            <Border x:Name="SrReqValidationChip"
+                                                    Style="{StaticResource Badge}">
+                                                <TextBlock x:Name="SrReqValidationChipText"
+                                                           FontSize="11"/>
+                                            </Border>
+                                        </WrapPanel>
+                                        <TextBlock x:Name="SrAcceptHint"
+                                                   Style="{StaticResource HintText}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
-                            <Button Grid.Column="1"
-                                    Content="+ Add"
-                                    Style="{StaticResource SmallPrimaryButton}"
-                                    IsEnabled="{Binding IsChecked, ElementName=SrEnabled}"
-                                    Click="AddRoute_Click"/>
-                        </Grid>
-                    </Border>
-                    <DataGrid x:Name="RoutesGrid"
-                              Margin="0"
-                              MinHeight="40"
-                              MaxHeight="200"
-                              CanUserAddRows="False"
-                              CanUserDeleteRows="False"
-                              AutoGenerateColumns="False"
-                              IsReadOnly="True"
-                              IsEnabled="{Binding IsChecked, ElementName=SrEnabled}">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Sender address / Pattern"
-                                                Binding="{Binding Sender}"
-                                                Width="*"/>
-                            <DataGridTextColumn Header="Send through mailbox"
-                                                Binding="{Binding Mailbox}"
-                                                Width="*"/>
-                            <DataGridTemplateColumn Header=""
-                                                    Width="90">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal"
-                                                    HorizontalAlignment="Center">
-                                            <Button Content="&#x270E;"
-                                                    Style="{StaticResource SmallButton}"
-                                                    Padding="6,2"
-                                                    Height="22"
-                                                    Margin="0,0,4,0"
-                                                    Click="EditRoute_Click"/>
-                                            <Button Content="&#x2715;"
-                                                    Style="{StaticResource SmallDangerButton}"
-                                                    Padding="6,2"
-                                                    Height="22"
-                                                    Click="RemoveRoute_Click"/>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                        </DataGrid.Columns>
-                    </DataGrid>
+                        </Border>
+
+                        <!-- What the settings above add up to, rebuilt on every change -->
+                        <Border BorderBrush="{StaticResource BorderBrush}"
+                                BorderThickness="0,1,0,0"
+                                Margin="0,18,0,0"
+                                Padding="0,12,0,0">
+                            <StackPanel>
+                                <TextBlock Text="How a sender is routed with these settings"
+                                           Style="{StaticResource LabelText}"
+                                           Margin="0,0,0,6"/>
+                                <StackPanel x:Name="SrSummary"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
                 </StackPanel>
             </Border>
             <!-- Allowed Recipients card -->
