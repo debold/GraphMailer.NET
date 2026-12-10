@@ -4,6 +4,9 @@
 
 ### Changed
 
+- **Major dependency updates (December 2026).** Packages: Serilog.Sinks.File 7.0.0 → 8.0.0,
+  MimeKit 4.18.2 → 5.1.0, MailKit 4.18.2 → 5.1.0.
+
 - **Dependency update (December 2026).** Packages: Microsoft.AspNetCore.DataProtection 10.0.15 →
   10.0.16, Microsoft.Data.Sqlite 10.0.15 → 10.0.16, System.Security.Cryptography.ProtectedData
   10.0.15 → 10.0.16, Microsoft.Extensions.Hosting.WindowsServices 10.0.15 → 10.0.16,

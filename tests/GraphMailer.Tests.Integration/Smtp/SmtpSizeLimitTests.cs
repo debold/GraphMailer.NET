@@ -30,7 +30,7 @@ public class SmtpSizeLimitTests
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
         // A minimal message well below 1 KB
-        var act = () => client.SendAsync(BuildMessage(bodyBytes: 100));
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage(bodyBytes: 100)));
         await act.Should().NotThrowAsync(
             "a message well below the size limit must be accepted");
 
@@ -50,9 +50,13 @@ public class SmtpSizeLimitTests
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
         // A message body significantly larger than the 1 KB limit
-        var act = () => client.SendAsync(BuildMessage(bodyBytes: LimitBytes * 5));
-        await act.Should().ThrowAsync<SmtpCommandException>(
-            "a message exceeding the configured MaxSizeBytes must be rejected by the server");
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage(bodyBytes: LimitBytes * 5)));
+        // 552 specifically: any other SMTP error (e.g. a rejected sender) must not pass as
+        // "size limit enforced".
+        (await act.Should().ThrowAsync<SmtpCommandException>(
+            "a message exceeding the configured MaxSizeBytes must be rejected by the server"))
+            .Which.StatusCode.Should().Be(SmtpStatusCode.ExceededStorageAllocation,
+                "the rejection must be the 552 size error, not some other failure");
 
         await client.DisconnectAsync(quit: true);
     }
@@ -70,7 +74,7 @@ public class SmtpSizeLimitTests
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
         // MailKit exposes the SIZE value from EHLO as the server's MaxSize capability
-        client.Capabilities.HasFlag(SmtpCapabilities.Size).Should().BeTrue(
+        client.Capabilities.Contains(SmtpCapability.Size).Should().BeTrue(
             "the server must advertise SIZE in EHLO so clients can pre-check message size");
 
         client.MaxSize.Should().Be((uint)LimitBytes,

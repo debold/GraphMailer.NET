@@ -53,7 +53,7 @@ public class SmtpMessageRuleTests
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
         try
         {
-            await client.SendAsync(message ?? BuildMessage());
+            await client.SendAsync(new SmtpSendRequest(message ?? BuildMessage()));
             await client.DisconnectAsync(quit: true);
             return null;
         }
