@@ -30,7 +30,7 @@ public class SmtpMessageTraceTests
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
         try
         {
-            await client.SendAsync(BuildMessage());
+            await client.SendAsync(new SmtpSendRequest(BuildMessage()));
         }
         catch (SmtpCommandException) when (expectFailure)
         {

@@ -29,7 +29,7 @@ public class SmtpSessionTrackingTests
 
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
-        await client.SendAsync(BuildMessage());
+        await client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await client.DisconnectAsync(quit: true);
 
         var session = await WaitForSessionAsync(sessions, s => s.Outcome == SessionOutcome.Clean);
@@ -68,7 +68,7 @@ public class SmtpSessionTrackingTests
         using var client = new SmtpClient();
         client.ServerCertificateValidationCallback = (_, _, _, _) => true;
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.StartTls);
-        await client.SendAsync(BuildMessage());
+        await client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await client.DisconnectAsync(quit: true);
 
         var session = await WaitForSessionAsync(sessions, s => s.Outcome == SessionOutcome.Clean);
@@ -86,7 +86,7 @@ public class SmtpSessionTrackingTests
 
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().ThrowAsync<SmtpCommandException>();
 
         await host.Metrics.Received(1).RecordRejectionAsync(
@@ -100,7 +100,7 @@ public class SmtpSessionTrackingTests
 
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().ThrowAsync<SmtpCommandException>();
 
         await host.Metrics.Received(1).RecordRejectionAsync(
@@ -128,7 +128,7 @@ public class SmtpSessionTrackingTests
 
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
-        var act = () => client.SendAsync(BuildMessage(to: "recipient@example.com"));
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage(to: "recipient@example.com")));
         await act.Should().ThrowAsync<SmtpCommandException>();
 
         await host.Metrics.Received(1).RecordRejectionAsync(
@@ -147,7 +147,7 @@ public class SmtpSessionTrackingTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
         await client.AuthenticateAsync("relayuser", "secret1");
-        await client.SendAsync(BuildMessage());
+        await client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await client.DisconnectAsync(quit: true);
 
         await host.Metrics.Received(1).RecordEmailReceivedAsync(
@@ -196,7 +196,7 @@ public class SmtpSessionTrackingTests
 
         using var client = new SmtpClient { LocalDomain = "legacy-app.example.local" };
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
-        await client.SendAsync(BuildMessage());
+        await client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await client.DisconnectAsync(quit: true);
 
         await WaitUntilAsync(() => logs.Entries.Any(e =>

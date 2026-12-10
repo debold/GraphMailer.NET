@@ -73,7 +73,7 @@ public class SmtpSenderValidationTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().NotThrowAsync("a tenant-known sender must be accepted");
 
         await client.DisconnectAsync(quit: true);
@@ -89,7 +89,7 @@ public class SmtpSenderValidationTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage("ghost@corp.com"));
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage("ghost@corp.com")));
         await act.Should().ThrowAsync<SmtpCommandException>(
             "a sender that does not exist in the tenant must be rejected with a 5xx at MAIL FROM");
 
@@ -111,7 +111,7 @@ public class SmtpSenderValidationTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().NotThrowAsync(
             "fail-open must accept senders when validation is unavailable");
 
@@ -129,7 +129,7 @@ public class SmtpSenderValidationTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().ThrowAsync<SmtpCommandException>(
             "fail-closed must reject senders when validation is unavailable");
 
@@ -147,7 +147,7 @@ public class SmtpSenderValidationTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage("ghost@corp.com"));
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage("ghost@corp.com")));
         await act.Should().NotThrowAsync(
             "with validation disabled the behavior must be unchanged");
 
@@ -172,7 +172,7 @@ public class SmtpSenderValidationTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage("archive-pf@corp.com"));
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage("archive-pf@corp.com")));
         await act.Should().NotThrowAsync(
             "an address in a verified tenant domain must pass when the option is enabled");
 
@@ -191,7 +191,7 @@ public class SmtpSenderValidationTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage("archive-pf@corp.com"));
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage("archive-pf@corp.com")));
         await act.Should().ThrowAsync<SmtpCommandException>(
             "without the opt-in a directory miss stays a rejection");
 
@@ -211,7 +211,7 @@ public class SmtpSenderValidationTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage("routed-pf@corp.com"));
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage("routed-pf@corp.com")));
         await act.Should().NotThrowAsync("a sender covered by an explicit route must be accepted");
 
         await client.DisconnectAsync(quit: true);
@@ -228,7 +228,7 @@ public class SmtpSenderValidationTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage("ghost@corp.com"));
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage("ghost@corp.com")));
         await act.Should().ThrowAsync<SmtpCommandException>(
             "the route exemption must apply only to the addresses it covers");
 

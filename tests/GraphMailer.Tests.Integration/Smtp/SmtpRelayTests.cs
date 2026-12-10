@@ -29,7 +29,7 @@ public class SmtpRelayTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().NotThrowAsync("unauthenticated mail should be accepted when auth is not required");
 
         await client.DisconnectAsync(quit: true);
@@ -46,7 +46,7 @@ public class SmtpRelayTests
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
         await client.AuthenticateAsync("testuser", "testpass");
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().NotThrowAsync("authenticated mail with valid credentials should be accepted");
 
         await client.DisconnectAsync(quit: true);
@@ -67,7 +67,7 @@ public class SmtpRelayTests
             () => client.AuthenticateAsync("testuser", "wrongpass"));
 
         // The Auth:Failed flag must cause MAIL FROM / DATA to be rejected
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().ThrowAsync<SmtpCommandException>(
             "a session with a prior failed auth attempt must not be allowed to send mail");
     }
@@ -89,7 +89,7 @@ public class SmtpRelayTests
             () => client.AuthenticateAsync("testuser", "wrongpass"));
         await client.AuthenticateAsync("testuser", "testpass");
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().NotThrowAsync(
             "a successful re-authentication on the same connection must clear the failed-auth flag");
 
@@ -111,7 +111,7 @@ public class SmtpRelayTests
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
         // Intentionally no authentication
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         // MailKit detects via EHLO that the server requires authentication and
         // throws ServiceNotAuthenticatedException before even issuing MAIL FROM.
         await act.Should().ThrowAsync<ServiceNotAuthenticatedException>(
@@ -129,7 +129,7 @@ public class SmtpRelayTests
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
         await client.AuthenticateAsync("testuser", "testpass");
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().NotThrowAsync("authenticated mail with valid credentials must be accepted even when auth is required");
 
         await client.DisconnectAsync(quit: true);
@@ -165,7 +165,7 @@ public class SmtpRelayTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().ThrowAsync<SmtpCommandException>(
             "the IP should be blocked after exceeding the failure threshold");
     }
@@ -208,7 +208,7 @@ public class SmtpRelayTests
         using var client = CreateTlsClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.StartTls);
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().NotThrowAsync("unauthenticated mail should be accepted on StartTLS when auth is not required");
 
         await client.DisconnectAsync(quit: true);
@@ -226,7 +226,7 @@ public class SmtpRelayTests
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.StartTls);
         await client.AuthenticateAsync("testuser", "testpass");
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().NotThrowAsync("authenticated mail over StartTLS with valid credentials should be accepted");
 
         await client.DisconnectAsync(quit: true);
@@ -246,7 +246,7 @@ public class SmtpRelayTests
         using var client = CreateTlsClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.SslOnConnect);
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().NotThrowAsync("unauthenticated mail should be accepted on implicit TLS when auth is not required");
 
         await client.DisconnectAsync(quit: true);
@@ -264,7 +264,7 @@ public class SmtpRelayTests
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.SslOnConnect);
         await client.AuthenticateAsync("testuser", "testpass");
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().NotThrowAsync("authenticated mail over implicit TLS with valid credentials should be accepted");
 
         await client.DisconnectAsync(quit: true);
