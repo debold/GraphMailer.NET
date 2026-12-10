@@ -1,0 +1,73 @@
+# Monthly dependency update.
+#
+# Runs on the Wednesday after Patch Tuesday, when the .NET servicing release and its NuGet packages
+# are out. Two passes, each verified on Windows exactly like CI (locked restore, vulnerability
+# check, build with -warnaserror, unit + integration tests, help, installer build):
+#
+#   1. NonMajor - updates within the current major version. Green: committed straight to main
+#                 (then CI is started on main). Red: pushed to deps/<yyyy-MM> with a pull request.
+#   2. Major    - the remaining major jumps, always as a pull request on deps/<yyyy-MM>-major.
+#
+# What may move and what stays (e.g. .NET 10, MimeKit 5 only from 5.0.1) is set in
+# tools/dependency-policy.json; the work itself is tools/Update-Dependencies.ps1, which also runs
+# by hand. Nothing here creates a release: that stays tools/New-Release.ps1.
+#
+# Pull requests need "Allow GitHub Actions to create and approve pull requests" (Settings ->
+# Actions -> General). Without it the run opens an issue with the branch link instead.
+
+name: Dependency update
+
+on:
+  schedule:
+    - cron: '41 4 * * 3'   # Wednesdays 04:41 UTC; the gate below keeps only the one after Patch Tuesday
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-update
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.when.outputs.run }}
+    steps:
+      # Patch Tuesday is the second Tuesday (day 8-14), so the Wednesday after it falls on day 9-15.
+      - id: when
+        shell: bash
+        run: |
+          day=$(date -u +%-d)
+          if [ "$GITHUB_EVENT_NAME" != "schedule" ] || { [ "$day" -ge 9 ] && [ "$day" -le 15 ]; }; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  non-major:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    uses: ./.github/workflows/dependency-update-pass.yml
+    with:
+      include: NonMajor
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+
+  major:
+    needs: [gate, non-major]
+    # Also after a failed first pass: the major jumps are proposed independently.
+    if: ${{ !cancelled() && needs.gate.outputs.run == 'true' }}
+    uses: ./.github/workflows/dependency-update-pass.yml
+    with:
+      include: Major
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
