@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.6.1.1151 — 2026-12-11
 
 ### Added
 
@@ -20,19 +20,17 @@
 
 ### Changed
 
-- **Dependency update (December 2026).** Packages: Microsoft.AspNetCore.DataProtection 10.0.15 →
+- **Dependency update (December 2026).** Packages: Microsoft.Graph 6.10.0 → 6.12.0,
+  Microsoft.Identity.Client 4.92.0 → 4.93.0, Microsoft.AspNetCore.DataProtection 10.0.15 →
   10.0.16, Microsoft.Data.Sqlite 10.0.15 → 10.0.16, System.Security.Cryptography.ProtectedData
   10.0.15 → 10.0.16, Microsoft.Extensions.Hosting.WindowsServices 10.0.15 → 10.0.16,
-  Microsoft.NET.Test.Sdk 18.12.0 → 18.13.0, Microsoft.Extensions.Configuration 10.0.15 → 10.0.16,
-  Microsoft.Extensions.Configuration.Binder 10.0.15 → 10.0.16,
-  Microsoft.Extensions.Configuration.EnvironmentVariables 10.0.15 → 10.0.16,
+  Microsoft.Extensions.Configuration 10.0.15 → 10.0.16, Microsoft.Extensions.Configuration.Binder
+  10.0.15 → 10.0.16, Microsoft.Extensions.Configuration.EnvironmentVariables 10.0.15 → 10.0.16,
   Microsoft.Extensions.Configuration.Json 10.0.15 → 10.0.16,
-  Microsoft.Extensions.Configuration.UserSecrets 10.0.15 → 10.0.16.
-
-- **Dependency update (December 2026).** Packages: Microsoft.Graph 6.10.0 → 6.12.0,
-  Microsoft.Identity.Client 4.92.0 → 4.93.0, Serilog 4.4.0 → 4.4.2, Serilog.Sinks.Console 6.1.1 →
-  6.1.2, SkiaSharp 4.156.1 → 4.159.0, SkiaSharp.NativeAssets.Win32 4.156.1 → 4.159.0,
-  xunit.runner.visualstudio 4.0.1 → 4.0.2.
+  Microsoft.Extensions.Configuration.UserSecrets 10.0.15 → 10.0.16, Serilog 4.4.0 → 4.4.2,
+  Serilog.Sinks.Console 6.1.1 → 6.1.2, SkiaSharp 4.156.1 → 4.159.0, SkiaSharp.NativeAssets.Win32
+  4.156.1 → 4.159.0, Microsoft.NET.Test.Sdk 18.12.0 → 18.13.0, xunit.runner.visualstudio 4.0.1 →
+  4.0.2.
 
 - **The message timeline now shows how many attachments a message had.** The SMTP step
   *Accepted and queued* names the count next to the recipients (*1 recipient: … · 2 attachments*),
