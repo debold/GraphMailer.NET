@@ -890,6 +890,9 @@ public partial class MainWindow : Window
         {
             doc.Smtp.Banner,
             doc.Smtp.MaxSizeBytes,
+            // The SMTP timeouts are applied when the listeners are built at service startup.
+            doc.Smtp.IdleTimeoutSeconds,
+            doc.Smtp.SessionTimeoutSeconds,
             doc.Certificate.StoreLocation,
             doc.Certificate.StoreName,
             doc.Certificate.SubjectName,

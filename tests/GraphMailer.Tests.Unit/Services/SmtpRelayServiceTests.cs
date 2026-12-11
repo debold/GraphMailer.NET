@@ -172,4 +172,53 @@ public sealed class SmtpRelayServiceTests
 
         SmtpRelayService.EffectiveSslProtocols().Should().Be(expected);
     }
+
+    // =========================================================================
+    // Session end reasons (timeouts)
+    // =========================================================================
+
+    [Fact]
+    public void IsServerClose_IdleTimeoutReply_IsRecognised()
+    {
+        SmtpRelayService.IsServerClose(true, SmtpServer.Protocol.SmtpReplyCode.ServiceClosingTransmissionChannel,
+                SmtpRelayService.IdleTimeoutResponseText, SmtpRelayService.IdleTimeoutResponseText)
+            .Should().BeTrue();
+    }
+
+    [Fact]
+    public void IsServerClose_OrdinaryErrorReply_IsNotATimeout()
+    {
+        // A reply without quit, another reply code, or another closing text must not be
+        // reported as a timeout.
+        SmtpRelayService.IsServerClose(false, SmtpServer.Protocol.SmtpReplyCode.ServiceClosingTransmissionChannel,
+                SmtpRelayService.IdleTimeoutResponseText, SmtpRelayService.IdleTimeoutResponseText)
+            .Should().BeFalse();
+        SmtpRelayService.IsServerClose(true, SmtpServer.Protocol.SmtpReplyCode.SyntaxError,
+                SmtpRelayService.IdleTimeoutResponseText, SmtpRelayService.IdleTimeoutResponseText)
+            .Should().BeFalse();
+        SmtpRelayService.IsServerClose(true, SmtpServer.Protocol.SmtpReplyCode.ServiceClosingTransmissionChannel,
+                "Too many errors", SmtpRelayService.IdleTimeoutResponseText)
+            .Should().BeFalse();
+    }
+
+    [Fact]
+    public void DescribeIdleTimeout_NamesSecondsAndSetting()
+    {
+        SmtpRelayService.DescribeIdleTimeout(300)
+            .Should().Contain("300 s").And.Contain("Smtp.IdleTimeoutSeconds");
+    }
+
+    [Fact]
+    public void DescribeCancellation_SessionLimit_NamesSecondsAndSetting()
+    {
+        SmtpRelayService.DescribeCancellation(serviceStopping: false, sessionSeconds: 600)
+            .Should().Contain("600 s").And.Contain("Smtp.SessionTimeoutSeconds");
+    }
+
+    [Fact]
+    public void DescribeCancellation_ServiceStopping_SaysSo()
+    {
+        SmtpRelayService.DescribeCancellation(serviceStopping: true, sessionSeconds: 600)
+            .Should().Be("service stopping");
+    }
 }

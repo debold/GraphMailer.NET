@@ -64,6 +64,8 @@ internal sealed class ConfigDocument
     {
         public long MaxSizeBytes { get; set; } = 26_214_400;
         public int MaxRecipients { get; set; } = 500;
+        public int IdleTimeoutSeconds { get; set; } = 300;
+        public int SessionTimeoutSeconds { get; set; } = 600;
         public string Banner { get; set; } = "GraphMailer";
     }
 

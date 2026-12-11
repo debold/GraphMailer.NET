@@ -231,6 +231,171 @@ public class SmtpSessionTrackingTests
     }
 
     // -------------------------------------------------------------------------
+    // Several messages per session, timeouts
+    // -------------------------------------------------------------------------
+
+    [Fact]
+    public async Task OneSession_TwoMessagesToDifferentRecipients_BothQueued()
+    {
+        // A client may hand over several messages on one connection (MAIL, RCPT…, DATA,
+        // MAIL, RCPT…, DATA). Each transaction must be queued on its own.
+        var logs = new CapturingLoggerProvider();
+        await using var host = await SmtpTestHost.StartAsync(loggerProvider: logs);
+
+        using var client = new SmtpClient();
+        await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
+        await client.SendAsync(BuildMessage(to: "first@example.com"));
+        var second = BuildMessage(to: "second@example.com");
+        second.To.Add(MailboxAddress.Parse("third@example.com"));
+        await client.SendAsync(second);
+        await client.DisconnectAsync(quit: true);
+
+        await WaitUntilAsync(() => logs.Entries.Any(e =>
+            e.Message.Contains("Session ended") &&
+            e.Message.Contains("MAIL,RCPT,DATA,MAIL,RCPT,RCPT,DATA,QUIT")));
+        Directory.GetFiles(host.QueueDirectory, "*.eml").Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task OneSession_RsetBetweenTransactions_NextMessageQueued()
+    {
+        var logs = new CapturingLoggerProvider();
+        await using var host = await SmtpTestHost.StartAsync(loggerProvider: logs);
+
+        await using (var smtp = await RawSmtp.ConnectAsync(host.Port))
+        {
+            await smtp.SendAsync("HELO client.example", "250");
+            await smtp.SendAsync("MAIL FROM:<sender@example.com>", "250");
+            await smtp.SendAsync("RSET", "250");
+            await smtp.SendAsync("MAIL FROM:<sender@example.com>", "250");
+            await smtp.SendAsync("RCPT TO:<rcpt@example.com>", "250");
+            await smtp.SendAsync("DATA", "354");
+            await smtp.SendAsync("Subject: after RSET\r\n\r\nbody\r\n.", "250");
+            await smtp.SendAsync("QUIT", "221");
+        }
+
+        await WaitUntilAsync(() => logs.Entries.Any(e =>
+            e.Message.Contains("Session ended") && e.Message.Contains("outcome=clean")));
+        Directory.GetFiles(host.QueueDirectory, "*.eml").Should().HaveCount(1);
+    }
+
+    [Fact]
+    public async Task IdleClient_IsClosedAfterIdleTimeout_AndLoggedWithReason()
+    {
+        // The pattern seen at a customer: the client opens the connection for its next message,
+        // sends HELO and MAIL FROM, and then waits. The server must close it after the idle
+        // timeout and say so in the Information log.
+        var logs = new CapturingLoggerProvider();
+        await using var host = await SmtpTestHost.StartAsync(
+            loggerProvider: logs, idleTimeoutSeconds: 2, sessionTimeoutSeconds: 30);
+
+        await using (var smtp = await RawSmtp.ConnectAsync(host.Port))
+        {
+            await smtp.SendAsync("HELO client.example", "250");
+            await smtp.SendAsync("MAIL FROM:<sender@example.com>", "250");
+            var reply = await smtp.ReadLineAsync(TimeSpan.FromSeconds(10));
+            reply.Should().Be("221 Timeout while waiting for input.", "the server closes the idle connection itself");
+        }
+
+        await WaitUntilAsync(() => logs.Entries.Any(e =>
+            e.Level == LogLevel.Information &&
+            e.Message.Contains("Session ended") &&
+            e.Message.Contains("commands=HELO,MAIL,") &&
+            e.Message.Contains("reason=idle timeout") &&
+            e.Message.Contains("2 s")));
+    }
+
+    [Fact]
+    public async Task LongSession_IsEndedAtSessionTimeout_AndLoggedWithReason()
+    {
+        // Before 1.6.1 every session ended after the library's fixed two minutes, and the
+        // cancellation was logged at Debug only — invisible in a normal log.
+        var logs = new CapturingLoggerProvider();
+        await using var host = await SmtpTestHost.StartAsync(
+            loggerProvider: logs, idleTimeoutSeconds: 30, sessionTimeoutSeconds: 2);
+
+        await using (var smtp = await RawSmtp.ConnectAsync(host.Port))
+        {
+            await smtp.SendAsync("HELO client.example", "250");
+            await smtp.SendAsync("MAIL FROM:<sender@example.com>", "250");
+
+            await WaitUntilAsync(() => logs.Entries.Any(e =>
+                e.Level == LogLevel.Information &&
+                e.Message.Contains("Session ended") &&
+                e.Message.Contains("outcome=cancelled") &&
+                e.Message.Contains("commands=HELO,MAIL,") &&
+                e.Message.Contains("reason=session time limit of 2 s")), timeoutMs: 10_000);
+        }
+    }
+
+    [Fact]
+    public async Task ActiveSession_WithinSessionTimeout_StaysOpen()
+    {
+        // Counterpart of the test above: with a 4 s limit, a session still in use after 3 s
+        // keeps working — the limit is the configured one, not shorter.
+        await using var host = await SmtpTestHost.StartAsync(idleTimeoutSeconds: 30, sessionTimeoutSeconds: 4);
+
+        await using var smtp = await RawSmtp.ConnectAsync(host.Port);
+        await smtp.SendAsync("HELO client.example", "250");
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        await smtp.SendAsync("NOOP", "250");
+        await smtp.SendAsync("QUIT", "221");
+    }
+
+    /// <summary>Minimal line-based SMTP client for sessions MailKit cannot produce (stalls, RSET).</summary>
+    private sealed class RawSmtp : IAsyncDisposable
+    {
+        private readonly System.Net.Sockets.TcpClient _tcp;
+        private readonly Stream _stream;
+        private readonly StreamReader _reader;
+
+        private RawSmtp(System.Net.Sockets.TcpClient tcp)
+        {
+            _tcp = tcp;
+            _stream = tcp.GetStream();
+            _reader = new StreamReader(_stream);
+        }
+
+        public static async Task<RawSmtp> ConnectAsync(int port)
+        {
+            var tcp = new System.Net.Sockets.TcpClient();
+            await tcp.ConnectAsync("127.0.0.1", port);
+            var smtp = new RawSmtp(tcp);
+            (await smtp.ReadReplyAsync(TimeSpan.FromSeconds(5))).Should().StartWith("220");
+            return smtp;
+        }
+
+        /// <summary>Sends one line and asserts the reply code.</summary>
+        public async Task SendAsync(string line, string expectedCode)
+        {
+            await _stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(line + "\r\n"));
+            var reply = await ReadReplyAsync(TimeSpan.FromSeconds(5));
+            reply.Should().StartWith(expectedCode, $"reply to '{line.Split('\r')[0]}'");
+        }
+
+        public Task<string> ReadLineAsync(TimeSpan timeout) => ReadReplyAsync(timeout);
+
+        /// <summary>Reads a full (possibly multi-line) reply and returns its last line.</summary>
+        private async Task<string> ReadReplyAsync(TimeSpan timeout)
+        {
+            using var cts = new CancellationTokenSource(timeout);
+            while (true)
+            {
+                var line = await _reader.ReadLineAsync(cts.Token) ?? "";
+                if (line.Length < 4 || line[3] != '-')
+                    return line;
+            }
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            _reader.Dispose();
+            await _stream.DisposeAsync();
+            _tcp.Dispose();
+        }
+    }
+
+    // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------
 

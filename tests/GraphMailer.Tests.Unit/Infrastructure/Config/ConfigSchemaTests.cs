@@ -552,6 +552,23 @@ public sealed class ConfigMigratorTests : IDisposable
     }
 
     [Fact]
+    public void Migrate_V13_ToV14_IsAdditiveOnly_LeavesTheSmtpTimeoutsAbsent()
+    {
+        // v14 introduced Smtp.IdleTimeoutSeconds / SessionTimeoutSeconds. Absent keys fall back
+        // to the defaults (300 / 600), so nothing has to be written.
+        var root = JsonNode.Parse(
+            """{ "SchemaVersion": 13, "Smtp": { "MaxRecipients": 800 } }""")!.AsObject();
+
+        var changed = ConfigSchema.Migrate(root);
+
+        changed.Should().BeTrue();
+        ConfigSchema.ReadVersion(root).Should().Be(ConfigSchema.Current);
+        root["Smtp"]!["MaxRecipients"]!.GetValue<int>().Should().Be(800);
+        root["Smtp"]!.AsObject().ContainsKey("IdleTimeoutSeconds").Should().BeFalse();
+        root["Smtp"]!.AsObject().ContainsKey("SessionTimeoutSeconds").Should().BeFalse();
+    }
+
+    [Fact]
     public void Migrate_V12_ToV13_IsAdditiveOnly_LeavesTheLogFilesSectionAbsent()
     {
         // v13 introduced LogFiles.RetentionDays / ErrorRetentionDays. The defaults (7 / 30 days)

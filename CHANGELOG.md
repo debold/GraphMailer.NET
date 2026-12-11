@@ -13,6 +13,11 @@
   timeline shows the step *Sent back to the queue for another try* with the Windows account that
   did it. Messages Microsoft 365 already accepted are never sent twice.
 
+- **Configurable SMTP timeouts.** The **SMTP** page has two new fields under **Limits**:
+  *Idle timeout* (`Smtp.IdleTimeoutSeconds`, default 300 s) and *Session timeout*
+  (`Smtp.SessionTimeoutSeconds`, default 600 s). Both take effect after a service restart. Config
+  schema **v14**, additive.
+
 ### Changed
 
 - **Dependency update (December 2026).** Packages: Microsoft.AspNetCore.DataProtection 10.0.15 →
@@ -36,6 +41,18 @@
   Activity** list had that the timeline did not.
 
 ### Fixed
+
+- **SMTP sessions no longer end after two minutes.** The SMTP library ended every session two
+  minutes after the connection was opened, however active the client still was. A client that
+  opens the connection for its next mail early and then waits, or a slow upload of a large
+  message, lost the message, while some clients still reported it as sent. The limit is now
+  10 minutes by default and configurable (see above).
+
+- **Sessions the server ends are visible in the log.** A session ended by the session limit or the
+  idle timeout used to leave only a Debug line, so in a normal log the connection simply had no
+  end. It now gets the usual *Session ended* summary at Information level, with the commands the
+  client sent and a `reason=` that names the limit and its setting. A session that ends without
+  QUIT after an error reply names that reply.
 
 - **Sender Routing shows which setting depends on which.** On the **Access Control** page the
   card now hangs two equal ways off the master switch: *Routes*, which send through their own

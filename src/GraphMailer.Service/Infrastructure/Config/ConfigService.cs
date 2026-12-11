@@ -331,6 +331,8 @@ internal sealed class ConfigService
         {
             MaxSizeBytes = s["MaxSizeBytes"]?.GetValue<long>() ?? 26_214_400,
             MaxRecipients = s["MaxRecipients"]?.GetValue<int>() ?? 500,
+            IdleTimeoutSeconds = s["IdleTimeoutSeconds"]?.GetValue<int>() ?? 300,
+            SessionTimeoutSeconds = s["SessionTimeoutSeconds"]?.GetValue<int>() ?? 600,
             Banner = Str(s, "Banner") ?? "GraphMailer",
         };
     }
@@ -439,6 +441,8 @@ internal sealed class ConfigService
         var o = EnsureSection(root, "Smtp");
         o["MaxSizeBytes"] = s.MaxSizeBytes;
         o["MaxRecipients"] = s.MaxRecipients;
+        o["IdleTimeoutSeconds"] = s.IdleTimeoutSeconds;
+        o["SessionTimeoutSeconds"] = s.SessionTimeoutSeconds;
         o["Banner"] = s.Banner;
     }
 

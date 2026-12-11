@@ -119,6 +119,74 @@ public sealed class SmtpOptionsValidatorTests
     }
 
     // =========================================================================
+    // Timeouts
+    // =========================================================================
+
+    [Fact]
+    public void Defaults_IdleTimeout300_SessionTimeout600()
+    {
+        // 300 s is what RFC 5321 asks a server to wait for a command and the SmtpServer
+        // library's own default; 600 s replaces the library's 2-minute session limit.
+        var opts = new SmtpOptions();
+        opts.IdleTimeoutSeconds.Should().Be(300);
+        opts.SessionTimeoutSeconds.Should().Be(600);
+        BuildSut().Validate(null, opts).Succeeded.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(30, 60)]
+    [InlineData(300, 600)]
+    [InlineData(600, 600)]      // equal is allowed
+    [InlineData(3600, 7200)]
+    public void Validate_TimeoutsInRange_Succeed(int idle, int session)
+    {
+        var opts = new SmtpOptions { IdleTimeoutSeconds = idle, SessionTimeoutSeconds = session };
+
+        BuildSut().Validate(null, opts).Succeeded.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(29)]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(3601)]
+    public void Validate_IdleTimeoutOutOfRange_Fails(int idle)
+    {
+        var opts = new SmtpOptions { IdleTimeoutSeconds = idle, SessionTimeoutSeconds = 7200 };
+
+        var result = BuildSut().Validate(null, opts);
+
+        result.Failed.Should().BeTrue();
+        result.FailureMessage.Should().Contain("IdleTimeoutSeconds");
+    }
+
+    [Theory]
+    [InlineData(59)]
+    [InlineData(7201)]
+    public void Validate_SessionTimeoutOutOfRange_Fails(int session)
+    {
+        var opts = new SmtpOptions { IdleTimeoutSeconds = 30, SessionTimeoutSeconds = session };
+
+        var result = BuildSut().Validate(null, opts);
+
+        result.Failed.Should().BeTrue();
+        result.FailureMessage.Should().Contain("SessionTimeoutSeconds");
+    }
+
+    [Fact]
+    public void Validate_SessionTimeoutBelowIdleTimeout_Fails()
+    {
+        // Every waiting client would hit the session limit first, so the idle value would
+        // silently mean nothing.
+        var opts = new SmtpOptions { IdleTimeoutSeconds = 900, SessionTimeoutSeconds = 600 };
+
+        var result = BuildSut().Validate(null, opts);
+
+        result.Failed.Should().BeTrue();
+        result.FailureMessage.Should().Contain("must not be lower");
+    }
+
+    // =========================================================================
     // Range constants
     // =========================================================================
 

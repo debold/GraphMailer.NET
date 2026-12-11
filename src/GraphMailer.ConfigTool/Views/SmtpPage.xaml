@@ -238,6 +238,10 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="16"/>
                             <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="16"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="16"/>
+                            <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="Max message size (MB)"
@@ -293,6 +297,46 @@
                                    Grid.Column="1"
                                    Margin="16,18,0,0"
                                    Text="Shown in the SMTP greeting (EHLO). Does not affect mail delivery."
+                                   Style="{StaticResource HintText}"/>
+                        <StackPanel Grid.Row="6"
+                                    Grid.Column="0">
+                            <TextBlock Text="Idle timeout (seconds)"
+                                       Style="{StaticResource LabelText}"
+                                       Margin="0,0,0,4"/>
+                            <TextBox x:Name="IdleTimeoutSeconds"
+                                     Text="300"
+                                     Width="120"
+                                     HorizontalAlignment="Left"
+                                     h:NumericField.Min="30"
+                                     h:NumericField.Max="3600"
+                                     ToolTip="How long the server waits for the client's next command before it closes the connection.&#x0a;Default 300 (5 minutes, as RFC 5321 recommends). Range 30-3600.&#x0a;Takes effect after a service restart."
+                                     TextChanged="AnyField_Changed"/>
+                        </StackPanel>
+                        <TextBlock Grid.Row="6"
+                                   Grid.Column="1"
+                                   Margin="16,18,0,0"
+                                   Text="Some programs open the connection for their next mail early and wait until it is ready. Raise this if such sessions end with an idle timeout in the log."
+                                   TextWrapping="Wrap"
+                                   Style="{StaticResource HintText}"/>
+                        <StackPanel Grid.Row="8"
+                                    Grid.Column="0">
+                            <TextBlock Text="Session timeout (seconds)"
+                                       Style="{StaticResource LabelText}"
+                                       Margin="0,0,0,4"/>
+                            <TextBox x:Name="SessionTimeoutSeconds"
+                                     Text="600"
+                                     Width="120"
+                                     HorizontalAlignment="Left"
+                                     h:NumericField.Min="60"
+                                     h:NumericField.Max="7200"
+                                     ToolTip="Longest an SMTP session may last in total, from connect to QUIT, including the upload of the message.&#x0a;Default 600 (10 minutes). Range 60-7200; not lower than the idle timeout.&#x0a;Takes effect after a service restart."
+                                     TextChanged="AnyField_Changed"/>
+                        </StackPanel>
+                        <TextBlock Grid.Row="8"
+                                   Grid.Column="1"
+                                   Margin="16,18,0,0"
+                                   Text="Also bounds the upload of a large message. Raise it for big attachments over slow lines."
+                                   TextWrapping="Wrap"
                                    Style="{StaticResource HintText}"/>
                     </Grid>
                 </StackPanel>

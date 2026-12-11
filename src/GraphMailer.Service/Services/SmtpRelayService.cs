@@ -56,6 +56,7 @@ internal sealed class SmtpRelayService : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        _stoppingToken = stoppingToken;
         var allEntries = _serverEntries.CurrentValue;
         if (allEntries.Count == 0)
         {
@@ -167,13 +168,22 @@ internal sealed class SmtpRelayService : BackgroundService
     {
         var smtpOpts = _smtpOptions.CurrentValue;
         var mode = entry.Mode ?? "Plain";
+        var timeouts = new SessionTimeouts(smtpOpts.IdleTimeoutSeconds, smtpOpts.SessionTimeoutSeconds);
 
         var builder = new SmtpServerOptionsBuilder()
             .ServerName(smtpOpts.Banner)
             .MaxMessageSize(EffectiveMaxMessageSize(smtpOpts.MaxSizeBytes, _logger))
+            // How long the server waits for the next command. The library default is the same
+            // five minutes; it is set explicitly so the configured value is the one in force.
+            .CommandWaitTimeout(TimeSpan.FromSeconds(timeouts.IdleSeconds))
             .Endpoint(ep =>
             {
                 ep.Port(entry.Port);
+
+                // Total session length. Without this the library ends every session after two
+                // minutes, however active the client still is: a slow upload or a client that
+                // prepares its next message on an open connection was cut off mid-session.
+                ep.SessionTimeout(TimeSpan.FromSeconds(timeouts.SessionSeconds));
 
                 // Plain-mode endpoints must explicitly allow authentication without TLS;
                 // otherwise SmtpServer does not advertise AUTH in EHLO and clients
@@ -247,11 +257,12 @@ internal sealed class SmtpRelayService : BackgroundService
         var options = builder.Build();
 
         _logger.LogInformation(
-            "[SmtpRelay] Configured listener on port {Port} (mode: {Mode}, auth: {Auth})",
-            entry.Port, mode, entry.AuthRequired ? "required" : "optional");
+            "[SmtpRelay] Configured listener on port {Port} (mode: {Mode}, auth: {Auth}, idle timeout: {IdleTimeout}s, session timeout: {SessionTimeout}s)",
+            entry.Port, mode, entry.AuthRequired ? "required" : "optional",
+            timeouts.IdleSeconds, timeouts.SessionSeconds);
 
         var server = new SmtpServer.SmtpServer(options, _serviceProvider);
-        AttachSessionLogging(server, entry);
+        AttachSessionLogging(server, entry, timeouts);
         return server;
     }
 
@@ -312,8 +323,26 @@ internal sealed class SmtpRelayService : BackgroundService
     /// pad the summary line arbitrarily. RFC 5321 limits a domain to 255 characters.</summary>
     private const int MaxLoggedGreetingName = 255;
 
+    /// <summary>The timeouts a listener was started with — needed to name the cause when a
+    /// session ends on one of them.</summary>
+    internal readonly record struct SessionTimeouts(int IdleSeconds, int SessionSeconds);
+
+    /// <summary>Message SmtpServer sends (221) when <c>CommandWaitTimeout</c> expires.</summary>
+    internal const string IdleTimeoutResponseText = "Timeout while waiting for input.";
+
+    /// <summary>Message SmtpServer sends (221) when the session is cancelled — session time limit
+    /// or service stop. The spelling is the library's own.</summary>
+    internal const string CancelledResponseText = "The session has be cancelled.";
+
+    private CancellationToken _stoppingToken;
+
     private sealed class SessionTracker
     {
+        /// <summary>Why the server ended the session, when it did (a timeout); null otherwise.</summary>
+        public string? EndReason;
+        /// <summary>The last error reply sent to the client (e.g. "501 …"), for sessions that end
+        /// without QUIT after the client got an error.</summary>
+        public string? LastError;
         public readonly Stopwatch Stopwatch = Stopwatch.StartNew();
         public string LastStage = SessionStages.Connect;
         public bool QuitSeen;
@@ -366,13 +395,49 @@ internal sealed class SmtpRelayService : BackgroundService
                 : greeting;
     }
 
+    /// <summary>Remembers a server-side end of the session (idle timeout) or the last error reply,
+    /// so the summary line can say why a session ended without QUIT.</summary>
+    private void OnResponseException(SessionTracker tracker, SmtpResponseExceptionEventArgs e, SessionTimeouts timeouts)
+    {
+        var response = e.Exception?.Response;
+        if (response is null)
+            return;
+
+        var quit = e.Exception!.IsQuitRequested;
+        if (IsServerClose(quit, response.ReplyCode, response.Message, IdleTimeoutResponseText))
+            tracker.EndReason = DescribeIdleTimeout(timeouts.IdleSeconds);
+        else if (IsServerClose(quit, response.ReplyCode, response.Message, CancelledResponseText))
+            tracker.EndReason = DescribeCancellation(_stoppingToken.IsCancellationRequested, timeouts.SessionSeconds);
+        else
+            tracker.LastError = $"{(int)response.ReplyCode} {response.Message}";
+    }
+
+    /// <summary>True for the 221 SmtpServer sends when it closes the session itself with the
+    /// given text (<see cref="IdleTimeoutResponseText"/> or <see cref="CancelledResponseText"/>).</summary>
+    internal static bool IsServerClose(bool quit, SmtpReplyCode code, string? message, string expected) =>
+        quit
+        && code == SmtpReplyCode.ServiceClosingTransmissionChannel
+        && string.Equals(message, expected, StringComparison.Ordinal);
+
+    internal static string DescribeIdleTimeout(int idleSeconds) =>
+        $"idle timeout: no command from the client for {idleSeconds} s (Smtp.IdleTimeoutSeconds)";
+
+    /// <summary>
+    /// Names the cause of a cancelled session. SmtpServer cancels a session for two reasons only:
+    /// the service is stopping, or the session reached its total time limit.
+    /// </summary>
+    internal static string DescribeCancellation(bool serviceStopping, int sessionSeconds) =>
+        serviceStopping
+            ? "service stopping"
+            : $"session time limit of {sessionSeconds} s reached (Smtp.SessionTimeoutSeconds)";
+
     /// <summary>
     /// Records the finished session into the hourly statistics bucket and optionally logs
     /// the one-line summary. Idempotent per session: SmtpServer can raise Faulted and
     /// Completed for the same session — only the first call counts.
     /// </summary>
     private void FinalizeSession(ISessionContext context, SmtpServerEntry entry, string ip,
-        SessionOutcome outcome, bool logSummary)
+        SessionOutcome outcome, bool logSummary, SessionTimeouts timeouts, string? reason = null)
     {
         if (!context.Properties.TryGetValue(TrackerKey, out var value) || value is not SessionTracker tracker)
             return;   // probe connection or tracking not attached
@@ -397,20 +462,43 @@ internal sealed class SmtpRelayService : BackgroundService
         }
         catch { /* disposed */ }
 
+        // A server-side end (timeout) outranks everything; a session that ended without QUIT
+        // after an error reply names that reply, which is usually why the client gave up.
+        reason ??= tracker.EndReason;
+        // SmtpServer ends a session that hits its time limit while a command is still running
+        // (e.g. during DATA) without an exception, so it arrives here as "completed".
+        if (reason is null && outcome != SessionOutcome.Clean
+            && tracker.Stopwatch.Elapsed >= TimeSpan.FromSeconds(timeouts.SessionSeconds))
+            reason = DescribeCancellation(_stoppingToken.IsCancellationRequested, timeouts.SessionSeconds);
+        if (reason is null && outcome != SessionOutcome.Clean && tracker.LastError is not null)
+            reason = $"last error sent: {tracker.LastError}";
+
         if (logSummary)
         {
             var commands = tracker.TotalCommands > MaxLoggedCommands
                 ? $"{string.Join(",", tracker.Commands)},+{tracker.TotalCommands - MaxLoggedCommands} more"
                 : tracker.Commands.Count > 0 ? string.Join(",", tracker.Commands) : "(none)";
-            _logger.LogInformation(
-                "[SmtpRelay] Session ended for {Ip} on port {Port}: outcome={Outcome}, helo={Greeting}, last stage={Stage}, tls={Tls}, auth={AuthUser}, commands={Commands}, duration={DurationMs}ms",
-                ip, entry.Port,
-                outcome.ToString().ToLowerInvariant(),
-                tracker.GreetingName.Length > 0 ? tracker.GreetingName : "(none)",
-                tracker.LastStage,
-                tls ? "yes" : "no",
-                authenticated ? authUser : "no",
-                commands, tracker.Stopwatch.ElapsedMilliseconds);
+            var greeting = tracker.GreetingName.Length > 0 ? tracker.GreetingName : "(none)";
+            if (reason is null)
+                _logger.LogInformation(
+                    "[SmtpRelay] Session ended for {Ip} on port {Port}: outcome={Outcome}, helo={Greeting}, last stage={Stage}, tls={Tls}, auth={AuthUser}, commands={Commands}, duration={DurationMs}ms",
+                    ip, entry.Port,
+                    outcome.ToString().ToLowerInvariant(),
+                    greeting,
+                    tracker.LastStage,
+                    tls ? "yes" : "no",
+                    authenticated ? authUser : "no",
+                    commands, tracker.Stopwatch.ElapsedMilliseconds);
+            else
+                _logger.LogInformation(
+                    "[SmtpRelay] Session ended for {Ip} on port {Port}: outcome={Outcome}, helo={Greeting}, last stage={Stage}, tls={Tls}, auth={AuthUser}, commands={Commands}, duration={DurationMs}ms, reason={Reason}",
+                    ip, entry.Port,
+                    outcome.ToString().ToLowerInvariant(),
+                    greeting,
+                    tracker.LastStage,
+                    tls ? "yes" : "no",
+                    authenticated ? authUser : "no",
+                    commands, tracker.Stopwatch.ElapsedMilliseconds, reason);
         }
 
         // Fire-and-forget: metrics must never block or fault the SMTP event pipeline
@@ -427,7 +515,7 @@ internal sealed class SmtpRelayService : BackgroundService
         });
     }
 
-    private void AttachSessionLogging(SmtpServer.SmtpServer server, SmtpServerEntry entry)
+    private void AttachSessionLogging(SmtpServer.SmtpServer server, SmtpServerEntry entry, SessionTimeouts timeouts)
     {
         server.SessionCreated += (_, e) =>
         {
@@ -446,6 +534,7 @@ internal sealed class SmtpRelayService : BackgroundService
                 var tracker = new SessionTracker();
                 e.Context.Properties[TrackerKey] = tracker;
                 e.Context.CommandExecuted += (_, ce) => OnCommandExecuted(tracker, ce);
+                e.Context.ResponseException += (_, re) => OnResponseException(tracker, re, timeouts);
             }
 
             // Tag sessions on auth-required endpoints so SmtpMailboxFilter can
@@ -460,7 +549,7 @@ internal sealed class SmtpRelayService : BackgroundService
             if (_probeRegistry.IsProbeConnection(entry.Port, ip))
                 _logger.LogDebug("[SmtpRelay] Health-probe session ended for {Ip} on port {Port}", ip, entry.Port);
             else
-                FinalizeSession(e.Context, entry, ip, SessionOutcome.Clean, logSummary: true);
+                FinalizeSession(e.Context, entry, ip, SessionOutcome.Clean, logSummary: true, timeouts);
         };
 
         server.SessionFaulted += (_, e) =>
@@ -477,7 +566,7 @@ internal sealed class SmtpRelayService : BackgroundService
                 return;
             }
 
-            FinalizeSession(e.Context, entry, ip, SessionOutcome.Faulted, logSummary: false);
+            FinalizeSession(e.Context, entry, ip, SessionOutcome.Faulted, logSummary: false, timeouts);
 
             // IOException "unexpected EOF / 0 bytes" happens when a plain-text client
             // connects to an Implicit-TLS port (port 465) or the client drops the
@@ -516,9 +605,17 @@ internal sealed class SmtpRelayService : BackgroundService
         server.SessionCancelled += (_, e) =>
         {
             var ip = IpFilterService.GetRemoteIp(e.Context)?.ToString() ?? "unknown";
-            _logger.LogDebug("[SmtpRelay] Session cancelled for {Ip} on port {Port}", ip, entry.Port);
-            if (!_probeRegistry.IsProbeConnection(entry.Port, ip))
-                FinalizeSession(e.Context, entry, ip, SessionOutcome.Cancelled, logSummary: false);
+            if (_probeRegistry.IsProbeConnection(entry.Port, ip))
+            {
+                _logger.LogDebug("[SmtpRelay] Health-probe session cancelled for {Ip} on port {Port}", ip, entry.Port);
+                return;
+            }
+
+            // Logged at Information with the full summary: a session the server ends on its
+            // time limit is exactly what an operator needs to see when a client claims it sent
+            // a message that never arrived. Before 1.6.1 this line was Debug only.
+            FinalizeSession(e.Context, entry, ip, SessionOutcome.Cancelled, logSummary: true, timeouts,
+                DescribeCancellation(_stoppingToken.IsCancellationRequested, timeouts.SessionSeconds));
         };
     }
 }

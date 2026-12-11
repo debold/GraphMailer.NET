@@ -63,5 +63,23 @@ public sealed class SmtpOptions
     /// </summary>
     public int MaxRecipients { get; init; } = 500;
 
+    /// <summary>
+    /// Seconds the server waits for the client's next command before it closes the connection
+    /// (SmtpServer answers "221 Timeout while waiting for input."). Default: 300 – the five minutes RFC 5321 (4.5.3.2.7) asks a server to wait.
+    /// Some clients open the connection for the next message early, send HELO and MAIL FROM and
+    /// only continue once that message is ready; a shorter wait drops those connections.
+    /// Range 30–3600 (<c>SmtpOptionsValidator</c>). Read when the listeners start.
+    /// </summary>
+    public int IdleTimeoutSeconds { get; init; } = 300;
+
+    /// <summary>
+    /// Longest an SMTP session may last in total, from connect to QUIT, before the server ends
+    /// it. Default: 600 (10 minutes). It also bounds the upload of a large message, so a slow
+    /// line needs a higher value. Before 1.6.1 this was the SmtpServer library's fixed default
+    /// of 2 minutes, which ended slow clients mid-session. Range 60–7200
+    /// (<c>SmtpOptionsValidator</c>). Read when the listeners start.
+    /// </summary>
+    public int SessionTimeoutSeconds { get; init; } = 600;
+
     public string Banner { get; init; } = "GraphMailer";
 }

@@ -69,6 +69,8 @@ public partial class SmtpPage : UserControl
 
         MaxSizeMb.Text = (doc.Smtp.MaxSizeBytes / 1_048_576).ToString();
         MaxRecipients.Text = doc.Smtp.MaxRecipients.ToString();
+        IdleTimeoutSeconds.Text = doc.Smtp.IdleTimeoutSeconds.ToString();
+        SessionTimeoutSeconds.Text = doc.Smtp.SessionTimeoutSeconds.ToString();
         SmtpBanner.Text = string.IsNullOrWhiteSpace(doc.Smtp.Banner) ? "GraphMailer" : doc.Smtp.Banner;
 
         // Re-select saved TLS certificate by CN
@@ -105,6 +107,8 @@ public partial class SmtpPage : UserControl
         doc.Smtp.MaxRecipients = int.TryParse(MaxRecipients.Text, out var rcpt) && rcpt is >= 1 and <= 1000
             ? rcpt
             : 500;
+        (doc.Smtp.IdleTimeoutSeconds, doc.Smtp.SessionTimeoutSeconds) =
+            SmtpTimeoutInput.Parse(IdleTimeoutSeconds.Text, SessionTimeoutSeconds.Text);
         doc.Smtp.Banner = string.IsNullOrWhiteSpace(SmtpBanner.Text) ? "GraphMailer" : SmtpBanner.Text.Trim();
 
         if (TlsCertList.SelectedItem is CertItem cert)

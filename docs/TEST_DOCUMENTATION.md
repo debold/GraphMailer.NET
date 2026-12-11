@@ -205,6 +205,11 @@ password. Every branch decides whether a password is written to disk. The tests 
 | `Validate_DefaultMaxRecipients_Is500` | Untouched `SmtpOptions` | `MaxRecipients == 500` — matches Exchange Online's own default, so making it configurable changed no behaviour |
 | `ExchangeOnlineMaxBytes_Is150Mb` | Constant value check | `SmtpOptionsValidator.ExchangeOnlineMaxBytes == 150 * 1024 * 1024` |
 | `RecipientRange_MatchesMicrosoftLimits` | Constant value check | `MinRecipients == 1`, `MaxRecipients == 1000` |
+| `Defaults_IdleTimeout300_SessionTimeout600` | Untouched `SmtpOptions` | `IdleTimeoutSeconds == 300` (RFC 5321, library default), `SessionTimeoutSeconds == 600`; validation succeeds |
+| `Validate_TimeoutsInRange_Succeed` (Theory, 4 cases) | 30/60, 300/600, 600/600, 3600/7200 | Each succeeds — equal values are allowed |
+| `Validate_IdleTimeoutOutOfRange_Fails` (Theory, 4 cases) | `IdleTimeoutSeconds` = 29, 0, -1, 3601 | Fails; message contains `"IdleTimeoutSeconds"` |
+| `Validate_SessionTimeoutOutOfRange_Fails` (Theory, 2 cases) | `SessionTimeoutSeconds` = 59, 7201 | Fails; message contains `"SessionTimeoutSeconds"` |
+| `Validate_SessionTimeoutBelowIdleTimeout_Fails` | Idle 900, session 600 | Fails — every waiting client would hit the session limit first |
 
 ---
 
@@ -1363,6 +1368,11 @@ synced when it is.
 | `EffectiveSslProtocols_HostWithoutTls13_OffersTls12Only` | Older Windows build (Schannel without TLS 1.3) | `Tls12` — no protocol flag its Schannel does not know |
 | `EffectiveSslProtocols_NeverOffersAnythingBelowTls12` (Theory) | Both host capabilities | No SSL 2/3, TLS 1.0/1.1 bit ever set — the 1.2 floor is why the OS default (`SslProtocols.None`) is not used |
 | `EffectiveSslProtocols_OnThisHost_MatchesItsOsCapability` | Parameterless overload vs. the build-number probe | Both agree — guards the OS check itself |
+| `IsServerClose_IdleTimeoutReply_IsRecognised` | `221 Timeout while waiting for input.` with quit | Recognised as the server's idle-timeout close |
+| `IsServerClose_OrdinaryErrorReply_IsNotATimeout` | Same text without quit; other reply code; other text | Not reported as a timeout |
+| `DescribeIdleTimeout_NamesSecondsAndSetting` | 300 s | Reason names `300 s` and `Smtp.IdleTimeoutSeconds` |
+| `DescribeCancellation_SessionLimit_NamesSecondsAndSetting` | Not stopping, 600 s | Reason names `600 s` and `Smtp.SessionTimeoutSeconds` |
+| `DescribeCancellation_ServiceStopping_SaysSo` | Service stopping | `service stopping` |
 
 ---
 
@@ -2321,6 +2331,11 @@ comes from actual `RCPT TO` commands rather than a literal in the test. No tenan
 | `AbortedSession_LogsSummaryWithOutcomeAndStage` | Authenticated client drops without QUIT | One Information log line `Session ended … outcome=aborted … last stage=auth` (the operator's in-log abort signal) |
 | `Session_LogsSummaryWithClientAnnouncedHeloName` | Client greets with `LocalDomain = legacy-app.example.local` | Summary line contains `helo=legacy-app.example.local` (distinguishes clients behind one IP) |
 | `Session_ClientNeverGreets_LogsSummaryWithHeloNone` | Raw client sends QUIT without HELO/EHLO | Summary line contains `helo=(none)` instead of an empty field |
+| `OneSession_TwoMessagesToDifferentRecipients_BothQueued` | MailKit sends two messages on one connection, the second to two recipients | Two `.eml` in the queue; summary lists `MAIL,RCPT,DATA,MAIL,RCPT,RCPT,DATA,QUIT` |
+| `OneSession_RsetBetweenTransactions_NextMessageQueued` | Raw client: MAIL, RSET, MAIL, RCPT, DATA | One message queued, outcome clean |
+| `IdleClient_IsClosedAfterIdleTimeout_AndLoggedWithReason` | Idle timeout 2 s; client sends HELO + MAIL FROM, then waits | Server answers `221 Timeout while waiting for input.`; Information summary with `commands=HELO,MAIL` and `reason=idle timeout … 2 s` |
+| `LongSession_IsEndedAtSessionTimeout_AndLoggedWithReason` | Session timeout 2 s, idle 30 s; client waits after MAIL FROM | Information summary `outcome=cancelled … reason=session time limit of 2 s` (was a Debug line only before 1.6.1) |
+| `ActiveSession_WithinSessionTimeout_StaysOpen` | Session timeout 4 s; NOOP after 3 s | Session still answers `250` and quits cleanly |
 
 ---
 
@@ -2577,6 +2592,16 @@ release of its own repository, the filter is an allow-list of exactly that — h
 
 ---
 
+### SMTP timeout fields (`ConfigTool/SmtpTimeoutInputTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Parse_ValidValues_AreKept` | 900 / 1800 | Kept |
+| `Parse_InvalidValues_FallBackToDefaults` (Theory, 4 cases) | Empty, text, below and above range | 300 / 600 — nothing the page saves can fail `SmtpOptionsValidator` |
+| `Parse_SessionBelowIdle_IsRaisedToIdle` | 1200 / 600 | 1200 / 1200 |
+
+---
+
 ### List counter line — shared by the paged ConfigTool lists (`ConfigTool/ListCountLabelTests.cs`)
 
 Logs and Messages both page their rows and cap what they scan, so the
@@ -2698,6 +2723,7 @@ Daily opt-in heartbeat scheduler: persists cadence + install id + counter waterm
 | `Migrate_V11_ToV12_IsAdditiveOnly_ContentUnchangedExceptVersion` | v11 doc with `SenderValidation.Enabled` | Version stamped, existing content untouched, `SenderRouting` section not created (binder default = routing off) |
 | `Migrate_V11_ToV12_LeavesTheNewSenderValidationFlagAbsent_SoItDefaultsToOff` | v11 doc with `SenderValidation.Enabled` | `AcceptMailboxlessSenders` stays absent — it needs an extra Graph permission, so an upgrade must never turn it on |
 | `Migrate_V12_ToV13_IsAdditiveOnly_LeavesTheLogFilesSectionAbsent` | v12 doc with `Serilog.MinimumLevel` | Version stamped, existing content untouched, `LogFiles` section not created (binder defaults = 7 / 30 days) |
+| `Migrate_V13_ToV14_IsAdditiveOnly_LeavesTheSmtpTimeoutsAbsent` | v13 doc with `Smtp.MaxRecipients` | Version stamped, content untouched, timeout keys not created (binder defaults = 300 / 600 s) |
 | `Migrate_AlreadyCurrent_IsNoOp` | Doc already at current version | `false` (no change) |
 | `Migrate_Idempotent` | Migrate twice | First `true`, second `false` |
 | `Migrate_NewerThanBuild_LeavesFileAlone` | `SchemaVersion = Current + 1` | `false`; version left untouched |
@@ -2783,6 +2809,8 @@ Verifies that every JSON key written by the service (`graphmailer.json`) is corr
 | `Load_Recommendations_Absent_DefaultsToNothingDismissed` | No `Recommendations` section (pre-v5 config) | `doc.Recommendations.Dismissed` empty — every applicable hint is shown until hidden |
 | `Load_Smtp_MaxRecipients_AppearsInDocSmtpMaxRecipients` | `Smtp.MaxRecipients = 800` | `doc.Smtp.MaxRecipients == 800` |
 | `Load_Smtp_MaxRecipientsAbsent_DefaultsTo500` | `Smtp` section without the key (pre-v8 config) | `doc.Smtp.MaxRecipients == 500` — Exchange Online's own default for `RecipientLimits` |
+| `Load_Smtp_Timeouts_AppearInDocSmtp` | `IdleTimeoutSeconds` 900, `SessionTimeoutSeconds` 1800 | Both on `doc.Smtp` |
+| `Load_Smtp_TimeoutsAbsent_DefaultTo300And600` | `Smtp` section without the keys (pre-v14 config) | 300 and 600 |
 | `Load_MalwareScan_Scalars_AppearInDoc` | Mode, timeout, max scan bytes, retention in JSON | All four surface in `doc.MalwareScan` |
 | `Load_MalwareScan_Absent_DefaultsToAuditMode` | No `MalwareScan` section (pre-v10 config) | `Mode == "Audit"` — an upgrade must not start rejecting mail |
 | `Load_MalwareScan_UnknownMode_FallsBackToAudit` | `Mode: "Enfroce"` (typo) | `"Audit"` — a typo must never resolve to the blocking mode |
@@ -2838,7 +2866,7 @@ Verifies that `ConfigService.Save()` writes the correct JSON keys so that `Micro
 | `Save_RecipientAddressesEmpty_DisablesAdminNotifications` | Empty recipient list | `AdminNotifications:Enabled == false` |
 | `Save_NotifGraphCertExpiring_False_BindsToGraphCertificateExpiringWarningEnabled_False` | `NotifGraphCertExpiring = false` | `GraphCertificateExpiringWarning:Enabled == false` |
 | `Save_Servers_AuthModeBindsToSmtpServerEntry` | Two listeners with AuthMode `None` / `Required` | `SmtpServerEntry.AuthMode` binds, and `AcceptsCredentials`/`IsPlaintext` reflect it |
-| `Save_SmtpLimits_BindToSmtpOptions` | `doc.Smtp` with 50 MB / 800 recipients / banner `Relay` saved | `Smtp:MaxSizeBytes`, `Smtp:MaxRecipients`, `Smtp:Banner` all bind — a raised tenant `RecipientLimits` must reach the service, not just the ConfigTool |
+| `Save_SmtpLimits_BindToSmtpOptions` | `doc.Smtp` with 50 MB / 800 recipients / banner `Relay` / idle 900 s / session 1800 s saved | `Smtp:MaxSizeBytes`, `Smtp:MaxRecipients`, `Smtp:Banner`, `Smtp:IdleTimeoutSeconds`, `Smtp:SessionTimeoutSeconds` all bind — a raised tenant `RecipientLimits` must reach the service, not just the ConfigTool |
 | `Save_SubjectPrefix_BindsToAdminNotificationsSubjectPrefix` | `SubjectPrefix = "[PROD]"` | `AdminNotifications:SubjectPrefix == "[PROD]"` |
 | `Save_ScheduledReport_BindsToAdminNotificationsScheduledReport` | `doc.Notification.Report*` set (Monthly, 08:30, Friday, day 5) saved | `AdminNotifications:ScheduledReport` binds to `ScheduledReportOptions` (Enabled, Frequency, TimeOfDay, DayOfWeek, DayOfMonth) |
 | `Save_NotifIpBlocked_False_BindsToIpBlockedAlertEnabled_False` | `NotifIpBlocked = false` | `IpBlockedAlert:Enabled == false` |

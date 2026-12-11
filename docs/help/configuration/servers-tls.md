@@ -98,6 +98,8 @@ certificate is missing. Changing the option requires a **service restart**.
 | Max message size (MB) | `25` | Largest message accepted during SMTP DATA. Range 1–150. |
 | Max recipients per message | `500` | Most envelope recipients accepted for one message. Range 1–1000. |
 | SMTP banner | `GraphMailer` | The name announced in the SMTP greeting (EHLO). Cosmetic — does not affect delivery. |
+| Idle timeout (seconds) | `300` | How long the server waits for the client's next command before it closes the connection. Range 30–3600. |
+| Session timeout (seconds) | `600` | Longest a session may last in total, from connect to QUIT, including the upload of the message. Range 60–7200, not lower than the idle timeout. |
 
 Both limits mirror settings **your tenant owns**, and GraphMailer cannot read them: no Microsoft
 Graph permission the service holds exposes them, and one that did would mean granting the relay
@@ -137,6 +139,27 @@ Different senders can have different limits. If GraphMailer relays for several m
 > setting the limit higher cannot help — messages above 150 MB are undeliverable via Graph and the
 > service warns about it at startup. Internally, messages up to ~3 MB are sent directly; larger ones
 > are uploaded in a streaming session.
+
+### Timeouts
+
+Both timeouts take effect after a **service restart**. When the server ends a session on one of
+them, the log says so at the *Information* level, with the commands the client sent:
+
+```text
+[SmtpRelay] Session ended for 192.0.2.10 on port 25: outcome=cancelled, helo=app01, last stage=mail, … commands=HELO,MAIL, duration=600000ms, reason=session time limit of 600 s reached (Smtp.SessionTimeoutSeconds)
+```
+
+- **Idle timeout.** Some programs open the connection for their next mail early, send HELO and
+  MAIL FROM, and only continue once that mail is ready. If such sessions end with
+  `reason=idle timeout`, the program waited longer than allowed. Raise the value, and ask the
+  program's vendor to open the connection only when the mail is ready.
+- **Session timeout.** It also bounds the upload of a large message. Raise it when big attachments
+  arrive over slow lines and sessions end with `reason=session time limit`.
+
+> [!IMPORTANT]
+> A client that reports a message as sent although the server ended the session never received
+> `250` for that message. Look for its sender and time in the log: a `Session ended` line with a
+> `reason=` and no `Queued` line before it means the message never reached GraphMailer.
 
 ## Related
 
