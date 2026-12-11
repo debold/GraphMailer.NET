@@ -329,6 +329,31 @@ public class SmtpSessionTrackingTests
     }
 
     [Fact]
+    public async Task UnparsableRcpt_ThenTimeout_SummaryNamesTheErrorReply()
+    {
+        // A RCPT TO the library cannot parse is refused with 501 before any filter sees it, so it
+        // left no trace in the log. A client that ignores the 501 and waits looks exactly like
+        // the customer case — the summary must show both the timeout and the refused command.
+        var logs = new CapturingLoggerProvider();
+        await using var host = await SmtpTestHost.StartAsync(
+            loggerProvider: logs, idleTimeoutSeconds: 2, sessionTimeoutSeconds: 30);
+
+        await using (var smtp = await RawSmtp.ConnectAsync(host.Port))
+        {
+            await smtp.SendAsync("HELO client.example", "250");
+            await smtp.SendAsync("MAIL FROM:<sender@example.com>", "250");
+            await smtp.SendAsync("RCPT TO:<a@example.com; b@example.com>", "5");
+            await smtp.ReadLineAsync(TimeSpan.FromSeconds(10));   // the idle timeout closes it
+        }
+
+        await WaitUntilAsync(() => logs.Entries.Any(e =>
+            e.Level == LogLevel.Information &&
+            e.Message.Contains("Session ended") &&
+            e.Message.Contains("reason=idle timeout") &&
+            e.Message.Contains("last error sent: 5")));
+    }
+
+    [Fact]
     public async Task ActiveSession_WithinSessionTimeout_StaysOpen()
     {
         // Counterpart of the test above: with a 4 s limit, a session still in use after 3 s

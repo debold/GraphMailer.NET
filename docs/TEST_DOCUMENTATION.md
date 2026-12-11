@@ -1,6 +1,6 @@
 # GraphMailer.NET – Test Documentation
 
-**Total: 2220 tests** (2122 unit · 98 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-12-11
+**Total: 2221 tests** (2122 unit · 99 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-12-11
 
 > **Maintenance rule**: Every new test must be documented in this file before the PR/commit is considered complete.  
 > Add a row to the matching section. If a new section is needed, follow the existing heading pattern.
@@ -2335,6 +2335,7 @@ comes from actual `RCPT TO` commands rather than a literal in the test. No tenan
 | `OneSession_RsetBetweenTransactions_NextMessageQueued` | Raw client: MAIL, RSET, MAIL, RCPT, DATA | One message queued, outcome clean |
 | `IdleClient_IsClosedAfterIdleTimeout_AndLoggedWithReason` | Idle timeout 2 s; client sends HELO + MAIL FROM, then waits | Server answers `221 Timeout while waiting for input.`; Information summary with `commands=HELO,MAIL` and `reason=idle timeout … 2 s` |
 | `LongSession_IsEndedAtSessionTimeout_AndLoggedWithReason` | Session timeout 2 s, idle 30 s; client waits after MAIL FROM | Information summary `outcome=cancelled … reason=session time limit of 2 s` (was a Debug line only before 1.6.1) |
+| `UnparsableRcpt_ThenTimeout_SummaryNamesTheErrorReply` | `RCPT TO:<a@…; b@…>` refused with 5xx, then the client waits (idle 2 s) | Summary contains `reason=idle timeout` and `last error sent: 5…` — the refused line was logged nowhere before |
 | `ActiveSession_WithinSessionTimeout_StaysOpen` | Session timeout 4 s; NOOP after 3 s | Session still answers `250` and quits cleanly |
 
 ---

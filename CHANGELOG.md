@@ -51,8 +51,9 @@
 - **Sessions the server ends are visible in the log.** A session ended by the session limit or the
   idle timeout used to leave only a Debug line, so in a normal log the connection simply had no
   end. It now gets the usual *Session ended* summary at Information level, with the commands the
-  client sent and a `reason=` that names the limit and its setting. A session that ends without
-  QUIT after an error reply names that reply.
+  client sent and a `reason=` that names the limit and its setting. Every summary also names the
+  last error reply the client got (`last error sent: 501 …`) — including a `RCPT TO` the server
+  could not parse, which was refused before any filter saw it and so was logged nowhere.
 
 - **Sender Routing shows which setting depends on which.** On the **Access Control** page the
   card now hangs two equal ways off the master switch: *Routes*, which send through their own

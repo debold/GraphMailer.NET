@@ -462,16 +462,19 @@ internal sealed class SmtpRelayService : BackgroundService
         }
         catch { /* disposed */ }
 
-        // A server-side end (timeout) outranks everything; a session that ended without QUIT
-        // after an error reply names that reply, which is usually why the client gave up.
+        // A server-side end (timeout) outranks everything. The last error reply is added in any
+        // case: a refused command — e.g. a RCPT TO the library could not parse, which never
+        // reaches the filters and is logged nowhere else — is often why the client stalled.
         reason ??= tracker.EndReason;
         // SmtpServer ends a session that hits its time limit while a command is still running
         // (e.g. during DATA) without an exception, so it arrives here as "completed".
         if (reason is null && outcome != SessionOutcome.Clean
             && tracker.Stopwatch.Elapsed >= TimeSpan.FromSeconds(timeouts.SessionSeconds))
             reason = DescribeCancellation(_stoppingToken.IsCancellationRequested, timeouts.SessionSeconds);
-        if (reason is null && outcome != SessionOutcome.Clean && tracker.LastError is not null)
-            reason = $"last error sent: {tracker.LastError}";
+        if (tracker.LastError is not null)
+            reason = reason is null
+                ? $"last error sent: {tracker.LastError}"
+                : $"{reason}; last error sent: {tracker.LastError}";
 
         if (logSummary)
         {
