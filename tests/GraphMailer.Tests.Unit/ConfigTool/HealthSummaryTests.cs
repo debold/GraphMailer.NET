@@ -83,4 +83,48 @@ public sealed class HealthSummaryTests
         r.Areas.Single(a => a.Area == HealthArea.Server).StateText.Should().Be("Not checked");
         r.Passed.Single().Severity.Should().Be(Severity.Neutral);
     }
+
+    [Fact]
+    public void CertificateNotFound_ShortHeadlineAndPlainDetail()
+    {
+        var item = HealthSummary.Describe(Check("TLS Certificate", "Error", "No cert found for 'CN=relay.contoso.local'"));
+
+        item.Headline.Should().Be("Certificate not found");
+        item.Detail.Should().Be("No certificate for CN=relay.contoso.local in the computer store");
+    }
+
+    [Fact]
+    public void CertificateOk_KeepsTheExpiryDate()
+    {
+        var item = HealthSummary.Describe(Check("TLS Certificate", "OK", "relay.contoso.local — expires 2027-05-01 (140d)"));
+
+        item.Headline.Should().Be("TLS certificate");
+        item.Detail.Should().Be("relay.contoso.local · expires 2027-05-01");
+    }
+
+    [Fact]
+    public void CertificateExpired_SaysSo()
+    {
+        var item = HealthSummary.Describe(Check("TLS Certificate", "Error", "EXPIRED: relay — expires 2026-01-01 (-3d)"));
+
+        item.Headline.Should().Be("Certificate has expired");
+        item.Detail.Should().Be("relay · expires 2026-01-01");
+    }
+
+    [Fact]
+    public void Ports_DropOkButKeepDeviations()
+    {
+        HealthSummary.Describe(Check("SMTP Ports", "OK", "SMTP:25 OK, Submission:587 OK")).Detail
+            .Should().Be("SMTP :25, Submission :587");
+        var stopped = HealthSummary.Describe(Check("SMTP Ports", "Warning", "SMTP:25 not listening (service stopped)"));
+        stopped.Detail.Should().Be("SMTP :25 not listening");
+        stopped.Headline.Should().Be("Listeners are closed");
+    }
+
+    [Fact]
+    public void EveryProblemHasAShortHeadline()
+    {
+        foreach (var c in AllOk)
+            HealthSummary.Describe(c with { Status = "Error" }).Headline.Length.Should().BeLessThan(45, c.Component);
+    }
 }

@@ -6,7 +6,7 @@
     <!-- One page instance behind the five Access Control sub-pages in the navigation: each
          sub-page shows one of the sections below (Show(AccessSection)). They share one page
          because loading and saving work on the whole access part of the configuration.
-         Layout of every page: docs/design/configtool-ui.md. -->
+         Layout of every page and the list pattern: docs/design/configtool-ui.md. -->
     <ScrollViewer x:Name="Scroller"
                   VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
@@ -21,16 +21,24 @@
                             <Border Style="{StaticResource CommandBar}">
                                 <StackPanel Orientation="Horizontal">
                                     <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add user" Click="AddUser_Click"/>
-                                    <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit"
+                                    <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
                                                     SelectionTarget="{Binding ElementName=UsersGrid}" Click="EditUser_Click"/>
                                     <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
                                                     SelectionTarget="{Binding ElementName=UsersGrid}" Click="RemoveUser_Click"/>
+                                    <Border Style="{StaticResource CommandBar.Separator}"/>
+                                    <c:AppBarButton Icon="{StaticResource Icon.Success}" Label="Enable"
+                                                    SelectionTarget="{Binding ElementName=UsersGrid}" Click="EnableUsers_Click"/>
+                                    <c:AppBarButton Icon="{StaticResource Icon.Error}" Label="Disable"
+                                                    SelectionTarget="{Binding ElementName=UsersGrid}" Click="DisableUsers_Click"/>
                                 </StackPanel>
                             </Border>
                             <DataGrid x:Name="UsersGrid" Style="{StaticResource DataGrid.InCard}"
                                       MouseDoubleClick="Grid_MouseDoubleClick">
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="Enabled" Width="80">
+                                    <DataGridTemplateColumn Width="44" CanUserResize="False"
+                                                            HeaderTemplate="{StaticResource List.SelectHeader}"
+                                                            CellTemplate="{StaticResource List.SelectCell}"/>
+                                    <DataGridTemplateColumn Header="Enabled" Width="80" CanUserResize="False">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <CheckBox Style="{StaticResource ToggleSwitch}"
@@ -41,24 +49,53 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="Username" Width="220">
+                                    <DataGridTextColumn Header="Username" Binding="{Binding Username}" Width="180"
+                                                        ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                    <DataGridTextColumn Header="Display name" Binding="{Binding DisplayName}" Width="*"
+                                                        ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                    <DataGridTemplateColumn Header="May send as" Width="*">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <DockPanel Margin="{DynamicResource DataGrid.CellContentMargin}">
-                                                    <Path DockPanel.Dock="Right"
-                                                          Style="{StaticResource IconPath}"
-                                                          Width="16" Height="16" Margin="8,0,0,0"
-                                                          Data="{StaticResource Icon.Warning}"
-                                                          Fill="{DynamicResource SystemFillColorCriticalBrush}"
-                                                          Visibility="{Binding PasswordWarningVisibility}"
-                                                          ToolTip="This user's password could not be decrypted with the current key and is shown blank. Edit the user to re-enter it, then save."/>
-                                                    <TextBlock Text="{Binding Username}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                                </DockPanel>
+                                                <Grid>
+                                                    <TextBlock x:Name="Addresses" Text="{Binding MaySendAs}"
+                                                               Style="{StaticResource DataGrid.TextCell}" TextWrapping="NoWrap"
+                                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding MaySendAs}"/>
+                                                    <c:StatusBadge x:Name="Any" Style="{StaticResource StatusBadge.Cell}" Text="Any address"
+                                                                   Visibility="Collapsed"/>
+                                                </Grid>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding MaySendAsAny}" Value="True">
+                                                        <Setter TargetName="Addresses" Property="Visibility" Value="Collapsed"/>
+                                                        <Setter TargetName="Any" Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="Display name" Binding="{Binding DisplayName}" Width="*"
-                                                        ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                    <DataGridTemplateColumn Width="170" CanUserResize="False">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <c:StatusBadge Style="{StaticResource StatusBadge.Cell}" Severity="Critical"
+                                                               Text="Password unreadable"
+                                                               Visibility="{Binding PasswordWarningVisibility}"
+                                                               ToolTip="This user's password could not be decrypted with the current key and is shown blank. Edit the user to enter it again, then save."/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Width="76" CanUserResize="False">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0">
+                                                    <Button Style="{StaticResource List.RowAction}" ToolTip="Edit" Click="EditUser_Click">
+                                                        <Path Data="{StaticResource Icon.Edit}"/>
+                                                    </Button>
+                                                    <Button Style="{StaticResource List.RowAction}" ToolTip="Remove" Click="RemoveUser_Click">
+                                                        <Path Data="{StaticResource Icon.Delete}"/>
+                                                    </Button>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
@@ -68,14 +105,16 @@
                 <!-- ══ Sender lists ════════════════════════════════════════════ -->
                 <StackPanel x:Name="SectionSenders" Visibility="Collapsed">
                     <TextBlock Text="Allowed senders" Style="{StaticResource Text.SectionHeader}"/>
-                    <TextBlock Text="MAIL FROM addresses or patterns that may send. Leave empty to allow all authenticated users."
+                    <TextBlock Text="Addresses or whole domains (@contoso.com) that may send. While this list is empty, any address may be used as sender."
                                Style="{StaticResource Text.SectionDescription}"/>
+                    <c:InfoBar x:Name="SendersNote" Severity="Informational" IsOpen="False" IsClosable="False"
+                               Title="Only these senders may send." Message="Mail from any other address is rejected, even from signed-in accounts." Margin="0,0,0,8"/>
                     <Border Style="{StaticResource Card.List}">
                         <DockPanel>
                             <Border Style="{StaticResource CommandBar}">
                                 <StackPanel Orientation="Horizontal">
-                                    <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add" Click="AddSender_Click"/>
-                                    <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit"
+                                    <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add sender" Click="AddSender_Click"/>
+                                    <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
                                                     SelectionTarget="{Binding ElementName=SendersGrid}" Click="EditSender_Click"/>
                                     <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
                                                     SelectionTarget="{Binding ElementName=SendersGrid}" Click="RemoveSender_Click"/>
@@ -84,22 +123,46 @@
                             <DataGrid x:Name="SendersGrid" Style="{StaticResource DataGrid.InCard}"
                                       MouseDoubleClick="Grid_MouseDoubleClick">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Address / pattern" Binding="{Binding Pattern}" Width="*"
+                                    <DataGridTemplateColumn Width="44" CanUserResize="False"
+                                                            HeaderTemplate="{StaticResource List.SelectHeader}"
+                                                            CellTemplate="{StaticResource List.SelectCell}"/>
+                                    <DataGridTextColumn Header="Address or domain" Binding="{Binding Pattern}" Width="*"
                                                         ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                    <DataGridTemplateColumn Header="Type" Width="120">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <c:StatusBadge Style="{StaticResource StatusBadge.Cell}" Text="{Binding Kind}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Width="76" CanUserResize="False">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0">
+                                                    <Button Style="{StaticResource List.RowAction}" ToolTip="Edit" Click="EditSender_Click">
+                                                        <Path Data="{StaticResource Icon.Edit}"/>
+                                                    </Button>
+                                                    <Button Style="{StaticResource List.RowAction}" ToolTip="Remove" Click="RemoveSender_Click">
+                                                        <Path Data="{StaticResource Icon.Delete}"/>
+                                                    </Button>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
                     </Border>
 
                     <TextBlock Text="Blocked senders" Style="{StaticResource Text.SectionHeader}"/>
-                    <TextBlock Text="MAIL FROM addresses or patterns that are always rejected. Checked after the allow list."
+                    <TextBlock Text="Addresses or domains that may never send, even when they are allowed above."
                                Style="{StaticResource Text.SectionDescription}"/>
                     <Border Style="{StaticResource Card.List}">
                         <DockPanel>
                             <Border Style="{StaticResource CommandBar}">
                                 <StackPanel Orientation="Horizontal">
-                                    <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add" Click="AddBlockedSender_Click"/>
-                                    <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit"
+                                    <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add sender" Click="AddBlockedSender_Click"/>
+                                    <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
                                                     SelectionTarget="{Binding ElementName=BlockedSendersGrid}" Click="EditBlockedSender_Click"/>
                                     <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
                                                     SelectionTarget="{Binding ElementName=BlockedSendersGrid}" Click="RemoveBlockedSender_Click"/>
@@ -108,8 +171,32 @@
                             <DataGrid x:Name="BlockedSendersGrid" Style="{StaticResource DataGrid.InCard}"
                                       MouseDoubleClick="Grid_MouseDoubleClick">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Address / pattern" Binding="{Binding Pattern}" Width="*"
+                                    <DataGridTemplateColumn Width="44" CanUserResize="False"
+                                                            HeaderTemplate="{StaticResource List.SelectHeader}"
+                                                            CellTemplate="{StaticResource List.SelectCell}"/>
+                                    <DataGridTextColumn Header="Address or domain" Binding="{Binding Pattern}" Width="*"
                                                         ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                    <DataGridTemplateColumn Header="Type" Width="120">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <c:StatusBadge Style="{StaticResource StatusBadge.Cell}" Text="{Binding Kind}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Width="76" CanUserResize="False">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0">
+                                                    <Button Style="{StaticResource List.RowAction}" ToolTip="Edit" Click="EditBlockedSender_Click">
+                                                        <Path Data="{StaticResource Icon.Edit}"/>
+                                                    </Button>
+                                                    <Button Style="{StaticResource List.RowAction}" ToolTip="Remove" Click="RemoveBlockedSender_Click">
+                                                        <Path Data="{StaticResource Icon.Delete}"/>
+                                                    </Button>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
@@ -119,14 +206,16 @@
                 <!-- ══ Recipient lists ═════════════════════════════════════════ -->
                 <StackPanel x:Name="SectionRecipients" Visibility="Collapsed">
                     <TextBlock Text="Allowed recipients" Style="{StaticResource Text.SectionHeader}"/>
-                    <TextBlock Text="RCPT TO addresses or patterns mail may go to. Leave empty to allow any recipient."
+                    <TextBlock Text="Addresses or whole domains (@contoso.com) mail may go to. While this list is empty, mail may go to anyone."
                                Style="{StaticResource Text.SectionDescription}"/>
+                    <c:InfoBar x:Name="RecipientsNote" Severity="Informational" IsOpen="False" IsClosable="False"
+                               Title="Mail only goes to these recipients." Message="Mail to any other address is rejected." Margin="0,0,0,8"/>
                     <Border Style="{StaticResource Card.List}">
                         <DockPanel>
                             <Border Style="{StaticResource CommandBar}">
                                 <StackPanel Orientation="Horizontal">
-                                    <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add" Click="AddRecipient_Click"/>
-                                    <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit"
+                                    <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add recipient" Click="AddRecipient_Click"/>
+                                    <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
                                                     SelectionTarget="{Binding ElementName=RecipientsGrid}" Click="EditRecipient_Click"/>
                                     <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
                                                     SelectionTarget="{Binding ElementName=RecipientsGrid}" Click="RemoveRecipient_Click"/>
@@ -135,22 +224,46 @@
                             <DataGrid x:Name="RecipientsGrid" Style="{StaticResource DataGrid.InCard}"
                                       MouseDoubleClick="Grid_MouseDoubleClick">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Address / pattern" Binding="{Binding Pattern}" Width="*"
+                                    <DataGridTemplateColumn Width="44" CanUserResize="False"
+                                                            HeaderTemplate="{StaticResource List.SelectHeader}"
+                                                            CellTemplate="{StaticResource List.SelectCell}"/>
+                                    <DataGridTextColumn Header="Address or domain" Binding="{Binding Pattern}" Width="*"
                                                         ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                    <DataGridTemplateColumn Header="Type" Width="120">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <c:StatusBadge Style="{StaticResource StatusBadge.Cell}" Text="{Binding Kind}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Width="76" CanUserResize="False">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0">
+                                                    <Button Style="{StaticResource List.RowAction}" ToolTip="Edit" Click="EditRecipient_Click">
+                                                        <Path Data="{StaticResource Icon.Edit}"/>
+                                                    </Button>
+                                                    <Button Style="{StaticResource List.RowAction}" ToolTip="Remove" Click="RemoveRecipient_Click">
+                                                        <Path Data="{StaticResource Icon.Delete}"/>
+                                                    </Button>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
                     </Border>
 
                     <TextBlock Text="Blocked recipients" Style="{StaticResource Text.SectionHeader}"/>
-                    <TextBlock Text="RCPT TO addresses or patterns that are always rejected. Checked after the allow list."
+                    <TextBlock Text="Addresses or domains mail may never go to, even when they are allowed above."
                                Style="{StaticResource Text.SectionDescription}"/>
                     <Border Style="{StaticResource Card.List}">
                         <DockPanel>
                             <Border Style="{StaticResource CommandBar}">
                                 <StackPanel Orientation="Horizontal">
-                                    <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add" Click="AddBlockedRecipient_Click"/>
-                                    <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit"
+                                    <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add recipient" Click="AddBlockedRecipient_Click"/>
+                                    <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
                                                     SelectionTarget="{Binding ElementName=BlockedRecipientsGrid}" Click="EditBlockedRecipient_Click"/>
                                     <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
                                                     SelectionTarget="{Binding ElementName=BlockedRecipientsGrid}" Click="RemoveBlockedRecipient_Click"/>
@@ -159,8 +272,32 @@
                             <DataGrid x:Name="BlockedRecipientsGrid" Style="{StaticResource DataGrid.InCard}"
                                       MouseDoubleClick="Grid_MouseDoubleClick">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Address / pattern" Binding="{Binding Pattern}" Width="*"
+                                    <DataGridTemplateColumn Width="44" CanUserResize="False"
+                                                            HeaderTemplate="{StaticResource List.SelectHeader}"
+                                                            CellTemplate="{StaticResource List.SelectCell}"/>
+                                    <DataGridTextColumn Header="Address or domain" Binding="{Binding Pattern}" Width="*"
                                                         ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                    <DataGridTemplateColumn Header="Type" Width="120">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <c:StatusBadge Style="{StaticResource StatusBadge.Cell}" Text="{Binding Kind}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Width="76" CanUserResize="False">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0">
+                                                    <Button Style="{StaticResource List.RowAction}" ToolTip="Edit" Click="EditBlockedRecipient_Click">
+                                                        <Path Data="{StaticResource Icon.Edit}"/>
+                                                    </Button>
+                                                    <Button Style="{StaticResource List.RowAction}" ToolTip="Remove" Click="RemoveBlockedRecipient_Click">
+                                                        <Path Data="{StaticResource Icon.Delete}"/>
+                                                    </Button>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
@@ -235,87 +372,114 @@
 
                 <!-- ══ Sender routing ══════════════════════════════════════════ -->
                 <StackPanel x:Name="SectionRouting" Visibility="Collapsed">
-                    <TextBlock Text="Routing" Style="{StaticResource Text.SectionHeader}"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Routing" Style="{StaticResource Text.SectionHeader}"/>
+                        <!-- What the settings below add up to, rebuilt on every change. -->
+                        <c:InfoTip x:Name="SrSummaryTip" Title="How a sender is routed with these settings" Margin="4,16,0,8">
+                            <StackPanel x:Name="SrSummary"/>
+                        </c:InfoTip>
+                    </StackPanel>
                     <c:SettingsCard Icon="{StaticResource Icon.Routing}"
                                     Header="Send as recipients that have no mailbox of their own"
-                                    Description="Microsoft 365 only sends from a real mailbox. Mail from distribution groups, public folders and mail users goes out through a mailbox with SendAs on them; the From header keeps the original address.">
+                                    Description="Microsoft 365 only sends from a real mailbox. Mail from distribution groups, public folders and mail users goes out through a mailbox that may send for them; recipients still see the original address.">
                         <CheckBox x:Name="SrEnabled" Style="{StaticResource ToggleSwitch}"
                                   Checked="SrField_Changed" Unchecked="SrField_Changed"/>
                     </c:SettingsCard>
 
-                    <!-- Both ways depend on the switch above. -->
+                    <!-- The two ways depend on the switch above; each folds open like a SettingsExpander. -->
                     <StackPanel IsEnabled="{Binding IsChecked, ElementName=SrEnabled}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Routes" Style="{StaticResource Text.SectionHeader}"/>
-                            <c:StatusBadge x:Name="SrRoutesChip" Style="{StaticResource StatusBadge.SectionHeader}"/>
-                        </StackPanel>
-                        <TextBlock Text="Each route names the mailbox it sends through, so it works without a relay mailbox. Needed for public folders and dynamic distribution groups, which Microsoft 365 cannot report. A routed sender also passes sender validation."
-                                   Style="{StaticResource Text.SectionDescription}"/>
-                        <Border Style="{StaticResource Card.List}">
-                            <DockPanel>
-                                <Border Style="{StaticResource CommandBar}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add route" Click="AddRoute_Click"/>
-                                        <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit"
-                                                        SelectionTarget="{Binding ElementName=RoutesGrid}" Click="EditRoute_Click"/>
-                                        <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
-                                                        SelectionTarget="{Binding ElementName=RoutesGrid}" Click="RemoveRoute_Click"/>
+                        <Expander x:Name="RoutesExpander" Style="{StaticResource SettingsExpander}" IsExpanded="True">
+                            <Expander.Header>
+                                <DockPanel>
+                                    <c:StatusBadge x:Name="SrRoutesChip" DockPanel.Dock="Right" Margin="16,0,0,0"/>
+                                    <Path Style="{StaticResource IconPath}" Width="20" Height="20" Data="{StaticResource Icon.SenderList}" Margin="0,0,16,0"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Routes" Style="{StaticResource Text.Body}"/>
+                                        <TextBlock Style="{StaticResource Text.Caption}"
+                                                   Text="Send a sender or a whole domain through a mailbox of your choice. Works without a relay mailbox and is needed for public folders."/>
                                     </StackPanel>
-                                </Border>
-                                <DataGrid x:Name="RoutesGrid" Style="{StaticResource DataGrid.InCard}"
-                                          MouseDoubleClick="Grid_MouseDoubleClick">
-                                    <DataGrid.Columns>
-                                        <DataGridTextColumn Header="Sender address / pattern" Binding="{Binding Sender}" Width="*"
-                                                            ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                        <DataGridTextColumn Header="Send through mailbox" Binding="{Binding Mailbox}" Width="*"
-                                                            ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                    </DataGrid.Columns>
-                                </DataGrid>
-                            </DockPanel>
-                        </Border>
+                                </DockPanel>
+                            </Expander.Header>
+                            <Border Style="{StaticResource Card.List}" Margin="0">
+                                <DockPanel>
+                                    <Border Style="{StaticResource CommandBar}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add route" Click="AddRoute_Click"/>
+                                            <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
+                                                            SelectionTarget="{Binding ElementName=RoutesGrid}" Click="EditRoute_Click"/>
+                                            <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
+                                                            SelectionTarget="{Binding ElementName=RoutesGrid}" Click="RemoveRoute_Click"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <DataGrid x:Name="RoutesGrid" Style="{StaticResource DataGrid.InCard}"
+                                              MouseDoubleClick="Grid_MouseDoubleClick">
+                                        <DataGrid.Columns>
+                                            <DataGridTemplateColumn Width="44" CanUserResize="False"
+                                                                    HeaderTemplate="{StaticResource List.SelectHeader}"
+                                                                    CellTemplate="{StaticResource List.SelectCell}"/>
+                                            <DataGridTextColumn Header="Sender or domain" Binding="{Binding Sender}" Width="*"
+                                                                ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                            <DataGridTextColumn Header="Sent through mailbox" Binding="{Binding Mailbox}" Width="*"
+                                                                ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                            <DataGridTemplateColumn Width="76" CanUserResize="False">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0">
+                                                            <Button Style="{StaticResource List.RowAction}" ToolTip="Edit" Click="EditRoute_Click">
+                                                                <Path Data="{StaticResource Icon.Edit}"/>
+                                                            </Button>
+                                                            <Button Style="{StaticResource List.RowAction}" ToolTip="Remove" Click="RemoveRoute_Click">
+                                                                <Path Data="{StaticResource Icon.Delete}"/>
+                                                            </Button>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </DockPanel>
+                            </Border>
+                        </Expander>
 
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Relay mailbox" Style="{StaticResource Text.SectionHeader}"/>
-                            <c:StatusBadge x:Name="SrRelayChip" Style="{StaticResource StatusBadge.SectionHeader}"/>
-                        </StackPanel>
-                        <TextBlock Text="Optional. Catches senders without a route: groups found in the directory, and any sender Microsoft 365 rejects for having no mailbox (then relayed for 60 minutes). Leave empty if routes cover all your senders."
-                                   Style="{StaticResource Text.SectionDescription}"/>
-                        <c:SettingsCard Icon="{StaticResource Icon.Messages}"
-                                        Header="Relay mailbox"
-                                        Description="UPN or address of an existing mailbox. A shared mailbox works, needs no licence and keeps no copy of relayed mail.">
-                            <TextBox x:Name="SrRelayMailbox"
-                                     Style="{StaticResource SettingsCard.TextBox}"
-                                     h:Placeholder.Text="relay@contoso.com"
-                                     TextChanged="SrText_Changed"/>
-                        </c:SettingsCard>
-                        <c:InfoBar x:Name="SrRelayMailboxError" Severity="Critical" IsOpen="False" Margin="0,0,0,4"/>
-                        <c:SettingsCard Icon="{StaticResource Icon.People}"
-                                        Header="Accept groups, public folders and mail users as senders"
-                                        ToolTip="Syncs distribution groups, mail-enabled security groups and Microsoft 365 groups into the directory, so they pass MAIL FROM.&#x0a;Mail-enabled public folders and dynamic distribution groups do not exist in Graph at all — for those, an address is accepted when its domain is one the tenant's own mailboxes and groups use.&#x0a;That last part is weaker than an address-exact check: a made-up address in an own domain passes too. Every external sender is still rejected.&#x0a;Requires the Group.Read.All application permission — if the app registration predates it, run the Entra setup again on the Graph API page.">
-                            <c:SettingsCard.Description>
-                                <StackPanel>
-                                    <TextBlock x:Name="SrAcceptHint"/>
-                                    <WrapPanel Margin="0,6,0,0">
-                                        <c:StatusBadge x:Name="SrReqRelayChip" Margin="0,0,6,0"/>
-                                        <c:StatusBadge x:Name="SrReqValidationChip"/>
-                                    </WrapPanel>
-                                </StackPanel>
-                            </c:SettingsCard.Description>
-                            <CheckBox x:Name="SvAcceptMailboxless" Style="{StaticResource ToggleSwitch}"
-                                      Checked="SrField_Changed" Unchecked="SrField_Changed"/>
-                        </c:SettingsCard>
+                        <Expander x:Name="RelayExpander" Style="{StaticResource SettingsExpander}" IsExpanded="True">
+                            <Expander.Header>
+                                <DockPanel>
+                                    <c:StatusBadge x:Name="SrRelayChip" DockPanel.Dock="Right" Margin="16,0,0,0"/>
+                                    <Path Style="{StaticResource IconPath}" Width="20" Height="20" Data="{StaticResource Icon.Messages}" Margin="0,0,16,0"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Relay mailbox for all other senders" Style="{StaticResource Text.Body}"/>
+                                        <TextBlock Style="{StaticResource Text.Caption}"
+                                                   Text="Optional. Catches senders without a route, such as groups. Leave empty if routes cover all your senders."/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Expander.Header>
+                            <StackPanel>
+                                <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                                Header="Relay mailbox"
+                                                Description="An existing mailbox. A shared mailbox works, needs no licence and keeps no copy of relayed mail.">
+                                    <TextBox x:Name="SrRelayMailbox"
+                                             Style="{StaticResource SettingsCard.TextBox}"
+                                             h:Placeholder.Text="relay@contoso.com"
+                                             TextChanged="SrText_Changed"/>
+                                </c:SettingsCard>
+                                <c:InfoBar x:Name="SrRelayMailboxError" Severity="Critical" IsOpen="False" Margin="0,0,0,8"/>
+                                <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                                Header="Accept groups, public folders and mail users as senders"
+                                                ToolTip="Syncs distribution groups, mail-enabled security groups and Microsoft 365 groups into the directory, so they pass MAIL FROM.&#x0a;Mail-enabled public folders and dynamic distribution groups do not exist in Graph at all — for those, an address is accepted when its domain is one the tenant's own mailboxes and groups use.&#x0a;That last part is weaker than an address-exact check: a made-up address in an own domain passes too. Every external sender is still rejected.&#x0a;Requires the Group.Read.All application permission — if the app registration predates it, run the Entra setup again on the Graph API page.">
+                                    <c:SettingsCard.Description>
+                                        <TextBlock x:Name="SrAcceptHint"/>
+                                    </c:SettingsCard.Description>
+                                    <CheckBox x:Name="SvAcceptMailboxless" Style="{StaticResource ToggleSwitch}"
+                                              Checked="SrField_Changed" Unchecked="SrField_Changed"/>
+                                </c:SettingsCard>
+                            </StackPanel>
+                        </Expander>
                     </StackPanel>
-
-                    <!-- What the settings above add up to, rebuilt on every change. -->
-                    <TextBlock Text="How a sender is routed" Style="{StaticResource Text.SectionHeader}"/>
-                    <Border Style="{StaticResource Card.Padded}">
-                        <StackPanel x:Name="SrSummary"/>
-                    </Border>
 
                     <TextBlock Text="SendAs permission" Style="{StaticResource Text.SectionHeader}"/>
                     <c:SettingsCard Icon="{StaticResource Icon.Script}"
                                     Header="SendAs script"
-                                    Description="Exchange Online PowerShell that grants the relay mailbox SendAs on the objects it sends for. Graph can neither set nor read that permission.">
+                                    Description="A PowerShell script for Exchange Online that lets the relay mailbox send for the groups and folders it relays. Graph can neither set nor check this permission.">
                         <Button x:Name="SrGenerateScript"
                                 Content="Generate script"
                                 Style="{StaticResource Button.Secondary}"

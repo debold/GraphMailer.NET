@@ -92,11 +92,28 @@ group. The sub-pages of one area may share one page class that shows one section
 Badge mapping: recommendations = Attention (high severity) or Informational. Graph "Required" and
 an undecryptable secret = Critical. Update available = Success.
 
-Lists (`Card.List`): a card with a command bar on top (`CommandBar` border with
-`c:AppBarButton`: Add, Edit, Remove) and the list below (`DataGrid.InCard`). Edit and Remove act
-on the selected row and are disabled without one (`AppBarButton.SelectionTarget`); a double-click
-on a row edits it. No buttons inside the rows. A section header and a one-line description
-(`Text.SectionDescription`) sit above the card.
+Lists (`Card.List`, table variant C, Marc 2026-12-12): a card with a command bar on top
+(`CommandBar` border with `c:AppBarButton`) and a compact table below (`DataGrid.InCard`,
+`SelectionMode=Extended`).
+- First column: check boxes (`List.SelectCell`, header `List.SelectHeader` selects all/none).
+- Edit (`RequiresSingleSelection`) needs exactly one selected row; Remove, Enable and Disable act
+  on all selected rows (`Helpers/ListSelection.Targets`). Double-click edits a row.
+- Lists with an on/off state get Enable/Disable in the command bar after a `CommandBar.Separator`.
+- Last column: row actions (`List.RowAction`, Edit/Remove) that appear only while the pointer is
+  over the row.
+- Repeating values (type, encryption, sign-in, "Any address") are pills (`StatusBadge.Cell`).
+  Only deviations are coloured; normal values stay Neutral.
+A section header and a one-line description (`Text.SectionDescription`) sit above the card.
+Allow-lists show an Informational InfoBar once they have an entry ("only these … may …").
+
+Other shared pieces: `NumberBox` style (TextBox + spin buttons, `NumericField.StepUp/StepDown`,
+arrow keys, wheel while focused), `SettingsExpander` (Expander style; header like a SettingsCard,
+nested rows use `SettingsCard.Nested`), `c:InfoTip` ((i) toggle with a popup card; the TeachingTip
+stand-in), `Nav.Separator` (line above About).
+
+Status messages: a problem card has a short headline (under ~45 characters) and the compact
+detail plus the fix as its description; the "checks passed" list groups rows by area with aligned
+name/value columns, values trimmed to one line (`Helpers/HealthSummary`).
 
 CommandBar placements: above every editable list (SMTP users, sender lists, IP lists,
 listeners, sender routes), Message Rules (add, edit, duplicate, test, move), Messages and

@@ -28,6 +28,8 @@
     <Style x:Key="DataGrid.InCard" TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="IsReadOnly" Value="True"/>
+        <!-- Several rows at once: Remove, Enable and Disable act on all of them. -->
+        <Setter Property="SelectionMode" Value="Extended"/>
         <Setter Property="MinHeight" Value="40"/>
         <Setter Property="MaxHeight" Value="320"/>
         <Setter Property="Margin" Value="0,0,0,4"/>

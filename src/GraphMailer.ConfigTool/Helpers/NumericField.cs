@@ -15,6 +15,10 @@ namespace GraphMailer.ConfigTool.Helpers;
 ///
 /// When focus leaves a field whose current value is invalid the text is
 /// automatically reverted to the last accepted valid value.
+///
+/// Like the WinUI NumberBox the value also steps by one with the arrow keys, the mouse wheel
+/// (while the field has focus) and the spin buttons of the NumberBox style (Controls.xaml),
+/// which raise <see cref="StepUp"/> and <see cref="StepDown"/>. Steps stay within Min/Max.
 /// </summary>
 public static class NumericField
 {
@@ -41,6 +45,36 @@ public static class NumericField
 
     public static bool GetHasError(DependencyObject d) => (bool)d.GetValue(HasErrorProperty);
     private static void SetHasError(DependencyObject d, bool v) => d.SetValue(HasErrorProperty, v);
+
+    /// <summary>Raised by the NumberBox spin buttons; the target is the TextBox.</summary>
+    public static readonly RoutedCommand StepUp = new(nameof(StepUp), typeof(NumericField));
+
+    /// <summary>Raised by the NumberBox spin buttons; the target is the TextBox.</summary>
+    public static readonly RoutedCommand StepDown = new(nameof(StepDown), typeof(NumericField));
+
+    static NumericField()
+    {
+        CommandManager.RegisterClassCommandBinding(typeof(TextBox),
+            new CommandBinding(StepUp, (s, _) => Step((TextBox)s, +1), (s, e) => e.CanExecute = CanStep(s)));
+        CommandManager.RegisterClassCommandBinding(typeof(TextBox),
+            new CommandBinding(StepDown, (s, _) => Step((TextBox)s, -1), (s, e) => e.CanExecute = CanStep(s)));
+    }
+
+    private static bool CanStep(object sender)
+        => sender is TextBox { IsEnabled: true, IsReadOnly: false } tb && _attached.Contains(tb);
+
+    /// <summary>Adds <paramref name="delta"/> to the value, clamped to Min/Max.</summary>
+    internal static void Step(TextBox tb, int delta)
+    {
+        var min = GetMin(tb);
+        var max = GetMax(tb);
+        long value = int.TryParse(tb.Text.Trim(), out var current)
+            ? (long)current + delta
+            : min == int.MinValue ? 0 : min;
+        value = Math.Clamp(value, min, max);
+        tb.Text = value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        tb.CaretIndex = tb.Text.Length;
+    }
 
     // ── Last-valid tracking ───────────────────────────────────────────────
 
@@ -71,6 +105,23 @@ public static class NumericField
         DataObject.AddPastingHandler(tb, OnPasting);
         tb.TextChanged += OnTextChanged;
         tb.LostFocus += OnLostFocus;
+        tb.PreviewKeyDown += OnPreviewKeyDown;
+        tb.PreviewMouseWheel += OnPreviewMouseWheel;
+    }
+
+    private static void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (sender is not TextBox tb || tb.IsReadOnly) return;
+        if (e.Key == Key.Up) { Step(tb, +1); e.Handled = true; }
+        else if (e.Key == Key.Down) { Step(tb, -1); e.Handled = true; }
+    }
+
+    // Only with focus: a page that scrolls under the pointer must not change values on its way.
+    private static void OnPreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (sender is not TextBox { IsKeyboardFocusWithin: true, IsReadOnly: false } tb) return;
+        Step(tb, e.Delta > 0 ? +1 : -1);
+        e.Handled = true;
     }
 
     // ── Handlers ──────────────────────────────────────────────────────────

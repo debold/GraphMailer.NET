@@ -8,7 +8,8 @@ namespace GraphMailer.ConfigTool.Controls;
 /// <summary>
 /// A command in a command bar, like the WinUI AppBarButton: icon and label, no frame until
 /// the pointer is over it. With <see cref="SelectionTarget"/> set the button acts on the
-/// selected row of that list and is only enabled while a row is selected (Edit, Remove).
+/// selected rows of that list and is only enabled while a row is selected (Remove, Enable);
+/// with <see cref="RequiresSingleSelection"/> only while exactly one is (Edit).
 /// Template: implicit style in Themes/Components.xaml.
 /// </summary>
 public class AppBarButton : Button
@@ -25,6 +26,17 @@ public class AppBarButton : Button
     public static readonly DependencyProperty SelectionTargetProperty = DependencyProperty.Register(
         nameof(SelectionTarget), typeof(Selector), typeof(AppBarButton),
         new FrameworkPropertyMetadata(null, OnSelectionTargetChanged));
+
+    public static readonly DependencyProperty RequiresSingleSelectionProperty = DependencyProperty.Register(
+        nameof(RequiresSingleSelection), typeof(bool), typeof(AppBarButton),
+        new FrameworkPropertyMetadata(false, (d, _) => ((AppBarButton)d).UpdateEnabled()));
+
+    /// <summary>Enabled only while exactly one row of <see cref="SelectionTarget"/> is selected.</summary>
+    public bool RequiresSingleSelection
+    {
+        get => (bool)GetValue(RequiresSingleSelectionProperty);
+        set => SetValue(RequiresSingleSelectionProperty, value);
+    }
 
     public Geometry? Icon
     {
@@ -57,6 +69,8 @@ public class AppBarButton : Button
 
     private void UpdateEnabled()
     {
-        if (SelectionTarget is { } target) IsEnabled = target.SelectedItem is not null;
+        if (SelectionTarget is not { } target) return;
+        var count = target is MultiSelector multi ? multi.SelectedItems.Count : target.SelectedItem is null ? 0 : 1;
+        IsEnabled = RequiresSingleSelection ? count == 1 : count > 0;
     }
 }

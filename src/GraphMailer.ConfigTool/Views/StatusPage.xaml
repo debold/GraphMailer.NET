@@ -122,7 +122,7 @@
                 </ItemsControl>
 
                 <!-- Everything that passed (or could not be checked), folded by default. -->
-                <Expander x:Name="HealthPassed" Margin="0,4,0,0" HorizontalAlignment="Stretch">
+                <Expander x:Name="HealthPassed" Style="{StaticResource SettingsExpander}" Margin="0,4,0,0">
                     <Expander.Header>
                         <StackPanel Orientation="Horizontal">
                             <Path Style="{StaticResource IconPath}" Width="20" Height="20"
@@ -135,21 +135,26 @@
                             </StackPanel>
                         </StackPanel>
                     </Expander.Header>
-                    <ItemsControl x:Name="HealthPassedList" Focusable="False" Margin="36,0,0,0">
+                    <!-- Grouped by area; each row: state icon, check name (aligned column), compact value. -->
+                    <ItemsControl x:Name="HealthPassedList" Focusable="False" Margin="36,0,0,0" Grid.IsSharedSizeScope="True">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel>
                                     <TextBlock x:Name="AreaHeader" Text="{Binding AreaHeader}"
-                                               Style="{StaticResource Text.Caption}" FontWeight="SemiBold"
-                                               Margin="0,8,0,2"/>
-                                    <DockPanel Margin="0,3,0,3">
-                                        <Path x:Name="Glyph" Style="{StaticResource IconPath}"
+                                               Style="{StaticResource Text.HealthGroup}"/>
+                                    <Grid Style="{StaticResource HealthRow}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="HealthName"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Path x:Name="Glyph" Style="{StaticResource HealthRow.Icon}"
                                               Data="{StaticResource Icon.Success}"
-                                              Fill="{DynamicResource SystemFillColorSuccessBrush}"
-                                              VerticalAlignment="Top" Margin="0,2,10,0"/>
-                                        <TextBlock Text="{Binding Name}" Style="{StaticResource Text.Body}" Margin="0,0,8,0"/>
-                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Text.Secondary}" TextWrapping="Wrap"/>
-                                    </DockPanel>
+                                              Fill="{DynamicResource SystemFillColorSuccessBrush}"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Name}" Style="{StaticResource HealthRow.Name}"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding Detail}" ToolTip="{Binding Detail}"
+                                                   Style="{StaticResource HealthRow.Detail}"/>
+                                    </Grid>
                                 </StackPanel>
                                 <DataTemplate.Triggers>
                                     <DataTrigger Binding="{Binding AreaHeader}" Value="{x:Null}">

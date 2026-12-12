@@ -21,14 +21,21 @@ internal static class HealthTargets
     internal const string ServiceCard = "ServiceCard";
 }
 
-/// <summary>A check shown in a list: the "checks passed" group, or a problem card.</summary>
+/// <summary>
+/// A check shown in a list: the "checks passed" group, or a problem card.
+/// <see cref="Headline"/> is the card title of a problem (short, one line), <see cref="Detail"/>
+/// the compact measured value (no instructions, those are in <see cref="Fix"/>).
+/// </summary>
 internal sealed record HealthItem(
     HealthArea Area,
     string Name,
     string Detail,
     Severity Severity,
     string? Fix,
-    string? Target);
+    string? Target)
+{
+    public string Headline { get; init; } = Name;
+}
 
 /// <summary>One area tile: the worst state of its checks.</summary>
 internal sealed record HealthAreaState(HealthArea Area, string Title, Severity Severity, string StateText);
@@ -88,7 +95,7 @@ internal static class HealthSummary
         return new Result(areas, problems, passed);
     }
 
-    /// <summary>Area, short name, severity and the way out for one raw check.</summary>
+    /// <summary>Area, short name, headline, compact detail and the way out for one raw check.</summary>
     internal static HealthItem Describe(HealthCheckResult c)
     {
         var severity = c.Status switch
@@ -98,49 +105,97 @@ internal static class HealthSummary
             "Error" => Severity.Critical,
             _ => Severity.Neutral,
         };
-        // A detail may already carry an instruction after " — "; the card has its own fix line.
-        var detail = c.Detail.Split(" — ")[0];
         bool problem = severity is Severity.Critical or Severity.Warning;
+        // A detail may carry an instruction after " — "; the card has its own fix line.
+        // The certificate check uses " — " as a separator instead, so it is handled on its own.
+        var detail = c.Component == "TLS Certificate" ? c.Detail : c.Detail.Split(" — ")[0];
 
-        return c.Component switch
+        HealthItem Item(HealthArea area, string name, string text, string? fix, string? target, string? headline = null)
+            => new(area, name, text, severity, problem ? fix : null, problem ? target : null)
+            {
+                Headline = problem ? headline ?? name : name,
+            };
+
+        switch (c.Component)
         {
-            "SMTP Service" => new(HealthArea.Reception, "Service", detail, severity,
-                !problem ? null : c.Status == "Error" ? "Install the Windows service below." : "Start the service below.",
-                problem ? HealthTargets.ServiceCard : null),
+            case "SMTP Service":
+                return Item(HealthArea.Reception, "Service", detail,
+                    c.Status == "Error" ? "Install the Windows service below." : "Start the service below.",
+                    HealthTargets.ServiceCard,
+                    c.Status == "Error" ? "Service is not installed" : "Service is not running");
 
-            "SMTP Ports" when detail.EndsWith("(service stopped)", StringComparison.Ordinal) =>
-                new(HealthArea.Reception, "Listeners", detail, severity,
-                    problem ? "The listeners open when the service runs." : null,
-                    problem ? HealthTargets.ServiceCard : null),
-            "SMTP Ports" => new(HealthArea.Reception, "Listeners", detail, severity,
-                problem ? "Check the ports of the listeners on Servers & TLS." : null,
-                problem ? "NavSmtp" : null),
+            case "SMTP Ports" when detail.EndsWith(" (service stopped)", StringComparison.Ordinal):
+                return Item(HealthArea.Reception, "Listeners", Ports(detail[..^" (service stopped)".Length]),
+                    "The listeners open when the service runs.", HealthTargets.ServiceCard,
+                    "Listeners are closed");
+            case "SMTP Ports":
+                return Item(HealthArea.Reception, "Listeners", Ports(detail),
+                    "Check the ports of the listeners on Servers & TLS.", "NavSmtp",
+                    detail.Contains("occupied by", StringComparison.Ordinal)
+                        ? "A listener port is used by another program"
+                        : "A listener is not open");
 
-            "TLS Certificate" => new(HealthArea.Reception, "TLS certificate", detail, severity,
-                problem ? "Select or create a certificate on Servers & TLS." : null,
-                problem ? "NavSmtp" : null),
+            case "TLS Certificate":
+            {
+                string headline = "Certificate problem";
+                string text = detail;
+                if (detail.StartsWith("No cert found for '", StringComparison.Ordinal) && detail.EndsWith('\''))
+                {
+                    headline = "Certificate not found";
+                    text = $"No certificate for {detail["No cert found for '".Length..^1]} in the computer store";
+                }
+                else if (detail.Contains(" — expires ", StringComparison.Ordinal))
+                {
+                    bool expired = detail.StartsWith("EXPIRED: ", StringComparison.Ordinal);
+                    var parts = (expired ? detail["EXPIRED: ".Length..] : detail).Split(" — expires ");
+                    var date = parts[1].Split(' ')[0];
+                    text = $"{parts[0]} · expires {date}";
+                    headline = expired ? "Certificate has expired" : "Certificate expires soon";
+                }
+                return Item(HealthArea.Reception, "TLS certificate", text,
+                    "Select or create a certificate on Servers & TLS.", "NavSmtp", headline);
+            }
 
-            "Graph Permissions" => new(HealthArea.Delivery, "Graph permissions", detail, severity,
-                problem ? "Re-run the Entra setup on the Graph API page." : null,
-                problem ? "NavGraphApi" : null),
+            case "Graph Permissions":
+                return Item(HealthArea.Delivery, "Graph permissions", detail,
+                    "Re-run the Entra setup on the Graph API page.", "NavGraphApi",
+                    "Graph permissions are missing");
 
-            "Graph API" => new(HealthArea.Delivery, "Last delivery",
-                detail.StartsWith("Last delivery: ", StringComparison.Ordinal) ? detail["Last delivery: ".Length..] : detail,
-                severity,
-                problem ? "Check the connection settings on the Graph API page." : null,
-                problem ? "NavGraphApi" : null),
+            case "Graph API":
+                return Item(HealthArea.Delivery, "Last delivery",
+                    detail.StartsWith("Last delivery: ", StringComparison.Ordinal) ? detail["Last delivery: ".Length..] : detail,
+                    "Check the connection settings on the Graph API page.", "NavGraphApi",
+                    "Delivery through Graph fails");
 
-            "Mail Queue" => new(HealthArea.Delivery, "Failed mails", detail, severity,
-                problem ? "Check the reason and retry them on the Messages page." : null,
-                problem ? "NavMessages" : null),
+            case "Mail Queue":
+                return Item(HealthArea.Delivery, "Failed mails", detail,
+                    "Check the reason and retry them on the Messages page.", "NavMessages",
+                    "Some mails could not be delivered");
 
-            "Config Secrets" => new(HealthArea.Configuration, "Secrets", detail, severity,
-                problem ? "Re-enter the affected values to encrypt them with the current key." : null, null),
+            case "Config Secrets":
+                return Item(HealthArea.Configuration, "Secrets",
+                    detail.Replace(" encrypted secret(s) decryptable", " encrypted values readable", StringComparison.Ordinal),
+                    "Re-enter the affected values to encrypt them with the current key.", null,
+                    "Some secrets cannot be read");
 
-            "Disk Space" => new(HealthArea.Server, "Disk space", detail, severity,
-                problem ? "Free up space on the drive that holds the mail and data folders." : null, null),
+            case "Disk Space":
+                return Item(HealthArea.Server, "Disk space", detail,
+                    "Free up space on the drive that holds the mail and data folders.", null,
+                    "Disk space is low");
 
-            _ => new(HealthArea.Server, c.Component, detail, severity, null, null),
-        };
+            default:
+                return Item(HealthArea.Server, c.Component, detail, null, null);
+        }
     }
+
+    /// <summary>"SMTP:25 OK, Submission:587 OK" → "SMTP :25, Submission :587" (only deviations keep their state).</summary>
+    internal static string Ports(string detail) =>
+        string.Join(", ", detail.Split(", ").Select(p =>
+        {
+            int colon = p.IndexOf(':');
+            if (colon <= 0) return p;
+            var name = p[..colon];
+            var rest = p[(colon + 1)..];
+            return rest.EndsWith(" OK", StringComparison.Ordinal) ? $"{name} :{rest[..^3]}" : $"{name} :{rest}";
+        }));
 }

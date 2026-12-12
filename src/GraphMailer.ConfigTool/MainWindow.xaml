@@ -161,6 +161,9 @@
                                 </DockPanel>
                         </RadioButton>
 
+                        <!-- Sets About apart from the scrolling page entries above it. -->
+                        <Border DockPanel.Dock="Bottom" Style="{StaticResource Nav.Separator}"/>
+
                         <!-- Navigation items: one RadioButton group, the checked one is the open page. -->
                         <ScrollViewer VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled">
