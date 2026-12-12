@@ -1,3 +1,4 @@
+using GraphMailer.ConfigTool.Controls;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
@@ -13,7 +14,7 @@ namespace GraphMailer.ConfigTool.Views;
 /// admin copy or save it. Nothing is executed here — Graph cannot set the permission, and driving
 /// Exchange PowerShell from this process would need Exchange admin rights the service must not have.
 /// </summary>
-public partial class SendAsScriptDialog : Window
+public partial class SendAsScriptDialog : ContentDialogWindow
 {
     private readonly string _relayMailbox;
     private readonly string _version;

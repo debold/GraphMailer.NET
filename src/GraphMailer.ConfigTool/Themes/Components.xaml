@@ -365,6 +365,111 @@
         <Setter Property="Margin" Value="0,0,0,12"/>
     </Style>
 
+    <!-- ── ContentDialog (c:ContentDialogWindow) ─────────────────────────── -->
+    <!-- Smoke layer over the owner, centred card (radius 8, shadow): title, content (scrolls when
+         too tall), grey footer with equal-width buttons. Without an owner only the card shows. -->
+    <Style TargetType="c:ContentDialogWindow">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="c:ContentDialogWindow">
+                    <Grid>
+                        <Border x:Name="Smoke" Background="{DynamicResource SmokeFillColorDefaultBrush}"/>
+                        <Border x:Name="Card" Width="{TemplateBinding CardWidth}" Height="{TemplateBinding CardHeight}"
+                                Margin="32" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+                                BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1"
+                                CornerRadius="{DynamicResource Shape.Card}">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="32" ShadowDepth="8" Direction="270" Opacity="0.22"/>
+                            </Border.Effect>
+                            <DockPanel>
+                                <Border DockPanel.Dock="Bottom" Style="{StaticResource Dialog.Footer}" CornerRadius="0,0,8,8">
+                                    <ContentPresenter Content="{TemplateBinding Footer}"/>
+                                </Border>
+                                <Border Style="{StaticResource Dialog.Content}" CornerRadius="8,8,0,0">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Title}" Style="{StaticResource Dialog.Title}"/>
+                                        <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto"
+                                                      HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                            <ContentPresenter/>
+                                        </ScrollViewer>
+                                    </DockPanel>
+                                </Border>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="HasOverlay" Value="False">
+                            <Setter TargetName="Smoke" Property="Visibility" Value="Collapsed"/>
+                            <!-- room for the shadow inside the transparent window -->
+                            <Setter TargetName="Card" Property="Margin" Value="24"/>
+                        </Trigger>
+                        <!-- a fixed-height dialog lays out its own content (lists, script text) -->
+                        <Trigger Property="HasFixedHeight" Value="True">
+                            <Setter TargetName="Scroller" Property="VerticalScrollBarVisibility" Value="Disabled"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- Footer buttons: one row, equal widths, the accent (IsDefault) button first like WinUI. -->
+    <Style x:Key="Dialog.Buttons" TargetType="UniformGrid">
+        <Setter Property="Rows" Value="1"/>
+        <Setter Property="Margin" Value="-4,0"/>
+        <Style.Resources>
+            <Style TargetType="Button" BasedOn="{StaticResource Button.Secondary}">
+                <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                <Setter Property="Margin" Value="4,0"/>
+            </Style>
+        </Style.Resources>
+    </Style>
+    <Style x:Key="Dialog.PrimaryButton" TargetType="Button" BasedOn="{StaticResource Button.Primary}">
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="Margin" Value="4,0"/>
+    </Style>
+    <!-- An on/off option in a dialog: text left, switch right. -->
+    <Style x:Key="Dialog.ToggleRow" TargetType="DockPanel">
+        <Setter Property="Margin" Value="0,0,0,16"/>
+        <Setter Property="LastChildFill" Value="True"/>
+    </Style>
+    <Style x:Key="Dialog.MessageIcon" TargetType="Path" BasedOn="{StaticResource IconPath}">
+        <Setter Property="Width" Value="{DynamicResource Icon.SizeLarge}"/>
+        <Setter Property="Height" Value="{DynamicResource Icon.SizeLarge}"/>
+        <Setter Property="VerticalAlignment" Value="Top"/>
+        <Setter Property="Margin" Value="0,0,16,0"/>
+    </Style>
+    <!-- A file path to read or copy: read-only, wraps, monospace. -->
+    <Style x:Key="TextBox.Path" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="IsReadOnly" Value="True"/>
+        <Setter Property="IsReadOnlyCaretVisible" Value="True"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="FontFamily" Value="Consolas"/>
+        <Setter Property="FontSize" Value="12"/>
+    </Style>
+    <!-- Script or code to read and copy: read-only, monospace, scrolls both ways. -->
+    <Style x:Key="TextBox.Code" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="IsReadOnly" Value="True"/>
+        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="VerticalContentAlignment" Value="Top"/>
+    </Style>
+    <!-- Fields in a dialog: label above, hint or error below, 16 px between fields. -->
+    <Style x:Key="Dialog.Field" TargetType="StackPanel">
+        <Setter Property="Margin" Value="0,0,0,16"/>
+    </Style>
+    <Style x:Key="Text.FieldHint" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="Margin" Value="0,4,0,0"/>
+    </Style>
+    <Style x:Key="Text.FieldError" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="Margin" Value="0,4,0,0"/>
+        <Setter Property="Visibility" Value="Collapsed"/>
+    </Style>
+
     <!-- ── Page header ───────────────────────────────────────────────────── -->
     <Style x:Key="Text.PageHeading" TargetType="TextBlock" BasedOn="{StaticResource TitleTextBlockStyle}">
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>

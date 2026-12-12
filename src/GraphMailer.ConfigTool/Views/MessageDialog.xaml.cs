@@ -1,3 +1,4 @@
+using GraphMailer.ConfigTool.Controls;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -9,7 +10,7 @@ namespace GraphMailer.ConfigTool.Views;
 /// The app's message dialog. Create it through <see cref="Helpers.AppMessage"/>, which takes the
 /// same arguments as <see cref="MessageBox.Show(string, string, MessageBoxButton, MessageBoxImage)"/>.
 /// </summary>
-public partial class MessageDialog : Window
+public partial class MessageDialog : ContentDialogWindow
 {
     private MessageBoxResult _result;
     private readonly MessageBoxResult _cancelResult;
@@ -19,8 +20,7 @@ public partial class MessageDialog : Window
     {
         InitializeComponent();
 
-        HeadingText.Text = caption;
-        HeadingText.Visibility = string.IsNullOrWhiteSpace(caption) ? Visibility.Collapsed : Visibility.Visible;
+        Title = string.IsNullOrWhiteSpace(caption) ? "GraphMailer" : caption;
         MessageText.Text = message;
 
         var (iconKey, brushKey) = image switch
@@ -60,13 +60,9 @@ public partial class MessageDialog : Window
         {
             var (label, result) = set[i];
             var isDefault = i == defaultIndex;
-            var button = new Button
-            {
-                Content = label,
-                IsDefault = isDefault,
-                Margin = new Thickness(i == 0 ? 0 : 8, 0, 0, 0),
-            };
-            button.SetResourceReference(StyleProperty, isDefault ? "Button.Primary" : "Button.Secondary");
+            var button = new Button { Content = label, IsDefault = isDefault };
+            // the others take the footer's implicit button style (Dialog.Buttons)
+            if (isDefault) button.SetResourceReference(StyleProperty, "Dialog.PrimaryButton");
             if (isDefault) Loaded += (_, _) => button.Focus();
             button.Click += (_, _) => { _result = result; DialogResult = true; };
             ButtonPanel.Children.Add(button);

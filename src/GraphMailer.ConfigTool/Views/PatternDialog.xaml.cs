@@ -1,3 +1,4 @@
+using GraphMailer.ConfigTool.Controls;
 using System.Windows;
 using System.Windows.Input;
 
@@ -8,7 +9,7 @@ namespace GraphMailer.ConfigTool.Views;
 /// Usage: new PatternDialog(title, description, initialValue, validate) { Owner = ... }
 /// After ShowDialog() == true, read Result.
 /// </summary>
-public partial class PatternDialog : Window
+public partial class PatternDialog : ContentDialogWindow
 {
     private readonly Func<string, string?> _validate;
 

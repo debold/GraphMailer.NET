@@ -1,3 +1,4 @@
+using GraphMailer.ConfigTool.Controls;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -7,7 +8,7 @@ namespace GraphMailer.ConfigTool.Views;
 /// Modal dialog for adding or editing an SMTP user.
 /// After ShowDialog() == true, read the Result properties.
 /// </summary>
-public partial class UserDialog : Window
+public partial class UserDialog : ContentDialogWindow
 {
     private readonly bool _isEdit;
     private bool _revealing;

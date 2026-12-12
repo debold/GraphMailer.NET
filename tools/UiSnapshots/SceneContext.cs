@@ -279,6 +279,14 @@ internal sealed class SceneContext : IDisposable
         Action<Window>? prepare = null, int settleMs = 600, string? note = null, bool dryRun = false)
     {
         _ = App;
+        // A ContentDialog lies over its owner: give it the main window, as in the app.
+        var overMain = dialog is GraphMailer.ConfigTool.Controls.ContentDialogWindow;
+        if (overMain)
+        {
+            ResizeClient(Main, MainSize);
+            Pump(200);
+            dialog.Owner = Main;
+        }
         PrepareOffscreen(dialog, null);
         _watchdog.Owned.Add(dialog);
         dialog.Show();
@@ -287,7 +295,7 @@ internal sealed class SceneContext : IDisposable
             Pump(settleMs);
             if (prepare is not null) { prepare(dialog); Pump(400); }
             if (dryRun) return;
-            Save(scene, variantId, variant, RenderWithCaption(dialog), note);
+            Save(scene, variantId, variant, overMain ? RenderOverMain(dialog) : RenderWithCaption(dialog), note);
         }
         finally
         {
@@ -406,6 +414,21 @@ internal sealed class SceneContext : IDisposable
     /// Dialog content plus a neutral stand-in for the title bar (WPF renders only the client area);
     /// the stand-in is drawn the same way before and after, so it never shows up as a difference.
     /// </summary>
+    /// <summary>The main window with a ContentDialog (smoke layer + card) drawn over it.</summary>
+    private BitmapSource RenderOverMain(Window dialog)
+    {
+        var main = RenderRoot(Main, MainSize);
+        var root = ClientRoot(dialog);
+        var size = new Size(root.ActualWidth, root.ActualHeight);
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawImage(main, new Rect(MainSize));
+            dc.DrawRectangle(Brush(root, size), null, new Rect(size));
+        }
+        return ToBitmap(visual, MainSize);
+    }
+
     private BitmapSource RenderWithCaption(Window window)
     {
         const double captionHeight = 32;

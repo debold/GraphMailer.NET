@@ -1,58 +1,27 @@
-<Window x:Class="GraphMailer.ConfigTool.Views.IpEntryDialog"
+<c:ContentDialogWindow x:Class="GraphMailer.ConfigTool.Views.IpEntryDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:GraphMailer.ConfigTool.Controls"
         Title="IP Entry"
-        Width="420"
-        SizeToContent="Height"
-        ResizeMode="NoResize"
-        WindowStartupLocation="CenterOwner"
-        ShowInTaskbar="False"
-        Icon="/Assets/graphmailer.ico"
-        Loaded="Window_Loaded"
-        Background="{StaticResource BackgroundBrush}">
-    <StackPanel Margin="24">
-
-        <!-- IP / CIDR -->
-        <TextBlock x:Name="DescriptionText"
-                   Style="{StaticResource HintText}"
-                   TextWrapping="Wrap"
-                   Margin="0,0,0,10"/>
-        <TextBlock Text="IP Address or CIDR Block"
-                Style="{StaticResource LabelText}"
-                Margin="0,0,0,4"/>
-        <TextBox x:Name="EntryBox"
-                TextChanged="EntryBox_TextChanged"/>
-
-        <!-- Inline error -->
-        <TextBlock x:Name="ErrorText"
-                   Foreground="{StaticResource DangerBrush}"
-                   FontSize="12"
-                Margin="0,6,0,0"
-                   TextWrapping="Wrap"
-                   Visibility="Collapsed"/>
-
-        <!-- Comment (optional) -->
-        <TextBlock Text="Comment (optional)"
-                Style="{StaticResource LabelText}"
-                Margin="0,12,0,4"/>
-        <TextBox x:Name="CommentBox"/>
-
-        <!-- Buttons -->
-        <StackPanel Orientation="Horizontal"
-                HorizontalAlignment="Right"
-                Margin="0,18,0,0">
-            <Button Content="Cancel"
-                    Style="{StaticResource SecondaryButton}"
-                    Margin="0,0,8,0"
-                    IsCancel="True"
-                    Click="Cancel_Click"/>
-            <Button x:Name="OkButton"
-                    Content="OK"
-                    Style="{StaticResource PrimaryButton}"
-                    IsDefault="True"
-                    IsEnabled="False"
-                    Click="Ok_Click"/>
+        CardWidth="440"
+        Loaded="Window_Loaded">
+    <c:ContentDialogWindow.Footer>
+        <UniformGrid Style="{StaticResource Dialog.Buttons}">
+            <Button x:Name="OkButton" Content="OK" Style="{StaticResource Dialog.PrimaryButton}"
+                    IsDefault="True" IsEnabled="False" Click="Ok_Click"/>
+            <Button Content="Cancel" IsCancel="True" Click="Cancel_Click"/>
+        </UniformGrid>
+    </c:ContentDialogWindow.Footer>
+    <StackPanel>
+        <TextBlock x:Name="DescriptionText" Style="{StaticResource Text.Body}" Margin="0,0,0,16"/>
+        <StackPanel Style="{StaticResource Dialog.Field}">
+            <TextBlock Text="IP address or CIDR block" Style="{StaticResource Text.FieldLabel}"/>
+            <TextBox x:Name="EntryBox" TextChanged="EntryBox_TextChanged"/>
+            <TextBlock x:Name="ErrorText" Style="{StaticResource Text.FieldError}"/>
         </StackPanel>
-
+        <StackPanel>
+            <TextBlock Text="Comment (optional)" Style="{StaticResource Text.FieldLabel}"/>
+            <TextBox x:Name="CommentBox"/>
+        </StackPanel>
     </StackPanel>
-</Window>
+</c:ContentDialogWindow>
