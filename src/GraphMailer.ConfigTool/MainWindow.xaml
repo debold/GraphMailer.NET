@@ -159,136 +159,181 @@
                                 <RadioButton x:Name="NavStatus" Style="{StaticResource NavItem}" Click="NavStatus_Click">
                                         <DockPanel>
                                                 <Path Data="{StaticResource Icon.Status}"/>
-                                                <TextBlock Text="Status" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <!-- Label and badges: hidden as one when the pane is collapsed. -->
+                                                <DockPanel Tag="NavLabel">
+                                                        <TextBlock Text="Status" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
                                         </DockPanel>
                                 </RadioButton>
                                 <RadioButton x:Name="NavRecommendations" Style="{StaticResource NavItem}" Click="NavRecommendations_Click">
                                         <DockPanel>
-                                                <!-- Count of open (non-hidden) tips, coloured by the most severe one. -->
-                                                <Border x:Name="NavRecommendationsBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Info}" Margin="8,0,0,0" Visibility="Collapsed">
-                                                        <TextBlock x:Name="NavRecommendationsBadgeText" Text="0"/>
-                                                </Border>
                                                 <Path Data="{StaticResource Icon.Recommendations}"/>
-                                                <TextBlock Text="Recommendations" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <!-- Label and badges: hidden as one when the pane is collapsed. -->
+                                                <DockPanel Tag="NavLabel">
+                                                        <!-- Count of open (non-hidden) tips, coloured by the most severe one. -->
+                                                        <Border x:Name="NavRecommendationsBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Info}" Margin="8,0,0,0" Visibility="Collapsed">
+                                                                <TextBlock x:Name="NavRecommendationsBadgeText" Text="0"/>
+                                                        </Border>
+                                                        <TextBlock Text="Recommendations" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
                                         </DockPanel>
                                 </RadioButton>
                                 <TextBlock Text="Configuration" Style="{StaticResource Nav.GroupLabel}"/>
                                 <RadioButton x:Name="NavSmtp" Style="{StaticResource NavItem}" Click="NavSmtp_Click">
                                         <DockPanel>
-                                                <Border x:Name="NavSmtpRecBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Info}" Margin="8,0,0,0" Visibility="Collapsed"
-                                                        ToolTip="Open recommendations apply to a setting on this page.">
-                                                        <TextBlock x:Name="NavSmtpRecBadgeText" Text="0"/>
-                                                </Border>
                                                 <Path Data="{StaticResource Icon.Server}"/>
-                                                <TextBlock Text="Servers &amp; TLS" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <!-- Label and badges: hidden as one when the pane is collapsed. -->
+                                                <DockPanel Tag="NavLabel">
+                                                        <Border x:Name="NavSmtpRecBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Info}" Margin="8,0,0,0" Visibility="Collapsed"
+                                                                ToolTip="Open recommendations apply to a setting on this page.">
+                                                                <TextBlock x:Name="NavSmtpRecBadgeText" Text="0"/>
+                                                        </Border>
+                                                        <TextBlock Text="Servers &amp; TLS" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
                                         </DockPanel>
                                 </RadioButton>
                                 <RadioButton x:Name="NavAccess" Style="{StaticResource NavItem}" Click="NavAccess_Click">
                                         <DockPanel>
-                                                <Ellipse x:Name="NavAccessBadge" DockPanel.Dock="Right" Width="8" Height="8" Margin="8,0,0,0" Visibility="Collapsed"
-                                                         Fill="{DynamicResource SystemFillColorCriticalBrush}" VerticalAlignment="Center"
-                                                         ToolTip="A stored secret on this page could not be decrypted."/>
-                                                <Border x:Name="NavAccessRecBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Info}" Margin="8,0,0,0" Visibility="Collapsed"
-                                                        ToolTip="Open recommendations apply to a setting on this page.">
-                                                        <TextBlock x:Name="NavAccessRecBadgeText" Text="0"/>
-                                                </Border>
                                                 <Path Data="{StaticResource Icon.Access}"/>
-                                                <TextBlock Text="Access Control" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <!-- Label and badges: hidden as one when the pane is collapsed. -->
+                                                <DockPanel Tag="NavLabel">
+                                                        <Ellipse x:Name="NavAccessBadge" DockPanel.Dock="Right" Width="8" Height="8" Margin="8,0,0,0" Visibility="Collapsed"
+                                                                 Fill="{DynamicResource SystemFillColorCriticalBrush}" VerticalAlignment="Center"
+                                                                 ToolTip="A stored secret on this page could not be decrypted."/>
+                                                        <Border x:Name="NavAccessRecBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Info}" Margin="8,0,0,0" Visibility="Collapsed"
+                                                                ToolTip="Open recommendations apply to a setting on this page.">
+                                                                <TextBlock x:Name="NavAccessRecBadgeText" Text="0"/>
+                                                        </Border>
+                                                        <TextBlock Text="Access Control" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
                                         </DockPanel>
                                 </RadioButton>
                                 <RadioButton x:Name="NavIpFiltering" Style="{StaticResource NavItem}" Click="NavIpFiltering_Click">
                                         <DockPanel>
                                                 <Path Data="{StaticResource Icon.Filter}"/>
-                                                <TextBlock Text="IP Filtering" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <!-- Label and badges: hidden as one when the pane is collapsed. -->
+                                                <DockPanel Tag="NavLabel">
+                                                        <TextBlock Text="IP Filtering" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
                                         </DockPanel>
                                 </RadioButton>
                                 <RadioButton x:Name="NavMalwareScan" Style="{StaticResource NavItem}" Click="NavMalwareScan_Click">
                                         <DockPanel>
-                                                <Border x:Name="NavMalwareScanRecBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Info}" Margin="8,0,0,0" Visibility="Collapsed"
-                                                        ToolTip="Open recommendations apply to a setting on this page.">
-                                                        <TextBlock x:Name="NavMalwareScanRecBadgeText" Text="0"/>
-                                                </Border>
                                                 <Path Data="{StaticResource Icon.Malware}"/>
-                                                <TextBlock Text="Malware Scan" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <!-- Label and badges: hidden as one when the pane is collapsed. -->
+                                                <DockPanel Tag="NavLabel">
+                                                        <Border x:Name="NavMalwareScanRecBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Info}" Margin="8,0,0,0" Visibility="Collapsed"
+                                                                ToolTip="Open recommendations apply to a setting on this page.">
+                                                                <TextBlock x:Name="NavMalwareScanRecBadgeText" Text="0"/>
+                                                        </Border>
+                                                        <TextBlock Text="Malware Scan" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
                                         </DockPanel>
                                 </RadioButton>
                                 <RadioButton x:Name="NavMessageRules" Style="{StaticResource NavItem}" Click="NavMessageRules_Click">
                                         <DockPanel>
                                                 <Path Data="{StaticResource Icon.Rules}"/>
-                                                <TextBlock Text="Message Rules" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <!-- Label and badges: hidden as one when the pane is collapsed. -->
+                                                <DockPanel Tag="NavLabel">
+                                                        <TextBlock Text="Message Rules" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
                                         </DockPanel>
                                 </RadioButton>
                                 <RadioButton x:Name="NavGraphApi" Style="{StaticResource NavItem}" Click="NavGraphApi_Click">
                                         <DockPanel>
-                                                <Ellipse x:Name="NavGraphApiBadge" DockPanel.Dock="Right" Width="8" Height="8" Margin="8,0,0,0" Visibility="Collapsed"
-                                                         Fill="{DynamicResource SystemFillColorCriticalBrush}" VerticalAlignment="Center"
-                                                         ToolTip="A stored secret on this page could not be decrypted."/>
-                                                <!-- Setup-incomplete marker, shown until a tenant and client id are set. -->
-                                                <Border x:Name="NavGraphApiSetupBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Critical}" Margin="8,0,0,0" Visibility="Collapsed"
-                                                        ToolTip="Graph API is not configured yet — mail cannot be delivered until a tenant and client id are set.">
-                                                        <TextBlock Text="Required"/>
-                                                </Border>
-                                                <Border x:Name="NavGraphApiRecBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Info}" Margin="8,0,0,0" Visibility="Collapsed"
-                                                        ToolTip="Open recommendations apply to a setting on this page.">
-                                                        <TextBlock x:Name="NavGraphApiRecBadgeText" Text="0"/>
-                                                </Border>
                                                 <Path Data="{StaticResource Icon.Cloud}"/>
-                                                <TextBlock Text="Graph API" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <!-- Label and badges: hidden as one when the pane is collapsed. -->
+                                                <DockPanel Tag="NavLabel">
+                                                        <Ellipse x:Name="NavGraphApiBadge" DockPanel.Dock="Right" Width="8" Height="8" Margin="8,0,0,0" Visibility="Collapsed"
+                                                                 Fill="{DynamicResource SystemFillColorCriticalBrush}" VerticalAlignment="Center"
+                                                                 ToolTip="A stored secret on this page could not be decrypted."/>
+                                                        <!-- Setup-incomplete marker, shown until a tenant and client id are set. -->
+                                                        <Border x:Name="NavGraphApiSetupBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Critical}" Margin="8,0,0,0" Visibility="Collapsed"
+                                                                ToolTip="Graph API is not configured yet — mail cannot be delivered until a tenant and client id are set.">
+                                                                <TextBlock Text="Required"/>
+                                                        </Border>
+                                                        <Border x:Name="NavGraphApiRecBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Info}" Margin="8,0,0,0" Visibility="Collapsed"
+                                                                ToolTip="Open recommendations apply to a setting on this page.">
+                                                                <TextBlock x:Name="NavGraphApiRecBadgeText" Text="0"/>
+                                                        </Border>
+                                                        <TextBlock Text="Graph API" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
                                         </DockPanel>
                                 </RadioButton>
                                 <RadioButton x:Name="NavQueue" Style="{StaticResource NavItem}" Click="NavQueue_Click">
                                         <DockPanel>
                                                 <Path Data="{StaticResource Icon.Queue}"/>
-                                                <TextBlock Text="Mail Queue" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <!-- Label and badges: hidden as one when the pane is collapsed. -->
+                                                <DockPanel Tag="NavLabel">
+                                                        <TextBlock Text="Mail Queue" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
                                         </DockPanel>
                                 </RadioButton>
                                 <RadioButton x:Name="NavMonitoring" Style="{StaticResource NavItem}" Click="NavMonitoring_Click">
                                         <DockPanel>
-                                                <Border x:Name="NavMonitoringRecBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Info}" Margin="8,0,0,0" Visibility="Collapsed"
-                                                        ToolTip="Open recommendations apply to a setting on this page.">
-                                                        <TextBlock x:Name="NavMonitoringRecBadgeText" Text="0"/>
-                                                </Border>
                                                 <Path Data="{StaticResource Icon.Monitoring}"/>
-                                                <TextBlock Text="Monitoring" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <!-- Label and badges: hidden as one when the pane is collapsed. -->
+                                                <DockPanel Tag="NavLabel">
+                                                        <Border x:Name="NavMonitoringRecBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Info}" Margin="8,0,0,0" Visibility="Collapsed"
+                                                                ToolTip="Open recommendations apply to a setting on this page.">
+                                                                <TextBlock x:Name="NavMonitoringRecBadgeText" Text="0"/>
+                                                        </Border>
+                                                        <TextBlock Text="Monitoring" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
                                         </DockPanel>
                                 </RadioButton>
                                 <RadioButton x:Name="NavNotifications" Style="{StaticResource NavItem}" Click="NavNotifications_Click">
                                         <DockPanel>
-                                                <Border x:Name="NavNotificationsRecBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Info}" Margin="8,0,0,0" Visibility="Collapsed"
-                                                        ToolTip="Open recommendations apply to a setting on this page.">
-                                                        <TextBlock x:Name="NavNotificationsRecBadgeText" Text="0"/>
-                                                </Border>
                                                 <Path Data="{StaticResource Icon.Notifications}"/>
-                                                <TextBlock Text="Notifications" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <!-- Label and badges: hidden as one when the pane is collapsed. -->
+                                                <DockPanel Tag="NavLabel">
+                                                        <Border x:Name="NavNotificationsRecBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Info}" Margin="8,0,0,0" Visibility="Collapsed"
+                                                                ToolTip="Open recommendations apply to a setting on this page.">
+                                                                <TextBlock x:Name="NavNotificationsRecBadgeText" Text="0"/>
+                                                        </Border>
+                                                        <TextBlock Text="Notifications" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
                                         </DockPanel>
                                 </RadioButton>
                                 <RadioButton x:Name="NavBackup" Style="{StaticResource NavItem}" Click="NavBackup_Click">
                                         <DockPanel>
-                                                <Border x:Name="NavBackupRecBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Info}" Margin="8,0,0,0" Visibility="Collapsed"
-                                                        ToolTip="Open recommendations apply to a setting on this page.">
-                                                        <TextBlock x:Name="NavBackupRecBadgeText" Text="0"/>
-                                                </Border>
                                                 <Path Data="{StaticResource Icon.Backup}"/>
-                                                <TextBlock Text="Backup &amp; Restore" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <!-- Label and badges: hidden as one when the pane is collapsed. -->
+                                                <DockPanel Tag="NavLabel">
+                                                        <Border x:Name="NavBackupRecBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Info}" Margin="8,0,0,0" Visibility="Collapsed"
+                                                                ToolTip="Open recommendations apply to a setting on this page.">
+                                                                <TextBlock x:Name="NavBackupRecBadgeText" Text="0"/>
+                                                        </Border>
+                                                        <TextBlock Text="Backup &amp; Restore" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
                                         </DockPanel>
                                 </RadioButton>
                                 <TextBlock Text="Monitoring" Style="{StaticResource Nav.GroupLabel}"/>
                                 <RadioButton x:Name="NavMetrics" Style="{StaticResource NavItem}" Click="NavMetrics_Click">
                                         <DockPanel>
                                                 <Path Data="{StaticResource Icon.Metrics}"/>
-                                                <TextBlock Text="Metrics" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <!-- Label and badges: hidden as one when the pane is collapsed. -->
+                                                <DockPanel Tag="NavLabel">
+                                                        <TextBlock Text="Metrics" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
                                         </DockPanel>
                                 </RadioButton>
                                 <RadioButton x:Name="NavMessages" Style="{StaticResource NavItem}" Click="NavMessages_Click">
                                         <DockPanel>
                                                 <Path Data="{StaticResource Icon.Messages}"/>
-                                                <TextBlock Text="Messages" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <!-- Label and badges: hidden as one when the pane is collapsed. -->
+                                                <DockPanel Tag="NavLabel">
+                                                        <TextBlock Text="Messages" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
                                         </DockPanel>
                                 </RadioButton>
                                 <RadioButton x:Name="NavLogs" Style="{StaticResource NavItem}" Click="NavLogs_Click">
                                         <DockPanel>
                                                 <Path Data="{StaticResource Icon.Logs}"/>
-                                                <TextBlock Text="Logs" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <!-- Label and badges: hidden as one when the pane is collapsed. -->
+                                                <DockPanel Tag="NavLabel">
+                                                        <TextBlock Text="Logs" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                </DockPanel>
                                         </DockPanel>
                                 </RadioButton>
                         </StackPanel>

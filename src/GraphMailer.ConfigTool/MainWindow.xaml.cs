@@ -855,17 +855,24 @@ public partial class MainWindow : Window
         var hidden = collapsed ? Visibility.Collapsed : Visibility.Visible;
         foreach (var item in VisualTreeWalk.Descendants<RadioButton>(NavPane))
         {
-            // Label and badges of an entry; the icon stays. The tooltip names the page instead.
-            if (item.Content is not Panel panel) continue;
-            foreach (UIElement child in panel.Children)
-                if (child is not System.Windows.Shapes.Path)
-                    child.SetValue(VisibilityProperty, collapsed ? Visibility.Collapsed : DependencyProperty.UnsetValue);
-            item.ToolTip = collapsed ? panel.Children.OfType<TextBlock>().FirstOrDefault()?.Text : null;
+            // Label and badges of an entry sit in one inner panel, so hiding it never touches
+            // the badges' own Visibility (set by the recommendation and setup updaters).
+            if (NavLabel(item) is not { } label) continue;
+            label.Visibility = hidden;
+            item.ToolTip = collapsed ? NavTitle(item) : null;
         }
         foreach (var label in VisualTreeWalk.Descendants<TextBlock>(NavPane).Where(t => t.Style == FindResource("Nav.GroupLabel")))
             label.Visibility = hidden;
         ServiceStatusTexts.Visibility = hidden;
     }
+
+    /// <summary>The inner panel of a nav entry that holds its label and badges.</summary>
+    private static Panel? NavLabel(RadioButton item) =>
+        (item.Content as Panel)?.Children.OfType<Panel>().FirstOrDefault(p => Equals(p.Tag, "NavLabel"));
+
+    /// <summary>The page title shown by a nav entry.</summary>
+    private static string? NavTitle(RadioButton item) =>
+        NavLabel(item)?.Children.OfType<TextBlock>().LastOrDefault()?.Text;
 
     /// <summary>Enter in the search box opens the first page whose title or intro contains the text.</summary>
     private void SearchBox_KeyDown(object sender, KeyEventArgs e)
@@ -874,7 +881,7 @@ public partial class MainWindow : Window
         var q = SearchBox.Text.Trim();
         if (q.Length == 0) return;
         var hit = VisualTreeWalk.Descendants<RadioButton>(NavPane).FirstOrDefault(r =>
-            r.Content is Panel p && p.Children.OfType<TextBlock>().FirstOrDefault()?.Text is { } title
+            NavTitle(r) is { } title
             && (title.Contains(q, StringComparison.OrdinalIgnoreCase)
                 || PageIntros.GetValueOrDefault(title, "").Contains(q, StringComparison.OrdinalIgnoreCase)));
         hit?.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, hit));

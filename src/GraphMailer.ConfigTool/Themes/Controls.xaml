@@ -5,6 +5,11 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+    <!-- Column header text and cell text start at the same x: Fluent's header padding (4,0)
+         plus the cell's own offset, so cells get 8 and headers 12. -->
+    <Thickness x:Key="DataGridColumnHeaderPadding">12,0</Thickness>
+    <Thickness x:Key="DataGrid.CellContentMargin">8,6,12,6</Thickness>
+
     <!-- Tables: read-only lists with explicit columns everywhere in the app. -->
     <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
         <Setter Property="AutoGenerateColumns" Value="False"/>
@@ -22,7 +27,7 @@
     <!-- ElementStyle of a DataGridTextColumn: text centred in the row like the other cells. -->
     <Style x:Key="DataGrid.TextCell" TargetType="TextBlock">
         <Setter Property="VerticalAlignment" Value="Center"/>
-        <Setter Property="Margin" Value="12,6,12,6"/>
+        <Setter Property="Margin" Value="{DynamicResource DataGrid.CellContentMargin}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
 

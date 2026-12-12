@@ -136,7 +136,7 @@
                             <DataGridTemplateColumn Header="Status" Width="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <c:StatusBadge Severity="{Binding Severity}" Text="{Binding Status}" Margin="12,0"/>
+                                        <c:StatusBadge Severity="{Binding Severity}" Text="{Binding Status}" Margin="{StaticResource DataGrid.CellContentMargin}"/>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
