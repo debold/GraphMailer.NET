@@ -1290,7 +1290,7 @@
     </Style>
     <!-- Time of day in a SettingsCard: hour NumberBox, ":", minute NumberBox. -->
     <Style x:Key="SettingsCard.TimeBox" TargetType="TextBox" BasedOn="{StaticResource NumberBox}">
-        <Setter Property="Width" Value="76"/>
+        <Setter Property="Width" Value="100"/>
     </Style>
     <Style x:Key="Text.TimeSeparator" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
         <Setter Property="Margin" Value="6,0"/>
@@ -1385,10 +1385,6 @@
     </Style>
     <Style x:Key="SettingsCard.PasswordField" TargetType="c:PasswordField" BasedOn="{StaticResource {x:Type c:PasswordField}}">
         <Setter Property="Width" Value="280"/>
-    </Style>
-    <Style x:Key="SettingsCard.Radio" TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}">
-        <Setter Property="Margin" Value="16,0,0,0"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
     <!-- (i) next to a header text: pulled into the line height so the row does not grow. -->
     <Style x:Key="InfoTip.Inline" TargetType="c:InfoTip" BasedOn="{StaticResource {x:Type c:InfoTip}}">

@@ -60,8 +60,7 @@ public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
 
         bool useCert = !string.IsNullOrWhiteSpace(g.ClientCertificateThumbprint)
                     || !string.IsNullOrWhiteSpace(g.ClientCertificateSubjectName);
-        AuthCert.IsChecked = useCert;
-        AuthSecret.IsChecked = !useCert;
+        UseCertificate = useCert;
 
         // Secret panel
         ClientSecretBox.Password = g.ClientSecret ?? string.Empty;
@@ -253,7 +252,7 @@ public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
         g.TenantId = NullIfEmpty(TenantId.Text);
         g.ClientId = NullIfEmpty(ClientId.Text);
 
-        if (AuthSecret.IsChecked == true)
+        if (!UseCertificate)
         {
             g.ClientSecret = NullIfEmpty(ClientSecretBox.Password);
             g.ClientCertificateThumbprint = null;
@@ -310,7 +309,7 @@ public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
         bool changed =
             !string.Equals(TenantId.Text.Trim(), result.TenantId, StringComparison.Ordinal) ||
             !string.Equals(ClientId.Text.Trim(), result.ClientId, StringComparison.Ordinal) ||
-            AuthCert.IsChecked != true ||
+            !UseCertificate ||
             ManualCertList.SelectedItem is not CertItem sel ||
             !string.Equals(sel.Thumbprint, result.CertThumbprint, StringComparison.OrdinalIgnoreCase);
 
@@ -325,7 +324,7 @@ public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
             {
                 TenantId.Text = result.TenantId;
                 ClientId.Text = result.ClientId;
-                AuthCert.IsChecked = true;
+                UseCertificate = true;
 
                 SmtpPage.LoadClientAuthCertificates(ManualCertList);
                 foreach (var item in ManualCertList.Items.OfType<CertItem>())
@@ -393,7 +392,7 @@ public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
         string? clientSecret = null;
         string? certThumbprint = null;
 
-        if (AuthCert.IsChecked == true)
+        if (UseCertificate)
         {
             certThumbprint = ManualCertList.SelectedItem is CertItem c ? c.Thumbprint : null;
             if (certThumbprint is null)
@@ -497,10 +496,17 @@ public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
     private void AnyField_Changed(object sender, TextChangedEventArgs e)
     { if (!_suppressDirty) _markDirty(); }
 
+    /// <summary>Sign-in method chosen in Manual configuration: certificate (true) or client secret.</summary>
+    private bool UseCertificate
+    {
+        get => AuthMethodBox.SelectedIndex == 1;
+        set => AuthMethodBox.SelectedIndex = value ? 1 : 0;
+    }
+
     private void AuthMethod_Changed(object sender, RoutedEventArgs e)
     {
         if (SecretPanel is null) return; // called before InitializeComponent
-        bool useSecret = AuthSecret.IsChecked == true;
+        bool useSecret = !UseCertificate;
         SecretPanel.Visibility = useSecret ? Visibility.Visible : Visibility.Collapsed;
         CertPanel.Visibility = useSecret ? Visibility.Collapsed : Visibility.Visible;
         if (!_suppressDirty) _markDirty();

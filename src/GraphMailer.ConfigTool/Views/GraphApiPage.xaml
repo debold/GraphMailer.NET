@@ -104,12 +104,11 @@
                                      h:Placeholder.Text="00000000-0000-0000-0000-000000000000" TextChanged="AnyField_Changed"/>
                         </c:SettingsCard>
                         <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Sign-in method">
-                            <StackPanel Orientation="Horizontal">
-                                <RadioButton x:Name="AuthSecret" Content="Client secret" IsChecked="True" GroupName="AuthMethod"
-                                             Style="{StaticResource SettingsCard.Radio}" Checked="AuthMethod_Changed"/>
-                                <RadioButton x:Name="AuthCert" Content="Certificate" GroupName="AuthMethod"
-                                             Style="{StaticResource SettingsCard.Radio}" Checked="AuthMethod_Changed"/>
-                            </StackPanel>
+                            <ComboBox x:Name="AuthMethodBox" Style="{StaticResource SettingsCard.ComboBox}"
+                                      SelectedIndex="0" SelectionChanged="AuthMethod_Changed">
+                                <ComboBoxItem Content="Client secret"/>
+                                <ComboBoxItem Content="Certificate"/>
+                            </ComboBox>
                         </c:SettingsCard>
                         <StackPanel x:Name="SecretPanel">
                             <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Client secret"
