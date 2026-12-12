@@ -10,7 +10,7 @@ namespace GraphMailer.ConfigTool.Helpers;
 /// "Recommendation" links on the config pages. The look itself lives in Themes/Components.xaml
 /// (Badge.*), so a colour change lands on every badge at once.
 ///
-/// High uses the caution badge, Medium the attention (accent) badge, Low the neutral one.
+/// High uses the caution badge, Medium and Low the attention (accent) badge, as in WinUI.
 /// Deliberately not red/green: red is reserved for the setup/error markers (undecryptable
 /// secret, Graph not configured).
 /// </summary>
@@ -20,8 +20,7 @@ internal static class RecommendationBadgeStyle
         => severity switch
         {
             RecommendationSeverity.High => "Badge.Warning",
-            RecommendationSeverity.Medium => "Badge.Info",
-            _ => "Badge.Neutral",
+            _ => "Badge.Info",
         };
 
     /// <summary>
