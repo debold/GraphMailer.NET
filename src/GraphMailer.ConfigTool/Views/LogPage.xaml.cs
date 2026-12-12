@@ -240,15 +240,9 @@ public partial class LogPage : UserControl
             : row.Message + "\n\n" + continuation;
     }
 
-    /// <summary>
-    /// Shows or hides the details pane. While it is open the list drops the component column
-    /// (the pane's title shows it), so the message keeps room next to it.
-    /// </summary>
+    /// <summary>Shows or hides the details pane under the list.</summary>
     private void ShowDetailsPane(bool show)
-    {
-        LogDetails.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        ComponentColumn.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
-    }
+        => LogDetails.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
 
     private void CopyEntry_Click(object sender, RoutedEventArgs e)
     {

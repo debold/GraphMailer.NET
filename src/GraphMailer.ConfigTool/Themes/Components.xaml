@@ -1374,9 +1374,18 @@
     <Style x:Key="CardHeader.Chart" TargetType="Border">
         <Setter Property="Padding" Value="16,12,16,4"/>
     </Style>
+    <!-- Time range at the right end of the tab strip (laid over the TabControl's header row). -->
     <Style x:Key="ComboBox.TimeRange" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
         <Setter Property="MinWidth" Value="160"/>
-        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="HorizontalAlignment" Value="Right"/>
+        <Setter Property="VerticalAlignment" Value="Top"/>
+        <Setter Property="Margin" Value="0,8,24,0"/>
+    </Style>
+    <!-- Details pane under a list (Logs: long lines read better at full width). -->
+    <Style x:Key="Card.DetailsPane.Bottom" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="Margin" Value="0,12,0,0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="MaxHeight" Value="300"/>
     </Style>
     <!-- InfoBar at the top of a page, above its content. -->
     <Style x:Key="InfoBar.PageTop" TargetType="c:InfoBar" BasedOn="{StaticResource {x:Type c:InfoBar}}">

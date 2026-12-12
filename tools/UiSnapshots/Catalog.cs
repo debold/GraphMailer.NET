@@ -34,7 +34,7 @@ internal static class Catalog
         yield return Page("Monitoring", "monitoring", "Monitoring");
         yield return Page("Notifications", "notifications", "Notifications");
         yield return Page("Backup", "backup", "Backup & Restore");
-        yield return Page("Metrics", "metrics", "Metrics", 3000, MetricsTabs);
+        yield return Page("Metrics", "metrics", "Metrics", 3000);
         yield return Page("Messages", "messages", "Messages", 3000, MessageDetails);
         yield return Page("Logs", "logs", "Logs", 2500, LogDetails);
         yield return Page("About", "about", "About");
@@ -335,22 +335,6 @@ internal static class Catalog
         ctx.CaptureMain(s, "search", "Suche");
         search.Text = "";
         ctx.Pump(800);
-    }
-
-    /// <summary>Metrics page: every tab after the first.</summary>
-    private static void MetricsTabs(SceneContext ctx, Scene s)
-    {
-        var tabs = Visuals.Descendants<TabControl>(ctx.CurrentPage).FirstOrDefault();
-        if (tabs is null) return;
-        foreach (var tab in tabs.Items.OfType<TabItem>().Skip(1).ToList())
-        {
-            tabs.SelectedItem = tab;
-            ctx.Pump(1200);
-            var name = tab.Header?.ToString() ?? "tab";
-            ctx.CaptureMain(s, "tab-" + name.ToLowerInvariant().Replace(' ', '-').Replace("end-to-end", "e2e"), "Tab: " + name);
-        }
-        tabs.SelectedIndex = 0;
-        ctx.Pump(300);
     }
 
     /// <summary>Logs page: the details pane for an error and for a warning.</summary>

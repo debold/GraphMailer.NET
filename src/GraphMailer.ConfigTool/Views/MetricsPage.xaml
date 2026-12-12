@@ -61,17 +61,17 @@
                         <c:InfoBar x:Name="NoDataText" Grid.Column="0" Severity="Informational" IsClosable="False"
                                    Message="No metrics data available. The service must have processed at least one message."
                                    Style="{StaticResource InfoBar.PageTop}"/>
-                        <!-- No refresh button: the page reloads itself every 5 seconds while it is visible. -->
-                        <ComboBox x:Name="RangeBox" Grid.Column="1" Style="{StaticResource ComboBox.TimeRange}"
-                                  SelectedIndex="1" ToolTip="Time range of every view on this page."
-                                  SelectionChanged="Range_Changed">
-                                <ComboBoxItem Content="Last 24 hours" Tag="1"/>
-                                <ComboBoxItem Content="Last 7 days" Tag="7"/>
-                                <ComboBoxItem Content="Last 30 days" Tag="30"/>
-                                <ComboBoxItem Content="Last 90 days" Tag="90"/>
-                        </ComboBox>
                 </Grid>
 
+                <!-- No refresh button: the page reloads itself every 5 seconds while it is visible. -->
+                <ComboBox x:Name="RangeBox" Grid.Row="1" Style="{StaticResource ComboBox.TimeRange}" Panel.ZIndex="1"
+                          SelectedIndex="1" ToolTip="Time range of every view on this page."
+                          SelectionChanged="Range_Changed">
+                        <ComboBoxItem Content="Last 24 hours" Tag="1"/>
+                        <ComboBoxItem Content="Last 7 days" Tag="7"/>
+                        <ComboBoxItem Content="Last 30 days" Tag="30"/>
+                        <ComboBoxItem Content="Last 90 days" Tag="90"/>
+                </ComboBox>
                 <TabControl Grid.Row="1"
                             x:Name="StatsTabs"
                             Margin="24,8,24,20"
