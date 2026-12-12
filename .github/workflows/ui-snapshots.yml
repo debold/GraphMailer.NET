@@ -78,7 +78,7 @@ jobs:
         shell: pwsh
         continue-on-error: true
         run: |
-          Set-DisplayResolution -Width 1920 -Height 1200 -Force
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
           Add-Type -AssemblyName System.Windows.Forms
           [System.Windows.Forms.Screen]::PrimaryScreen.Bounds | Format-List
 

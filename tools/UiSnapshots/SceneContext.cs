@@ -315,38 +315,16 @@ internal sealed class SceneContext : IDisposable
     private BitmapSource RenderRoot(Window window) => RenderRoot(window, null);
 
     /// <summary>
-    /// Renders the window content at <paramref name="target"/> (default: as laid out). When
-    /// Windows kept the window smaller than asked — the CI runner's screen is small and Windows
-    /// caps window sizes to it — the content is briefly taken out of the window and laid out at
-    /// the target size on its own, which gives the same layout without the cap.
+    /// Renders the window content as laid out; warns when Windows kept the window smaller than
+    /// <paramref name="target"/>.
     /// </summary>
     private BitmapSource RenderRoot(Window window, Size? target)
     {
         var root = (FrameworkElement)window.Content;
-        var size = target ?? new Size(root.ActualWidth, root.ActualHeight);
-        var background = window.Background ?? Brushes.White;
-        if (Math.Abs(root.ActualWidth - size.Width) < 1 && Math.Abs(root.ActualHeight - size.Height) < 1)
-            return RenderElement(root, size, background);
-
-        Console.WriteLine($"    window content {root.ActualWidth:0}x{root.ActualHeight:0}, wanted {size.Width:0}x{size.Height:0} — laying out detached");
-        window.Content = null;
-        try
-        {
-            for (var pass = 0; pass < 3; pass++)
-            {
-                root.Measure(size);
-                root.Arrange(new Rect(size));
-                root.UpdateLayout();
-                Pump(250);   // size-dependent drawing (charts) reacts to SizeChanged
-            }
-            Console.WriteLine($"    detached layout {root.ActualWidth:0}x{root.ActualHeight:0}");
-            return RenderElement(root, size, background);
-        }
-        finally
-        {
-            window.Content = root;
-            Pump(300);
-        }
+        var size = new Size(root.ActualWidth, root.ActualHeight);
+        if (target is { } t && (Math.Abs(t.Width - size.Width) > 1 || Math.Abs(t.Height - size.Height) > 1))
+            Console.WriteLine($"    WARNING content is {size.Width:0}x{size.Height:0}, wanted {t.Width:0}x{t.Height:0}");
+        return RenderElement(root, size, window.Background ?? Brushes.White);
     }
 
     /// <summary>
@@ -425,6 +403,11 @@ internal sealed class SceneContext : IDisposable
         HwndSource.FromHwnd(hwnd)!.AddHook(LiftSizeLimit);
         if (clientSize is { } s)
         {
+            // Without a sizing border and caption Windows does not cap the window to the screen
+            // (WM_GETMINMAXINFO only applies to resizable frames), and the client area is the
+            // whole window — the content gets exactly the size asked for.
+            window.WindowStyle = WindowStyle.None;
+            window.ResizeMode = ResizeMode.NoResize;
             window.MinWidth = 0;
             window.MinHeight = 0;
             window.MaxWidth = double.PositiveInfinity;
