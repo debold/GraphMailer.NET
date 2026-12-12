@@ -286,6 +286,7 @@ public partial class MessagesPage : UserControl
         DetailMessageId.Text = Show(row.SmtpMessageId);
         DetailQueueId.Text = Show(row.MessageId);
         DetailFile.Text = row.EmlPath ?? "Not stored (only the recorded facts are kept)";
+        OpenFileButton.Visibility = row.HasFile ? Visibility.Visible : Visibility.Collapsed;
 
         // The history is read on every selection change (also by the 5 s refresh restoring the
         // selection), so a message still being retried shows its newest attempt.
@@ -418,6 +419,20 @@ public partial class MessagesPage : UserControl
         // The pane carries its own Retry; the count would squeeze the search field.
         CountText.Visibility = columns;
         UpdateRetryButtons();
+    }
+
+    /// <summary>Shows the stored message file in Explorer, selected.</summary>
+    private void OpenFile_Click(object sender, RoutedEventArgs e)
+    {
+        if (MessagesGrid.SelectedItem is not MessageRow { EmlPath: { } path } || !File.Exists(path)) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            ConfigToolLog.ErrorOnChange("MessagesPage", ex, "Could not open the message file location");
+        }
     }
 
     /// <summary>Empty fields become an em dash, so every row keeps its place in the raster.</summary>

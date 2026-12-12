@@ -25,4 +25,7 @@ window.ROUNDS = [
     "seiten/about/" ] },
   { key: "r5a", label: "Runde 5a", title: "Messages, Logs, Mail Queue: Suchfeld, Befehlsleiste, Detailbereich", items: [
     "seiten/messages/", "seiten/logs/", "seiten/mail-queue/" ] },
+  { key: "r5b", label: "Runde 5b", title: "Metrics, Auswahlspalte, Log-Details", items: [
+    "seiten/metrics/", "seiten/messages/", "seiten/logs/", "seiten/access-control/", "seiten/ip-filtering/",
+    "seiten/notifications/", "seiten/backup/", "seiten/servers-tls/" ] },
 ];

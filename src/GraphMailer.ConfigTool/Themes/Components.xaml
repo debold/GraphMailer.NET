@@ -1211,20 +1211,6 @@
         <Setter Property="HorizontalAlignment" Value="Center"/>
         <Setter Property="Margin" Value="0,8,0,4"/>
     </Style>
-    <!-- Small icon in a list cell for the row's message file; only while it is on disk (HasFile). -->
-    <Style x:Key="List.FileIcon" TargetType="Path" BasedOn="{StaticResource IconPath}">
-        <Setter Property="Width" Value="16"/>
-        <Setter Property="Height" Value="16"/>
-        <Setter Property="HorizontalAlignment" Value="Center"/>
-        <Setter Property="VerticalAlignment" Value="Center"/>
-        <Setter Property="Fill" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
-        <Setter Property="Visibility" Value="Collapsed"/>
-        <Style.Triggers>
-            <DataTrigger Binding="{Binding HasFile}" Value="True">
-                <Setter Property="Visibility" Value="Visible"/>
-            </DataTrigger>
-        </Style.Triggers>
-    </Style>
     <!-- Details pane right of a list (WinUI list/details): a card with title row, command bar,
          then sections. Shown only while one row is selected. -->
     <Style x:Key="Card.DetailsPane" TargetType="Border" BasedOn="{StaticResource Card}">
@@ -1354,6 +1340,48 @@
                 <Setter Property="Visibility" Value="Visible"/>
             </DataTrigger>
         </Style.Triggers>
+    </Style>
+
+    <!-- ══ Metrics: KPI cards, chart cards, time range ══════════════════════ -->
+    <Style x:Key="Card.Kpi" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="Padding" Value="16,12,16,12"/>
+    </Style>
+    <Style x:Key="Text.KpiValue" TargetType="TextBlock" BasedOn="{StaticResource SubtitleTextBlockStyle}">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+        <Setter Property="Margin" Value="0,4,0,0"/>
+    </Style>
+    <Style x:Key="Text.KpiValue.Accent" TargetType="TextBlock" BasedOn="{StaticResource Text.KpiValue}">
+        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+    </Style>
+    <Style x:Key="Text.KpiValue.Success" TargetType="TextBlock" BasedOn="{StaticResource Text.KpiValue}">
+        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}"/>
+    </Style>
+    <Style x:Key="Text.KpiValue.Warning" TargetType="TextBlock" BasedOn="{StaticResource Text.KpiValue}">
+        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}"/>
+    </Style>
+    <Style x:Key="Text.KpiValue.Critical" TargetType="TextBlock" BasedOn="{StaticResource Text.KpiValue}">
+        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
+    </Style>
+    <Style x:Key="Text.KpiValue.Secondary" TargetType="TextBlock" BasedOn="{StaticResource Text.KpiValue}">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+    </Style>
+    <Style x:Key="Text.KpiCaption" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Setter Property="Margin" Value="0,2,0,0"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+    <!-- Title of a chart card: no divider, the chart follows directly. -->
+    <Style x:Key="CardHeader.Chart" TargetType="Border">
+        <Setter Property="Padding" Value="16,12,16,4"/>
+    </Style>
+    <Style x:Key="ComboBox.TimeRange" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+        <Setter Property="MinWidth" Value="160"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <!-- InfoBar at the top of a page, above its content. -->
+    <Style x:Key="InfoBar.PageTop" TargetType="c:InfoBar" BasedOn="{StaticResource {x:Type c:InfoBar}}">
+        <Setter Property="Margin" Value="0,0,16,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
     <!-- Text shown in a list card while the list is empty. -->

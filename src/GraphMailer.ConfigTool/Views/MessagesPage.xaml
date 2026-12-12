@@ -42,7 +42,7 @@
                 <DataGrid x:Name="MessagesGrid" Style="{StaticResource DataGrid.DataView}"
                           SelectionChanged="MessagesGrid_SelectionChanged">
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Width="44" CanUserResize="False"
+                        <DataGridTemplateColumn Width="56" CanUserResize="False"
                                                 HeaderTemplate="{StaticResource List.SelectHeader}"
                                                 HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                 CellTemplate="{StaticResource List.SelectCell}"/>
@@ -64,15 +64,6 @@
                                             ElementStyle="{StaticResource DataGrid.TextCell.NoWrap}"/>
                         <DataGridTextColumn x:Name="AttemptsColumn" Header="Attempts" Width="90" Binding="{Binding Attempts}"
                                             ElementStyle="{StaticResource DataGrid.TextCell.NoWrap}"/>
-                        <!-- The message file (.eml) is still on disk; without it only the recorded facts are left. -->
-                        <DataGridTemplateColumn Width="40" CanUserResize="False">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate>
-                                    <Path Style="{StaticResource List.FileIcon}" Data="{StaticResource Icon.Document}"
-                                          ToolTip="{Binding EmlPath}"/>
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
             </DockPanel>
@@ -102,6 +93,11 @@
                                         Visibility="Collapsed"
                                         ToolTip="Sends this message back to the queue, so the service tries again. Use it once the cause is fixed."
                                         Click="DetailRetry_Click"/>
+                        <!-- Only while the message file (.eml) is still on disk. -->
+                        <c:AppBarButton x:Name="OpenFileButton" Icon="{StaticResource Icon.Folder}" Label="Open file location"
+                                        Visibility="Collapsed"
+                                        ToolTip="Opens the folder of the stored message file in Explorer, with the file selected."
+                                        Click="OpenFile_Click"/>
                         <TextBlock x:Name="CopyConfirm" Text="Copied" Style="{StaticResource Text.CommandBarInfo}" Visibility="Collapsed"/>
                     </StackPanel>
                 </Border>

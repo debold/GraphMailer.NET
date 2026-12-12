@@ -35,7 +35,7 @@
                             <DataGrid x:Name="UsersGrid" Style="{StaticResource DataGrid.InCard}"
                                       MouseDoubleClick="Grid_MouseDoubleClick">
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Width="44" CanUserResize="False"
+                                    <DataGridTemplateColumn Width="56" CanUserResize="False"
                                                             HeaderTemplate="{StaticResource List.SelectHeader}"
                                                             HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                             CellTemplate="{StaticResource List.SelectCell}"/>
@@ -128,7 +128,7 @@
                                     <DataGrid x:Name="SendersGrid" Style="{StaticResource DataGrid.InCard}"
                                               MouseDoubleClick="Grid_MouseDoubleClick">
                                         <DataGrid.Columns>
-                                            <DataGridTemplateColumn Width="44" CanUserResize="False"
+                                            <DataGridTemplateColumn Width="56" CanUserResize="False"
                                                                     HeaderTemplate="{StaticResource List.SelectHeader}"
                                                                     HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                                     CellTemplate="{StaticResource List.SelectCell}"/>
@@ -182,7 +182,7 @@
                                     <DataGrid x:Name="BlockedSendersGrid" Style="{StaticResource DataGrid.InCard}"
                                               MouseDoubleClick="Grid_MouseDoubleClick">
                                         <DataGrid.Columns>
-                                            <DataGridTemplateColumn Width="44" CanUserResize="False"
+                                            <DataGridTemplateColumn Width="56" CanUserResize="False"
                                                                     HeaderTemplate="{StaticResource List.SelectHeader}"
                                                                     HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                                     CellTemplate="{StaticResource List.SelectCell}"/>
@@ -241,7 +241,7 @@
                                     <DataGrid x:Name="RecipientsGrid" Style="{StaticResource DataGrid.InCard}"
                                               MouseDoubleClick="Grid_MouseDoubleClick">
                                         <DataGrid.Columns>
-                                            <DataGridTemplateColumn Width="44" CanUserResize="False"
+                                            <DataGridTemplateColumn Width="56" CanUserResize="False"
                                                                     HeaderTemplate="{StaticResource List.SelectHeader}"
                                                                     HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                                     CellTemplate="{StaticResource List.SelectCell}"/>
@@ -295,7 +295,7 @@
                                     <DataGrid x:Name="BlockedRecipientsGrid" Style="{StaticResource DataGrid.InCard}"
                                               MouseDoubleClick="Grid_MouseDoubleClick">
                                         <DataGrid.Columns>
-                                            <DataGridTemplateColumn Width="44" CanUserResize="False"
+                                            <DataGridTemplateColumn Width="56" CanUserResize="False"
                                                                     HeaderTemplate="{StaticResource List.SelectHeader}"
                                                                     HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                                     CellTemplate="{StaticResource List.SelectCell}"/>
@@ -433,7 +433,7 @@
                                     <DataGrid x:Name="RoutesGrid" Style="{StaticResource DataGrid.InCard}"
                                               MouseDoubleClick="Grid_MouseDoubleClick">
                                         <DataGrid.Columns>
-                                            <DataGridTemplateColumn Width="44" CanUserResize="False"
+                                            <DataGridTemplateColumn Width="56" CanUserResize="False"
                                                                     HeaderTemplate="{StaticResource List.SelectHeader}"
                                                             HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                                     CellTemplate="{StaticResource List.SelectCell}"/>

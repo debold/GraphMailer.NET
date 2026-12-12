@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Data.Sqlite;
+using GraphMailer.ConfigTool.Controls;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.Service.Infrastructure;
 using GraphMailer.Service.Infrastructure.Metrics;
@@ -49,7 +50,7 @@ public partial class MetricsPage : UserControl
 
         // The XAML wording is the single source for the empty-database hint; a read error
         // replaces it for as long as the error lasts.
-        _noDataText = NoDataText.Text;
+        _noDataText = NoDataText.Message;
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         _timer.Tick += (_, _) => LoadData();
@@ -60,16 +61,11 @@ public partial class MetricsPage : UserControl
         };
     }
 
-    private void Range_Click(object sender, RoutedEventArgs e)
+    private void Range_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (sender is not Button btn || !int.TryParse(btn.Tag?.ToString(), out var days)) return;
+        if (RangeBox?.SelectedItem is not ComboBoxItem { Tag: string tag } || !int.TryParse(tag, out var days)) return;
         _rangeDays = days;
-
-        foreach (var b in new[] { Range24h, Range7d, Range30d, Range90d })
-            b.Style = (Style)FindResource("SmallButton");
-        btn.Style = (Style)FindResource("SmallPrimaryButton");
-
-        LoadData();
+        if (IsLoaded) LoadData();
     }
 
     private void PerfCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawPerfCharts();
@@ -101,14 +97,15 @@ public partial class MetricsPage : UserControl
             TrySection(() => LoadEndToEnd(conn, cutoff));
             LoadServer(conn);
 
-            NoDataText.Text = _noDataText;
-            NoDataText.Visibility = Visibility.Collapsed;
+            NoDataText.Message = _noDataText;
+            NoDataText.IsOpen = false;
         }
         catch (Exception ex)
         {
             ConfigToolLog.ErrorOnChange("MetricsPage", ex, "Could not read metrics database");
-            NoDataText.Text = $"Could not read metrics database: {ex.Message}";
-            NoDataText.Visibility = Visibility.Visible;
+            NoDataText.Message = $"Could not read metrics database: {ex.Message}";
+            NoDataText.Severity = Severity.Critical;
+            NoDataText.IsOpen = true;
         }
     }
 
@@ -146,8 +143,9 @@ public partial class MetricsPage : UserControl
         DlErrorsGrid.ItemsSource = null;
         E2Funnel.ItemsSource = null;
         E2Failures.ItemsSource = null;
-        NoDataText.Text = _noDataText;
-        NoDataText.Visibility = Visibility.Visible;
+        NoDataText.Message = _noDataText;
+        NoDataText.Severity = Severity.Informational;
+        NoDataText.IsOpen = true;
         NoPerfText.Visibility = Visibility.Visible;
         DrawPerfCharts();
         DrawDailyChart();
@@ -192,7 +190,8 @@ public partial class MetricsPage : UserControl
             _ => $"{malware.Blocked} blocked, {malware.Audited} delivered",
         };
         // Red only when something got through — a blocked finding means the filter worked.
-        OvMalware.Foreground = (Brush)FindResource(malware.Audited > 0 ? "DangerBrush" : "TextBrush");
+        OvMalware.SetResourceReference(TextBlock.ForegroundProperty,
+            malware.Audited > 0 ? "SystemFillColorCriticalBrush" : "TextFillColorPrimaryBrush");
 
         var permanentFailed = TryQueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='failed' AND permanent=1 AND occurred_at >= $c", cutoff);
         OvFailedSub.Text = permanentFailed.HasValue ? $"{permanentFailed.Value} rejected permanently" : "permanently failed";
