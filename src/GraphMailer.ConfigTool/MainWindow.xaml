@@ -192,19 +192,40 @@
                                         </DockPanel>
                                 </RadioButton>
                                 <TextBlock Text="Configuration" Style="{StaticResource Nav.GroupLabel}"/>
-                                <RadioButton x:Name="NavSmtp" Style="{StaticResource NavItem}" Click="NavSmtp_Click">
+                                <!-- Group with sub-pages: the entry opens and closes the group. -->
+                                <c:NavGroupItem x:Name="NavSmtp" Click="NavSmtp_Click">
                                         <DockPanel>
                                                 <Path Data="{StaticResource Icon.Server}"/>
                                                 <!-- Label and badges: hidden as one when the pane is collapsed. -->
                                                 <DockPanel Tag="NavLabel" Style="{StaticResource NavItem.Label}">
+                                                        <Path Style="{StaticResource NavGroup.Chevron}"/>
                                                         <Border x:Name="NavSmtpRecBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Info}" Margin="8,0,0,0" Visibility="Collapsed"
-                                                                ToolTip="Open recommendations apply to a setting on this page.">
+                                                                ToolTip="Open recommendations apply to a setting on these pages.">
                                                                 <TextBlock x:Name="NavSmtpRecBadgeText" Text="0"/>
                                                         </Border>
                                                         <TextBlock Text="Servers &amp; TLS" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                                 </DockPanel>
                                         </DockPanel>
-                                </RadioButton>
+                                </c:NavGroupItem>
+                                <StackPanel x:Name="NavSmtpChildren"
+                                            Visibility="{Binding IsChecked, ElementName=NavSmtp, Converter={StaticResource BoolToVisibility}}">
+                                        <RadioButton x:Name="NavSmtpListeners" Style="{StaticResource NavItem.Child}" Click="NavSmtpListeners_Click">
+                                                <DockPanel>
+                                                        <Path Data="{StaticResource Icon.Server}"/>
+                                                        <DockPanel Tag="NavLabel" Style="{StaticResource NavItem.Label}">
+                                                                <TextBlock Text="Listeners" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                        </DockPanel>
+                                                </DockPanel>
+                                        </RadioButton>
+                                        <RadioButton x:Name="NavSmtpCertificate" Style="{StaticResource NavItem.Child}" Click="NavSmtpCertificate_Click">
+                                                <DockPanel>
+                                                        <Path Data="{StaticResource Icon.Certificate}"/>
+                                                        <DockPanel Tag="NavLabel" Style="{StaticResource NavItem.Label}">
+                                                                <TextBlock Text="Certificate" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                        </DockPanel>
+                                                </DockPanel>
+                                        </RadioButton>
+                                </StackPanel>
                                 <!-- Group with sub-pages: the entry opens and closes the group. -->
                                 <c:NavGroupItem x:Name="NavAccess" Click="NavAccess_Click">
                                         <DockPanel>

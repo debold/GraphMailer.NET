@@ -199,7 +199,8 @@ public partial class StatusPage : UserControl
     {
         null => null,
         HealthTargets.ServiceCard => "Go to the service controls above",
-        "NavSmtp" => "Open Servers & TLS",
+        "NavSmtpListeners" => "Open the listeners",
+        "NavSmtpCertificate" => "Open the certificate",
         "NavGraphApi" => "Open Graph API",
         "NavMessages" => "Open Messages",
         _ => "Open the page",

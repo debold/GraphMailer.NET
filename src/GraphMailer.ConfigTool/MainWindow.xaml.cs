@@ -6,6 +6,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using GraphMailer.ConfigTool.Controls;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.ConfigTool.Views;
 using GraphMailer.Service.Infrastructure;
@@ -536,8 +537,22 @@ public partial class MainWindow : Window
             () => _recommendationsPage ??= new RecommendationsPage(
                 LoadRecommendations, SetRecommendationDismissed, NavigateToRecommendationTarget));
 
+    /// <summary>The Servers &amp; TLS group entry; see <see cref="NavAccess_Click"/>.</summary>
     private void NavSmtp_Click(object s, RoutedEventArgs e)
-        => NavigateTo(NavSmtp, "Servers & TLS", "configuration/servers-tls.html", () => _smtpPage!);
+    {
+        if (!_navCollapsed) return;
+        SetNavCollapsed(false);
+        NavSmtp.IsChecked = true;
+        if (!NavSmtp.IsChildSelected) NavSmtpListeners_Click(s, e);
+    }
+
+    private const string SmtpHelp = "configuration/servers-tls.html";
+
+    private void NavSmtpListeners_Click(object s, RoutedEventArgs e)
+        => NavigateTo(NavSmtpListeners, "Listeners", SmtpHelp, () => _smtpPage.Show(SmtpSection.Listeners));
+
+    private void NavSmtpCertificate_Click(object s, RoutedEventArgs e)
+        => NavigateTo(NavSmtpCertificate, "Certificate", SmtpHelp, () => _smtpPage.Show(SmtpSection.Certificate));
 
     /// <summary>
     /// The Access Control group entry: the click has already opened or closed the group. With the
@@ -813,7 +828,8 @@ public partial class MainWindow : Window
     {
         ["Status"] = "Service state, today's mail traffic and the health of every component.",
         ["Recommendations"] = "Suggestions that make this installation safer or easier to run.",
-        ["Servers & TLS"] = "The SMTP listeners devices and applications connect to, and their TLS certificate.",
+        ["Listeners"] = "The SMTP ports devices and applications connect to, and the limits of a session.",
+        ["Certificate"] = "The TLS certificate the listeners use to encrypt mail traffic.",
         ["SMTP users"] = "Accounts that devices and applications sign in with to send mail over SMTP.",
         ["Sender lists"] = "Which MAIL FROM addresses may send, and which are always rejected.",
         ["Recipient lists"] = "Which recipients mail may go to, and which are always rejected.",
@@ -835,6 +851,10 @@ public partial class MainWindow : Window
 
     private readonly Stack<RadioButton> _history = new();
 
+    /// <summary>The sidebar groups with sub-pages and the panels that hold their entries.</summary>
+    private (NavGroupItem Group, Panel Children)[] NavGroups =>
+        [(NavSmtp, NavSmtpChildren), (NavAccess, NavAccessChildren)];
+
     private void NavigateTo(RadioButton navItem, string title, string helpPage, Func<UserControl> pageFactory)
     {
         // Remember where we came from for the title-bar back button.
@@ -846,9 +866,12 @@ public partial class MainWindow : Window
         // The nav items form one RadioButton group: checking this one unchecks the previous.
         navItem.IsChecked = true;
         // A sub-page keeps its group open and, while the group is closed, marks the group.
-        var inAccess = NavAccessChildren.Children.Contains(navItem);
-        NavAccess.IsChildSelected = inAccess;
-        if (inAccess && !_navCollapsed) NavAccess.IsChecked = true;
+        foreach (var (group, children) in NavGroups)
+        {
+            var inGroup = children.Children.Contains(navItem);
+            group.IsChildSelected = inGroup;
+            if (inGroup && !_navCollapsed) group.IsChecked = true;
+        }
         PageTitleText.Text = title;
         PageIntroText.Text = PageIntros.GetValueOrDefault(title, "");
         PageIntroText.Visibility = PageIntroText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -894,7 +917,8 @@ public partial class MainWindow : Window
         PaneToggleButton.ToolTip = collapsed ? "Expand navigation" : "Collapse navigation";
         var hidden = collapsed ? Visibility.Collapsed : Visibility.Visible;
         // Sub-pages need the labels to be told apart: the collapsed pane folds the groups.
-        if (collapsed) NavAccess.IsChecked = false;
+        if (collapsed)
+            foreach (var (group, _) in NavGroups) group.IsChecked = false;
         foreach (var item in VisualTreeWalk.Descendants<ToggleButton>(NavPane))
         {
             // Label and badges of an entry sit in one inner panel, so hiding it never touches

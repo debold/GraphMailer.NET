@@ -115,6 +115,19 @@ Status messages: a problem card has a short headline (under ~45 characters) and 
 detail plus the fix as its description; the "checks passed" list groups rows by area with aligned
 name/value columns, values trimmed to one line (`Helpers/HealthSummary`).
 
+Dialogs (`c:ContentDialogWindow`): every message and edit dialog derives from it. It stays a
+modal window (ShowDialog, DialogResult, IsDefault/IsCancel), but borderless and transparent over
+the owner's client area: smoke layer, centred card (`CardWidth`, optional fixed `CardHeight`),
+title = `Window.Title`, content scrolls when too tall, footer = `UniformGrid` with style
+`Dialog.Buttons` (equal widths, accent button `Dialog.PrimaryButton` first). Fields:
+`Dialog.Field` stack with `Text.FieldLabel`, the control, `Text.FieldHint` / `Text.FieldError`;
+on/off options as `Dialog.ToggleRow` (text left, switch right). Large tool windows (rule tester,
+sender directory, Entra setup) stay real windows.
+
+Nav groups: Servers & TLS (Listeners, Certificate) and Access Control (five sub-pages). A group
+is a `c:NavGroupItem` followed by a panel of `NavItem.Child` entries, listed in
+`MainWindow.NavGroups`.
+
 CommandBar placements: above every editable list (SMTP users, sender lists, IP lists,
 listeners, sender routes), Message Rules (add, edit, duplicate, test, move), Messages and
 Mail Queue (resend, open file, refresh), Logs (refresh, filter; "Add IP to list" also by

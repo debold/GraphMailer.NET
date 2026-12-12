@@ -347,8 +347,7 @@
                                      h:NumericField.Min="1"
                                      h:NumericField.Max="1440"
                                      TextChanged="SvText_Changed"/>
-                            <TextBlock Text="minutes" Style="{StaticResource Text.Secondary}"
-                                       VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            <TextBlock Text="minutes" Style="{StaticResource Text.Unit}"/>
                         </StackPanel>
                     </c:SettingsCard>
 

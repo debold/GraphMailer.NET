@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.Service.Infrastructure.Config;
 using GraphMailer.Service.Services;
 
@@ -19,6 +20,8 @@ public partial class IpFilteringPage : UserControl
         _markDirty = markDirty;
         InitializeComponent();
         WhitelistGrid.ItemsSource = _whitelist;
+        // The allow-list note: once an entry exists, every other address is rejected.
+        _whitelist.CollectionChanged += (_, _) => WhitelistNote.IsOpen = _whitelist.Count > 0;
         BlacklistGrid.ItemsSource = _blacklist;
         BlockedGrid.ItemsSource = _blocked;
 
@@ -37,6 +40,7 @@ public partial class IpFilteringPage : UserControl
         foreach (var e in doc.Access.IpBlacklist)
             _blacklist.Add(new IpEntryRow { Entry = e, Comment = doc.Access.IpBlacklistComments.GetValueOrDefault(e, "") });
 
+        WhitelistNote.IsOpen = _whitelist.Count > 0;
         MaxFailures.Text = doc.IpBlocking.FailureThreshold.ToString();
         WindowMinutes.Text = (doc.IpBlocking.TimeframeSeconds / 60).ToString();
         BlockMinutes.Text = (doc.IpBlocking.BlockDurationSeconds / 60).ToString();
@@ -122,7 +126,7 @@ public partial class IpFilteringPage : UserControl
 
     private void EditWhitelist_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not System.Windows.Controls.Button btn || btn.DataContext is not IpEntryRow row) return;
+        if (ListSelection.Single<IpEntryRow>(sender, WhitelistGrid) is not { } row) return;
         var dlg = new IpEntryDialog(
             title: "Edit Whitelist Entry",
             description: "When the whitelist is not empty, only listed IPs/CIDRs may send mail — all others are rejected at MAIL FROM.",
@@ -136,8 +140,19 @@ public partial class IpFilteringPage : UserControl
 
     private void RemoveWhitelist_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is System.Windows.Controls.Button b && b.DataContext is IpEntryRow r)
-        { _whitelist.Remove(r); _markDirty(); }
+        var targets = ListSelection.Targets<IpEntryRow>(sender, WhitelistGrid);
+        if (targets.Count == 0) return;
+        foreach (var r in targets) _whitelist.Remove(r);
+        _markDirty();
+    }
+
+    private void Grid_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        // Only a click on a row: not on the header, the scroll bar or the empty area below.
+        if (e.OriginalSource is not DependencyObject source
+            || VisualTreeWalk.Ancestor<DataGridRow>(source) is not { } row) return;
+        if (sender == WhitelistGrid) EditWhitelist_Click(row, e);
+        else if (sender == BlacklistGrid) EditBlacklist_Click(row, e);
     }
 
     // ── Blacklist ─────────────────────────────────────────────────────────
@@ -155,7 +170,7 @@ public partial class IpFilteringPage : UserControl
 
     private void EditBlacklist_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not System.Windows.Controls.Button btn || btn.DataContext is not IpEntryRow row) return;
+        if (ListSelection.Single<IpEntryRow>(sender, BlacklistGrid) is not { } row) return;
         var dlg = new IpEntryDialog(
             title: "Edit Blacklist Entry",
             description: "Blacklisted IPs/CIDRs are rejected at MAIL FROM.",
@@ -169,8 +184,10 @@ public partial class IpFilteringPage : UserControl
 
     private void RemoveBlacklist_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is System.Windows.Controls.Button b && b.DataContext is IpEntryRow r)
-        { _blacklist.Remove(r); _markDirty(); }
+        var targets = ListSelection.Targets<IpEntryRow>(sender, BlacklistGrid);
+        if (targets.Count == 0) return;
+        foreach (var r in targets) _blacklist.Remove(r);
+        _markDirty();
     }
 
     // ── Settings ──────────────────────────────────────────────────────────
@@ -208,8 +225,8 @@ public partial class IpFilteringPage : UserControl
         BlockedAgeText.Text = BlockedAgeLabel(snapshot?.WrittenAtUtc, now);
 
         NoBlockedText.Text = snapshot is null
-            ? "No IPs are currently blocked. (The service has not reported any blocks yet.)"
-            : "No IPs are currently blocked.";
+            ? "No address is blocked right now. The service has not reported any blocks yet."
+            : "No address is blocked right now.";
         NoBlockedText.Visibility = _blocked.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -241,7 +258,10 @@ public class IpEntryRow : INotifyPropertyChanged
     private string _entry = "";
     private string _comment = "";
 
-    public string Entry { get => _entry; set { _entry = value; OnPropChanged(); } }
+    public string Entry { get => _entry; set { _entry = value; OnPropChanged(); OnPropChanged(nameof(Kind)); } }
+
+    /// <summary>Type pill: one address, or a range in CIDR notation.</summary>
+    public string Kind => _entry.Contains('/') ? "Range" : "Address";
     public string Comment { get => _comment; set { _comment = value; OnPropChanged(); } }
 
     public event PropertyChangedEventHandler? PropertyChanged;

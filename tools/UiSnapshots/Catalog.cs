@@ -24,7 +24,7 @@ internal static class Catalog
         // ── Pages (sidebar order) ─────────────────────────────────────────────
         yield return Page("Status", "status", "Status", 2500, StatusExtras);
         yield return Page("Recommendations", "recommendations", "Recommendations");
-        yield return Page("Smtp", "servers-tls", "Servers & TLS");
+        yield return Page("SmtpListeners", "servers-tls", "Servers & TLS", 900, SmtpSubPages);
         yield return Page("AccessUsers", "access-control", "Access Control", 900, AccessSubPages);
         yield return Page("IpFiltering", "ip-filtering", "IP Filtering");
         yield return Page("MalwareScan", "malware-scan", "Malware Scan");
@@ -255,6 +255,13 @@ internal static class Catalog
         page.SvcFeedback.IsOpen = false;
         page.HealthPassed.IsExpanded = false;
         ctx.Pump(200);
+    }
+
+    /// <summary>Servers &amp; TLS: the scene opens on "Listeners"; this adds the certificate sub-page.</summary>
+    private static void SmtpSubPages(SceneContext ctx, Scene s)
+    {
+        ctx.Navigate("SmtpCertificate");
+        ctx.CaptureMain(s, "certificate", "Certificate");
     }
 
     /// <summary>
