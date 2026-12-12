@@ -1,0 +1,2177 @@
+window.GALLERY = {
+  "beforeLabel": "Vorher",
+  "afterLabel": "Nachher",
+  "beforeInfo": "baseline @ ad87926",
+  "afterInfo": "claude/project-thread-57b517 @ ab9efe2",
+  "generatedAtUtc": "2026-12-12T20:02:15.7378324Z",
+  "scale": 1.5,
+  "variants": null,
+  "pairs": [
+    {
+      "id": "seiten/status/window",
+      "group": "Seiten",
+      "scene": "Status",
+      "variant": "Fenster",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/status/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/status/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/status/full",
+      "group": "Seiten",
+      "scene": "Status",
+      "variant": "Ganze Seite",
+      "state": "changed",
+      "note": "Seite in 2 Schritten gescrollt und zusammengesetzt; Kopfzeile und Seitenleiste aus dem ersten Bild.",
+      "before": {
+        "file": "before/seiten/status/full.png",
+        "w": 1770,
+        "h": 1413,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/status/full.png",
+        "w": 1770,
+        "h": 1509,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/recommendations/window",
+      "group": "Seiten",
+      "scene": "Recommendations",
+      "variant": "Fenster",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/recommendations/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/recommendations/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/recommendations/expanded",
+      "group": "Seiten",
+      "scene": "Recommendations",
+      "variant": "Alle Bereiche aufgeklappt",
+      "state": "changed",
+      "note": "Seite in 3 Schritten gescrollt und zusammengesetzt; Kopfzeile und Seitenleiste aus dem ersten Bild.",
+      "before": {
+        "file": "before/seiten/recommendations/expanded.png",
+        "w": 1770,
+        "h": 2452,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/recommendations/expanded.png",
+        "w": 1770,
+        "h": 2752,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/servers-tls/window",
+      "group": "Seiten",
+      "scene": "Servers \u0026 TLS",
+      "variant": "Fenster",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/servers-tls/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/servers-tls/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/servers-tls/full",
+      "group": "Seiten",
+      "scene": "Servers \u0026 TLS",
+      "variant": "Ganze Seite",
+      "state": "changed",
+      "note": "Seite in 2 Schritten gescrollt und zusammengesetzt; Kopfzeile und Seitenleiste aus dem ersten Bild.",
+      "before": {
+        "file": "before/seiten/servers-tls/full.png",
+        "w": 1770,
+        "h": 1553,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/servers-tls/full.png",
+        "w": 1770,
+        "h": 1760,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/access-control/window",
+      "group": "Seiten",
+      "scene": "Access Control",
+      "variant": "Fenster",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/access-control/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/access-control/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/access-control/full",
+      "group": "Seiten",
+      "scene": "Access Control",
+      "variant": "Ganze Seite",
+      "state": "removed",
+      "note": "Seite in 3 Schritten gescrollt und zusammengesetzt; Kopfzeile und Seitenleiste aus dem ersten Bild.",
+      "before": {
+        "file": "before/seiten/access-control/full.png",
+        "w": 1770,
+        "h": 2894,
+        "error": null
+      },
+      "after": null,
+      "alts": null
+    },
+    {
+      "id": "seiten/ip-filtering/window",
+      "group": "Seiten",
+      "scene": "IP Filtering",
+      "variant": "Fenster",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/ip-filtering/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/ip-filtering/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/malware-scan/window",
+      "group": "Seiten",
+      "scene": "Malware Scan",
+      "variant": "Fenster",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/malware-scan/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/malware-scan/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/malware-scan/full",
+      "group": "Seiten",
+      "scene": "Malware Scan",
+      "variant": "Ganze Seite",
+      "state": "changed",
+      "note": "Seite in 3 Schritten gescrollt und zusammengesetzt; Kopfzeile und Seitenleiste aus dem ersten Bild.",
+      "before": {
+        "file": "before/seiten/malware-scan/full.png",
+        "w": 1770,
+        "h": 2562,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/malware-scan/full.png",
+        "w": 1770,
+        "h": 2898,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/message-rules/window",
+      "group": "Seiten",
+      "scene": "Message Rules",
+      "variant": "Fenster",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/message-rules/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/message-rules/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/message-rules/full",
+      "group": "Seiten",
+      "scene": "Message Rules",
+      "variant": "Ganze Seite",
+      "state": "changed",
+      "note": "Seite in 2 Schritten gescrollt und zusammengesetzt; Kopfzeile und Seitenleiste aus dem ersten Bild.",
+      "before": {
+        "file": "before/seiten/message-rules/full.png",
+        "w": 1770,
+        "h": 1384,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/message-rules/full.png",
+        "w": 1770,
+        "h": 1583,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/graph-api/window",
+      "group": "Seiten",
+      "scene": "Graph API",
+      "variant": "Fenster",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/graph-api/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/graph-api/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/graph-api/full",
+      "group": "Seiten",
+      "scene": "Graph API",
+      "variant": "Ganze Seite",
+      "state": "changed",
+      "note": "Seite in 2 Schritten gescrollt und zusammengesetzt; Kopfzeile und Seitenleiste aus dem ersten Bild.",
+      "before": {
+        "file": "before/seiten/graph-api/full.png",
+        "w": 1770,
+        "h": 1323,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/graph-api/full.png",
+        "w": 1770,
+        "h": 1550,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/mail-queue/window",
+      "group": "Seiten",
+      "scene": "Mail Queue",
+      "variant": "Fenster",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/mail-queue/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/mail-queue/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/mail-queue/full",
+      "group": "Seiten",
+      "scene": "Mail Queue",
+      "variant": "Ganze Seite",
+      "state": "changed",
+      "note": "Seite in 2 Schritten gescrollt und zusammengesetzt; Kopfzeile und Seitenleiste aus dem ersten Bild.",
+      "before": {
+        "file": "before/seiten/mail-queue/full.png",
+        "w": 1770,
+        "h": 1408,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/mail-queue/full.png",
+        "w": 1770,
+        "h": 1582,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/monitoring/window",
+      "group": "Seiten",
+      "scene": "Monitoring",
+      "variant": "Fenster",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/monitoring/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/monitoring/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/monitoring/full",
+      "group": "Seiten",
+      "scene": "Monitoring",
+      "variant": "Ganze Seite",
+      "state": "changed",
+      "note": "Seite in 4 Schritten gescrollt und zusammengesetzt; Kopfzeile und Seitenleiste aus dem ersten Bild.",
+      "before": {
+        "file": "before/seiten/monitoring/full.png",
+        "w": 1770,
+        "h": 3310,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/monitoring/full.png",
+        "w": 1770,
+        "h": 3573,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/notifications/window",
+      "group": "Seiten",
+      "scene": "Notifications",
+      "variant": "Fenster",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/notifications/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/notifications/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/notifications/full",
+      "group": "Seiten",
+      "scene": "Notifications",
+      "variant": "Ganze Seite",
+      "state": "changed",
+      "note": "Seite in 3 Schritten gescrollt und zusammengesetzt; Kopfzeile und Seitenleiste aus dem ersten Bild.",
+      "before": {
+        "file": "before/seiten/notifications/full.png",
+        "w": 1770,
+        "h": 2790,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/notifications/full.png",
+        "w": 1770,
+        "h": 2998,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/backup/window",
+      "group": "Seiten",
+      "scene": "Backup \u0026 Restore",
+      "variant": "Fenster",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/backup/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/backup/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/backup/full",
+      "group": "Seiten",
+      "scene": "Backup \u0026 Restore",
+      "variant": "Ganze Seite",
+      "state": "changed",
+      "note": "Seite in 2 Schritten gescrollt und zusammengesetzt; Kopfzeile und Seitenleiste aus dem ersten Bild.",
+      "before": {
+        "file": "before/seiten/backup/full.png",
+        "w": 1770,
+        "h": 1412,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/backup/full.png",
+        "w": 1770,
+        "h": 1601,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/metrics/window",
+      "group": "Seiten",
+      "scene": "Metrics",
+      "variant": "Fenster",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/metrics/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/metrics/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/metrics/tab-1",
+      "group": "Seiten",
+      "scene": "Metrics",
+      "variant": "Tab: Reception",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/metrics/tab-1.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/metrics/tab-1.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/metrics/tab-1-full",
+      "group": "Seiten",
+      "scene": "Metrics",
+      "variant": "Tab: Reception (ganze Seite)",
+      "state": "changed",
+      "note": "Seite in 2 Schritten gescrollt und zusammengesetzt; Kopfzeile und Seitenleiste aus dem ersten Bild.",
+      "before": {
+        "file": "before/seiten/metrics/tab-1-full.png",
+        "w": 1770,
+        "h": 1705,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/metrics/tab-1-full.png",
+        "w": 1770,
+        "h": 1929,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/metrics/tab-2",
+      "group": "Seiten",
+      "scene": "Metrics",
+      "variant": "Tab: Delivery",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/metrics/tab-2.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/metrics/tab-2.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/metrics/tab-3",
+      "group": "Seiten",
+      "scene": "Metrics",
+      "variant": "Tab: End-to-End",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/metrics/tab-3.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/metrics/tab-3.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/metrics/tab-4",
+      "group": "Seiten",
+      "scene": "Metrics",
+      "variant": "Tab: Server",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/metrics/tab-4.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/metrics/tab-4.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/messages/window",
+      "group": "Seiten",
+      "scene": "Messages",
+      "variant": "Fenster",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/messages/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/messages/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/messages/detail-sent",
+      "group": "Seiten",
+      "scene": "Messages",
+      "variant": "Detail: zugestellt",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/messages/detail-sent.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/messages/detail-sent.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/messages/detail-late",
+      "group": "Seiten",
+      "scene": "Messages",
+      "variant": "Detail: versp\u00E4tet zugestellt",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/messages/detail-late.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/messages/detail-late.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/messages/detail-failed",
+      "group": "Seiten",
+      "scene": "Messages",
+      "variant": "Detail: fehlgeschlagen",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/messages/detail-failed.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/messages/detail-failed.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/messages/detail-rejected",
+      "group": "Seiten",
+      "scene": "Messages",
+      "variant": "Detail: abgewiesen",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/messages/detail-rejected.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/messages/detail-rejected.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/logs/window",
+      "group": "Seiten",
+      "scene": "Logs",
+      "variant": "Fenster",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/seiten/logs/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "after": {
+        "file": "after/seiten/logs/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/pattern/add",
+      "group": "Dialoge",
+      "scene": "Absender/Empf\u00E4nger-Muster",
+      "variant": "Hinzuf\u00FCgen",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/pattern/add.png",
+        "w": 606,
+        "h": 305,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/pattern/add.png",
+        "w": 606,
+        "h": 314,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/pattern/edit",
+      "group": "Dialoge",
+      "scene": "Absender/Empf\u00E4nger-Muster",
+      "variant": "Bearbeiten",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/pattern/edit.png",
+        "w": 606,
+        "h": 305,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/pattern/edit.png",
+        "w": 606,
+        "h": 314,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/pattern/invalid",
+      "group": "Dialoge",
+      "scene": "Absender/Empf\u00E4nger-Muster",
+      "variant": "Ung\u00FCltige Eingabe",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/pattern/invalid.png",
+        "w": 606,
+        "h": 338,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/pattern/invalid.png",
+        "w": 606,
+        "h": 347,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/ip-entry/add",
+      "group": "Dialoge",
+      "scene": "IP-Eintrag",
+      "variant": "Hinzuf\u00FCgen",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/ip-entry/add.png",
+        "w": 606,
+        "h": 432,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/ip-entry/add.png",
+        "w": 606,
+        "h": 440,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/ip-entry/edit",
+      "group": "Dialoge",
+      "scene": "IP-Eintrag",
+      "variant": "Bearbeiten",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/ip-entry/edit.png",
+        "w": 606,
+        "h": 410,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/ip-entry/edit.png",
+        "w": 606,
+        "h": 416,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/ip-entry/invalid",
+      "group": "Dialoge",
+      "scene": "IP-Eintrag",
+      "variant": "Ung\u00FCltige Eingabe",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/ip-entry/invalid.png",
+        "w": 606,
+        "h": 489,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/ip-entry/invalid.png",
+        "w": 606,
+        "h": 497,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/listener/add",
+      "group": "Dialoge",
+      "scene": "SMTP-Listener",
+      "variant": "Hinzuf\u00FCgen",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/listener/add.png",
+        "w": 636,
+        "h": 597,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/listener/add.png",
+        "w": 636,
+        "h": 629,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/listener/edit",
+      "group": "Dialoge",
+      "scene": "SMTP-Listener",
+      "variant": "Bearbeiten",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/listener/edit.png",
+        "w": 636,
+        "h": 597,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/listener/edit.png",
+        "w": 636,
+        "h": 629,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/listener/invalid",
+      "group": "Dialoge",
+      "scene": "SMTP-Listener",
+      "variant": "Port belegt",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/listener/invalid.png",
+        "w": 636,
+        "h": 630,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/listener/invalid.png",
+        "w": 636,
+        "h": 662,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/user/add",
+      "group": "Dialoge",
+      "scene": "SMTP-Benutzer",
+      "variant": "Hinzuf\u00FCgen",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/user/add.png",
+        "w": 576,
+        "h": 840,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/user/add.png",
+        "w": 576,
+        "h": 846,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/user/edit",
+      "group": "Dialoge",
+      "scene": "SMTP-Benutzer",
+      "variant": "Bearbeiten",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/user/edit.png",
+        "w": 576,
+        "h": 840,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/user/edit.png",
+        "w": 576,
+        "h": 846,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/user/invalid",
+      "group": "Dialoge",
+      "scene": "SMTP-Benutzer",
+      "variant": "Ohne Eingaben best\u00E4tigt",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/user/invalid.png",
+        "w": 576,
+        "h": 840,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/user/invalid.png",
+        "w": 576,
+        "h": 846,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/password/default",
+      "group": "Dialoge",
+      "scene": "Passwort setzen",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/password/default.png",
+        "w": 516,
+        "h": 339,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/password/default.png",
+        "w": 516,
+        "h": 338,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/password/mismatch",
+      "group": "Dialoge",
+      "scene": "Passwort setzen",
+      "variant": "Passw\u00F6rter verschieden",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/password/mismatch.png",
+        "w": 516,
+        "h": 339,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/password/mismatch.png",
+        "w": 516,
+        "h": 338,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/password-prompt/default",
+      "group": "Dialoge",
+      "scene": "Backup-Passwort abfragen",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/password-prompt/default.png",
+        "w": 546,
+        "h": 296,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/password-prompt/default.png",
+        "w": 546,
+        "h": 305,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/sender-route/add",
+      "group": "Dialoge",
+      "scene": "Absender-Route",
+      "variant": "Hinzuf\u00FCgen",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/sender-route/add.png",
+        "w": 666,
+        "h": 476,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/sender-route/add.png",
+        "w": 666,
+        "h": 488,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/sender-route/edit",
+      "group": "Dialoge",
+      "scene": "Absender-Route",
+      "variant": "Bearbeiten",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/sender-route/edit.png",
+        "w": 666,
+        "h": 476,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/sender-route/edit.png",
+        "w": 666,
+        "h": 488,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/rule/add",
+      "group": "Dialoge",
+      "scene": "Nachrichtenregel",
+      "variant": "Neu",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/rule/add.png",
+        "w": 1116,
+        "h": 1070,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/rule/add.png",
+        "w": 1116,
+        "h": 1070,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/rule/edit",
+      "group": "Dialoge",
+      "scene": "Nachrichtenregel",
+      "variant": "Bearbeiten (Enforce)",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/rule/edit.png",
+        "w": 1116,
+        "h": 1070,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/rule/edit.png",
+        "w": 1116,
+        "h": 1070,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/rule/edit-audit",
+      "group": "Dialoge",
+      "scene": "Nachrichtenregel",
+      "variant": "Bearbeiten (Audit, mehrere Bedingungen)",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/rule/edit-audit.png",
+        "w": 1116,
+        "h": 1070,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/rule/edit-audit.png",
+        "w": 1116,
+        "h": 1070,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/rule-condition/add",
+      "group": "Dialoge",
+      "scene": "Regel-Bedingung",
+      "variant": "Neu",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/rule-condition/add.png",
+        "w": 756,
+        "h": 537,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/rule-condition/add.png",
+        "w": 756,
+        "h": 567,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/rule-condition/edit",
+      "group": "Dialoge",
+      "scene": "Regel-Bedingung",
+      "variant": "Bearbeiten",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/rule-condition/edit.png",
+        "w": 756,
+        "h": 612,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/rule-condition/edit.png",
+        "w": 756,
+        "h": 642,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/rule-action/add",
+      "group": "Dialoge",
+      "scene": "Regel-Aktion",
+      "variant": "Neu",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/rule-action/add.png",
+        "w": 816,
+        "h": 435,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/rule-action/add.png",
+        "w": 816,
+        "h": 456,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/rule-action/edit",
+      "group": "Dialoge",
+      "scene": "Regel-Aktion",
+      "variant": "Bearbeiten (Reject)",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/rule-action/edit.png",
+        "w": 816,
+        "h": 522,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/rule-action/edit.png",
+        "w": 816,
+        "h": 545,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/rule-tester/default",
+      "group": "Dialoge",
+      "scene": "Regel-Tester",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/rule-tester/default.png",
+        "w": 1656,
+        "h": 1130,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/rule-tester/default.png",
+        "w": 1656,
+        "h": 1130,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/rule-tester/tab-1",
+      "group": "Dialoge",
+      "scene": "Regel-Tester",
+      "variant": "Tab: HTML body",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/rule-tester/tab-1.png",
+        "w": 1656,
+        "h": 1130,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/rule-tester/tab-1.png",
+        "w": 1656,
+        "h": 1130,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/rule-tester/tab-2",
+      "group": "Dialoge",
+      "scene": "Regel-Tester",
+      "variant": "Tab: Headers",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/rule-tester/tab-2.png",
+        "w": 1656,
+        "h": 1130,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/rule-tester/tab-2.png",
+        "w": 1656,
+        "h": 1130,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/rule-tester/tab-3",
+      "group": "Dialoge",
+      "scene": "Regel-Tester",
+      "variant": "Tab: Result",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/rule-tester/tab-3.png",
+        "w": 1656,
+        "h": 1130,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/rule-tester/tab-3.png",
+        "w": 1656,
+        "h": 1130,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/sendas-script/default",
+      "group": "Dialoge",
+      "scene": "SendAs-Skript",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/sendas-script/default.png",
+        "w": 1206,
+        "h": 950,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/sendas-script/default.png",
+        "w": 1206,
+        "h": 950,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/sender-directory/default",
+      "group": "Dialoge",
+      "scene": "Absender-Verzeichnis",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/sender-directory/default.png",
+        "w": 1326,
+        "h": 950,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/sender-directory/default.png",
+        "w": 1326,
+        "h": 950,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/entra-setup/default",
+      "group": "Dialoge",
+      "scene": "Entra-Einrichtung (Assistent)",
+      "variant": "Standard",
+      "state": "changed",
+      "note": "Ausgangszustand vor der Anmeldung; der Assistent selbst l\u00E4uft hier nicht.",
+      "before": {
+        "file": "before/dialoge/entra-setup/default.png",
+        "w": 876,
+        "h": 729,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/entra-setup/default.png",
+        "w": 876,
+        "h": 741,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "dialoge/migration-info/default",
+      "group": "Dialoge",
+      "scene": "Konfiguration migriert",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/dialoge/migration-info/default.png",
+        "w": 666,
+        "h": 342,
+        "error": null
+      },
+      "after": {
+        "file": "after/dialoge/migration-info/default.png",
+        "w": 666,
+        "h": 323,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/start/already-running/default",
+      "group": "Meldungen",
+      "scene": "Start: Tool l\u00E4uft bereits",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/start/already-running/default.png",
+        "w": 501,
+        "h": 239,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/start/already-running/default.png",
+        "w": 666,
+        "h": 303,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/start/keyring/default",
+      "group": "Meldungen",
+      "scene": "Start: Schl\u00FCsselbund nicht erreichbar",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/start/keyring/default.png",
+        "w": 630,
+        "h": 308,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/start/keyring/default.png",
+        "w": 666,
+        "h": 443,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/start/crash/default",
+      "group": "Meldungen",
+      "scene": "Unerwarteter Fehler",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/start/crash/default.png",
+        "w": 621,
+        "h": 288,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/start/crash/default.png",
+        "w": 666,
+        "h": 443,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/start/newer-config/default",
+      "group": "Meldungen",
+      "scene": "Start: Konfiguration aus neuerer Version",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/start/newer-config/default.png",
+        "w": 639,
+        "h": 288,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/start/newer-config/default.png",
+        "w": 666,
+        "h": 416,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/start/config-unreadable/default",
+      "group": "Meldungen",
+      "scene": "Start: Konfiguration nicht lesbar",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/start/config-unreadable/default.png",
+        "w": 567,
+        "h": 288,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/start/config-unreadable/default.png",
+        "w": 666,
+        "h": 416,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/start/undecryptable/default",
+      "group": "Meldungen",
+      "scene": "Start: Werte nicht entschl\u00FCsselbar",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/start/undecryptable/default.png",
+        "w": 630,
+        "h": 386,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/start/undecryptable/default.png",
+        "w": 666,
+        "h": 555,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/save/invalid-fields/default",
+      "group": "Meldungen",
+      "scene": "Speichern: ung\u00FCltige Felder",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/save/invalid-fields/default.png",
+        "w": 636,
+        "h": 239,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/save/invalid-fields/default.png",
+        "w": 666,
+        "h": 360,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/save/backup-invalid/default",
+      "group": "Meldungen",
+      "scene": "Speichern: Backup-Seite ung\u00FCltig",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/save/backup-invalid/default.png",
+        "w": 639,
+        "h": 249,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/save/backup-invalid/default.png",
+        "w": 666,
+        "h": 360,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/save/malware-invalid/default",
+      "group": "Meldungen",
+      "scene": "Speichern: Malware-Seite ung\u00FCltig",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/save/malware-invalid/default.png",
+        "w": 635,
+        "h": 249,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/save/malware-invalid/default.png",
+        "w": 666,
+        "h": 360,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/save/rules-invalid/default",
+      "group": "Meldungen",
+      "scene": "Speichern: Regel-Seite ung\u00FCltig",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/save/rules-invalid/default.png",
+        "w": 641,
+        "h": 249,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/save/rules-invalid/default.png",
+        "w": 666,
+        "h": 360,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/save/sender-missing/default",
+      "group": "Meldungen",
+      "scene": "Speichern: Absenderadresse fehlt",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/save/sender-missing/default.png",
+        "w": 617,
+        "h": 269,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/save/sender-missing/default.png",
+        "w": 666,
+        "h": 387,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/save/failed/default",
+      "group": "Meldungen",
+      "scene": "Speichern fehlgeschlagen",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/save/failed/default.png",
+        "w": 621,
+        "h": 347,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/save/failed/default.png",
+        "w": 666,
+        "h": 527,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/save/discard/default",
+      "group": "Meldungen",
+      "scene": "\u00C4nderungen verwerfen",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/save/discard/default.png",
+        "w": 387,
+        "h": 239,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/save/discard/default.png",
+        "w": 666,
+        "h": 303,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/save/unsaved-on-close/default",
+      "group": "Meldungen",
+      "scene": "Schlie\u00DFen mit ungespeicherten \u00C4nderungen",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/save/unsaved-on-close/default.png",
+        "w": 540,
+        "h": 239,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/save/unsaved-on-close/default.png",
+        "w": 666,
+        "h": 303,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/recommendations/save-failed/default",
+      "group": "Meldungen",
+      "scene": "Empfehlung ausblenden fehlgeschlagen",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/recommendations/save-failed/default.png",
+        "w": 630,
+        "h": 327,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/recommendations/save-failed/default.png",
+        "w": 666,
+        "h": 471,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/help/missing/default",
+      "group": "Meldungen",
+      "scene": "Hilfe nicht gefunden",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/help/missing/default.png",
+        "w": 617,
+        "h": 249,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/help/missing/default.png",
+        "w": 666,
+        "h": 360,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/help/failed/default",
+      "group": "Meldungen",
+      "scene": "Hilfe l\u00E4sst sich nicht \u00F6ffnen",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/help/failed/default.png",
+        "w": 477,
+        "h": 239,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/help/failed/default.png",
+        "w": 666,
+        "h": 332,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/status/uninstall/default",
+      "group": "Meldungen",
+      "scene": "Dienst deinstallieren",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/status/uninstall/default.png",
+        "w": 635,
+        "h": 239,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/status/uninstall/default.png",
+        "w": 666,
+        "h": 332,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/smtp/cert-created/default",
+      "group": "Meldungen",
+      "scene": "Zertifikat erstellt",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/smtp/cert-created/default.png",
+        "w": 636,
+        "h": 405,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/smtp/cert-created/default.png",
+        "w": 666,
+        "h": 611,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/smtp/cert-failed/default",
+      "group": "Meldungen",
+      "scene": "Zertifikat fehlgeschlagen",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/smtp/cert-failed/default.png",
+        "w": 365,
+        "h": 239,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/smtp/cert-failed/default.png",
+        "w": 666,
+        "h": 332,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/access/relay-missing/default",
+      "group": "Meldungen",
+      "scene": "SendAs-Skript: Relay-Postfach fehlt",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/access/relay-missing/default.png",
+        "w": 612,
+        "h": 239,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/access/relay-missing/default.png",
+        "w": 666,
+        "h": 332,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/rules/duplicate-none/default",
+      "group": "Meldungen",
+      "scene": "Regel duplizieren ohne Auswahl",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/rules/duplicate-none/default.png",
+        "w": 410,
+        "h": 239,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/rules/duplicate-none/default.png",
+        "w": 666,
+        "h": 303,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/rules/tester-load-failed/default",
+      "group": "Meldungen",
+      "scene": "Regel-Tester: Datei nicht lesbar",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/rules/tester-load-failed/default.png",
+        "w": 509,
+        "h": 239,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/rules/tester-load-failed/default.png",
+        "w": 666,
+        "h": 332,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/rules/tester-meta-only/default",
+      "group": "Meldungen",
+      "scene": "Regel-Tester: nur Metadaten",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/rules/tester-meta-only/default.png",
+        "w": 639,
+        "h": 239,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/rules/tester-meta-only/default.png",
+        "w": 666,
+        "h": 332,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/backup/restore-confirm/default",
+      "group": "Meldungen",
+      "scene": "Backup wiederherstellen",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/backup/restore-confirm/default.png",
+        "w": 528,
+        "h": 308,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/backup/restore-confirm/default.png",
+        "w": 666,
+        "h": 443,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/messages/retry-confirm/default",
+      "group": "Meldungen",
+      "scene": "Zustellung wiederholen: R\u00FCckfrage",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/messages/retry-confirm/default.png",
+        "w": 641,
+        "h": 366,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/messages/retry-confirm/default.png",
+        "w": 666,
+        "h": 527,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/messages/retry-partial/default",
+      "group": "Meldungen",
+      "scene": "Zustellung wiederholen: teilweise",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/messages/retry-partial/default.png",
+        "w": 635,
+        "h": 269,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/messages/retry-partial/default.png",
+        "w": 666,
+        "h": 387,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "meldungen/messages/retry-failed/default",
+      "group": "Meldungen",
+      "scene": "Zustellung wiederholen: Fehler",
+      "variant": "Standard",
+      "state": "changed",
+      "note": null,
+      "before": {
+        "file": "before/meldungen/messages/retry-failed/default.png",
+        "w": 639,
+        "h": 249,
+        "error": null
+      },
+      "after": {
+        "file": "after/meldungen/messages/retry-failed/default.png",
+        "w": 666,
+        "h": 360,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/status/expanded",
+      "group": "Seiten",
+      "scene": "Status",
+      "variant": "Alle Bereiche aufgeklappt",
+      "state": "new",
+      "note": "Seite in 2 Schritten gescrollt und zusammengesetzt; Kopfzeile und Seitenleiste aus dem ersten Bild.",
+      "before": null,
+      "after": {
+        "file": "after/seiten/status/expanded.png",
+        "w": 1770,
+        "h": 1831,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/status/nav-collapsed",
+      "group": "Seiten",
+      "scene": "Status",
+      "variant": "Navigation eingeklappt",
+      "state": "new",
+      "note": null,
+      "before": null,
+      "after": {
+        "file": "after/seiten/status/nav-collapsed.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/status/infobars",
+      "group": "Seiten",
+      "scene": "Status",
+      "variant": "Meldungsleiste \u002B Pr\u00FCfungen aufgeklappt",
+      "state": "new",
+      "note": "Seite in 2 Schritten gescrollt und zusammengesetzt; Kopfzeile und Seitenleiste aus dem ersten Bild.",
+      "before": null,
+      "after": {
+        "file": "after/seiten/status/infobars.png",
+        "w": 1770,
+        "h": 1909,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/access-control/senders",
+      "group": "Seiten",
+      "scene": "Access Control",
+      "variant": "Sender lists",
+      "state": "new",
+      "note": null,
+      "before": null,
+      "after": {
+        "file": "after/seiten/access-control/senders.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/access-control/recipients",
+      "group": "Seiten",
+      "scene": "Access Control",
+      "variant": "Recipient lists",
+      "state": "new",
+      "note": null,
+      "before": null,
+      "after": {
+        "file": "after/seiten/access-control/recipients.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/access-control/validation",
+      "group": "Seiten",
+      "scene": "Access Control",
+      "variant": "Sender validation",
+      "state": "new",
+      "note": null,
+      "before": null,
+      "after": {
+        "file": "after/seiten/access-control/validation.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/access-control/routing",
+      "group": "Seiten",
+      "scene": "Access Control",
+      "variant": "Sender routing",
+      "state": "new",
+      "note": null,
+      "before": null,
+      "after": {
+        "file": "after/seiten/access-control/routing.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/access-control/routing-full",
+      "group": "Seiten",
+      "scene": "Access Control",
+      "variant": "Sender routing (ganze Seite)",
+      "state": "new",
+      "note": "Seite in 2 Schritten gescrollt und zusammengesetzt; Kopfzeile und Seitenleiste aus dem ersten Bild.",
+      "before": null,
+      "after": {
+        "file": "after/seiten/access-control/routing-full.png",
+        "w": 1770,
+        "h": 1333,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/access-control/nav-collapsed",
+      "group": "Seiten",
+      "scene": "Access Control",
+      "variant": "Navigation eingeklappt (Gruppe markiert)",
+      "state": "new",
+      "note": null,
+      "before": null,
+      "after": {
+        "file": "after/seiten/access-control/nav-collapsed.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/about/window",
+      "group": "Seiten",
+      "scene": "About",
+      "variant": "Fenster",
+      "state": "new",
+      "note": null,
+      "before": null,
+      "after": {
+        "file": "after/seiten/about/window.png",
+        "w": 1770,
+        "h": 1290,
+        "error": null
+      },
+      "alts": null
+    },
+    {
+      "id": "seiten/about/full",
+      "group": "Seiten",
+      "scene": "About",
+      "variant": "Ganze Seite",
+      "state": "new",
+      "note": "Seite in 2 Schritten gescrollt und zusammengesetzt; Kopfzeile und Seitenleiste aus dem ersten Bild.",
+      "before": null,
+      "after": {
+        "file": "after/seiten/about/full.png",
+        "w": 1770,
+        "h": 2342,
+        "error": null
+      },
+      "alts": null
+    }
+  ]
+};
