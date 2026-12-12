@@ -1,2 +1,4 @@
 # Commit (or tag) whose ConfigTool counts as "before" in the comparison.
 # Empty: only the current state is rendered.
+# Frozen 2026-12-12: ConfigTool 1.6.2 as on main, before the Fluent redesign.
+ad87926e42236a33803bcb22bcd7c5efc67bc18e

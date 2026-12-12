@@ -38,8 +38,7 @@ internal static class CompareSite
             else if (b is null) state = "new";
             else if (a is null) state = "removed";
             else if (bFile is not null && aFile is not null &&
-                     File.ReadAllBytes(Path.Combine(outDir, bFile)).AsSpan()
-                         .SequenceEqual(File.ReadAllBytes(Path.Combine(outDir, aFile)))) state = "same";
+                     DiffRatio(Path.Combine(outDir, bFile), Path.Combine(outDir, aFile)) < SameThreshold) state = "same";
             else state = "changed";
 
             pairs.Add(new
@@ -79,6 +78,37 @@ internal static class CompareSite
 
         Console.WriteLine($"{pairs.Count} pairs → {outDir}");
         return 0;
+    }
+
+    /// <summary>
+    /// Below this share of differing pixels two images count as unchanged. The pages show live
+    /// clock times ("Last check 09:28:38", "received 3 min ago"), which differ between any two
+    /// runs; a real design change touches far more than 0.4 % of an image.
+    /// </summary>
+    private const double SameThreshold = 0.004;
+
+    private static double DiffRatio(string a, string b)
+    {
+        var pa = Pixels(a, out var wa, out var ha);
+        var pb = Pixels(b, out var wb, out var hb);
+        if (wa != wb || ha != hb) return 1;
+        long diff = 0;
+        for (var i = 0; i < pa.Length; i += 4)
+            if (pa[i] != pb[i] || pa[i + 1] != pb[i + 1] || pa[i + 2] != pb[i + 2]) diff++;
+        return diff / (double)(wa * ha);
+    }
+
+    private static byte[] Pixels(string file, out int width, out int height)
+    {
+        using var fs = File.OpenRead(file);
+        var frame = System.Windows.Media.Imaging.BitmapFrame.Create(fs,
+            System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
+        var bmp = new System.Windows.Media.Imaging.FormatConvertedBitmap(frame, System.Windows.Media.PixelFormats.Bgra32, null, 0);
+        width = bmp.PixelWidth;
+        height = bmp.PixelHeight;
+        var pixels = new byte[width * height * 4];
+        bmp.CopyPixels(pixels, width * 4, 0);
+        return pixels;
     }
 
     private static Manifest Load(string dir)
