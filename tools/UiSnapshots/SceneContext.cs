@@ -183,7 +183,7 @@ internal sealed class SceneContext : IDisposable
         // Windows caps windows at about the screen height, so a long page cannot simply get a
         // taller window. Instead the page is scrolled one screen at a time and the pieces of its
         // scroll area are stacked; header and sidebar come from the first piece.
-        var root = (FrameworkElement)Main.Content;
+        var root = ClientRoot(Main);
         var area = scroller.TransformToAncestor(root).TransformBounds(new Rect(scroller.RenderSize));
         var viewport = scroller.ViewportHeight;
         var scrollable = Math.Min(scroller.ScrollableHeight, 15000);
@@ -351,7 +351,7 @@ internal sealed class SceneContext : IDisposable
     /// </summary>
     private BitmapSource RenderRoot(Window window, Size? target)
     {
-        var root = (FrameworkElement)window.Content;
+        var root = ClientRoot(window);
         var size = new Size(root.ActualWidth, root.ActualHeight);
         if (target is { } t && (Math.Abs(t.Width - size.Width) > 1 || Math.Abs(t.Height - size.Height) > 1))
             Console.WriteLine($"    WARNING content is {size.Width:0}x{size.Height:0}, wanted {t.Width:0}x{t.Height:0}");
@@ -365,7 +365,7 @@ internal sealed class SceneContext : IDisposable
     private BitmapSource RenderWithCaption(Window window)
     {
         const double captionHeight = 32;
-        var root = (FrameworkElement)window.Content;
+        var root = ClientRoot(window);
         var size = new Size(Math.Ceiling(root.ActualWidth), Math.Ceiling(root.ActualHeight));
         var total = new Size(size.Width, size.Height + captionHeight);
 
@@ -385,6 +385,15 @@ internal sealed class SceneContext : IDisposable
         }
         return ToBitmap(visual, total);
     }
+
+    /// <summary>
+    /// The window's template root, which covers the whole client area. Rendering the Content
+    /// instead would lose its margin (the brush aligns the drawn bounds, not the layout slot).
+    /// </summary>
+    private static FrameworkElement ClientRoot(Window window)
+        => VisualTreeHelper.GetChildrenCount(window) > 0 && VisualTreeHelper.GetChild(window, 0) is FrameworkElement fe
+            ? fe
+            : (FrameworkElement)window.Content;
 
     private BitmapSource RenderElement(FrameworkElement element, Size size, Brush background)
     {

@@ -237,7 +237,6 @@ internal static class Catalog
     {
         var grid = Visuals.Descendants<DataGrid>(ctx.CurrentPage).FirstOrDefault();
         if (grid is null) return;
-        var rows = grid.Items.OfType<MessageRow>().ToList();
         foreach (var (pick, variantId, variant) in new (Func<MessageRow, bool>, string, string)[]
                  {
                      (r => r.Status == "sent" && !r.IsSentLate, "detail-sent", "Detail: zugestellt"),
@@ -246,11 +245,14 @@ internal static class Catalog
                      (r => r.Status == "rejected", "detail-rejected", "Detail: abgewiesen"),
                  })
         {
-            var row = rows.FirstOrDefault(pick);
+            // re-read every time: the page refreshes its list and replaces the row objects
+            var row = grid.Items.OfType<MessageRow>().FirstOrDefault(pick);
             if (row is null) continue;
             grid.SelectedItem = row;
             grid.ScrollIntoView(row);
             ctx.Pump(1200);
+            if (grid.SelectedItem is MessageRow shown && shown.MessageId != row.MessageId)
+                Console.WriteLine($"    selection moved to {shown.MessageId}");
             ctx.CaptureMain(s, variantId, variant);
         }
     }
