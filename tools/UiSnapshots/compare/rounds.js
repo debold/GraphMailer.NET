@@ -1,0 +1,19 @@
+// Which views each redesign round changed on purpose (prefixes of pair ids), so the gallery can
+// filter by round. Add a round when it is built; list only views whose content or layout the
+// round changed, not ones that merely show the new window frame.
+window.ROUNDS = [
+  { key: "r1", label: "Runde 1", title: "Fenster und Status", items: [
+    "seiten/status/" ] },
+  { key: "r2", label: "Runde 2", title: "Access Control und About", items: [
+    "seiten/access-control/", "seiten/about/" ] },
+  { key: "r2b", label: "Runde 2b", title: "Tabellen, Routing, Status-Details", items: [
+    "seiten/access-control/", "seiten/status/window", "seiten/status/full", "seiten/status/expanded" ] },
+  { key: "r3", label: "Runde 3", title: "Dialoge, Meldungen, Servers & TLS, IP Filtering", items: [
+    "dialoge/pattern/", "dialoge/ip-entry/", "dialoge/listener/", "dialoge/user/", "dialoge/password/",
+    "dialoge/password-prompt/", "dialoge/sender-route/", "dialoge/sendas-script/", "dialoge/migration-info/",
+    "meldungen/", "seiten/servers-tls/", "seiten/ip-filtering/", "seiten/access-control/routing-info" ] },
+  { key: "r3b", label: "Runde 3b", title: "Passwortfeld, Platzhalter, Info-Popup", items: [
+    "dialoge/user/", "dialoge/password/", "dialoge/password-prompt/", "dialoge/pattern/", "dialoge/ip-entry/",
+    "dialoge/sender-route/", "dialoge/listener/", "dialoge/sendas-script/", "seiten/graph-api/",
+    "seiten/backup/", "seiten/notifications/", "seiten/access-control/routing-info" ] },
+];

@@ -39,6 +39,9 @@ nav a:hover{background:var(--card)}
 nav a[aria-current=true]{background:var(--card);box-shadow:inset 3px 0 var(--acc)}
 .dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--line)}
 .dot.changed{background:var(--acc)}.dot.error{background:#d63a3a}.dot.new{background:var(--sky)}
+.sel{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:14px}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-left:6px;color:var(--sub)}
+.tag.on{border-color:var(--acc);color:var(--ink)}
 #pick{display:none;width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg)}
 .view{padding:16px 20px 60px}
 .head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:12px}
@@ -75,6 +78,7 @@ footer{max-width:1600px;margin:auto;padding:0 20px 30px;font-size:13px;color:var
   <div class="seg" id="variants" role="group" aria-label="Variante" hidden></div>
   <div class="seg" id="groups" role="group" aria-label="Bereich"></div>
   <label class="chk"><input type="checkbox" id="onlyChanged"> nur geänderte</label>
+  <select id="round" class="sel" aria-label="Runde" hidden></select>
   <div class="seg" id="modes" role="group" aria-label="Ansicht">
     <button data-m="side">Nebeneinander</button><button data-m="blend">Überblenden</button><button data-m="before">Vorher</button><button data-m="after">Nachher</button>
   </div>
@@ -87,6 +91,7 @@ footer{max-width:1600px;margin:auto;padding:0 20px 30px;font-size:13px;color:var
 </main>
 <footer id="foot"></footer>
 <script src="data.js"></script>
+<script src="rounds.js"></script>
 <script>
 {
 const G = window.GALLERY || {pairs: []};
@@ -111,12 +116,18 @@ function applyVariant() {
   G.afterLabel = variant ? V.find(v => v.key === variant).label : mainLabel;
 }
 applyVariant();
+// Redesign rounds (rounds.js): filter to the views a round changed, or to those no round touched yet.
+const R = window.ROUNDS || [];
+const roundsOf = p => R.filter(r => r.items.some(x => p.id === x || p.id.startsWith(x)));
+let round = load('round', '');
+if (round && round !== 'none' && !R.some(r => r.key === round)) round = '';
+const inRound = p => !round || (round === 'none' ? roundsOf(p).length === 0 : roundsOf(p).some(r => r.key === round));
 let group = load('group', 'Alle'), mode = load('mode', 'side'), only = load('only', '0') === '1', cut = 50;
 const twoSides = G.pairs.some(p => p.before) && G.pairs.some(p => p.after) && G.beforeInfo !== G.afterInfo;
 if (!twoSides && mode !== 'after') mode = 'after';
 
 // A variant may cover only some views: show just those while it is selected.
-const list = () => G.pairs.filter(p => (group === 'Alle' || p.group === group) && (!only || p.state !== 'same') && (!variant || p.after));
+const list = () => G.pairs.filter(p => (group === 'Alle' || p.group === group) && (!only || p.state !== 'same') && (!variant || p.after) && inRound(p));
 const n = s => G.pairs.filter(p => p.state === s && (!variant || p.after)).length;
 
 function renderFigs() {
@@ -133,6 +144,15 @@ if (V.length > 1) {
 }
 $('#foot').textContent = `Erzeugt ${new Date(G.generatedAtUtc).toLocaleString('de-DE')} · Darstellung ${G.scale}× · gerendert in der Windows-CI mit Demo-Daten`;
 
+if (R.length) {
+  const sel = $('#round');
+  sel.hidden = false;
+  sel.innerHTML = `<option value="">Alle Runden</option>` +
+    [...R].reverse().map(r => `<option value="${esc(r.key)}">${esc(r.label)}: ${esc(r.title)}</option>`).join('') +
+    `<option value="none">Noch nicht überarbeitet</option>`;
+  sel.value = round;
+  sel.addEventListener('change', () => { round = sel.value; save('round', round); location.hash = ''; renderView(); });
+}
 $('#groups').innerHTML = groups.map(g => `<button data-g="${esc(g)}">${esc(g)}</button>`).join('');
 $('#onlyChanged').checked = only;
 if (!twoSides) { $('#onlyChanged').parentElement.hidden = true; $('#modes').hidden = true; }
@@ -187,7 +207,7 @@ function renderView() {
       <div class="side"><div class="lbl">${esc(G.beforeLabel)} <span>${esc(G.beforeInfo)}</span></div><div class="frame">${img('before', p)}</div></div>
       <div class="side"><div class="lbl">${esc(G.afterLabel)} <span>${esc(G.afterInfo)}</span></div><div class="frame">${img('after', p)}</div></div></div>`;
   }
-  $('#view').innerHTML = `<div class="head"><div><h3>${esc(p.scene)}</h3><div class="v">${esc(p.group)} · ${esc(p.variant)}${twoSides ? ' · ' + stateText[p.state] : ''}</div></div>
+  $('#view').innerHTML = `<div class="head"><div><h3>${esc(p.scene)}</h3><div class="v">${esc(p.group)} · ${esc(p.variant)}${twoSides ? ' · ' + stateText[p.state] : ''}${roundsOf(p).map(r => `<span class="tag ${r.key === round ? 'on' : ''}" title="${esc(r.title)}">${esc(r.label)}</span>`).join('')}</div></div>
     <div class="nav2"><button id="prev" aria-label="Vorheriges Bild" ${i <= 0 ? 'disabled' : ''}>←</button> <span>${i + 1} / ${items.length}</span> <button id="next" aria-label="Nächstes Bild" ${i >= items.length - 1 ? 'disabled' : ''}>→</button></div></div>
     ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}${body}`;
   const r = $('#cut');

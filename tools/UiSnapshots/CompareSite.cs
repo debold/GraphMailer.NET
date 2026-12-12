@@ -91,7 +91,7 @@ internal static class CompareSite
             "window.GALLERY = " + JsonSerializer.Serialize(data, Manifest.JsonOptions) + ";\n");
 
         var asm = Assembly.GetExecutingAssembly();
-        foreach (var name in new[] { "index.html" })
+        foreach (var name in new[] { "index.html", "rounds.js" })
         {
             using var src = asm.GetManifestResourceStream("compare/" + name)
                 ?? throw new InvalidOperationException($"embedded compare/{name} missing");
