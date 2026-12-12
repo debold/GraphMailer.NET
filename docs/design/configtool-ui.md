@@ -1,0 +1,116 @@
+# Config Tool UI – design rules
+
+Binding reference for the Config Tool redesign (decided December 2026). Every page, dialog and
+message follows these rules. The before/after comparison of every view is rendered by
+`tools/UiSnapshots` (workflow `ui-snapshots.yml`).
+
+**Target:** the overall layout of the WinUI 3 Gallery / Windows 11 Settings, built with the
+built-in WPF Fluent theme. **Oldest OS:** Windows Server 2019, so no Mica, no Segoe Fluent Icons
+font, no acrylic. Surfaces are opaque, and icons are vector geometry.
+
+## Principles
+
+1. One look everywhere. No inline colours, font sizes, paddings or margins in views. Everything
+   comes from `Themes/Tokens.xaml`, a Fluent key, or a component in `Themes/Components.xaml`.
+2. Use a standard WPF/Fluent control first. Define our own component only if none fits, make it
+   reusable, and document it here.
+3. Short text on the page. Explanations go into TeachingTips.
+4. Follow Microsoft's measurements ([Content basics](https://learn.microsoft.com/windows/apps/design/basics/content-basics),
+   [App silhouettes](https://learn.microsoft.com/windows/apps/design/basics/app-silhouette),
+   [Title bar](https://learn.microsoft.com/windows/apps/design/basics/titlebar-design),
+   [App settings](https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings)).
+
+## Foundation
+
+| Topic | Rule |
+| --- | --- |
+| Theme | `Fluent.Light.xaml` merged first in `App.xaml`, then Tokens, Icons, Components, Controls, Legacy |
+| Density | Variant C "light, compact" |
+| Type ramp | Fluent styles: Caption 12, Body 14, BodyStrong 14 semibold, Subtitle 20, Title 28 |
+| Spacing | 4-px grid. 8 between buttons and between control and header. 12 between control and label and between content blocks. 16 surface padding |
+| Corners | 4 controls, 8 cards, dialogs and flyouts |
+| Colours | Fluent palette. Status colours only via `SystemFillColor{Success,Caution,Critical,Attention}Brush` |
+| Icons | Fluent UI System Icons (MIT) as `Geometry` in `Themes/Icons.xaml`, drawn with `IconPath` |
+
+## Window
+
+Modelled on the WinUI Gallery:
+
+- **Title bar** (32 px, 48 px with search): blends with the window (`WindowChrome`). From left to
+  right: back button, hamburger (collapses the navigation), app icon 16 px, app name in Caption.
+  The settings search is centered. Caption buttons are drawn by the system.
+- **Navigation pane** on the base layer: hierarchical, groups can be expanded and collapsed, and
+  the pane can be collapsed to icons. The selection indicator is a 3 × 16 px accent bar.
+  **About** sits at the bottom. The service status is shown at the bottom of the pane.
+- **Content layer**: its own surface with an 8-px rounded top-left corner, above the base layer.
+- **Save bar**: appears at the bottom of the content layer only while there are unsaved changes.
+  It holds "Unsaved changes", "Restart required" (if any), Discard and Save. This is the only
+  deviation from Windows Settings, which applies changes instantly; the service needs an
+  explicit save and restart.
+
+## Page layout (every page and sub-page)
+
+1. **Title** (Title 28) with an (i) icon right of it that opens the page's help (also F1).
+2. **Intro**: one or two short sentences (Body, secondary).
+3. **Groups** as needed, each with a section header (BodyStrong), 12 px apart.
+4. Content width is limited to about 1000–1100 px; the page scrolls.
+
+### Sub-pages vs. tabs
+
+- **Sub-page in the navigation**: its own settings topic that one opens on purpose, and that may
+  have its own help page or recommendations. Example: Access Control → SMTP users.
+- **Tabs inside a page**: different views of the *same* data or object. Examples: Metrics views,
+  Rule tester, message details. Tabs are slim with icon and text and have no close button.
+
+Planned splits: Access Control → SMTP users, Sender lists, Microsoft 365 sender validation,
+Sender routing. Servers & TLS → Listeners, Certificate. Metrics keeps its tabs.
+
+## Components
+
+| Component | Use | Notes |
+| --- | --- | --- |
+| **SettingsCard** | One setting: icon, header, one-line description, control right-aligned (toggle, combo, button) | Whole card clickable for navigation entries |
+| **SettingsExpander** | Setting with sub-options | Header row carries the main control; at most one nesting level |
+| **InfoBar** | Feedback: Informational, Success, Warning, Error | Icon, bold title, text, optional action button, close X. Replaces all free status texts and the old Info/Warn/Ok boxes |
+| **InfoBadge** | Counts and markers | Attention, Informational, Success, Critical as dot, number or icon. Right of the nav entry; at the icon's top-right when the pane is collapsed |
+| **ContentDialog** | Every message and edit dialog | Shown inside the main window over a grey overlay, card with radius 8 and shadow, title (Subtitle), text, grey footer with equal-width buttons, primary in accent. Replaces `MessageBox` (`AppMessage`) |
+| **TeachingTip** | Explanations | Popup with arrow to the (i) icon, title, text, close X. Holds the long explanations that used to be on the page |
+| **CommandBar** | Lists and views with several actions | Icon + label buttons; "…" overflow with keyboard shortcuts. Replaces per-row edit/delete buttons |
+| **MenuFlyout** | Every context menu and the "…" menu | Icons, separators, submenus, toggle items, shortcuts. Same commands as in the CommandBar |
+| **NumberBox** | Every numeric field | Spin buttons, arrow keys and mouse wheel, Min/Max, optional unit. Replaces `NumericField` |
+| **PasswordBox** | Every secret | Header, placeholder, bullet mask, clickable eye (open/closed) at the right inside the field |
+| **Search box** | Messages, Logs, sender directory, title bar | Magnifier, clear X, placeholder; suggestions where data exists (mailboxes from the sender-directory snapshot) |
+| **Placeholder text** | Every empty text field | Attached property in the TextBox style |
+
+Badge mapping: recommendations = Attention (high severity) or Informational. Graph "Required" and
+an undecryptable secret = Critical. Update available = Success.
+
+CommandBar placements: above every editable list (SMTP users, sender lists, IP lists,
+listeners, sender routes), Message Rules (add, edit, duplicate, test, move), Messages and
+Mail Queue (resend, open file, refresh), Logs (refresh, filter; "Add IP to list" also by
+right-click).
+
+## Settings search
+
+The title-bar search finds individual settings, not only pages, and suggests matches while
+typing. Choosing one opens the page, scrolls to the setting and briefly highlights it (same
+mechanism as the recommendation links). A central settings index (title, keywords, page, anchor)
+backs it, and a unit test checks that every anchor exists.
+
+## About page
+
+At the bottom of the navigation. It shows:
+
+- version and build
+- software update (moved here from Status)
+- links to repository, issues, changelog and help
+- data and log folders
+- third-party notices, including the Fluent UI System Icons (MIT)
+- copyright and disclaimer
+
+## Order of work
+
+1. Window, core components, pilot pages Status, Access Control (with sub-pages) and About.
+2. Remaining pages in batches of two or three, each checked in the comparison gallery.
+3. Polish: texts, empty and error states. Then a check that fails the build on inline colours
+   and font sizes in views. Then delete `Themes/Legacy.xaml`.
