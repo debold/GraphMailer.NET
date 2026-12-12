@@ -101,12 +101,12 @@ public partial class StatusPage : UserControl
         }
         else
         {
-            KpiDelivered.Text = delivered.ToString(); KpiDeliveredSub.Text = "sent today (UTC)";
-            KpiFailed.Text = failed.ToString(); KpiFailedSub.Text = "failed today (UTC)";
+            KpiDelivered.Text = delivered.ToString(); KpiDeliveredSub.Text = "sent today";
+            KpiFailed.Text = failed.ToString(); KpiFailedSub.Text = "failed today";
             SetAlarm(KpiFailed, failed > 0);
         }
 
-        KpiQueued.Text = queued.ToString(); KpiQueuedSub.Text = "messages in queue";
+        KpiQueued.Text = queued.ToString(); KpiQueuedSub.Text = "in queue";
 
         // Same UTC day as the other KPI cards.
         var malware = await Task.Run(() => MalwareStatsReader.Read(DbPath, DateTime.UtcNow.Date));
@@ -120,12 +120,13 @@ public partial class StatusPage : UserControl
             KpiMalware.Text = malware.Total.ToString();
             // The subtitle, not the number, says whether anything was actually stopped: a bare
             // count would read as "we blocked these" even when audit mode delivered every one.
-            KpiMalwareSub.Text = malware switch
+            // Short caption on the tile, the full sentence in its tooltip.
+            (KpiMalwareSub.Text, KpiMalwareTile.ToolTip) = malware switch
             {
-                { Any: false } => "none found today (UTC)",
-                { Audited: 0 } => "blocked today (UTC)",
-                { Blocked: 0 } => $"found today — all {malware.Audited} delivered (audit mode)",
-                _ => $"found today — {malware.Blocked} blocked, {malware.Audited} delivered",
+                { Any: false } => ("malware today", "No malware found since midnight (UTC)."),
+                { Audited: 0 } => ("malware blocked", "Malware found and blocked since midnight (UTC)."),
+                { Blocked: 0 } => ("malware delivered", $"Malware found since midnight (UTC); all {malware.Audited} delivered because scanning is in audit mode."),
+                _ => ("malware found", $"Malware found since midnight (UTC): {malware.Blocked} blocked, {malware.Audited} delivered (audit mode)."),
             };
             // Red only when something actually got through. A blocked finding means the filter
             // did its job, and colouring that as an alarm would train the operator to ignore it.
@@ -134,7 +135,10 @@ public partial class StatusPage : UserControl
 
         var (uptimeText, uptimeSub) = await Task.Run(GetServiceUptime);
         KpiUptime.Text = uptimeText;
-        KpiUptimeSub.Text = uptimeSub;
+        // Running: "uptime" on the tile, the start time in the tooltip; otherwise the reason.
+        bool hasUptime = uptimeSub.StartsWith("since ", StringComparison.Ordinal);
+        KpiUptimeSub.Text = hasUptime ? "uptime" : uptimeSub;
+        KpiUptimeTile.ToolTip = hasUptime ? $"Service running {uptimeSub}" : null;
 
         // ── Health rows (slow: sc.exe + TCP connect) — background thread ─
         var healthRows = await Task.Run(() => BuildHealthRows().ToList());

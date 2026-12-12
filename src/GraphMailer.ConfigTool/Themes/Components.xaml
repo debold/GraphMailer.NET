@@ -75,7 +75,7 @@
     </Style>
     <!-- Tile in a row of tiles (KPIs): padded, the row's spacer columns make the gap. -->
     <Style x:Key="Card.Tile" TargetType="Border" BasedOn="{StaticResource Card}">
-        <Setter Property="Padding" Value="{DynamicResource Layout.CardPadding}"/>
+        <Setter Property="Padding" Value="12,14,12,16"/>
     </Style>
     <!-- Frame around a DataGrid: the grid draws its own rows edge to edge. -->
     <Style x:Key="Card.Table" TargetType="Border" BasedOn="{StaticResource Card}">
@@ -89,40 +89,42 @@
         <Setter Property="Padding" Value="20,14,20,14"/>
     </Style>
 
-    <!-- ── Badge (status pill) ───────────────────────────────────────────── -->
+    <!-- ── Badge (WinUI InfoBadge look) ───────────────────────────────────── -->
+    <!-- Solid fill, white text, like the WinUI InfoBadge. One colour per severity:
+           Badge.Info     = Attention (accent)      Badge.Neutral = Informational (solid grey)
+           Badge.Success  = Success                 Badge.Warning = Caution
+           Badge.Critical = Critical
+         The same colours are used by c:StatusBadge (Severity). Content: a TextBlock. -->
     <Style x:Key="Badge.Base" TargetType="Border">
         <Setter Property="CornerRadius" Value="{DynamicResource Shape.Pill}"/>
-        <Setter Property="Padding" Value="8,1,8,2"/>
+        <Setter Property="Padding" Value="6,0,6,1"/>
+        <Setter Property="MinWidth" Value="18"/>
+        <Setter Property="MinHeight" Value="18"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="HorizontalAlignment" Value="Left"/>
-        <Setter Property="TextElement.FontSize" Value="12"/>
-        <Setter Property="Background" Value="{DynamicResource SystemFillColorNeutralBackgroundBrush}"/>
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Setter Property="TextElement.FontSize" Value="11"/>
+        <Setter Property="TextElement.FontWeight" Value="SemiBold"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource SystemFillColorSolidNeutralBrush}"/>
+        <Style.Resources>
+            <Style TargetType="TextBlock">
+                <Setter Property="HorizontalAlignment" Value="Center"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+            </Style>
+        </Style.Resources>
     </Style>
     <Style x:Key="Badge.Neutral" TargetType="Border" BasedOn="{StaticResource Badge.Base}"/>
+    <Style x:Key="Badge.Info" TargetType="Border" BasedOn="{StaticResource Badge.Base}">
+        <Setter Property="Background" Value="{DynamicResource SystemFillColorAttentionBrush}"/>
+    </Style>
     <Style x:Key="Badge.Success" TargetType="Border" BasedOn="{StaticResource Badge.Base}">
-        <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBackgroundBrush}"/>
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBrush}"/>
     </Style>
     <Style x:Key="Badge.Warning" TargetType="Border" BasedOn="{StaticResource Badge.Base}">
-        <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}"/>
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource SystemFillColorCautionBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBrush}"/>
     </Style>
     <Style x:Key="Badge.Critical" TargetType="Border" BasedOn="{StaticResource Badge.Base}">
-        <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}"/>
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
-    </Style>
-    <Style x:Key="Badge.Info" TargetType="Border" BasedOn="{StaticResource Badge.Base}">
-        <Setter Property="Background" Value="{DynamicResource App.InfoBackgroundBrush}"/>
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
-    </Style>
-    <!-- Solid accent count, e.g. on a navigation item. -->
-    <Style x:Key="Badge.Count" TargetType="Border" BasedOn="{StaticResource Badge.Base}">
-        <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBrush}"/>
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
-        <Setter Property="Padding" Value="6,0,6,1"/>
-        <Setter Property="MinWidth" Value="20"/>
-        <Setter Property="TextElement.FontSize" Value="11"/>
+        <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
     </Style>
 
     <!-- ── InfoBar (message inside a page or card) ───────────────────────── -->
@@ -397,9 +399,10 @@
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="HorizontalAlignment" Value="Left"/>
         <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Padding" Value="8,1,8,2"/>
-        <Setter Property="Background" Value="{DynamicResource SystemFillColorNeutralBackgroundBrush}"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource SystemFillColorSolidNeutralBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="c:StatusBadge">
@@ -408,27 +411,24 @@
                             Padding="{TemplateBinding Padding}">
                         <TextBlock Text="{TemplateBinding Text}"
                                    Foreground="{TemplateBinding Foreground}"
-                                   FontSize="{TemplateBinding FontSize}"/>
+                                   FontSize="{TemplateBinding FontSize}"
+                                   FontWeight="{TemplateBinding FontWeight}"/>
                     </Border>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
         <Style.Triggers>
             <Trigger Property="Severity" Value="Informational">
-                <Setter Property="Background" Value="{DynamicResource App.InfoBackgroundBrush}"/>
-                <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+                <Setter Property="Background" Value="{DynamicResource SystemFillColorAttentionBrush}"/>
             </Trigger>
             <Trigger Property="Severity" Value="Success">
-                <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBackgroundBrush}"/>
-                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}"/>
+                <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBrush}"/>
             </Trigger>
             <Trigger Property="Severity" Value="Warning">
-                <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}"/>
-                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}"/>
+                <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBrush}"/>
             </Trigger>
             <Trigger Property="Severity" Value="Critical">
-                <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}"/>
-                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
+                <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -592,9 +592,16 @@
         <Setter Property="Margin" Value="{DynamicResource Layout.PageContentPadding}"/>
         <Setter Property="ColumnMaxWidth" Value="{DynamicResource Layout.ContentMaxWidth}"/>
     </Style>
-    <!-- Small label above a KPI number. -->
-    <Style x:Key="Text.MetricLabel" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+    <!-- KPI tile (Card.Tile): big number centred on top, one short line below ("41 / sent today"). -->
+    <Style x:Key="Text.KpiValue" TargetType="TextBlock" BasedOn="{StaticResource TitleTextBlockStyle}">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="FontSize" Value="32"/>
+    </Style>
+    <Style x:Key="Text.KpiCaption" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     </Style>
 
 </ResourceDictionary>

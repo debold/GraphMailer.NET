@@ -32,42 +32,37 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Style="{StaticResource Card.Tile}">
+                    <Border Grid.Column="0" Style="{StaticResource Card.Tile}" ToolTip="Mails delivered through Microsoft Graph since midnight (UTC).">
                         <StackPanel>
-                            <TextBlock Text="Delivered" Style="{StaticResource Text.MetricLabel}"/>
-                            <TextBlock x:Name="KpiDelivered" Text="—" Style="{StaticResource Text.Metric}"/>
-                            <TextBlock x:Name="KpiDeliveredSub" Text="loading…" Style="{StaticResource Text.Caption}"/>
+                            <TextBlock x:Name="KpiDelivered" Text="—" Style="{StaticResource Text.KpiValue}"/>
+                            <TextBlock x:Name="KpiDeliveredSub" Text="sent today" Style="{StaticResource Text.KpiCaption}"/>
                         </StackPanel>
                     </Border>
-                    <Border Grid.Column="2" Style="{StaticResource Card.Tile}">
+                    <Border Grid.Column="2" Style="{StaticResource Card.Tile}" ToolTip="Mails waiting in the queue for delivery.">
                         <StackPanel>
-                            <TextBlock Text="Queued" Style="{StaticResource Text.MetricLabel}"/>
-                            <TextBlock x:Name="KpiQueued" Text="—" Style="{StaticResource Text.Metric}"/>
-                            <TextBlock x:Name="KpiQueuedSub" Text="loading…" Style="{StaticResource Text.Caption}"/>
+                            <TextBlock x:Name="KpiQueued" Text="—" Style="{StaticResource Text.KpiValue}"/>
+                            <TextBlock x:Name="KpiQueuedSub" Text="in queue" Style="{StaticResource Text.KpiCaption}"/>
                         </StackPanel>
                     </Border>
-                    <Border Grid.Column="4" Style="{StaticResource Card.Tile}">
+                    <Border Grid.Column="4" Style="{StaticResource Card.Tile}" ToolTip="Mails that failed permanently since midnight (UTC).">
                         <StackPanel>
-                            <TextBlock Text="Failed" Style="{StaticResource Text.MetricLabel}"/>
-                            <TextBlock x:Name="KpiFailed" Text="—" Style="{StaticResource Text.Metric}"/>
-                            <TextBlock x:Name="KpiFailedSub" Text="loading…" Style="{StaticResource Text.Caption}"/>
+                            <TextBlock x:Name="KpiFailed" Text="—" Style="{StaticResource Text.KpiValue}"/>
+                            <TextBlock x:Name="KpiFailedSub" Text="failed today" Style="{StaticResource Text.KpiCaption}"/>
                         </StackPanel>
                     </Border>
                     <!-- Malware next to Failed: both answer "what did not go through today". The
                          subtitle carries the mode; a bare count would read as "we stopped these",
                          which is wrong while scanning is in audit mode. -->
-                    <Border Grid.Column="6" Style="{StaticResource Card.Tile}">
+                    <Border x:Name="KpiMalwareTile" Grid.Column="6" Style="{StaticResource Card.Tile}">
                         <StackPanel>
-                            <TextBlock Text="Malware" Style="{StaticResource Text.MetricLabel}"/>
-                            <TextBlock x:Name="KpiMalware" Text="—" Style="{StaticResource Text.Metric}"/>
-                            <TextBlock x:Name="KpiMalwareSub" Text="loading…" Style="{StaticResource Text.Caption}"/>
+                            <TextBlock x:Name="KpiMalware" Text="—" Style="{StaticResource Text.KpiValue}"/>
+                            <TextBlock x:Name="KpiMalwareSub" Text="malware today" Style="{StaticResource Text.KpiCaption}"/>
                         </StackPanel>
                     </Border>
-                    <Border Grid.Column="8" Style="{StaticResource Card.Tile}">
+                    <Border x:Name="KpiUptimeTile" Grid.Column="8" Style="{StaticResource Card.Tile}">
                         <StackPanel>
-                            <TextBlock Text="Uptime" Style="{StaticResource Text.MetricLabel}"/>
-                            <TextBlock x:Name="KpiUptime" Text="—" Style="{StaticResource Text.Metric}"/>
-                            <TextBlock x:Name="KpiUptimeSub" Text="loading…" Style="{StaticResource Text.Caption}"/>
+                            <TextBlock x:Name="KpiUptime" Text="—" Style="{StaticResource Text.KpiValue}"/>
+                            <TextBlock x:Name="KpiUptimeSub" Text="uptime" Style="{StaticResource Text.KpiCaption}"/>
                         </StackPanel>
                     </Border>
                 </Grid>
