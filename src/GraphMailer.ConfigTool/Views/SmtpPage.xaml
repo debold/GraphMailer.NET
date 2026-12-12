@@ -139,7 +139,7 @@
                     <c:SettingsCard Icon="{StaticResource Icon.Chat}"
                                     Header="Server name in the greeting"
                                     Description="Shown to clients in the SMTP greeting. Does not affect delivery.">
-                        <TextBox x:Name="SmtpBanner" Style="{StaticResource SettingsCard.TextBox}" TextChanged="AnyField_Changed"/>
+                        <TextBox x:Name="SmtpBanner" h:Placeholder.Text="GraphMailer" Style="{StaticResource SettingsCard.TextBox}" TextChanged="AnyField_Changed"/>
                     </c:SettingsCard>
                 </StackPanel>
 

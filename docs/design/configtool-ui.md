@@ -85,9 +85,9 @@ group. The sub-pages of one area may share one page class that shows one section
 | **CommandBar** | Lists and views with several actions | Icon + label buttons; "…" overflow with keyboard shortcuts. Replaces per-row edit/delete buttons |
 | **MenuFlyout** | Every context menu and the "…" menu | Icons, separators, submenus, toggle items, shortcuts. Same commands as in the CommandBar |
 | **NumberBox** | Every numeric field | Spin buttons, arrow keys and mouse wheel, Min/Max, optional unit. Replaces `NumericField` |
-| **PasswordBox** | Every secret | Header, placeholder, bullet mask, clickable eye (open/closed) at the right inside the field |
+| **PasswordBox** | Every secret | `c:PasswordField`: bullet mask, placeholder, eye toggle (open/closed) at the right inside the field; never a bare PasswordBox |
 | **Search box** | Messages, Logs, sender directory, title bar | Magnifier, clear X, placeholder; suggestions where data exists (mailboxes from the sender-directory snapshot) |
-| **Placeholder text** | Every empty text field | Attached property in the TextBox style |
+| **Placeholder text** | Every empty free-text field | `h:Placeholder.Text` (TextBox and PasswordBox); a real example where the format matters (`192.168.1.20 or 10.0.0.0/24`, `user@contoso.com or @contoso.com`); number fields need none |
 
 Badge mapping: recommendations = Attention (high severity) or Informational. Graph "Required" and
 an undecryptable secret = Critical. Update available = Success.

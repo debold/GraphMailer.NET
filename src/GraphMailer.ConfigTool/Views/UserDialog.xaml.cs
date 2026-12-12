@@ -11,7 +11,6 @@ namespace GraphMailer.ConfigTool.Views;
 public partial class UserDialog : ContentDialogWindow
 {
     private readonly bool _isEdit;
-    private bool _revealing;
 
     // ── Result ────────────────────────────────────────────────────────────
     public bool ResultEnabled { get; private set; }
@@ -81,36 +80,6 @@ public partial class UserDialog : ContentDialogWindow
         RunValidation();
     }
 
-    // ── Reveal toggle ─────────────────────────────────────────────────────
-
-    private void Reveal_Click(object sender, RoutedEventArgs e)
-    {
-        _revealing = !_revealing;
-        RevealButton.Content = _revealing ? "🔒" : "👁";
-
-        if (_revealing)
-        {
-            PasswordReveal.Text = PasswordBox.Password;
-            ConfirmReveal.Text = ConfirmBox.Password;
-            PasswordBox.Visibility = Visibility.Collapsed;
-            ConfirmBox.Visibility = Visibility.Collapsed;
-            PasswordReveal.Visibility = Visibility.Visible;
-            ConfirmReveal.Visibility = Visibility.Visible;
-            PasswordReveal.Focus();
-            PasswordReveal.CaretIndex = PasswordReveal.Text.Length;
-        }
-        else
-        {
-            PasswordBox.Password = PasswordReveal.Text;
-            ConfirmBox.Password = ConfirmReveal.Text;
-            PasswordReveal.Visibility = Visibility.Collapsed;
-            ConfirmReveal.Visibility = Visibility.Collapsed;
-            PasswordBox.Visibility = Visibility.Visible;
-            ConfirmBox.Visibility = Visibility.Visible;
-            PasswordBox.Focus();
-        }
-    }
-
     // ── Validation ────────────────────────────────────────────────────────
 
     private void Validate(object? sender = null,
@@ -119,18 +88,6 @@ public partial class UserDialog : ContentDialogWindow
 
     private void PasswordBox_Changed(object sender, RoutedEventArgs e)
         => RunValidation();
-
-    private void PasswordReveal_Changed(object sender,
-        System.Windows.Controls.TextChangedEventArgs e)
-    {
-        // Keep the hidden boxes in sync while revealing
-        if (_revealing)
-        {
-            if (sender == PasswordReveal) PasswordBox.Password = PasswordReveal.Text;
-            else ConfirmBox.Password = ConfirmReveal.Text;
-        }
-        RunValidation();
-    }
 
     private void RunValidation()
     {
@@ -141,8 +98,8 @@ public partial class UserDialog : ContentDialogWindow
 
         if (CaptureBox.IsChecked != true)
         {
-            var pw = _revealing ? PasswordReveal.Text : PasswordBox.Password;
-            var confirm = _revealing ? ConfirmReveal.Text : ConfirmBox.Password;
+            var pw = PasswordBox.Password;
+            var confirm = ConfirmBox.Password;
             if (pw.Length == 0)
             { ShowError("Password is required."); return; }
             if (pw.Length < 8)
@@ -192,7 +149,7 @@ public partial class UserDialog : ContentDialogWindow
         ResultCaptureNextPassword = CaptureBox.IsChecked == true;
         ResultPassword = ResultCaptureNextPassword
             ? ""
-            : (_revealing ? PasswordReveal.Text : PasswordBox.Password);
+            : PasswordBox.Password;
         ResultFromRestrictions = FromRestrictionsBox.Text
             .Split(',', System.StringSplitOptions.TrimEntries | System.StringSplitOptions.RemoveEmptyEntries)
             .ToList();

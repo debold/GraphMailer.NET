@@ -1,6 +1,7 @@
 <c:ContentDialogWindow x:Class="GraphMailer.ConfigTool.Views.IpEntryDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:h="clr-namespace:GraphMailer.ConfigTool.Helpers"
         xmlns:c="clr-namespace:GraphMailer.ConfigTool.Controls"
         Title="IP Entry"
         CardWidth="440"
@@ -16,12 +17,12 @@
         <TextBlock x:Name="DescriptionText" Style="{StaticResource Text.Body}" Margin="0,0,0,16"/>
         <StackPanel Style="{StaticResource Dialog.Field}">
             <TextBlock Text="IP address or CIDR block" Style="{StaticResource Text.FieldLabel}"/>
-            <TextBox x:Name="EntryBox" TextChanged="EntryBox_TextChanged"/>
+            <TextBox x:Name="EntryBox" h:Placeholder.Text="192.168.1.20 or 10.0.0.0/24" TextChanged="EntryBox_TextChanged"/>
             <TextBlock x:Name="ErrorText" Style="{StaticResource Text.FieldError}"/>
         </StackPanel>
         <StackPanel>
             <TextBlock Text="Comment (optional)" Style="{StaticResource Text.FieldLabel}"/>
-            <TextBox x:Name="CommentBox"/>
+            <TextBox x:Name="CommentBox" h:Placeholder.Text="Scanner 2nd floor"/>
         </StackPanel>
     </StackPanel>
 </c:ContentDialogWindow>

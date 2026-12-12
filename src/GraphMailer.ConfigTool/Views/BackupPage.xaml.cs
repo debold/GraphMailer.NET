@@ -382,7 +382,8 @@ public partial class BackupPage : UserControl
             title: "Add Backup Recipient",
             description: "Enter a valid email address.",
             initialValue: "",
-            validate: ValidateRecipient(null))
+            validate: ValidateRecipient(null),
+            placeholder: "admin@contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -401,7 +402,8 @@ public partial class BackupPage : UserControl
             title: "Edit Backup Recipient",
             description: "Enter a valid email address.",
             initialValue: row.Pattern,
-            validate: ValidateRecipient(row))
+            validate: ValidateRecipient(row),
+            placeholder: "admin@contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)

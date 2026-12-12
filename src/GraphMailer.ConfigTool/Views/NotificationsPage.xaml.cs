@@ -352,7 +352,8 @@ public partial class NotificationsPage : UserControl
                 if (_adminRecipients.Any(r => r.Pattern.Equals(t, StringComparison.OrdinalIgnoreCase)))
                     return "This address is already in the list.";
                 return null;
-            })
+            },
+            placeholder: "admin@contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -380,7 +381,8 @@ public partial class NotificationsPage : UserControl
                 if (_adminRecipients.Where(r => r != row).Any(r => r.Pattern.Equals(t, StringComparison.OrdinalIgnoreCase)))
                     return "This address is already in the list.";
                 return null;
-            })
+            },
+            placeholder: "admin@contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)

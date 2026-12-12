@@ -1,6 +1,7 @@
 <c:ContentDialogWindow x:Class="GraphMailer.ConfigTool.Views.SendAsScriptDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:h="clr-namespace:GraphMailer.ConfigTool.Helpers"
         xmlns:c="clr-namespace:GraphMailer.ConfigTool.Controls"
         Title="Grant SendAs to the relay mailbox"
         CardWidth="820"
@@ -83,7 +84,7 @@
                 <TextBlock Text="Additional addresses (one per line)"
                            Style="{StaticResource Text.FieldLabel}"
                            Margin="0,12,0,4"/>
-                <TextBox x:Name="ExtraAddresses"
+                <TextBox x:Name="ExtraAddresses" h:Placeholder.Text="public-folder@contoso.com"
                          Height="64"
                          AcceptsReturn="True"
                          VerticalScrollBarVisibility="Auto"

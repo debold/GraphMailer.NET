@@ -1,6 +1,7 @@
 <c:ContentDialogWindow x:Class="GraphMailer.ConfigTool.Views.SenderRouteDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:h="clr-namespace:GraphMailer.ConfigTool.Helpers"
         xmlns:c="clr-namespace:GraphMailer.ConfigTool.Controls"
         Title="Sender Route"
         CardWidth="480"
@@ -15,13 +16,13 @@
     <StackPanel>
         <StackPanel Style="{StaticResource Dialog.Field}">
             <TextBlock Text="Sender address or domain" Style="{StaticResource Text.FieldLabel}"/>
-            <TextBox x:Name="SenderBox" TextChanged="Field_TextChanged"/>
+            <TextBox x:Name="SenderBox" h:Placeholder.Text="reports@contoso.com or @contoso.com" TextChanged="Field_TextChanged"/>
             <TextBlock Text="One address (reports@contoso.com) or every address of a domain (@contoso.com)."
                        Style="{StaticResource Text.FieldHint}"/>
         </StackPanel>
         <StackPanel>
             <TextBlock Text="Send through mailbox" Style="{StaticResource Text.FieldLabel}"/>
-            <TextBox x:Name="MailboxBox" TextChanged="Field_TextChanged"/>
+            <TextBox x:Name="MailboxBox" h:Placeholder.Text="relay@contoso.com" TextChanged="Field_TextChanged"/>
             <TextBlock Text="A real mailbox that may send as the sender above (SendAs)."
                        Style="{StaticResource Text.FieldHint}"/>
             <TextBlock x:Name="ErrorText" Style="{StaticResource Text.FieldError}"/>

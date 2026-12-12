@@ -1035,7 +1035,7 @@
                                StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" VerticalOffset="4">
                             <Border Margin="8,0,8,12" MaxWidth="420"
                                     Background="{DynamicResource SolidBackgroundFillColorQuarternaryBrush}"
-                                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                                    BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1"
                                     CornerRadius="{DynamicResource Shape.Card}" Padding="16,12,8,16">
                                 <Border.Effect>
                                     <DropShadowEffect BlurRadius="16" ShadowDepth="4" Direction="270" Opacity="0.18"/>
@@ -1064,6 +1064,65 @@
             </Setter.Value>
         </Setter>
     </Style>
+
+    <!-- ── Password field (c:PasswordField) ──────────────────────────────── -->
+    <!-- Fluent PasswordBox with an eye toggle inside its right edge; while on, a TextBox shows
+         the secret in plain text. Placeholder via the Placeholder property. -->
+    <Style x:Key="PasswordField.Reveal" TargetType="ToggleButton">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Width" Value="28"/>
+        <Setter Property="Height" Value="24"/>
+        <Setter Property="Margin" Value="0,0,6,0"/>
+        <Setter Property="HorizontalAlignment" Value="Right"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="ToolTip" Value="Show or hide"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Bg" Background="Transparent" CornerRadius="{DynamicResource Shape.Control}">
+                        <Path x:Name="Glyph" Style="{StaticResource IconPath}" Width="16" Height="16"
+                              Data="{StaticResource Icon.Eye}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Glyph" Property="Data" Value="{StaticResource Icon.EyeOff}"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="c:PasswordField">
+        <Setter Property="Focusable" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="c:PasswordField">
+                    <Grid>
+                        <PasswordBox x:Name="PART_PasswordBox" Padding="10,5,40,6"
+                                     h:Placeholder.Text="{TemplateBinding Placeholder}"/>
+                        <TextBox x:Name="PART_TextBox" Padding="10,5,40,6" Visibility="Collapsed"
+                                 h:Placeholder.Text="{TemplateBinding Placeholder}"/>
+                        <ToggleButton Style="{StaticResource PasswordField.Reveal}"
+                                      IsChecked="{Binding IsRevealed, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsRevealed" Value="True">
+                            <Setter TargetName="PART_PasswordBox" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="PART_TextBox" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Text shown in a list card while the list is empty. -->
     <Style x:Key="Text.ListEmpty" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>

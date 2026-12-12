@@ -20,11 +20,11 @@
         </DockPanel>
         <StackPanel Style="{StaticResource Dialog.Field}">
             <TextBlock Text="Username" Style="{StaticResource Text.FieldLabel}"/>
-            <TextBox x:Name="UsernameBox" TextChanged="Validate"/>
+            <TextBox x:Name="UsernameBox" h:Placeholder.Text="scanner01" TextChanged="Validate"/>
         </StackPanel>
         <StackPanel Style="{StaticResource Dialog.Field}">
             <TextBlock Text="Display name" Style="{StaticResource Text.FieldLabel}"/>
-            <TextBox x:Name="DisplayNameBox" TextChanged="Validate"/>
+            <TextBox x:Name="DisplayNameBox" h:Placeholder.Text="Scanner 2nd floor" TextChanged="Validate"/>
         </StackPanel>
 
         <!-- Password: entered here, or captured from the first SMTP sign-in -->
@@ -40,26 +40,19 @@
         <StackPanel x:Name="PasswordPanel">
             <StackPanel Style="{StaticResource Dialog.Field}">
                 <TextBlock Text="Password" Style="{StaticResource Text.FieldLabel}"/>
-                <Grid>
-                    <PasswordBox x:Name="PasswordBox" PasswordChanged="PasswordBox_Changed"/>
-                    <TextBox x:Name="PasswordReveal" Visibility="Collapsed" TextChanged="PasswordReveal_Changed"/>
-                    <Button x:Name="RevealButton" Style="{StaticResource Button.Subtle}" HorizontalAlignment="Right"
-                            VerticalAlignment="Center" Margin="0,0,4,0" Focusable="False"
-                            ToolTip="Show or hide the password" Click="Reveal_Click" Content="&#x1F441;"/>
-                </Grid>
+                <c:PasswordField x:Name="PasswordBox" Placeholder="At least 8 characters"
+                                 PasswordChanged="PasswordBox_Changed"/>
             </StackPanel>
             <StackPanel Style="{StaticResource Dialog.Field}">
                 <TextBlock Text="Confirm password" Style="{StaticResource Text.FieldLabel}"/>
-                <Grid>
-                    <PasswordBox x:Name="ConfirmBox" PasswordChanged="PasswordBox_Changed"/>
-                    <TextBox x:Name="ConfirmReveal" Visibility="Collapsed" TextChanged="PasswordReveal_Changed"/>
-                </Grid>
+                <c:PasswordField x:Name="ConfirmBox" Placeholder="Repeat the password"
+                                 PasswordChanged="PasswordBox_Changed"/>
             </StackPanel>
         </StackPanel>
 
         <StackPanel>
             <TextBlock Text="May send as (optional)" Style="{StaticResource Text.FieldLabel}"/>
-            <TextBox x:Name="FromRestrictionsBox" TextChanged="Validate"/>
+            <TextBox x:Name="FromRestrictionsBox" h:Placeholder.Text="scanner@contoso.com, @contoso.com" TextChanged="Validate"/>
             <TextBlock Text="Addresses or domains (@contoso.com), separated by commas. Empty: any address."
                        Style="{StaticResource Text.FieldHint}"/>
             <TextBlock x:Name="ErrorText" Style="{StaticResource Text.FieldError}"/>

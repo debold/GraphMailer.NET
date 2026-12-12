@@ -193,8 +193,19 @@ internal sealed class SceneContext : IDisposable
                 // Placement="Bottom": below the target, left edges aligned
                 var at = target.TransformToAncestor(root)
                     .Transform(new Point(popup.HorizontalOffset, target.ActualHeight + popup.VerticalOffset));
-                var size = new Size(child.ActualWidth, child.ActualHeight);
-                dc.DrawRectangle(Brush(child, size), null, new Rect(at, size));
+                // The child plus room for its margin and drop shadow, so no edge is cut off.
+                const double pad = 24;
+                var area = new Rect(-pad, -pad, child.ActualWidth + 2 * pad, child.ActualHeight + 2 * pad);
+                var brush = new VisualBrush(child)
+                {
+                    Stretch = Stretch.None,
+                    AlignmentX = AlignmentX.Left,
+                    AlignmentY = AlignmentY.Top,
+                    ViewboxUnits = BrushMappingMode.Absolute,
+                    Viewbox = area,
+                };
+                dc.DrawRectangle(brush, null,
+                    new Rect(at.X + child.Margin.Left - pad, at.Y + child.Margin.Top - pad, area.Width, area.Height));
             }
         }
         Save(scene, variantId, variant, ToBitmap(visual, MainSize), note);

@@ -20,7 +20,7 @@
         </DockPanel>
         <StackPanel Style="{StaticResource Dialog.Field}">
             <TextBlock Text="Description" Style="{StaticResource Text.FieldLabel}"/>
-            <TextBox x:Name="DescriptionBox" TextChanged="Validate"/>
+            <TextBox x:Name="DescriptionBox" h:Placeholder.Text="Scanners and printers" TextChanged="Validate"/>
         </StackPanel>
         <StackPanel Style="{StaticResource Dialog.Field}">
             <TextBlock Text="Port" Style="{StaticResource Text.FieldLabel}"/>

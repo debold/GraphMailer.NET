@@ -16,7 +16,6 @@ public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
     private readonly Action _markDirty;
     private readonly Action<bool> _setOwnerSuppressDirty;
     private readonly Func<string?>? _subjectPrefix;
-    private bool _revealingSecret;
     private bool _suppressDirty;
 
     /// <summary>Prefix from the last loaded config — used when no live callback is wired.</summary>
@@ -65,10 +64,6 @@ public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
 
         // Secret panel
         ClientSecretBox.Password = g.ClientSecret ?? string.Empty;
-        if (_revealingSecret)
-        {
-            ClientSecretReveal.Text = ClientSecretBox.Password;
-        }
 
         // Certificate panel: select by thumbprint
         ManualCertList.SelectedItem = null;
@@ -540,35 +535,6 @@ public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
         // The user typed a new secret → it is no longer the undecryptable one.
         // Clear before _markDirty so the owner's badge refresh sees the cleared state.
         if (ClientSecretBox.Password.Length > 0) SetSecretUndecryptable(false);
-        _markDirty();
-    }
-
-    private void SecretReveal_Click(object sender, RoutedEventArgs e)
-    {
-        _revealingSecret = !_revealingSecret;
-        if (_revealingSecret)
-        {
-            ClientSecretReveal.Text = ClientSecretBox.Password;
-            ClientSecretBox.Visibility = Visibility.Collapsed;
-            ClientSecretReveal.Visibility = Visibility.Visible;
-            ClientSecretReveal.Focus();
-            ClientSecretReveal.CaretIndex = ClientSecretReveal.Text.Length;
-        }
-        else
-        {
-            ClientSecretBox.Password = ClientSecretReveal.Text;
-            ClientSecretReveal.Visibility = Visibility.Collapsed;
-            ClientSecretBox.Visibility = Visibility.Visible;
-            ClientSecretBox.Focus();
-        }
-    }
-
-    private void ClientSecretReveal_Changed(object sender, TextChangedEventArgs e)
-    {
-        if (_revealingSecret)
-            ClientSecretBox.Password = ClientSecretReveal.Text;
-        if (_suppressDirty) return;
-        if (ClientSecretReveal.Text.Length > 0) SetSecretUndecryptable(false);
         _markDirty();
     }
 }

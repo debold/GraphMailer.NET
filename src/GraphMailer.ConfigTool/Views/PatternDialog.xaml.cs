@@ -20,7 +20,9 @@ public partial class PatternDialog : ContentDialogWindow
     /// <param name="description">Short helper text shown above the input field.</param>
     /// <param name="initialValue">Pre-filled value for edit mode; use "" for add mode.</param>
     /// <param name="validate">Returns null when valid, or an error message when invalid.</param>
-    public PatternDialog(string title, string description, string initialValue, Func<string, string?> validate)
+    /// <param name="placeholder">Example shown while the field is empty.</param>
+    public PatternDialog(string title, string description, string initialValue, Func<string, string?> validate,
+        string? placeholder = null)
     {
         _validate = validate;
         InitializeComponent();
@@ -28,6 +30,7 @@ public partial class PatternDialog : ContentDialogWindow
         Title = title;
         DescriptionText.Text = description;
         InputBox.Text = initialValue;
+        GraphMailer.ConfigTool.Helpers.Placeholder.SetText(InputBox, placeholder);
 
         // Position cursor at end for edit mode
         InputBox.CaretIndex = initialValue.Length;

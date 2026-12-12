@@ -579,7 +579,8 @@ public partial class AccessControlPage : UserControl
             title: "Add Sender",
             description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
             initialValue: "",
-            validate: v => ValidatePattern(v, _senders, _blockedSenders, isAllowList: true))
+            validate: v => ValidatePattern(v, _senders, _blockedSenders, isAllowList: true),
+            placeholder: "user@contoso.com or @contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -597,7 +598,8 @@ public partial class AccessControlPage : UserControl
             title: "Edit Sender",
             description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
             initialValue: row.Pattern,
-            validate: v => ValidatePattern(v, _senders.Where(x => x != row), _blockedSenders, isAllowList: true))
+            validate: v => ValidatePattern(v, _senders.Where(x => x != row), _blockedSenders, isAllowList: true),
+            placeholder: "user@contoso.com or @contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -620,7 +622,8 @@ public partial class AccessControlPage : UserControl
             title: "Add Recipient",
             description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
             initialValue: "",
-            validate: v => ValidatePattern(v, _recipients, _blockedRecipients, isAllowList: true))
+            validate: v => ValidatePattern(v, _recipients, _blockedRecipients, isAllowList: true),
+            placeholder: "user@contoso.com or @contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -638,7 +641,8 @@ public partial class AccessControlPage : UserControl
             title: "Edit Recipient",
             description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
             initialValue: row.Pattern,
-            validate: v => ValidatePattern(v, _recipients.Where(x => x != row), _blockedRecipients, isAllowList: true))
+            validate: v => ValidatePattern(v, _recipients.Where(x => x != row), _blockedRecipients, isAllowList: true),
+            placeholder: "user@contoso.com or @contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -661,7 +665,8 @@ public partial class AccessControlPage : UserControl
             title: "Block Sender",
             description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
             initialValue: "",
-            validate: v => ValidatePattern(v, _blockedSenders, _senders, isAllowList: false))
+            validate: v => ValidatePattern(v, _blockedSenders, _senders, isAllowList: false),
+            placeholder: "user@contoso.com or @contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -679,7 +684,8 @@ public partial class AccessControlPage : UserControl
             title: "Edit Blocked Sender",
             description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
             initialValue: row.Pattern,
-            validate: v => ValidatePattern(v, _blockedSenders.Where(x => x != row), _senders, isAllowList: false))
+            validate: v => ValidatePattern(v, _blockedSenders.Where(x => x != row), _senders, isAllowList: false),
+            placeholder: "user@contoso.com or @contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -702,7 +708,8 @@ public partial class AccessControlPage : UserControl
             title: "Block Recipient",
             description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
             initialValue: "",
-            validate: v => ValidatePattern(v, _blockedRecipients, _recipients, isAllowList: false))
+            validate: v => ValidatePattern(v, _blockedRecipients, _recipients, isAllowList: false),
+            placeholder: "user@contoso.com or @contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -720,7 +727,8 @@ public partial class AccessControlPage : UserControl
             title: "Edit Blocked Recipient",
             description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
             initialValue: row.Pattern,
-            validate: v => ValidatePattern(v, _blockedRecipients.Where(x => x != row), _recipients, isAllowList: false))
+            validate: v => ValidatePattern(v, _blockedRecipients.Where(x => x != row), _recipients, isAllowList: false),
+            placeholder: "user@contoso.com or @contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)

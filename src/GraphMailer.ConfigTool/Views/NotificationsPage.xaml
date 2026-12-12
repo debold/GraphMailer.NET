@@ -35,7 +35,7 @@
                                    Margin="0,0,0,4"/>
                         <TextBox    Grid.Row="0"
                                     Grid.Column="2"
-                                    x:Name="NotifFrom"
+                                    x:Name="NotifFrom" h:Placeholder.Text="graphmailer@contoso.com"
                                     ToolTip="The From address used when sending admin notification emails.&#x0a;Must be a mailbox that the configured Graph API service principal has Mail.Send permission for."
                                     TextChanged="EmailField_Changed"/>
                         <TextBlock Grid.Row="1"
@@ -51,7 +51,7 @@
                                    Margin="0,0,0,4"/>
                         <TextBox    Grid.Row="3"
                                     Grid.Column="2"
-                                    x:Name="SubjectPrefix"
+                                    x:Name="SubjectPrefix" h:Placeholder.Text="[GraphMailer]"
                                     Text="[GraphMailer]"
                                     ToolTip="Prefix prepended to the subject line of every admin notification email.&#x0a;Useful for email rules and filtering. Example: [GraphMailer] Certificate expiring soon."
                                     TextChanged="AnyField_Changed"/>
