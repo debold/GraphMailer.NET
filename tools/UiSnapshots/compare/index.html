@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Config Tool vorher/nachher</title>
+<meta name="claude:search" content="Bildergalerie, die jede Seite, jeden Dialog und jede Meldung eines Windows-Konfigurationsprogramms in zwei Versionen nebeneinander zeigt. Man blättert durch die Ansichten, filtert nach geänderten Bildern und vergleicht per Überblendregler. Ähnlich einem visuellen Regressionstest oder Screenshot-Diff.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8eef6);--sub:light-dark(#4a5d75,#9fb0c6);--line:light-dark(#d9e2ec,#22344d);--sky:#4fb3e8;--band:light-dark(#4fb3e8,#123a5c);--bandInk:light-dark(#0b1726,#e8f4fc);--acc:#ff7a1a;--card:light-dark(#f4f7fa,#102136);--well:light-dark(#e9eef3,#07111d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+header{background:var(--band);color:var(--bandInk);padding:18px 20px 14px}
+header .in{max-width:1600px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:end;justify-content:space-between}
+h1{font:600 clamp(24px,3.4vw,36px)/1.05 Outfit,Inter,sans-serif;margin:0}
+.sub{margin:6px 0 0;font-size:14px;opacity:.85}
+.figs{display:flex;gap:22px;flex-wrap:wrap}
+.figs div{font-size:13px}.figs b{display:block;font:600 26px/1 Outfit,Inter,sans-serif}
+.figs .hot b{color:light-dark(#10223a,#ffb27a)}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .in{max-width:1600px;margin:auto;padding:10px 20px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;padding:0 14px;min-height:40px;cursor:pointer;font-size:14px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+label.chk{display:inline-flex;gap:8px;align-items:center;min-height:40px;cursor:pointer;font-size:14px}
+label.chk input{width:18px;height:18px;accent-color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{max-width:1600px;margin:auto;display:grid;grid-template-columns:300px minmax(0,1fr);gap:0}
+nav{border-right:1px solid var(--line);padding:12px 0 40px;position:sticky;top:61px;align-self:start;max-height:calc(100vh - 61px);overflow:auto}
+nav h2{font:600 13px/1 Inter,sans-serif;color:var(--sub);margin:18px 20px 6px}
+nav .sc{padding:6px 20px 2px;font-weight:600;font-size:14px}
+nav a{display:flex;gap:8px;align-items:center;padding:5px 20px 5px 32px;color:var(--ink);text-decoration:none;font-size:13.5px}
+nav a:hover{background:var(--card)}
+nav a[aria-current=true]{background:var(--card);box-shadow:inset 3px 0 var(--acc)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--line)}
+.dot.changed{background:var(--acc)}.dot.error{background:#d63a3a}.dot.new{background:var(--sky)}
+#pick{display:none;width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg)}
+.view{padding:16px 20px 60px}
+.head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.head h3{font:600 22px/1.15 Outfit,Inter,sans-serif;margin:0}
+.head .v{color:var(--sub);font-size:14px;margin-top:2px}
+.nav2 button{border:1px solid var(--line);background:none;border-radius:10px;min-width:44px;min-height:40px;cursor:pointer;padding:0 12px}
+.note{font-size:13.5px;color:var(--sub);margin:-4px 0 12px}
+.err{background:light-dark(#fdecec,#3a1414);border:1px solid light-dark(#f2b8b8,#6b2a2a);border-radius:10px;padding:10px 12px;font-size:13px;white-space:pre-wrap;overflow:auto;max-height:220px;margin:0}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.pair.one{grid-template-columns:minmax(0,1fr)}
+.side .lbl{font-size:13px;font-weight:600;margin-bottom:6px;display:flex;gap:8px;align-items:center}
+.side .lbl span{font-weight:400;color:var(--sub)}
+.frame{background:var(--well);border-radius:12px;padding:12px;overflow:auto}
+.frame img{display:block;max-width:100%;height:auto;margin:auto;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.zoom .frame img{max-width:none}
+.empty{color:var(--sub);font-size:14px;padding:40px 10px;text-align:center}
+.blend{position:relative;display:inline-block;max-width:100%}
+.blend img{display:block;max-width:100%;height:auto}
+.blend .top{position:absolute;inset:0;width:100%;height:100%;clip-path:inset(0 0 0 var(--cut,50%))}
+.blend .ln{position:absolute;top:0;bottom:0;left:var(--cut,50%);width:2px;background:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
+.legend{display:flex;justify-content:space-between;font-size:13px;color:var(--sub)}
+footer{max-width:1600px;margin:auto;padding:0 20px 30px;font-size:13px;color:var(--sub)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}nav{display:none}#pick{display:block}.pair{grid-template-columns:minmax(0,1fr)}.bar{position:static}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <div><h1>Config Tool: vorher / nachher</h1><p class="sub" id="sub">Lädt …</p></div>
+  <div class="figs" id="figs"></div>
+</div></header>
+<div class="bar"><div class="in">
+  <div class="seg" id="groups" role="group" aria-label="Bereich"></div>
+  <label class="chk"><input type="checkbox" id="onlyChanged"> nur geänderte</label>
+  <div class="seg" id="modes" role="group" aria-label="Ansicht">
+    <button data-m="side">Nebeneinander</button><button data-m="blend">Überblenden</button><button data-m="before">Vorher</button><button data-m="after">Nachher</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="zoom"> Originalgröße</label>
+  <select id="pick" aria-label="Ansicht wählen"></select>
+</div></div>
+<main>
+  <nav id="nav" aria-label="Alle Ansichten"></nav>
+  <section class="view" id="view"></section>
+</main>
+<footer id="foot"></footer>
+<script src="data.js"></script>
+<script>
+{
+const G = window.GALLERY || {pairs: []};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const key = id => id.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const groups = ['Alle', ...new Set(G.pairs.map(p => p.group))];
+const stateText = {same: 'unverändert', changed: 'geändert', new: 'neu', removed: 'entfernt', error: 'Fehler'};
+const load = (k, d) => { try { return localStorage.getItem('gmcmp-' + k) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem('gmcmp-' + k, v); } catch {} };
+let group = load('group', 'Alle'), mode = load('mode', 'side'), only = load('only', '0') === '1', cut = 50;
+const twoSides = G.pairs.some(p => p.before) && G.pairs.some(p => p.after) && G.beforeInfo !== G.afterInfo;
+if (!twoSides && mode !== 'after') mode = 'after';
+
+const list = () => G.pairs.filter(p => (group === 'Alle' || p.group === group) && (!only || p.state !== 'same'));
+const n = s => G.pairs.filter(p => p.state === s).length;
+
+$('#sub').textContent = twoSides
+  ? `${G.beforeLabel}: ${G.beforeInfo || '–'} · ${G.afterLabel}: ${G.afterInfo || '–'}`
+  : `Ausgangsstand: ${G.afterInfo || '–'} (noch kein Nachher)`;
+const figs = [['Bilder', G.pairs.length], ['geändert', n('changed') + n('new'), 'hot'], ['Fehler', n('error')]];
+$('#figs').innerHTML = figs.map(([l, v, c]) => `<div class="${c || ''}"><b>${v}</b>${l}</div>`).join('');
+$('#foot').textContent = `Erzeugt ${new Date(G.generatedAtUtc).toLocaleString('de-DE')} · Darstellung ${G.scale}× · gerendert in der Windows-CI mit Demo-Daten`;
+
+$('#groups').innerHTML = groups.map(g => `<button data-g="${esc(g)}">${esc(g)}</button>`).join('');
+$('#onlyChanged').checked = only;
+if (!twoSides) { $('#onlyChanged').parentElement.hidden = true; $('#modes').hidden = true; }
+
+function cur() {
+  const items = list();
+  const h = location.hash.slice(1);
+  return items.find(p => key(p.id) === h) || items[0];
+}
+
+function renderNav(active) {
+  const items = list();
+  let html = '', lastG = '', lastS = '';
+  for (const p of items) {
+    if (p.group !== lastG) { html += `<h2>${esc(p.group)}</h2>`; lastG = p.group; lastS = ''; }
+    if (p.scene !== lastS) { html += `<div class="sc">${esc(p.scene)}</div>`; lastS = p.scene; }
+    html += `<a href="#${key(p.id)}" aria-current="${p === active}"><span class="dot ${p.state}" title="${stateText[p.state]}"></span>${esc(p.variant)}</a>`;
+  }
+  $('#nav').innerHTML = html || '<p class="empty">Keine Bilder in dieser Auswahl.</p>';
+  $('#pick').innerHTML = items.map(p => `<option value="${key(p.id)}" ${p === active ? 'selected' : ''}>${esc(p.group)} · ${esc(p.scene)} · ${esc(p.variant)}</option>`).join('');
+  const a = $('#nav a[aria-current=true]');
+  if (a) a.scrollIntoView({block: 'nearest'});
+}
+
+function img(side, p) {
+  const s = p[side];
+  if (!s) return `<div class="empty">${side === 'before' ? 'Gab es vorher nicht' : 'Gibt es nachher nicht'}</div>`;
+  if (s.error) return `<pre class="err">${esc(s.error)}</pre>`;
+  if (!s.file) return '<div class="empty">Kein Bild</div>';
+  const w = Math.round(s.w / (G.scale || 1));
+  return `<img src="${esc(s.file)}" width="${w}" alt="${esc(p.scene + ' – ' + p.variant)}" loading="lazy">`;
+}
+
+function renderView() {
+  const p = cur();
+  for (const b of document.querySelectorAll('#groups button')) b.setAttribute('aria-pressed', b.dataset.g === group);
+  for (const b of document.querySelectorAll('#modes button')) b.setAttribute('aria-pressed', b.dataset.m === mode);
+  renderNav(p);
+  if (!p) { $('#view').innerHTML = '<p class="empty">Keine Bilder in dieser Auswahl.</p>'; return; }
+  const items = list(), i = items.indexOf(p);
+  let body;
+  if (mode === 'blend' && p.before?.file && p.after?.file) {
+    body = `<div class="frame"><div class="blend" style="--cut:${cut}%">${img('before', p)}<img class="top" src="${esc(p.after.file)}" alt=""><div class="ln"></div></div></div>
+      <input type="range" id="cut" min="0" max="100" value="${cut}" aria-label="Überblenden">
+      <div class="legend"><span>← ${esc(G.beforeLabel)}</span><span>${esc(G.afterLabel)} →</span></div>`;
+  } else if (mode === 'before' || mode === 'after' || !twoSides) {
+    const side = twoSides ? mode : 'after';
+    body = `<div class="pair one"><div class="side"><div class="frame">${img(side === 'before' ? 'before' : 'after', p)}</div></div></div>`;
+  } else {
+    body = `<div class="pair">
+      <div class="side"><div class="lbl">${esc(G.beforeLabel)} <span>${esc(G.beforeInfo)}</span></div><div class="frame">${img('before', p)}</div></div>
+      <div class="side"><div class="lbl">${esc(G.afterLabel)} <span>${esc(G.afterInfo)}</span></div><div class="frame">${img('after', p)}</div></div></div>`;
+  }
+  $('#view').innerHTML = `<div class="head"><div><h3>${esc(p.scene)}</h3><div class="v">${esc(p.group)} · ${esc(p.variant)}${twoSides ? ' · ' + stateText[p.state] : ''}</div></div>
+    <div class="nav2"><button id="prev" aria-label="Vorheriges Bild" ${i <= 0 ? 'disabled' : ''}>←</button> <span>${i + 1} / ${items.length}</span> <button id="next" aria-label="Nächstes Bild" ${i >= items.length - 1 ? 'disabled' : ''}>→</button></div></div>
+    ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}${body}`;
+  const r = $('#cut');
+  if (r) r.addEventListener('input', () => { cut = +r.value; $('.blend').style.setProperty('--cut', cut + '%'); });
+  $('#prev').onclick = () => go(-1);
+  $('#next').onclick = () => go(1);
+}
+
+function go(d) {
+  const items = list(), i = items.indexOf(cur()), t = items[i + d];
+  if (t) { location.hash = key(t.id); window.scrollTo({top: 0}); }
+}
+
+$('#groups').addEventListener('click', e => { const g = e.target.dataset?.g; if (g) { group = g; save('group', g); location.hash = ''; renderView(); } });
+$('#modes').addEventListener('click', e => { const m = e.target.dataset?.m; if (m) { mode = m; save('mode', m); renderView(); } });
+$('#onlyChanged').addEventListener('change', e => { only = e.target.checked; save('only', only ? '1' : '0'); renderView(); });
+$('#zoom').addEventListener('change', e => document.body.classList.toggle('zoom', e.target.checked));
+$('#pick').addEventListener('change', e => { location.hash = e.target.value; });
+addEventListener('hashchange', renderView);
+addEventListener('keydown', e => { if (e.target.closest('input,select')) return; if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); });
+renderView();
+}
+</script>
+</body>
+</html>

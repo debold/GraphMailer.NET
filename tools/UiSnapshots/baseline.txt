@@ -1,0 +1,2 @@
+# Commit (or tag) whose ConfigTool counts as "before" in the comparison.
+# Empty: only the current state is rendered.

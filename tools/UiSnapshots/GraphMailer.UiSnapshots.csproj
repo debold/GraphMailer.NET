@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Renders every ConfigTool page, dialog and message box with demo data into PNG files and builds
+    a before/after comparison page from two such runs. Used by .github/workflows/ui-snapshots.yml
+    for the UI redesign; it never ships and is not part of GraphMailer.sln.
+
+    No lock file: the project is built on its own in that workflow (not by the locked solution
+    restore in ci.yml), and its only packages come in through the two project references, which
+    keep their own lock files.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>GraphMailer.UiSnapshots</RootNamespace>
+    <AssemblyName>GraphMailer.UiSnapshots</AssemblyName>
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+    <IsPackable>false</IsPackable>
+    <!-- A build helper, not shipped code: P/Invoke hardening and crypto-grade randomness do not apply. -->
+    <NoWarn>$(NoWarn);CA5394;CA1869;CA1806;CA5392;CA1838;CA1822</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\GraphMailer.Service\GraphMailer.Service.csproj" />
+    <ProjectReference Include="..\..\src\GraphMailer.ConfigTool\GraphMailer.ConfigTool.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="compare\*.html;compare\*.css;compare\*.js" LogicalName="compare/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

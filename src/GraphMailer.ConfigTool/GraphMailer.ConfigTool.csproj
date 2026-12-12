@@ -43,6 +43,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="GraphMailer.Tests.Unit" />
+    <InternalsVisibleTo Include="GraphMailer.UiSnapshots" />
   </ItemGroup>
 
 </Project>

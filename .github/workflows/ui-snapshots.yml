@@ -1,0 +1,161 @@
+# Renders every ConfigTool page, dialog and message box with demo data (tools/UiSnapshots) for the
+# UI redesign, once for the "before" commit named in tools/UiSnapshots/baseline.txt and once for
+# the pushed commit, and builds a side-by-side comparison site from the two.
+#
+# The site goes to an orphan branch "ui-snapshots/<branch>" (force-pushed, no history) so it can be
+# fetched with plain git — Actions artifacts sit on a storage host that the Claude cloud sessions
+# cannot reach — and is also attached as a regular artifact. The rendered baseline is cached on
+# the same branch and reused as long as baseline.txt does not change.
+#
+# Runs only for claude/** branches and by hand; never on main and never as part of the release.
+
+name: UI snapshots
+
+on:
+  push:
+    branches: ['claude/**']
+    paths:
+      - 'src/GraphMailer.ConfigTool/**'
+      - 'tools/UiSnapshots/**'
+      - '.github/workflows/ui-snapshots.yml'
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: 'Commit for "before" (empty: tools/UiSnapshots/baseline.txt)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write   # pushes the ui-snapshots/<branch> result branch
+
+concurrency:
+  group: ui-snapshots-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+jobs:
+  render:
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73   # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Work out names
+        id: names
+        shell: pwsh
+        run: |
+          $branch = '${{ github.ref_name }}'
+          $resultBranch = 'ui-snapshots/' + ($branch -replace '[^A-Za-z0-9._-]+', '-')
+          $baseline = '${{ github.event.inputs.baseline }}'
+          if (-not $baseline -and (Test-Path tools/UiSnapshots/baseline.txt)) {
+            $baseline = (Get-Content tools/UiSnapshots/baseline.txt | Where-Object { $_ -and -not $_.StartsWith('#') } | Select-Object -First 1)
+          }
+          $baseline = "$baseline".Trim()
+          $baselineSha = ''
+          if ($baseline) { $baselineSha = (git rev-parse --verify "$baseline^{commit}").Trim() }
+          $short = (git rev-parse --short HEAD).Trim()
+          "result_branch=$resultBranch" >> $env:GITHUB_OUTPUT
+          "baseline_sha=$baselineSha" >> $env:GITHUB_OUTPUT
+          "label=$branch @ $short" >> $env:GITHUB_OUTPUT
+          Write-Host "Result branch: $resultBranch · baseline: $(if ($baselineSha) { $baselineSha } else { '(none — current state only)' })"
+
+      - name: Build renderer (current)
+        run: dotnet build tools/UiSnapshots/GraphMailer.UiSnapshots.csproj -c Debug -o "${{ runner.temp }}/bin-after"
+
+      - name: Render current state
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          & "${{ runner.temp }}/bin-after/GraphMailer.UiSnapshots.exe" render --out "${{ runner.temp }}/after" --label "${{ steps.names.outputs.label }}"
+          if ($LASTEXITCODE -ne 0) { throw "render failed ($LASTEXITCODE)" }
+
+      - name: Reuse or render baseline
+        if: steps.names.outputs.baseline_sha != ''
+        shell: pwsh
+        timeout-minutes: 25
+        run: |
+          $sha = '${{ steps.names.outputs.baseline_sha }}'
+          $before = "${{ runner.temp }}/before"
+          $cached = $false
+          git fetch --depth 1 origin "${{ steps.names.outputs.result_branch }}" 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            $cachedSha = (git show "FETCH_HEAD:baseline/sha.txt" 2>$null)
+            if ($LASTEXITCODE -eq 0 -and "$cachedSha".Trim() -eq $sha) {
+              git worktree add --detach "${{ runner.temp }}/cache" FETCH_HEAD
+              Copy-Item "${{ runner.temp }}/cache/baseline/render" $before -Recurse
+              $cached = $true
+              Write-Host "Baseline $sha reused from the result branch."
+            }
+          }
+          if (-not $cached) {
+            git worktree add --detach "${{ runner.temp }}/base-src" $sha
+            # The baseline renders with its own renderer and catalog, so each side describes its
+            # own screens. A baseline from before the renderer existed borrows the current one
+            # (and the InternalsVisibleTo entries it needs).
+            if (-not (Test-Path "${{ runner.temp }}/base-src/tools/UiSnapshots")) {
+              Copy-Item tools/UiSnapshots "${{ runner.temp }}/base-src/tools/UiSnapshots" -Recurse
+              foreach ($proj in 'src/GraphMailer.Service/GraphMailer.Service.csproj', 'src/GraphMailer.ConfigTool/GraphMailer.ConfigTool.csproj') {
+                $file = "${{ runner.temp }}/base-src/$proj"
+                $xml = Get-Content $file -Raw
+                if ($xml -notmatch 'GraphMailer.UiSnapshots') {
+                  $xml = $xml -replace '</Project>', "  <ItemGroup><InternalsVisibleTo Include=`"GraphMailer.UiSnapshots`" /></ItemGroup>`n</Project>"
+                  Set-Content $file $xml -NoNewline
+                }
+              }
+            }
+            dotnet build "${{ runner.temp }}/base-src/tools/UiSnapshots/GraphMailer.UiSnapshots.csproj" -c Debug -o "${{ runner.temp }}/bin-before"
+            if ($LASTEXITCODE -ne 0) { throw "baseline build failed" }
+            $label = "baseline @ " + $sha.Substring(0, 7)
+            & "${{ runner.temp }}/bin-before/GraphMailer.UiSnapshots.exe" render --out $before --label $label
+            if ($LASTEXITCODE -ne 0) { throw "baseline render failed ($LASTEXITCODE)" }
+          }
+
+      - name: Build comparison site
+        shell: pwsh
+        run: |
+          $before = "${{ runner.temp }}/before"
+          if (-not (Test-Path $before)) { $before = "${{ runner.temp }}/after" }
+          & "${{ runner.temp }}/bin-after/GraphMailer.UiSnapshots.exe" compare --before $before --after "${{ runner.temp }}/after" --out "${{ runner.temp }}/site"
+          if ($LASTEXITCODE -ne 0) { throw "compare failed ($LASTEXITCODE)" }
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: ui-snapshots
+          path: ${{ runner.temp }}/site
+          retention-days: 14
+
+      - name: Push result branch
+        shell: pwsh
+        run: |
+          $dir = "${{ runner.temp }}/result"
+          New-Item -ItemType Directory $dir | Out-Null
+          Copy-Item "${{ runner.temp }}/site" "$dir/site" -Recurse
+          if ('${{ steps.names.outputs.baseline_sha }}' -and (Test-Path "${{ runner.temp }}/before")) {
+            New-Item -ItemType Directory "$dir/baseline" | Out-Null
+            Copy-Item "${{ runner.temp }}/before" "$dir/baseline/render" -Recurse
+            Set-Content "$dir/baseline/sha.txt" '${{ steps.names.outputs.baseline_sha }}' -NoNewline
+          }
+          Set-Content "$dir/source.txt" "${{ github.sha }}" -NoNewline
+          Set-Location $dir
+          git init -q -b result
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -q -m "UI snapshots for ${{ github.ref_name }} @ ${{ github.sha }}"
+          $auth = 'AUTHORIZATION: basic ' + [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:${{ github.token }}"))
+          git -c "http.extraheader=$auth" push --force "https://github.com/${{ github.repository }}.git" "result:refs/heads/${{ steps.names.outputs.result_branch }}"
+          if ($LASTEXITCODE -ne 0) { throw "push failed" }
