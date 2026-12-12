@@ -39,7 +39,7 @@ env:
 
 jobs:
   render:
-    runs-on: windows-latest
+    runs-on: windows-2022   # Windows 10 base like the oldest target, Server 2019 (no Mica, no Segoe Fluent Icons)
     timeout-minutes: 45
 
     steps:
