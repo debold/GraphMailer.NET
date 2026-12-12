@@ -380,6 +380,17 @@
         <Setter Property="Margin" Value="0,16,0,8"/>
     </Style>
 
+    <!-- A section header with something next to it ((i) InfoTip, meta text): the row carries the
+         header margin, the parts are centred on each other. -->
+    <Style x:Key="SectionHeader.Row" TargetType="StackPanel">
+        <Setter Property="Orientation" Value="Horizontal"/>
+        <Setter Property="Margin" Value="0,16,0,8"/>
+    </Style>
+    <Style x:Key="Text.SectionHeader.InRow" TargetType="TextBlock" BasedOn="{StaticResource Text.SectionHeader}">
+        <Setter Property="Margin" Value="0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
     <!-- Small note next to a section header ("checked 16:20"). -->
     <Style x:Key="Text.SectionMeta" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
@@ -626,7 +637,9 @@
                             CornerRadius="{DynamicResource Shape.Control}"
                             Padding="{TemplateBinding Padding}"
                             MinHeight="48">
-                        <Grid>
+                        <!-- Icon and text share the first line: both top-aligned on a fixed 20 px line,
+                             the whole block centred in the bar. -->
+                        <Grid VerticalAlignment="Center">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
@@ -641,7 +654,8 @@
                                   Margin="0,2,12,0"/>
                             <TextBlock Grid.Column="1"
                                        TextWrapping="Wrap"
-                                       VerticalAlignment="Center"
+                                       VerticalAlignment="Top"
+                                       LineHeight="20" LineStackingStrategy="BlockLineHeight"
                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                        FontSize="14">
                                 <Run FontWeight="SemiBold" Text="{Binding Title, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"/>

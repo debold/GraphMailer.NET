@@ -377,10 +377,10 @@
 
                 <!-- ══ Sender routing ══════════════════════════════════════════ -->
                 <StackPanel x:Name="SectionRouting" Visibility="Collapsed">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Routing" Style="{StaticResource Text.SectionHeader}"/>
+                    <StackPanel Style="{StaticResource SectionHeader.Row}">
+                        <TextBlock Text="Routing" Style="{StaticResource Text.SectionHeader.InRow}"/>
                         <!-- What the settings below add up to, rebuilt on every change. -->
-                        <c:InfoTip x:Name="SrSummaryTip" Title="How a sender is routed with these settings" Margin="4,16,0,8">
+                        <c:InfoTip x:Name="SrSummaryTip" Title="How a sender is routed with these settings" Margin="4,-4,0,-4">
                             <StackPanel x:Name="SrSummary"/>
                         </c:InfoTip>
                     </StackPanel>

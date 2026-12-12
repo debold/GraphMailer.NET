@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using GraphMailer.ConfigTool.Controls;
 using GraphMailer.ConfigTool.Services;
 using GraphMailer.ConfigTool.Views;
 using GraphMailer.Service.Infrastructure;
@@ -274,6 +275,17 @@ internal static class Catalog
             ctx.Navigate(nav);
             ctx.CaptureMain(s, id, label);
             ctx.CaptureMainFull(s, $"{id}-full", $"{label} (ganze Seite)");
+        }
+
+        // the (i) next to "Routing": the summary popup (TeachingTip stand-in)
+        ctx.Navigate("AccessRouting");
+        if (Visuals.Descendants<InfoTip>(ctx.CurrentPage).FirstOrDefault() is { } tip)
+        {
+            tip.IsOpen = true;
+            ctx.Pump(500);
+            ctx.CaptureMainWithPopups(s, "routing-info", "Sender routing: Info-Popup geöffnet");
+            tip.IsOpen = false;
+            ctx.Pump(200);
         }
 
         ctx.Main.SetNavCollapsed(true);

@@ -173,6 +173,34 @@ internal sealed class SceneContext : IDisposable
     }
 
     /// <summary>
+    /// The main window with its open popups (InfoTip, flyouts) drawn on top. A popup is a window
+    /// of its own, so a plain render of the main window would not show it.
+    /// </summary>
+    public void CaptureMainWithPopups(Scene scene, string variantId, string variant, string? note = null)
+    {
+        ResizeClient(Main, MainSize);
+        Pump(400);
+        var root = ClientRoot(Main);
+        var image = RenderRoot(Main, MainSize);
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawImage(image, new Rect(MainSize));
+            foreach (var popup in Visuals.Descendants<System.Windows.Controls.Primitives.Popup>(root))
+            {
+                if (!popup.IsOpen || popup.Child is not FrameworkElement child) continue;
+                var target = popup.PlacementTarget as FrameworkElement ?? popup;
+                // Placement="Bottom": below the target, left edges aligned
+                var at = target.TransformToAncestor(root)
+                    .Transform(new Point(popup.HorizontalOffset, target.ActualHeight + popup.VerticalOffset));
+                var size = new Size(child.ActualWidth, child.ActualHeight);
+                dc.DrawRectangle(Brush(child, size), null, new Rect(at, size));
+            }
+        }
+        Save(scene, variantId, variant, ToBitmap(visual, MainSize), note);
+    }
+
+    /// <summary>
     /// The main window stretched so the current page needs no scrolling: the whole page in one
     /// image, sidebar included. Skipped when the page fits anyway.
     /// </summary>
