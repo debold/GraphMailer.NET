@@ -9,14 +9,6 @@
         <c:PageColumn>
             <StackPanel>
 
-                <!-- Shown when a stored secret cannot be decrypted with the current key. -->
-                <c:InfoBar x:Name="SecretsBanner"
-                           Severity="Critical"
-                           Title="A stored secret cannot be decrypted."
-                           IsClosable="True"
-                           IsOpen="False"
-                           Closed="SecretsBanner_Closed"/>
-
                 <!-- ── Today ─────────────────────────────────────────────── -->
                 <TextBlock Text="Today" Style="{StaticResource Text.SectionHeader}"/>
                 <Grid>
@@ -31,45 +23,21 @@
                         <ColumnDefinition Width="{StaticResource Layout.TileGap}"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-
-                    <Border Grid.Column="0" Style="{StaticResource Card.Tile}" ToolTip="Mails delivered through Microsoft Graph since midnight (UTC).">
-                        <StackPanel>
-                            <TextBlock x:Name="KpiDelivered" Text="—" Style="{StaticResource Text.KpiValue}"/>
-                            <TextBlock x:Name="KpiDeliveredSub" Text="sent today" Style="{StaticResource Text.KpiCaption}"/>
-                        </StackPanel>
-                    </Border>
-                    <Border Grid.Column="2" Style="{StaticResource Card.Tile}" ToolTip="Mails waiting in the queue for delivery.">
-                        <StackPanel>
-                            <TextBlock x:Name="KpiQueued" Text="—" Style="{StaticResource Text.KpiValue}"/>
-                            <TextBlock x:Name="KpiQueuedSub" Text="in queue" Style="{StaticResource Text.KpiCaption}"/>
-                        </StackPanel>
-                    </Border>
-                    <Border Grid.Column="4" Style="{StaticResource Card.Tile}" ToolTip="Mails that failed permanently since midnight (UTC).">
-                        <StackPanel>
-                            <TextBlock x:Name="KpiFailed" Text="—" Style="{StaticResource Text.KpiValue}"/>
-                            <TextBlock x:Name="KpiFailedSub" Text="failed today" Style="{StaticResource Text.KpiCaption}"/>
-                        </StackPanel>
-                    </Border>
-                    <!-- Malware next to Failed: both answer "what did not go through today". The
-                         subtitle carries the mode; a bare count would read as "we stopped these",
-                         which is wrong while scanning is in audit mode. -->
-                    <Border x:Name="KpiMalwareTile" Grid.Column="6" Style="{StaticResource Card.Tile}">
-                        <StackPanel>
-                            <TextBlock x:Name="KpiMalware" Text="—" Style="{StaticResource Text.KpiValue}"/>
-                            <TextBlock x:Name="KpiMalwareSub" Text="malware today" Style="{StaticResource Text.KpiCaption}"/>
-                        </StackPanel>
-                    </Border>
-                    <Border x:Name="KpiUptimeTile" Grid.Column="8" Style="{StaticResource Card.Tile}">
-                        <StackPanel>
-                            <TextBlock x:Name="KpiUptime" Text="—" Style="{StaticResource Text.KpiValue}"/>
-                            <TextBlock x:Name="KpiUptimeSub" Text="uptime" Style="{StaticResource Text.KpiCaption}"/>
-                        </StackPanel>
-                    </Border>
+                    <c:StatusTile x:Name="KpiDelivered" Grid.Column="0" Title="Sent today" Icon="{StaticResource Icon.Messages}"
+                                  ToolTip="Mails delivered through Microsoft Graph since midnight (UTC)."/>
+                    <c:StatusTile x:Name="KpiQueued" Grid.Column="2" Title="In queue" Icon="{StaticResource Icon.Queue}"
+                                  ToolTip="Mails waiting in the queue for delivery."/>
+                    <c:StatusTile x:Name="KpiFailed" Grid.Column="4" Title="Failed today" Icon="{StaticResource Icon.Error}"
+                                  ToolTip="Mails that failed permanently since midnight (UTC)."/>
+                    <!-- Malware next to Failed: both answer "what did not go through today". -->
+                    <c:StatusTile x:Name="KpiMalware" Grid.Column="6" Title="Malware today" Icon="{StaticResource Icon.Malware}"/>
+                    <c:StatusTile x:Name="KpiUptime" Grid.Column="8" Title="Uptime" Icon="{StaticResource Icon.Status}"/>
                 </Grid>
 
                 <!-- ── Service ───────────────────────────────────────────── -->
                 <TextBlock Text="Service" Style="{StaticResource Text.SectionHeader}"/>
-                <c:SettingsCard Icon="{StaticResource Icon.Server}"
+                <c:SettingsCard x:Name="ServiceCard"
+                                Icon="{StaticResource Icon.Server}"
                                 Header="GraphMailer service"
                                 Description="Receives mail over SMTP and delivers it through Microsoft Graph.">
                     <StackPanel Orientation="Horizontal">
@@ -121,27 +89,108 @@
                     </StackPanel>
                 </c:SettingsCard>
 
-                <!-- ── System health ─────────────────────────────────────── -->
-                <TextBlock Text="System health" Style="{StaticResource Text.SectionHeader}"/>
-                <Border Style="{StaticResource Card.Table}">
-                    <DataGrid x:Name="HealthGrid" MinHeight="120" IsReadOnly="True">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Component" Binding="{Binding Component}" Width="180"
-                                                ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                            <DataGridTemplateColumn Header="Status" Width="110">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <c:StatusBadge Severity="{Binding Severity}" Text="{Binding Status}" Margin="{StaticResource DataGrid.CellContentMargin}"/>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="Detail" Binding="{Binding Detail}" Width="*"
-                                                ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                            <DataGridTextColumn Header="Last check" Binding="{Binding LastCheck}" Width="150"
-                                                ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </Border>
+                <!-- ── System health: area tiles, a card per problem, passed checks folded ── -->
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="System health" Style="{StaticResource Text.SectionHeader}"/>
+                    <TextBlock x:Name="HealthCheckedText" Style="{StaticResource Text.SectionMeta}"/>
+                </StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="{StaticResource Layout.TileGap}"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="{StaticResource Layout.TileGap}"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="{StaticResource Layout.TileGap}"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <c:StatusTile x:Name="HealthReception" Grid.Column="0" Style="{StaticResource StatusTile.State}"
+                                  Title="Mail reception" Icon="{StaticResource Icon.Server}" Value="Checking…"/>
+                    <c:StatusTile x:Name="HealthDelivery" Grid.Column="2" Style="{StaticResource StatusTile.State}"
+                                  Title="Delivery" Icon="{StaticResource Icon.Cloud}" Value="Checking…"/>
+                    <c:StatusTile x:Name="HealthConfiguration" Grid.Column="4" Style="{StaticResource StatusTile.State}"
+                                  Title="Configuration" Icon="{StaticResource Icon.Access}" Value="Checking…"/>
+                    <c:StatusTile x:Name="HealthServer" Grid.Column="6" Style="{StaticResource StatusTile.State}"
+                                  Title="Server" Icon="{StaticResource Icon.Backup}" Value="Checking…"/>
+                </Grid>
+
+                <!-- One card per problem: what is wrong, what to do, and a Resolve button to the place. -->
+                <ItemsControl x:Name="HealthProblems" Margin="0,12,0,0" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <c:SettingsCard x:Name="Card"
+                                            Icon="{StaticResource Icon.Warning}"
+                                            IconBrush="{DynamicResource SystemFillColorCautionBrush}"
+                                            Header="{Binding Title}"
+                                            Description="{Binding Fix}">
+                                <StackPanel Orientation="Horizontal">
+                                    <c:StatusBadge Severity="{Binding Severity}" Text="{Binding AreaTitle}" Margin="0,0,16,0"/>
+                                    <!-- Accent for a problem, neutral for a warning (one visible at a time). -->
+                                    <Button x:Name="ResolvePrimary" Content="Resolve" Style="{StaticResource Button.Primary}"
+                                            ToolTip="{Binding TargetHint}" Click="Resolve_Click" Visibility="Collapsed"/>
+                                    <Button x:Name="ResolveButton" Content="Resolve" Style="{StaticResource Button.Secondary}"
+                                            ToolTip="{Binding TargetHint}" Click="Resolve_Click"/>
+                                </StackPanel>
+                            </c:SettingsCard>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsCritical}" Value="True">
+                                    <Setter TargetName="Card" Property="Icon" Value="{StaticResource Icon.Error}"/>
+                                    <Setter TargetName="Card" Property="IconBrush" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
+                                    <Setter TargetName="ResolvePrimary" Property="Visibility" Value="Visible"/>
+                                    <Setter TargetName="ResolveButton" Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Target}" Value="{x:Null}">
+                                    <Setter TargetName="ResolveButton" Property="Visibility" Value="Collapsed"/>
+                                    <Setter TargetName="ResolvePrimary" Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Everything that passed (or could not be checked), folded by default. -->
+                <Expander x:Name="HealthPassed" Margin="0,4,0,0" HorizontalAlignment="Stretch">
+                    <Expander.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource IconPath}" Width="20" Height="20"
+                                  Data="{StaticResource Icon.Success}"
+                                  Fill="{DynamicResource SystemFillColorSuccessBrush}"
+                                  Margin="0,0,16,0"/>
+                            <StackPanel>
+                                <TextBlock x:Name="HealthPassedTitle" Text="Checks passed" Style="{StaticResource Text.Body}"/>
+                                <TextBlock Text="Reception, delivery, configuration and server" Style="{StaticResource Text.Caption}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Expander.Header>
+                    <ItemsControl x:Name="HealthPassedList" Focusable="False" Margin="36,0,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock x:Name="AreaHeader" Text="{Binding AreaHeader}"
+                                               Style="{StaticResource Text.Caption}" FontWeight="SemiBold"
+                                               Margin="0,8,0,2"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,3,0,3">
+                                        <Path x:Name="Glyph" Style="{StaticResource IconPath}"
+                                              Data="{StaticResource Icon.Success}"
+                                              Fill="{DynamicResource SystemFillColorSuccessBrush}"
+                                              Margin="0,0,10,0"/>
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource Text.Body}" Margin="0,0,8,0"/>
+                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Text.Secondary}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding AreaHeader}" Value="{x:Null}">
+                                        <Setter TargetName="AreaHeader" Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsOk}" Value="False">
+                                        <Setter TargetName="Glyph" Property="Data" Value="{StaticResource Icon.Info}"/>
+                                        <Setter TargetName="Glyph" Property="Fill" Value="{DynamicResource SystemFillColorSolidNeutralBrush}"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Expander>
 
             </StackPanel>
         </c:PageColumn>

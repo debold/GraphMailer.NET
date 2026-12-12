@@ -91,54 +91,51 @@ public partial class StatusPage : UserControl
 
         if (kpiErr)
         {
-            KpiDelivered.Text = "ERR"; KpiDeliveredSub.Text = "cannot read db";
-            KpiFailed.Text = "ERR"; KpiFailedSub.Text = "cannot read db";
+            SetTile(KpiDelivered, "ERR", Severity.Critical, "Cannot read the metrics database.");
+            SetTile(KpiFailed, "ERR", Severity.Critical, "Cannot read the metrics database.");
         }
         else if (!File.Exists(DbPath))
         {
-            KpiDelivered.Text = "—"; KpiDeliveredSub.Text = "no data yet";
-            KpiFailed.Text = "—"; KpiFailedSub.Text = "no data yet";
+            SetTile(KpiDelivered, "—", Severity.Neutral, "No data yet.");
+            SetTile(KpiFailed, "—", Severity.Neutral, "No data yet.");
         }
         else
         {
-            KpiDelivered.Text = delivered.ToString(); KpiDeliveredSub.Text = "sent today";
-            KpiFailed.Text = failed.ToString(); KpiFailedSub.Text = "failed today";
-            SetAlarm(KpiFailed, failed > 0);
+            SetTile(KpiDelivered, delivered.ToString(), delivered > 0 ? Severity.Success : Severity.Neutral);
+            SetTile(KpiFailed, failed.ToString(), failed > 0 ? Severity.Critical : Severity.Neutral);
         }
 
-        KpiQueued.Text = queued.ToString(); KpiQueuedSub.Text = "in queue";
+        SetTile(KpiQueued, queued.ToString(), queued > 0 ? Severity.Informational : Severity.Neutral);
 
         // Same UTC day as the other KPI cards.
         var malware = await Task.Run(() => MalwareStatsReader.Read(DbPath, DateTime.UtcNow.Date));
         if (!File.Exists(DbPath))
         {
-            KpiMalware.Text = "—";
-            KpiMalwareSub.Text = "no data yet";
+            KpiMalware.Title = "Malware today";
+            SetTile(KpiMalware, "—", Severity.Neutral, "No data yet.");
         }
         else
         {
-            KpiMalware.Text = malware.Total.ToString();
-            // The subtitle, not the number, says whether anything was actually stopped: a bare
+            // The title, not the number, says whether anything was actually stopped: a bare
             // count would read as "we blocked these" even when audit mode delivered every one.
-            // Short caption on the tile, the full sentence in its tooltip.
-            (KpiMalwareSub.Text, KpiMalwareTile.ToolTip) = malware switch
-            {
-                { Any: false } => ("malware today", "No malware found since midnight (UTC)."),
-                { Audited: 0 } => ("malware blocked", "Malware found and blocked since midnight (UTC)."),
-                { Blocked: 0 } => ("malware delivered", $"Malware found since midnight (UTC); all {malware.Audited} delivered because scanning is in audit mode."),
-                _ => ("malware found", $"Malware found since midnight (UTC): {malware.Blocked} blocked, {malware.Audited} delivered (audit mode)."),
-            };
-            // Red only when something actually got through. A blocked finding means the filter
+            // Red only when something actually got through; a blocked finding means the filter
             // did its job, and colouring that as an alarm would train the operator to ignore it.
-            SetAlarm(KpiMalware, malware.Audited > 0);
+            var (title, severity, tip) = malware switch
+            {
+                { Any: false } => ("Malware today", Severity.Neutral, "No malware found since midnight (UTC)."),
+                { Audited: 0 } => ("Malware blocked", Severity.Informational, "Malware found and blocked since midnight (UTC)."),
+                { Blocked: 0 } => ("Malware delivered", Severity.Critical, $"Malware found since midnight (UTC); all {malware.Audited} delivered because scanning is in audit mode."),
+                _ => ("Malware found", Severity.Critical, $"Malware found since midnight (UTC): {malware.Blocked} blocked, {malware.Audited} delivered (audit mode)."),
+            };
+            KpiMalware.Title = title;
+            SetTile(KpiMalware, malware.Total.ToString(), severity, tip);
         }
 
         var (uptimeText, uptimeSub) = await Task.Run(GetServiceUptime);
-        KpiUptime.Text = uptimeText;
-        // Running: "uptime" on the tile, the start time in the tooltip; otherwise the reason.
         bool hasUptime = uptimeSub.StartsWith("since ", StringComparison.Ordinal);
-        KpiUptimeSub.Text = hasUptime ? "uptime" : uptimeSub;
-        KpiUptimeTile.ToolTip = hasUptime ? $"Service running {uptimeSub}" : null;
+        SetTile(KpiUptime, hasUptime ? uptimeText : "Stopped",
+            hasUptime ? Severity.Success : Severity.Neutral,
+            hasUptime ? $"Service running {uptimeSub}" : $"Service {uptimeSub}");
 
         // ── Health rows (slow: sc.exe + TCP connect) — background thread ─
         var healthRows = await Task.Run(() => BuildHealthRows().ToList());
@@ -146,11 +143,81 @@ public partial class StatusPage : UserControl
         // Appended separately: it is the only row that needs the network (an app-only token
         // request), so it must not hold up the ones that answer from disk.
         healthRows.Add(await CheckGraphPermissionsHealthAsync());
-        HealthGrid.ItemsSource = healthRows;
+        ShowHealth(healthRows);
 
-        UpdateSecretsBanner(healthRows.FirstOrDefault(r => r.Component == SecretsComponent));
         UpdateServiceStatus();
         UpdateSoftwareUpdateCard();
+    }
+
+    // ── System health ────────────────────────────────────────────────────
+
+    /// <summary>A row of the problem list or of the folded "checks passed" list.</summary>
+    private sealed record HealthItemView(
+        string Title, string Name, string Detail, string? Fix, string AreaTitle, string? AreaHeader,
+        Severity Severity, string? Target, string? TargetHint)
+    {
+        public bool IsCritical => Severity == Severity.Critical;
+        public bool IsOk => Severity == Severity.Success;
+    }
+
+    private void ShowHealth(IReadOnlyList<HealthRow> rows)
+    {
+        var summary = HealthSummary.Build(rows.Select(r => new HealthCheckResult(r.Component, r.Status, r.Detail)));
+        HealthCheckedText.Text = $"checked {DateTime.Now:HH:mm:ss}";
+
+        foreach (var (tile, state) in new[] { HealthReception, HealthDelivery, HealthConfiguration, HealthServer }
+                     .Zip(summary.Areas))
+        {
+            tile.Value = state.StateText;
+            tile.Severity = state.Severity;
+            tile.SetResourceReference(StatusTile.ValueIconProperty, state.Severity switch
+            {
+                Severity.Critical => "Icon.Error",
+                Severity.Warning => "Icon.Warning",
+                Severity.Success => "Icon.Success",
+                _ => "Icon.Info",
+            });
+        }
+
+        HealthProblems.ItemsSource = summary.Problems.Select(p => new HealthItemView(
+            $"{p.Name}: {p.Detail}", p.Name, p.Detail, p.Fix, HealthSummary.AreaTitle(p.Area), null,
+            p.Severity, p.Target, TargetHint(p.Target))).ToList();
+
+        HealthArea? lastArea = null;
+        var passed = new List<HealthItemView>();
+        foreach (var p in summary.Passed)
+        {
+            passed.Add(new HealthItemView(p.Name, p.Name, p.Detail, null, HealthSummary.AreaTitle(p.Area),
+                lastArea == p.Area ? null : HealthSummary.AreaTitle(p.Area), p.Severity, null, null));
+            lastArea = p.Area;
+        }
+        HealthPassedList.ItemsSource = passed;
+        int ok = summary.Passed.Count(p => p.Severity == Severity.Success);
+        int unknown = summary.Passed.Count - ok;
+        HealthPassedTitle.Text = $"{ok} check{(ok == 1 ? "" : "s")} passed"
+            + (unknown > 0 ? $", {unknown} not checked" : "");
+        HealthPassed.Visibility = summary.Passed.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static string? TargetHint(string? target) => target switch
+    {
+        null => null,
+        HealthTargets.ServiceCard => "Go to the service controls above",
+        "NavSmtp" => "Open Servers & TLS",
+        "NavGraphApi" => "Open Graph API",
+        "NavMessages" => "Open Messages",
+        _ => "Open the page",
+    };
+
+    private void Resolve_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not HealthItemView { Target: { } target }) return;
+        if (target == HealthTargets.ServiceCard)
+        {
+            ServiceCard.BringIntoView();
+            return;
+        }
+        (Window.GetWindow(this) as MainWindow)?.OpenNavItem(target);
     }
 
     // ── Software Update card ─────────────────────────────────────────────
@@ -347,13 +414,12 @@ public partial class StatusPage : UserControl
         SvcFeedback.Show(isError ? Severity.Critical : Severity.Informational, string.Empty, msg);
     }
 
-    /// <summary>KPI numbers are neutral; only a count that needs attention turns critical.</summary>
-    private static void SetAlarm(TextBlock kpi, bool alarm)
+    /// <summary>One Today tile: value, colour (stripe + value) and, when given, a new tooltip.</summary>
+    private static void SetTile(StatusTile tile, string value, Severity severity, string? toolTip = null)
     {
-        if (alarm)
-            kpi.SetResourceReference(TextBlock.ForegroundProperty, "SystemFillColorCriticalBrush");
-        else
-            kpi.ClearValue(TextBlock.ForegroundProperty);
+        tile.Value = value;
+        tile.Severity = severity;
+        if (toolTip is not null) tile.ToolTip = toolTip;
     }
 
     private async void BtnStart_Click(object sender, RoutedEventArgs e)
@@ -754,34 +820,6 @@ public partial class StatusPage : UserControl
             return new HealthRow(SecretsComponent, "Unknown", ex.Message, checkTime);
         }
     }
-
-    private bool _secretsBannerDismissed;
-
-    private void UpdateSecretsBanner(HealthRow? secretsRow)
-    {
-        bool hasError = secretsRow?.Status == "Error";
-
-        // Reset the dismissal once the problem clears, so a later recurrence shows again.
-        if (!hasError)
-        {
-            _secretsBannerDismissed = false;
-            SecretsBanner.IsOpen = false;
-            return;
-        }
-
-        if (_secretsBannerDismissed)
-        {
-            SecretsBanner.IsOpen = false;
-            return;
-        }
-
-        SecretsBanner.Message =
-            $"{secretsRow!.Detail}. Re-enter the affected value(s) in the configuration " +
-            "to re-encrypt them with the current key.";
-        SecretsBanner.IsOpen = true;
-    }
-
-    private void SecretsBanner_Closed(object sender, RoutedEventArgs e) => _secretsBannerDismissed = true;
 
     private static HealthRow CheckCertHealth(string checkTime)
     {

@@ -24,6 +24,16 @@ public class SettingsCard : ContentControl
     public static readonly DependencyProperty IconProperty = DependencyProperty.Register(
         nameof(Icon), typeof(Geometry), typeof(SettingsCard), new FrameworkPropertyMetadata(null));
 
+    public static readonly DependencyProperty IconBrushProperty = DependencyProperty.Register(
+        nameof(IconBrush), typeof(Brush), typeof(SettingsCard), new FrameworkPropertyMetadata(null));
+
+    /// <summary>Colour of the icon; null = the normal text colour. Set for a severity glyph.</summary>
+    public Brush? IconBrush
+    {
+        get => (Brush?)GetValue(IconBrushProperty);
+        set => SetValue(IconBrushProperty, value);
+    }
+
     public object? Header
     {
         get => GetValue(HeaderProperty);

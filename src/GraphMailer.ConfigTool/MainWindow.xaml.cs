@@ -866,6 +866,13 @@ public partial class MainWindow : Window
         ServiceStatusTexts.Visibility = hidden;
     }
 
+    /// <summary>Opens the page behind the sidebar entry named <paramref name="navName"/> (e.g. "NavSmtp").</summary>
+    internal void OpenNavItem(string navName)
+    {
+        if (FindName(navName) is RadioButton item)
+            item.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, item));
+    }
+
     /// <summary>The inner panel of a nav entry that holds its label and badges.</summary>
     private static Panel? NavLabel(RadioButton item) =>
         (item.Content as Panel)?.Children.OfType<Panel>().FirstOrDefault(p => Equals(p.Tag, "NavLabel"));

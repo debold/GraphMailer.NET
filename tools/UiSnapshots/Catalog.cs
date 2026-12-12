@@ -233,8 +233,8 @@ internal static class Catalog
         });
 
     /// <summary>
-    /// Status page: the window with the navigation collapsed, and the page with its message
-    /// bars open (secret cannot be decrypted, service action feedback).
+    /// Status page: the window with the navigation collapsed, and the page with the service
+    /// feedback bar open and the "checks passed" list unfolded.
     /// </summary>
     private static void StatusExtras(SceneContext ctx, Scene s)
     {
@@ -245,15 +245,13 @@ internal static class Catalog
         ctx.Pump(300);
 
         if (ctx.CurrentPage is not StatusPage page) return;
-        page.SecretsBanner.Message = "SMTP user 'scanner' password cannot be decrypted. Re-enter the affected value(s) "
-            + "in the configuration to re-encrypt them with the current key.";
-        page.SecretsBanner.IsOpen = true;
         page.SvcFeedback.Show(GraphMailer.ConfigTool.Controls.Severity.Critical, "Start failed.",
             "The service did not reach RUNNING within 30 seconds. See the Logs page for details.");
+        page.HealthPassed.IsExpanded = true;
         ctx.Pump(400);
-        ctx.CaptureMain(s, "infobars", "Mit Meldungsleisten");
-        page.SecretsBanner.IsOpen = false;
+        ctx.CaptureMainFull(s, "infobars", "Meldungsleiste + Prüfungen aufgeklappt", fallbackToWindow: true);
         page.SvcFeedback.IsOpen = false;
+        page.HealthPassed.IsExpanded = false;
         ctx.Pump(200);
     }
 

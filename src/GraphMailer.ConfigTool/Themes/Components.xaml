@@ -14,6 +14,7 @@
       c:InfoBar      inline message bar with Severity, title, message, action, close
       c:SettingsCard settings row: icon, header, description, control on the right
       c:PageColumn   content column of a page: max width, left-aligned
+      c:StatusTile   tile: icon + title, value below, coloured stripe (Status page rows)
     Colours and sizes come from Tokens.xaml or Fluent keys, never literals.
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -72,10 +73,6 @@
     <Style x:Key="Card.Padded" TargetType="Border" BasedOn="{StaticResource Card}">
         <Setter Property="Padding" Value="{DynamicResource Layout.CardPadding}"/>
         <Setter Property="Margin" Value="{DynamicResource Layout.SectionGap}"/>
-    </Style>
-    <!-- Tile in a row of tiles (KPIs): padded, the row's spacer columns make the gap. -->
-    <Style x:Key="Card.Tile" TargetType="Border" BasedOn="{StaticResource Card}">
-        <Setter Property="Padding" Value="12,14,12,16"/>
     </Style>
     <!-- Frame around a DataGrid: the grid draws its own rows edge to edge. -->
     <Style x:Key="Card.Table" TargetType="Border" BasedOn="{StaticResource Card}">
@@ -305,6 +302,13 @@
         <Setter Property="Margin" Value="0,16,0,8"/>
     </Style>
 
+    <!-- Small note next to a section header ("checked 16:20"). -->
+    <Style x:Key="Text.SectionMeta" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Setter Property="Margin" Value="12,16,0,8"/>
+        <Setter Property="VerticalAlignment" Value="Bottom"/>
+    </Style>
+
     <!-- ── Title bar ─────────────────────────────────────────────────────── -->
     <!-- Back / hamburger: 40×36 subtle buttons, icon 16. -->
     <Style x:Key="Button.TitleBar" TargetType="Button">
@@ -433,6 +437,86 @@
         </Style.Triggers>
     </Style>
 
+    <!-- ── StatusTile ────────────────────────────────────────────────────── -->
+    <!-- BorderBrush = stripe colour, Foreground = value colour; both follow Severity. -->
+    <Style TargetType="c:StatusTile">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="FontSize" Value="28"/>
+        <Setter Property="Padding" Value="16,14,16,14"/>
+        <Setter Property="Background" Value="{DynamicResource App.SurfaceBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorSolidNeutralBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="c:StatusTile">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{DynamicResource App.StrokeBrush}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource Shape.Card}">
+                        <Grid>
+                            <Border Width="3" CornerRadius="1.5" Margin="-1,12,0,12"
+                                    HorizontalAlignment="Left"
+                                    Background="{TemplateBinding BorderBrush}"/>
+                            <StackPanel Margin="{TemplateBinding Padding}">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Path Style="{StaticResource IconPath}" Width="20" Height="20"
+                                          Data="{TemplateBinding Icon}"
+                                          Fill="{DynamicResource TextFillColorSecondaryBrush}"
+                                          Margin="0,0,10,0"/>
+                                    <TextBlock Text="{TemplateBinding Title}"
+                                               Style="{StaticResource BodyStrongTextBlockStyle}"
+                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Path x:Name="ValueIconPart"
+                                          Style="{StaticResource IconPath}" Width="20" Height="20"
+                                          Data="{TemplateBinding ValueIcon}"
+                                          Fill="{TemplateBinding Foreground}"
+                                          Margin="0,0,8,0"/>
+                                    <TextBlock Text="{TemplateBinding Value}"
+                                               Foreground="{TemplateBinding Foreground}"
+                                               FontSize="{TemplateBinding FontSize}"
+                                               FontWeight="SemiBold"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="ValueIcon" Value="{x:Null}">
+                            <Setter TargetName="ValueIconPart" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="Severity" Value="Informational">
+                <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorAttentionBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorAttentionBrush}"/>
+            </Trigger>
+            <Trigger Property="Severity" Value="Success">
+                <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorSuccessBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}"/>
+            </Trigger>
+            <Trigger Property="Severity" Value="Warning">
+                <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorCautionBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}"/>
+            </Trigger>
+            <Trigger Property="Severity" Value="Critical">
+                <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <!-- Health area tile: state word with its glyph instead of a big number. -->
+    <Style x:Key="StatusTile.State" TargetType="c:StatusTile" BasedOn="{StaticResource {x:Type c:StatusTile}}">
+        <Setter Property="FontSize" Value="18"/>
+    </Style>
+
     <!-- ── InfoBar ───────────────────────────────────────────────────────── -->
     <Style TargetType="c:InfoBar">
         <Setter Property="Focusable" Value="False"/>
@@ -551,6 +635,7 @@
                                   Style="{StaticResource IconPath}"
                                   Width="20" Height="20"
                                   Data="{TemplateBinding Icon}"
+                                  Fill="{TemplateBinding IconBrush}"
                                   Margin="0,0,16,0"/>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <ContentPresenter Content="{TemplateBinding Header}"
@@ -577,6 +662,9 @@
                         <Trigger Property="Icon" Value="{x:Null}">
                             <Setter TargetName="IconPart" Property="Visibility" Value="Collapsed"/>
                         </Trigger>
+                        <Trigger Property="IconBrush" Value="{x:Null}">
+                            <Setter TargetName="IconPart" Property="Fill" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                        </Trigger>
                         <Trigger Property="Description" Value="{x:Null}">
                             <Setter TargetName="DescriptionPart" Property="Visibility" Value="Collapsed"/>
                         </Trigger>
@@ -592,16 +680,4 @@
         <Setter Property="Margin" Value="{DynamicResource Layout.PageContentPadding}"/>
         <Setter Property="ColumnMaxWidth" Value="{DynamicResource Layout.ContentMaxWidth}"/>
     </Style>
-    <!-- KPI tile (Card.Tile): big number centred on top, one short line below ("41 / sent today"). -->
-    <Style x:Key="Text.KpiValue" TargetType="TextBlock" BasedOn="{StaticResource TitleTextBlockStyle}">
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
-        <Setter Property="HorizontalAlignment" Value="Center"/>
-        <Setter Property="FontSize" Value="32"/>
-    </Style>
-    <Style x:Key="Text.KpiCaption" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
-        <Setter Property="HorizontalAlignment" Value="Center"/>
-        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-    </Style>
-
 </ResourceDictionary>
