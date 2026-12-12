@@ -1,0 +1,43 @@
+<Window x:Class="GraphMailer.ConfigTool.Views.MessageDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="GraphMailer"
+        Icon="/Assets/graphmailer.ico"
+        Width="460"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource App.SurfaceBrush}">
+        <!-- The app's replacement for MessageBox: same arguments (see Helpers/AppMessage),
+             but drawn with the app's components so every message looks like the rest. -->
+        <DockPanel>
+                <Border DockPanel.Dock="Bottom"
+                        Style="{StaticResource Dialog.Footer}">
+                        <StackPanel x:Name="ButtonPanel"
+                                    Orientation="Horizontal"
+                                    HorizontalAlignment="Right"/>
+                </Border>
+                <Border Style="{StaticResource Dialog.Content}">
+                        <Grid>
+                                <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Path x:Name="IconGlyph"
+                                      Style="{StaticResource IconPath}"
+                                      Width="{DynamicResource Icon.SizeLarge}"
+                                      Height="{DynamicResource Icon.SizeLarge}"
+                                      VerticalAlignment="Top"
+                                      Margin="0,2,16,0"
+                                      Visibility="Collapsed"/>
+                                <StackPanel Grid.Column="1">
+                                        <TextBlock x:Name="HeadingText"
+                                                   Style="{StaticResource Dialog.Title}"/>
+                                        <TextBlock x:Name="MessageText"
+                                                   Style="{StaticResource Text.Body}"/>
+                                </StackPanel>
+                        </Grid>
+                </Border>
+        </DockPanel>
+</Window>

@@ -7,12 +7,17 @@ namespace GraphMailer.UiSnapshots;
 /// <summary>
 /// Combines two render runs into a static site: index.html (viewer), data.js (the pairs) and the
 /// images under before/ and after/. Pairs are matched by shot id; byte-identical PNGs count as
-/// unchanged.
+/// unchanged. Further "after" runs (design variants) can be added; each pair then carries one
+/// image per variant under alts, and the viewer switches between them.
 /// </summary>
 internal static class CompareSite
 {
-    public static int Build(string beforeDir, string afterDir, string outDir, string beforeLabel, string afterLabel)
+    /// <param name="variants">Extra after-runs: key, label, directory. Empty for a plain comparison.</param>
+    public static int Build(string beforeDir, string afterDir, string outDir, string beforeLabel, string afterLabel,
+        IReadOnlyList<(string Key, string Label, string Dir)>? variants = null)
     {
+        variants ??= [];
+        var variantManifests = variants.Select(v => Load(v.Dir)).ToList();
         // Same run on both sides (no baseline yet): show it once instead of twice.
         var single = Path.GetFullPath(beforeDir).TrimEnd('\\', '/') == Path.GetFullPath(afterDir).TrimEnd('\\', '/');
         var before = single ? new Manifest() : Load(beforeDir);
@@ -41,6 +46,21 @@ internal static class CompareSite
                      DiffRatio(Path.Combine(outDir, bFile), Path.Combine(outDir, aFile)) < SameThreshold) state = "same";
             else state = "changed";
 
+            var alts = new Dictionary<string, object?>();
+            for (var vi = 0; vi < variants.Count; vi++)
+            {
+                var (key, _, dir) = variants[vi];
+                var v = variantManifests[vi].Shots.FirstOrDefault(x => x.Id == id);
+                var vFile = Copy(dir, v, outDir, "variant-" + key);
+                string vState = v?.Error is not null || b?.Error is not null ? "error"
+                    : v is null ? "removed"
+                    : b is null ? "new"
+                    : bFile is not null && vFile is not null &&
+                      DiffRatio(Path.Combine(outDir, bFile), Path.Combine(outDir, vFile)) < SameThreshold ? "same"
+                    : "changed";
+                alts[key] = v is null ? null : new { file = vFile, w = v.Width, h = v.Height, error = v.Error, state = vState };
+            }
+
             pairs.Add(new
             {
                 id,
@@ -51,6 +71,7 @@ internal static class CompareSite
                 note = meta.Note,
                 before = b is null ? null : new { file = bFile, w = b.Width, h = b.Height, error = b.Error },
                 after = a is null ? null : new { file = aFile, w = a.Width, h = a.Height, error = a.Error },
+                alts = variants.Count == 0 ? null : alts,
             });
         }
 
@@ -62,6 +83,8 @@ internal static class CompareSite
             afterInfo = after.Label,
             generatedAtUtc = DateTime.UtcNow,
             scale = after.Scale,
+            variants = variants.Count == 0 ? null
+                : variants.Select(v => new { key = v.Key, label = v.Label }).Prepend(new { key = "", label = afterLabel }).ToList(),
             pairs,
         };
         File.WriteAllText(Path.Combine(outDir, "data.js"),

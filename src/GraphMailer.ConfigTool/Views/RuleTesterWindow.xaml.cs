@@ -203,7 +203,7 @@ public partial class RuleTesterWindow : Window
             _loadedEml = null;
             _clientIpFromFile = false;
             ApplyLockState(messageFromFile: false);
-            MessageBox.Show(this,
+            AppMessage.Show(this,
                 $"The file could not be read as a mail message.{Environment.NewLine}{ex.Message}",
                 "Load message", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
@@ -221,7 +221,7 @@ public partial class RuleTesterWindow : Window
     {
         if (metadata is null)
         {
-            MessageBox.Show(this,
+            AppMessage.Show(this,
                 "This metadata file could not be read, and no message file was found next to it.",
                 "Load message", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;

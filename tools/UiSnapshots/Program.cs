@@ -19,8 +19,8 @@ internal static class Program
     {
         if (args.Length == 0)
         {
-            Console.Error.WriteLine("usage: render --out DIR [--only TEXT] [--scale N] [--label TEXT]");
-            Console.Error.WriteLine("       compare --before DIR --after DIR --out DIR [--before-label T] [--after-label T]");
+            Console.Error.WriteLine("usage: render --out DIR [--only TEXT] [--scale N] [--label TEXT] [--variant FILE.xaml]");
+            Console.Error.WriteLine("       compare --before DIR --after DIR --out DIR [--before-label T] [--after-label T] [--variants key=Label=DIR;...]");
             return 2;
         }
 
@@ -31,10 +31,18 @@ internal static class Program
             "compare" => CompareSite.Build(
                 Required(options, "before"), Required(options, "after"), Required(options, "out"),
                 options.GetValueOrDefault("before-label") ?? "Vorher",
-                options.GetValueOrDefault("after-label") ?? "Nachher"),
+                options.GetValueOrDefault("after-label") ?? "Nachher",
+                ParseVariants(options.GetValueOrDefault("variants"))),
             _ => Fail($"unknown command '{args[0]}'"),
         };
     }
+
+    /// <summary>"key=Label=DIR;key2=Label 2=DIR2" → extra after-runs for the comparison.</summary>
+    private static List<(string Key, string Label, string Dir)> ParseVariants(string? spec)
+        => string.IsNullOrWhiteSpace(spec) || spec == "true" ? []
+            : [.. spec.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(part => part.Split('=', 3))
+                .Select(p => p.Length == 3 ? (p[0], p[1], p[2]) : throw new ArgumentException($"bad --variants entry '{string.Join('=', p)}'"))];
 
     private static int Render(Dictionary<string, string> options)
     {
@@ -58,7 +66,9 @@ internal static class Program
             new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher));
 
         var results = new List<ShotResult>();
-        using (var ctx = new SceneContext(outDir, scale, results))
+        // A design variant: a loose ResourceDictionary merged over the app's themes.
+        var variant = options.GetValueOrDefault("variant");
+        using (var ctx = new SceneContext(outDir, scale, results, variant is null ? null : Path.GetFullPath(variant)))
         {
             foreach (var scene in Catalog.All())
             {

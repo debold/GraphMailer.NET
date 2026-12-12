@@ -1,38 +1,27 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using GraphMailer.Service.Services.Advisor;
 
 namespace GraphMailer.ConfigTool.Helpers;
 
 /// <summary>
-/// The single palette for every recommendation badge — the sidebar per-page count bubbles, the
-/// aggregate count on the Recommendations entry, and the per-card "Recommendation" links on the
-/// config pages. One source so a colour tweak lands on all of them at once, and every badge in the
-/// app is the same bordered pill.
+/// The single mapping from recommendation severity to a badge component — the sidebar per-page
+/// count bubbles, the aggregate count on the Recommendations entry, and the per-card
+/// "Recommendation" links on the config pages. The look itself lives in Themes/Components.xaml
+/// (Badge.*), so a colour change lands on every badge at once.
 ///
-/// The tones are the toolbar's badge family, so recommendations speak the same visual language as
-/// "Unsaved changes" / "Restart required": High reuses the Restart badge's peach+orange, Medium the
-/// Unsaved badge's yellow+amber, Low the pale-blue recommendation tone with a matching border.
-/// Deliberately not red/green — the palette survives a colour-vision check. Pure red is reserved for
-/// the setup/error markers (undecryptable secret, Graph not configured) and is not part of it.
+/// High uses the solid caution pill, Medium the pale caution pill, Low the pale info pill.
+/// Deliberately not red/green: red is reserved for the setup/error markers (undecryptable
+/// secret, Graph not configured).
 /// </summary>
 internal static class RecommendationBadgeStyle
 {
-    // Frozen so a single brush trio is reused across every badge.
-    private static readonly (Brush Background, Brush Foreground, Brush Border) High =
-        (Freeze(0xFF, 0xE4, 0xCE), Freeze(0x7A, 0x30, 0x00), Freeze(0xED, 0x70, 0x00));   // peach · brown · orange
-    private static readonly (Brush Background, Brush Foreground, Brush Border) Medium =
-        (Freeze(0xFF, 0xF4, 0xCE), Freeze(0x7A, 0x57, 0x00), Freeze(0xED, 0xBE, 0x00));   // yellow · amber
-    private static readonly (Brush Background, Brush Foreground, Brush Border) Low =
-        (Freeze(0xDE, 0xEC, 0xF9), Freeze(0x1F, 0x4A, 0x77), Freeze(0x7F, 0xA8, 0xD8));   // pale blue · navy
-
-    private static (Brush Background, Brush Foreground, Brush Border) ForSeverity(RecommendationSeverity severity)
+    internal static string StyleKeyFor(RecommendationSeverity severity)
         => severity switch
         {
-            RecommendationSeverity.High => High,
-            RecommendationSeverity.Medium => Medium,
-            _ => Low,
+            RecommendationSeverity.High => "Badge.Count",
+            RecommendationSeverity.Medium => "Badge.Warning",
+            _ => "Badge.Info",
         };
 
     /// <summary>
@@ -75,16 +64,10 @@ internal static class RecommendationBadgeStyle
 
     private static void Paint(Border badge, TextBlock text, RecommendationSeverity severity)
     {
-        var (background, foreground, border) = ForSeverity(severity);
-        badge.Background = background;
-        badge.BorderBrush = border;
-        text.Foreground = foreground;
-    }
-
-    private static SolidColorBrush Freeze(byte r, byte g, byte b)
-    {
-        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-        brush.Freeze();
-        return brush;
+        badge.SetResourceReference(FrameworkElement.StyleProperty, StyleKeyFor(severity));
+        // The colours come from the style; drop anything set locally in XAML.
+        badge.ClearValue(Border.BackgroundProperty);
+        badge.ClearValue(Border.BorderBrushProperty);
+        text.ClearValue(TextBlock.ForegroundProperty);
     }
 }

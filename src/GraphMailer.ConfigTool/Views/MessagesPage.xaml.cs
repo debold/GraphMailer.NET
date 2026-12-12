@@ -347,7 +347,7 @@ public partial class MessagesPage : UserControl
         var what = targets.Count == 1
             ? (string.IsNullOrWhiteSpace(targets[0].Subject) ? "this failed message" : $"\"{targets[0].Subject}\"")
             : $"{targets.Count} failed messages";
-        var confirm = MessageBox.Show(
+        var confirm = AppMessage.Show(
             $"Send {what} back to the queue?\n\n" +
             "The service tries to deliver " + (targets.Count == 1 ? "it" : "them") + " again within a few seconds, " +
             "with the full retry period. Do this once the cause of the failure is fixed.\n\n" +
@@ -371,7 +371,7 @@ public partial class MessagesPage : UserControl
                 const int shown = 10;
                 var lines = result.Problems.Take(shown).ToList();
                 if (result.Problems.Count > shown) lines.Add($"… and {result.Problems.Count - shown} more (see the ConfigTool log).");
-                MessageBox.Show(
+                AppMessage.Show(
                     (result.Requeued > 0 ? $"{result.Requeued} message(s) went back to the queue. " : string.Empty)
                     + (result.Problems.Count == 1 ? "This one stayed where it was:" : "These stayed where they were:")
                     + "\n\n" + string.Join("\n", lines),
@@ -381,7 +381,7 @@ public partial class MessagesPage : UserControl
         catch (Exception ex)
         {
             ConfigToolLog.Error("MessagesPage", ex, "Retry delivery failed");
-            MessageBox.Show($"Could not send the messages back to the queue:\n{ex.Message}",
+            AppMessage.Show($"Could not send the messages back to the queue:\n{ex.Message}",
                 "Retry delivery", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally

@@ -220,12 +220,12 @@ public partial class SmtpPage : UserControl
                       "The GraphMailer service (LocalSystem) can use the private key as is. " +
                       "If you run the service under a different account, open certlm.msc, right-click the certificate \u2192 All Tasks \u2192 Manage Private Keys and grant that account Read access.";
 
-            MessageBox.Show(msg, "Certificate created", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppMessage.Show(msg, "Certificate created", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
             ConfigToolLog.Error("SmtpPage", ex, "Self-signed certificate creation failed");
-            MessageBox.Show($"Failed to create certificate:\n{ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessage.Show($"Failed to create certificate:\n{ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {

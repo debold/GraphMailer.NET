@@ -72,6 +72,7 @@ footer{max-width:1600px;margin:auto;padding:0 20px 30px;font-size:13px;color:var
   <div class="figs" id="figs"></div>
 </div></header>
 <div class="bar"><div class="in">
+  <div class="seg" id="variants" role="group" aria-label="Variante" hidden></div>
   <div class="seg" id="groups" role="group" aria-label="Bereich"></div>
   <label class="chk"><input type="checkbox" id="onlyChanged"> nur geänderte</label>
   <div class="seg" id="modes" role="group" aria-label="Ansicht">
@@ -96,6 +97,20 @@ const groups = ['Alle', ...new Set(G.pairs.map(p => p.group))];
 const stateText = {same: 'unverändert', changed: 'geändert', new: 'neu', removed: 'entfernt', error: 'Fehler'};
 const load = (k, d) => { try { return localStorage.getItem('gmcmp-' + k) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem('gmcmp-' + k, v); } catch {} };
+// Design variants: each pair carries one extra "after" image per variant under alts.
+const V = G.variants || [];
+G.pairs.forEach(p => { p.after0 = p.after; p.state0 = p.state; });
+const mainLabel = G.afterLabel;
+let variant = V.some(v => v.key === load('variant', '')) ? load('variant', '') : '';
+function applyVariant() {
+  G.pairs.forEach(p => {
+    const a = variant ? p.alts?.[variant] : null;
+    p.after = variant ? a : p.after0;
+    p.state = variant ? (a?.state ?? 'removed') : p.state0;
+  });
+  G.afterLabel = variant ? V.find(v => v.key === variant).label : mainLabel;
+}
+applyVariant();
 let group = load('group', 'Alle'), mode = load('mode', 'side'), only = load('only', '0') === '1', cut = 50;
 const twoSides = G.pairs.some(p => p.before) && G.pairs.some(p => p.after) && G.beforeInfo !== G.afterInfo;
 if (!twoSides && mode !== 'after') mode = 'after';
@@ -106,8 +121,15 @@ const n = s => G.pairs.filter(p => p.state === s).length;
 $('#sub').textContent = twoSides
   ? `${G.beforeLabel}: ${G.beforeInfo || '–'} · ${G.afterLabel}: ${G.afterInfo || '–'}`
   : `Ausgangsstand: ${G.afterInfo || '–'} (noch kein Nachher)`;
-const figs = [['Bilder', G.pairs.length], ['geändert', n('changed') + n('new'), 'hot'], ['Fehler', n('error')]];
-$('#figs').innerHTML = figs.map(([l, v, c]) => `<div class="${c || ''}"><b>${v}</b>${l}</div>`).join('');
+function renderFigs() {
+  const figs = [['Bilder', G.pairs.length], ['geändert', n('changed') + n('new'), 'hot'], ['Fehler', n('error')]];
+  $('#figs').innerHTML = figs.map(([l, v, c]) => `<div class="${c || ''}"><b>${v}</b>${l}</div>`).join('');
+}
+renderFigs();
+if (V.length > 1) {
+  $('#variants').hidden = false;
+  $('#variants').innerHTML = V.map(v => `<button data-v="${esc(v.key)}">${esc(v.label)}</button>`).join('');
+}
 $('#foot').textContent = `Erzeugt ${new Date(G.generatedAtUtc).toLocaleString('de-DE')} · Darstellung ${G.scale}× · gerendert in der Windows-CI mit Demo-Daten`;
 
 $('#groups').innerHTML = groups.map(g => `<button data-g="${esc(g)}">${esc(g)}</button>`).join('');
@@ -147,6 +169,7 @@ function renderView() {
   const p = cur();
   for (const b of document.querySelectorAll('#groups button')) b.setAttribute('aria-pressed', b.dataset.g === group);
   for (const b of document.querySelectorAll('#modes button')) b.setAttribute('aria-pressed', b.dataset.m === mode);
+  for (const b of document.querySelectorAll('#variants button')) b.setAttribute('aria-pressed', b.dataset.v === variant);
   renderNav(p);
   if (!p) { $('#view').innerHTML = '<p class="empty">Keine Bilder in dieser Auswahl.</p>'; return; }
   const items = list(), i = items.indexOf(p);
@@ -177,6 +200,10 @@ function go(d) {
   if (t) { location.hash = key(t.id); window.scrollTo({top: 0}); }
 }
 
+$('#variants').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  variant = b.dataset.v; save('variant', variant); applyVariant(); renderFigs(); renderView();
+});
 $('#groups').addEventListener('click', e => { const g = e.target.dataset?.g; if (g) { group = g; save('group', g); location.hash = ''; renderView(); } });
 $('#modes').addEventListener('click', e => { const m = e.target.dataset?.m; if (m) { mode = m; save('mode', m); renderView(); } });
 $('#onlyChanged').addEventListener('change', e => { only = e.target.checked; save('only', only ? '1' : '0'); renderView(); });

@@ -38,6 +38,10 @@ internal sealed class DialogWatchdog : IDisposable
 
     public double Scale { get; set; } = 1.5;
 
+    /// <summary>Windows a scene shows on purpose (UI thread only); any other app message dialog gets closed.</summary>
+    public HashSet<Window> Owned { get; } = [];
+    private int _appDialogCheckPending;
+
     public DialogWatchdog(string unexpectedDir)
     {
         _unexpectedDir = unexpectedDir;
@@ -119,6 +123,23 @@ internal sealed class DialogWatchdog : IDisposable
             }
             Dismiss(hwnd);
         }
+
+        // The app's own message dialog (a WPF window, not #32770): close any that a scene did not
+        // open on purpose, as the user would with Esc, so a ShowDialog() never blocks the run.
+        if (Interlocked.Exchange(ref _appDialogCheckPending, 1) == 0)
+            _uiDispatcher.BeginInvoke(() =>
+            {
+                try
+                {
+                    foreach (Window w in Application.Current?.Windows ?? new WindowCollection())
+                        if (w is GraphMailer.ConfigTool.Views.MessageDialog { IsVisible: true } d && !Owned.Contains(d))
+                        {
+                            Console.WriteLine($"  unexpected message dialog: \"{d.Title}\" closed");
+                            d.Close();
+                        }
+                }
+                finally { Interlocked.Exchange(ref _appDialogCheckPending, 0); }
+            });
 
         DateTime deadline;
         string sceneId;

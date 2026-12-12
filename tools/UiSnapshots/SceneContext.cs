@@ -32,8 +32,11 @@ internal sealed class SceneContext : IDisposable
     private App? _app;
     private MainWindow? _main;
 
-    public SceneContext(string outDir, double scale, List<ShotResult> results)
+    private readonly string? _variantFile;
+
+    public SceneContext(string outDir, double scale, List<ShotResult> results, string? variantFile = null)
     {
+        _variantFile = variantFile;
         _outDir = outDir;
         _scale = scale;
         _results = results;
@@ -57,6 +60,14 @@ internal sealed class SceneContext : IDisposable
             {
                 _app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                 _app.InitializeComponent();
+                if (_variantFile is not null)
+                {
+                    // Merged last, so its keys win over Tokens.xaml. Must happen before any window
+                    // exists: StaticResource lookups are resolved once, when an element is created.
+                    using var stream = File.OpenRead(_variantFile);
+                    _app.Resources.MergedDictionaries.Add((ResourceDictionary)System.Windows.Markup.XamlReader.Load(stream));
+                    Console.WriteLine($"Variant: {_variantFile}");
+                }
             }
             return _app;
         }
@@ -139,7 +150,11 @@ internal sealed class SceneContext : IDisposable
         var main = Main;
         var method = typeof(MainWindow).GetMethod($"Nav{navName}_Click", BindingFlags.Instance | BindingFlags.NonPublic)
             ?? throw new MissingMethodException(nameof(MainWindow), $"Nav{navName}_Click");
-        method.Invoke(main, [main, new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)]);
+        // The handlers took MouseButtonEventArgs before the redesign, RoutedEventArgs after it.
+        object args = method.GetParameters()[1].ParameterType == typeof(MouseButtonEventArgs)
+            ? new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+            : new RoutedEventArgs();
+        method.Invoke(main, [main, args]);
         Pump(settleMs);
     }
 
@@ -237,6 +252,7 @@ internal sealed class SceneContext : IDisposable
     {
         _ = App;
         PrepareOffscreen(dialog, null);
+        _watchdog.Owned.Add(dialog);
         dialog.Show();
         try
         {

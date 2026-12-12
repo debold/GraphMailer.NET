@@ -280,7 +280,7 @@ public partial class MessageRulesPage : UserControl
     {
         if (RulesGrid.SelectedItem is not RuleRow row)
         {
-            MessageBox.Show(Window.GetWindow(this), "Select the rule to duplicate first.",
+            AppMessage.Show(Window.GetWindow(this), "Select the rule to duplicate first.",
                 "Duplicate rule", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }

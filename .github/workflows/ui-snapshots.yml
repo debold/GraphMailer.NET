@@ -92,6 +92,29 @@ jobs:
           & "${{ runner.temp }}/bin-after/GraphMailer.UiSnapshots.exe" render --out "${{ runner.temp }}/after" --label "${{ steps.names.outputs.label }}"
           if ($LASTEXITCODE -ne 0) { throw "render failed ($LASTEXITCODE)" }
 
+      - name: Render design variants
+        shell: pwsh
+        timeout-minutes: 30
+        run: |
+          # tools/UiSnapshots/variants/list.txt: "key|label" per line; every key but "main" is a
+          # ResourceDictionary merged over the app's themes for one more full render.
+          $list = "tools/UiSnapshots/variants/list.txt"
+          $spec = @()
+          $mainLabel = "Nachher"
+          if (Test-Path $list) {
+            foreach ($line in Get-Content $list) {
+              if ($line -match '^\s*(#|$)') { continue }
+              $key, $label = $line.Split('|', 2)
+              if ($key -eq 'main') { $mainLabel = $label; continue }
+              $out = "${{ runner.temp }}/variant-$key"
+              & "${{ runner.temp }}/bin-after/GraphMailer.UiSnapshots.exe" render --out $out --label "${{ steps.names.outputs.label }}" --variant "tools/UiSnapshots/variants/$key.xaml"
+              if ($LASTEXITCODE -ne 0) { throw "variant $key render failed ($LASTEXITCODE)" }
+              $spec += "$key=$label=$out"
+            }
+          }
+          "after_label=$mainLabel" >> $env:GITHUB_ENV
+          "variants=$($spec -join ';')" >> $env:GITHUB_ENV
+
       - name: Reuse or render baseline
         if: steps.names.outputs.baseline_sha != ''
         shell: pwsh
@@ -138,7 +161,7 @@ jobs:
         run: |
           $before = "${{ runner.temp }}/before"
           if (-not (Test-Path $before)) { $before = "${{ runner.temp }}/after" }
-          & "${{ runner.temp }}/bin-after/GraphMailer.UiSnapshots.exe" compare --before $before --after "${{ runner.temp }}/after" --out "${{ runner.temp }}/site"
+          & "${{ runner.temp }}/bin-after/GraphMailer.UiSnapshots.exe" compare --before $before --after "${{ runner.temp }}/after" --out "${{ runner.temp }}/site" --after-label "$env:after_label" --variants "$env:variants"
           if ($LASTEXITCODE -ne 0) { throw "compare failed ($LASTEXITCODE)" }
 
       - name: Upload artifact

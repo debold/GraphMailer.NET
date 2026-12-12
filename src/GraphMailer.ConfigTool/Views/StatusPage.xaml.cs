@@ -604,7 +604,7 @@ public partial class StatusPage : UserControl
     {
         try
         {
-            if (MessageBox.Show(
+            if (AppMessage.Show(
                 "This will stop and remove the GraphMailer Windows Service. Continue?",
                 "Uninstall Service",
                 MessageBoxButton.YesNo,

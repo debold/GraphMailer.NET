@@ -261,7 +261,8 @@ internal static class Catalog
         => new($"dialoge/{id}", Dialogs, title, run);
 
     private static Scene Box(string id, string title, string text, string caption, MessageBoxButton buttons, MessageBoxImage icon)
-        => new($"meldungen/{id}", Messages, title, (ctx, s) => ctx.CaptureNativeMessageBox(s, text, caption, buttons, icon));
+        => new($"meldungen/{id}", Messages, title, (ctx, s) =>
+            ctx.CaptureDialog(s, GraphMailer.ConfigTool.Helpers.AppMessage.Create(null, text, caption, buttons, icon)));
 
     /// <summary>For a window with tabs: one image per further tab.</summary>
     private static void CaptureTabs(SceneContext ctx, Scene s, Func<Window> factory)

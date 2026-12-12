@@ -1,0 +1,80 @@
+<!--
+    Design tokens: the only place where colours, spacing and sizes are defined.
+
+    Rules
+    - Fluent (PresentationFramework.Fluent, merged first in App.xaml) already defines the
+      palette, the type ramp and every standard control. Use its keys directly where they fit:
+        text        TextFillColorPrimaryBrush / ...SecondaryBrush / ...TertiaryBrush
+        accent      AccentFillColorDefaultBrush, AccentTextFillColorPrimaryBrush
+        status      SystemFillColorSuccessBrush / Caution / Critical / Attention (+ ...BackgroundBrush)
+        strokes     CardStrokeColorDefaultBrush, DividerStrokeColorDefaultBrush
+        type        CaptionTextBlockStyle, BodyTextBlockStyle, BodyStrongTextBlockStyle,
+                    SubtitleTextBlockStyle, TitleTextBlockStyle
+    - This file only adds what Fluent has no key for: the app's surfaces, the navigation
+      pane and the spacing scale.
+    - Views never contain colours, font sizes or paddings of their own. They use these
+      tokens, a Fluent key or a component from Components.xaml.
+    - Always reference tokens with DynamicResource, so a theme or density switch reaches them.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- ── Surfaces ──────────────────────────────────────────────────────── -->
+    <!-- Window background behind pages and cards. -->
+    <SolidColorBrush x:Key="App.PageBackgroundBrush" Color="#FFF3F3F3"/>
+    <!-- Cards, dialogs' content area, toolbars. Opaque on purpose: no Mica on Server 2019. -->
+    <SolidColorBrush x:Key="App.SurfaceBrush" Color="#FFFFFFFF"/>
+    <!-- Dialog button bar, table headers, quiet areas inside a card. -->
+    <SolidColorBrush x:Key="App.SurfaceAltBrush" Color="#FFF9F9F9"/>
+    <SolidColorBrush x:Key="App.StrokeBrush" Color="#FFE5E5E5"/>
+    <!-- Background of neutral information (Fluent's attention background is grey). -->
+    <SolidColorBrush x:Key="App.InfoBackgroundBrush" Color="#FFEFF6FC"/>
+
+    <!-- ── Navigation pane ───────────────────────────────────────────────── -->
+    <SolidColorBrush x:Key="Nav.BackgroundBrush" Color="#FFF3F3F3"/>
+    <SolidColorBrush x:Key="Nav.StrokeBrush" Color="#00000000"/>
+    <SolidColorBrush x:Key="Nav.TextBrush" Color="#E4000000"/>
+    <SolidColorBrush x:Key="Nav.TextSecondaryBrush" Color="#9E000000"/>
+    <SolidColorBrush x:Key="Nav.IconBrush" Color="#C8000000"/>
+    <SolidColorBrush x:Key="Nav.ItemHoverBrush" Color="#09000000"/>
+    <SolidColorBrush x:Key="Nav.ItemSelectedBrush" Color="#0F000000"/>
+    <SolidColorBrush x:Key="Nav.ItemSelectedTextBrush" Color="#E4000000"/>
+    <!-- Small accent bar left of the selected item (Windows 11 style). -->
+    <SolidColorBrush x:Key="Nav.IndicatorBrush" Color="#FF005FB8"/>
+
+    <!-- ── Spacing scale (4 px grid) ─────────────────────────────────────── -->
+    <sys:Double x:Key="Space.XS">4</sys:Double>
+    <sys:Double x:Key="Space.S">8</sys:Double>
+    <sys:Double x:Key="Space.M">12</sys:Double>
+    <sys:Double x:Key="Space.L">16</sys:Double>
+    <sys:Double x:Key="Space.XL">24</sys:Double>
+    <sys:Double x:Key="Space.XXL">32</sys:Double>
+
+    <!-- Layout paddings and gaps built from the scale. The density variants change only these. -->
+    <Thickness x:Key="Layout.PagePadding">32,24,32,32</Thickness>
+    <Thickness x:Key="Layout.CardPadding">20,16,20,20</Thickness>
+    <!-- Vertical gap between cards / sections. -->
+    <Thickness x:Key="Layout.SectionGap">0,0,0,16</Thickness>
+    <!-- Gap between a label and its field, or between rows inside a card. -->
+    <Thickness x:Key="Layout.RowGap">0,0,0,12</Thickness>
+    <Thickness x:Key="Layout.ToolbarPadding">32,16,32,16</Thickness>
+    <Thickness x:Key="Layout.NavItemPadding">12,9,12,9</Thickness>
+    <Thickness x:Key="Layout.NavItemMargin">8,2,8,2</Thickness>
+    <Thickness x:Key="Layout.DialogPadding">24,24,24,24</Thickness>
+    <Thickness x:Key="Layout.DialogFooterPadding">24,16,24,16</Thickness>
+    <sys:Double x:Key="Layout.NavWidth">248</sys:Double>
+    <GridLength x:Key="Layout.NavColumnWidth">248</GridLength>
+
+    <!-- ── Shape ─────────────────────────────────────────────────────────── -->
+    <!-- Fluent: 4 for controls, 8 for cards and overlays. -->
+    <CornerRadius x:Key="Shape.Card">8</CornerRadius>
+    <CornerRadius x:Key="Shape.Control">4</CornerRadius>
+    <CornerRadius x:Key="Shape.Pill">10</CornerRadius>
+
+    <!-- ── Icon sizes ────────────────────────────────────────────────────── -->
+    <sys:Double x:Key="Icon.SizeSmall">12</sys:Double>
+    <sys:Double x:Key="Icon.Size">16</sys:Double>
+    <sys:Double x:Key="Icon.SizeLarge">24</sys:Double>
+
+</ResourceDictionary>

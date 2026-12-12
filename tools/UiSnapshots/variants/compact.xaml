@@ -1,0 +1,14 @@
+<!-- Variant C: light like A, but denser: smaller paddings and gaps, narrower navigation. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Thickness x:Key="Layout.PagePadding">20,16,20,20</Thickness>
+    <Thickness x:Key="Layout.CardPadding">16,12,16,14</Thickness>
+    <Thickness x:Key="Layout.SectionGap">0,0,0,10</Thickness>
+    <Thickness x:Key="Layout.RowGap">0,0,0,8</Thickness>
+    <Thickness x:Key="Layout.ToolbarPadding">20,10,20,10</Thickness>
+    <Thickness x:Key="Layout.NavItemPadding">12,6,12,6</Thickness>
+    <Thickness x:Key="Layout.NavItemMargin">6,1,6,1</Thickness>
+    <Thickness x:Key="Layout.DialogPadding">20,18,20,18</Thickness>
+    <Thickness x:Key="Layout.DialogFooterPadding">20,12,20,12</Thickness>
+    <GridLength x:Key="Layout.NavColumnWidth">220</GridLength>
+</ResourceDictionary>

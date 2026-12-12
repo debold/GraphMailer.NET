@@ -414,7 +414,7 @@ public partial class AccessControlPage : UserControl
         var relay = SrRelayMailbox.Text.Trim();
         if (relay.Length == 0)
         {
-            MessageBox.Show(
+            AppMessage.Show(
                 Window.GetWindow(this),
                 "Enter the relay mailbox first — the script grants SendAs to that mailbox.\n\n" +
                 "Using routes only? Then grant each route's mailbox SendAs on its sender yourself:\n" +

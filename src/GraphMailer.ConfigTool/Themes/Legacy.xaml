@@ -1,0 +1,135 @@
+<!--
+    LEGACY KEYS — kept only so pages that are not migrated yet keep working.
+    Each key maps the old name onto a Fluent key, a token or a component. When a view is
+    migrated it stops using these names; when no view uses a key any more, delete it here.
+    Do not use these keys in new XAML.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- ── Old brushes (values now equal Fluent's light palette) ── -->
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource SystemAccentColorDark1}"/>
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource SystemAccentColorDark2}"/>
+    <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource SystemFillColorCritical}"/>
+    <SolidColorBrush x:Key="WarnBrush" Color="{StaticResource SystemFillColorCaution}"/>
+    <SolidColorBrush x:Key="OkBrush" Color="{StaticResource SystemFillColorSuccess}"/>
+    <SolidColorBrush x:Key="BackgroundBrush" Color="#FFF3F3F3"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="BorderBrush" Color="#FFE5E5E5"/>
+    <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextFillColorPrimary}"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextFillColorSecondary}"/>
+    <SolidColorBrush x:Key="TextInverseBrush" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="NavMonitorIconBrush" Color="{StaticResource TextFillColorSecondary}"/>
+    <SolidColorBrush x:Key="BadgeOkBg" Color="{StaticResource SystemFillColorSuccessBackground}"/>
+    <SolidColorBrush x:Key="BadgeWarnBg" Color="{StaticResource SystemFillColorCautionBackground}"/>
+    <SolidColorBrush x:Key="BadgeErrBg" Color="{StaticResource SystemFillColorCriticalBackground}"/>
+    <SolidColorBrush x:Key="BadgeInfoBg" Color="#FFEFF6FC"/>
+    <SolidColorBrush x:Key="BadgePlainBg" Color="#FFF0F0F0"/>
+    <SolidColorBrush x:Key="CertSelectedBg" Color="#FFEFF6FC"/>
+    <SolidColorBrush x:Key="CertSelectedBorder" Color="#FFBDD9EF"/>
+
+    <!-- ── Old text styles → Fluent type ramp ── -->
+    <Style x:Key="BodyText" TargetType="TextBlock" BasedOn="{StaticResource Text.Body}"/>
+    <Style x:Key="HintText" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}"/>
+    <Style x:Key="LabelText" TargetType="TextBlock" BasedOn="{StaticResource Text.FieldLabel}">
+        <Setter Property="Margin" Value="0"/>
+    </Style>
+    <Style x:Key="SectionHeader" TargetType="TextBlock" BasedOn="{StaticResource Text.CardTitle}"/>
+    <Style x:Key="PageTitle" TargetType="TextBlock" BasedOn="{StaticResource Text.PageTitle}"/>
+
+    <!-- ── Old buttons → Fluent buttons ── -->
+    <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}"/>
+    <Style x:Key="SuccessButton" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}"/>
+    <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}"/>
+    <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource Button.Danger}">
+        <Setter Property="MinWidth" Value="0"/>
+    </Style>
+    <Style x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}"/>
+    <Style x:Key="SmallPrimaryButton" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}"/>
+    <Style x:Key="SmallDangerButton" TargetType="Button" BasedOn="{StaticResource DangerButton}"/>
+
+    <!-- ── Old boxes → components ── -->
+    <Style x:Key="Badge" TargetType="Border" BasedOn="{StaticResource Badge.Base}"/>
+    <Style x:Key="InfoBox" TargetType="Border" BasedOn="{StaticResource InfoBar.Info}"/>
+    <Style x:Key="WarnBox" TargetType="Border" BasedOn="{StaticResource InfoBar.Warning}"/>
+    <Style x:Key="OkBox" TargetType="Border" BasedOn="{StaticResource InfoBar.Success}"/>
+    <Style x:Key="SectionDivider" TargetType="Border">
+        <Setter Property="BorderBrush" Value="{DynamicResource App.StrokeBrush}"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        <Setter Property="Margin" Value="0,16,0,8"/>
+    </Style>
+
+    <!-- ── Certificate picker list ── -->
+    <Style x:Key="CertList" TargetType="ListBox">
+        <Setter Property="BorderBrush" Value="{DynamicResource App.StrokeBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Background" Value="{DynamicResource App.SurfaceBrush}"/>
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+        <Setter Property="Padding" Value="0"/>
+    </Style>
+    <Style x:Key="CertListItem" TargetType="ListBoxItem">
+        <Setter Property="Padding" Value="12"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource App.StrokeBrush}"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        <Setter Property="Background" Value="{DynamicResource App.SurfaceBrush}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource App.InfoBackgroundBrush}"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                            <Setter Property="BorderThickness" Value="3,0,0,1"/>
+                            <Setter Property="Padding" Value="9,12,12,12"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ── Flat tab strip (statistics page, rule tester) ── -->
+    <Style x:Key="FlatTabItem" TargetType="TabItem">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabItem">
+                    <Border x:Name="Bd"
+                            Background="Transparent"
+                            BorderThickness="0,0,0,2"
+                            BorderBrush="Transparent"
+                            Padding="12,8,12,8"
+                            Margin="0,0,4,0">
+                        <TextBlock x:Name="Txt"
+                                   Text="{TemplateBinding Header}"
+                                   Style="{StaticResource BodyTextBlockStyle}"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                            <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                            <Setter TargetName="Txt" Property="FontWeight" Value="SemiBold"/>
+                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True"/>
+                                <Condition Property="IsSelected" Value="False"/>
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                        </MultiTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

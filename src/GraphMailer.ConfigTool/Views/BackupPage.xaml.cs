@@ -305,7 +305,7 @@ public partial class BackupPage : UserControl
         if (File.Exists(AppPaths.ConfigFilePath))
         {
             var created = manifest.CreatedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
-            var confirm = MessageBox.Show(
+            var confirm = AppMessage.Show(
                 "This will OVERWRITE the current configuration.\n\n" +
                 $"Backup created: {created}\nSource machine: {manifest.SourceMachine ?? "(unknown)"}\n\n" +
                 "Continue?",

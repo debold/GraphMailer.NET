@@ -34,6 +34,9 @@
     <!-- The dialogs set Icon="/Assets/graphmailer.ico", which resolves against the entry assembly:
          that is this exe here, not the ConfigTool, so it needs its own copy. -->
     <Resource Include="..\..\src\GraphMailer.ConfigTool\Assets\graphmailer.ico" Link="Assets\graphmailer.ico" />
+    <!-- Design variants are loose XAML passed to the render command (variant option), never compiled in. -->
+    <Page Remove="variants\**" />
+    <None Include="variants\**" />
     <EmbeddedResource Include="compare\*.html;compare\*.css;compare\*.js" LogicalName="compare/%(Filename)%(Extension)" />
   </ItemGroup>
 
