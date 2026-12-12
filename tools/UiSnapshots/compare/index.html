@@ -115,14 +115,15 @@ let group = load('group', 'Alle'), mode = load('mode', 'side'), only = load('onl
 const twoSides = G.pairs.some(p => p.before) && G.pairs.some(p => p.after) && G.beforeInfo !== G.afterInfo;
 if (!twoSides && mode !== 'after') mode = 'after';
 
-const list = () => G.pairs.filter(p => (group === 'Alle' || p.group === group) && (!only || p.state !== 'same'));
-const n = s => G.pairs.filter(p => p.state === s).length;
+// A variant may cover only some views: show just those while it is selected.
+const list = () => G.pairs.filter(p => (group === 'Alle' || p.group === group) && (!only || p.state !== 'same') && (!variant || p.after));
+const n = s => G.pairs.filter(p => p.state === s && (!variant || p.after)).length;
 
-$('#sub').textContent = twoSides
-  ? `${G.beforeLabel}: ${G.beforeInfo || '–'} · ${G.afterLabel}: ${G.afterInfo || '–'}`
-  : `Ausgangsstand: ${G.afterInfo || '–'} (noch kein Nachher)`;
 function renderFigs() {
-  const figs = [['Bilder', G.pairs.length], ['geändert', n('changed') + n('new'), 'hot'], ['Fehler', n('error')]];
+  $('#sub').textContent = twoSides
+    ? `${G.beforeLabel}: ${G.beforeInfo || '–'} · ${G.afterLabel}: ${G.afterInfo || '–'}`
+    : `Ausgangsstand: ${G.afterInfo || '–'} (noch kein Nachher)`;
+  const figs = [['Bilder', G.pairs.filter(p => !variant || p.after).length], ['geändert', n('changed') + n('new'), 'hot'], ['Fehler', n('error')]];
   $('#figs').innerHTML = figs.map(([l, v, c]) => `<div class="${c || ''}"><b>${v}</b>${l}</div>`).join('');
 }
 renderFigs();
