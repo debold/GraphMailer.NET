@@ -50,6 +50,12 @@ internal static class Program
         DemoData.Seed(dataDir);
         Console.WriteLine($"Demo data: {dataDir}");
 
+        // Application.Run is never called (see SceneContext.App), so nothing installs the
+        // dispatcher's synchronization context — without it every "await" in the pages resumes
+        // on a pool thread and touches the UI from there.
+        SynchronizationContext.SetSynchronizationContext(
+            new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher));
+
         var results = new List<ShotResult>();
         using (var ctx = new SceneContext(outDir, scale, results))
         {
