@@ -133,6 +133,15 @@ listeners, sender routes), Message Rules (add, edit, duplicate, test, move), Mes
 Mail Queue (resend, open file, refresh), Logs (refresh, filter; "Add IP to list" also by
 right-click).
 
+### Settings pages (Settings-app layout)
+Every settings page is built like the Windows Settings app, not by swapping controls in the old cards:
+section header (BodyStrong) → `SettingsCard` per setting (icon, header, one short sentence, control right).
+Groups of related settings, or a feature with sub-settings, are a `SettingsExpander` whose header is a
+`SettingsCard` with style `SettingsCard.Header` (its own toggle sits left of the chevron) and whose rows are
+`SettingsCard.Nested` (no icon). Long explanations go into an `InfoTip` (`InfoTip.Inline`) or the help
+page, never into the page text. Results and states are `InfoBar`s; validation text under a card uses
+`Text.CardError` / `Text.CardError.Nested`.
+
 ## Settings search
 
 The title-bar search finds individual settings, not only pages, and suggests matches while

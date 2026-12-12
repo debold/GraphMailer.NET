@@ -1,3 +1,4 @@
+using GraphMailer.ConfigTool.Controls;
 ﻿using System.Net.Mail;
 using System.Security.Cryptography.X509Certificates;
 using System.Windows;
@@ -148,12 +149,12 @@ public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
 
         if (!configured)
         {
-            RegistrationStateBox.Visibility = Visibility.Collapsed;
+            RegistrationStateBar.IsOpen = false;
             return;
         }
 
         ShowRegistrationState(
-            "InfoBox", "✔  Entra ID app registration is active.",
+            Severity.Informational, "The Entra ID app registration is active.",
             "Checking the granted Graph permissions…");
 
         // The service reads these two flags to decide which permissions it needs, so the check
@@ -205,7 +206,7 @@ public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
         {
             case GraphPermissionState.Complete:
                 ShowRegistrationState(
-                    "OkBox", "✔  Entra ID app registration is active.",
+                    Severity.Success, "The Entra ID app registration is active.",
                     "All Graph permissions this configuration needs are granted.");
                 break;
 
@@ -214,7 +215,7 @@ public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
                 // recognise them in the Entra portal, and "some permissions are missing" would
                 // leave them exactly as stuck as the notification mail alone did.
                 ShowRegistrationState(
-                    "WarnBox", "⚠  Graph permissions are missing from the app registration.",
+                    Severity.Warning, "Graph permissions are missing from the app registration.",
                     $"Not granted: {GraphPermissions.DetailList(result.Missing)}. "
                     + "Run \"Sign in & set up automatically\" above — it keeps the existing "
                     + "registration and certificate and only adds what is missing. Granting them "
@@ -223,20 +224,18 @@ public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
 
             default:
                 ShowRegistrationState(
-                    "InfoBox", "✔  Entra ID app registration is active.",
+                    Severity.Informational, "The Entra ID app registration is active.",
                     $"The granted Graph permissions could not be checked: {result.Reason}");
                 break;
         }
     }
 
-    private void ShowRegistrationState(string boxStyle, string headline, string? detail)
+    private void ShowRegistrationState(Severity severity, string headline, string? detail)
     {
-        RegistrationStateBox.Style = (Style)FindResource(boxStyle);
-        RegistrationStateText.Text = headline;
-        RegistrationStateDetail.Text = detail ?? string.Empty;
-        RegistrationStateDetail.Visibility = string.IsNullOrEmpty(detail)
-            ? Visibility.Collapsed : Visibility.Visible;
-        RegistrationStateBox.Visibility = Visibility.Visible;
+        RegistrationStateBar.Severity = severity;
+        RegistrationStateBar.Title = headline;
+        RegistrationStateBar.Message = detail ?? string.Empty;
+        RegistrationStateBar.IsOpen = true;
     }
 
     private void SetSecretUndecryptable(bool on)
@@ -387,7 +386,7 @@ public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
 
         if (tenantId is null || clientId is null)
         {
-            ShowTestWarn("⚠  Please enter Tenant ID and Client ID in the Manual Configuration section.");
+            ShowTestWarn("Please enter Tenant ID and Client ID in the Manual Configuration section.");
             return;
         }
 
@@ -399,7 +398,7 @@ public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
             certThumbprint = ManualCertList.SelectedItem is CertItem c ? c.Thumbprint : null;
             if (certThumbprint is null)
             {
-                ShowTestWarn("⚠  No certificate selected. Select a certificate in the Manual Configuration section.");
+                ShowTestWarn("No certificate selected. Select a certificate in the Manual Configuration section.");
                 return;
             }
         }
@@ -408,7 +407,7 @@ public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
             clientSecret = NullIfEmpty(ClientSecretBox.Password);
             if (clientSecret is null)
             {
-                ShowTestWarn("⚠  No client secret entered. Enter a client secret in the Manual Configuration section.");
+                ShowTestWarn("No client secret entered. Enter a client secret in the Manual Configuration section.");
                 return;
             }
         }
@@ -425,12 +424,12 @@ public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
                 _subjectPrefix?.Invoke() ?? _savedSubjectPrefix,
                 System.Threading.CancellationToken.None);
 
-            ShowTestOk($"✔  Test email sent successfully to {to}.");
+            ShowTestOk($"Test email sent successfully to {to}.");
         }
         catch (Exception ex)
         {
             ConfigToolLog.Error("GraphApiPage", ex, "Graph API test send failed");
-            ShowTestWarn($"⚠  Failed: {ex.Message}");
+            ShowTestWarn($"Failed: {ex.Message}");
         }
         finally
         {
@@ -438,33 +437,18 @@ public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
         }
     }
 
-    private void HideTestBoxes()
+    private void HideTestBoxes() => TestResultBar.IsOpen = false;
+
+    private void ShowTestResult(Severity severity, string msg)
     {
-        TestInfoBox.Visibility = Visibility.Collapsed;
-        TestOkBox.Visibility = Visibility.Collapsed;
-        TestWarnBox.Visibility = Visibility.Collapsed;
+        TestResultBar.Severity = severity;
+        TestResultBar.Message = msg;
+        TestResultBar.IsOpen = true;
     }
 
-    private void ShowTestInfo(string msg)
-    {
-        HideTestBoxes();
-        TestInfoText.Text = msg;
-        TestInfoBox.Visibility = Visibility.Visible;
-    }
-
-    private void ShowTestOk(string msg)
-    {
-        HideTestBoxes();
-        TestOkText.Text = msg;
-        TestOkBox.Visibility = Visibility.Visible;
-    }
-
-    private void ShowTestWarn(string msg)
-    {
-        HideTestBoxes();
-        TestWarnText.Text = msg;
-        TestWarnBox.Visibility = Visibility.Visible;
-    }
+    private void ShowTestInfo(string msg) => ShowTestResult(Severity.Informational, msg);
+    private void ShowTestOk(string msg) => ShowTestResult(Severity.Success, msg);
+    private void ShowTestWarn(string msg) => ShowTestResult(Severity.Warning, msg);
 
     // ── UI helpers ────────────────────────────────────────────────────────────
 
@@ -501,14 +485,7 @@ public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
     private void RefreshManualCerts_Click(object sender, RoutedEventArgs e)
         => SmtpPage.LoadClientAuthCertificates(ManualCertList);
 
-    private void ToggleManual_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
-        => SetManualExpanded(ManualPanel.Visibility != Visibility.Visible);
-
-    private void SetManualExpanded(bool expanded)
-    {
-        ManualPanel.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-        ManualToggleIcon.Text = expanded ? "▼" : "▶";
-    }
+    private void SetManualExpanded(bool expanded) => ManualExpander.IsExpanded = expanded;
 
     /// <summary>The certificate recommendation points into Manual Configuration, which starts collapsed.</summary>
     void IRevealsRecommendationAnchor.PrepareReveal(string anchorName)

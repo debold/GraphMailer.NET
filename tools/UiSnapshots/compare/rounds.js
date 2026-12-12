@@ -16,4 +16,6 @@ window.ROUNDS = [
     "dialoge/user/", "dialoge/password/", "dialoge/password-prompt/", "dialoge/pattern/", "dialoge/ip-entry/",
     "dialoge/sender-route/", "dialoge/listener/", "dialoge/sendas-script/", "seiten/graph-api/",
     "seiten/backup/", "seiten/notifications/", "seiten/access-control/routing-info" ] },
+  { key: "r4a", label: "Runde 4a", title: "Graph API, Notifications, Backup im Einstellungs-Layout", items: [
+    "seiten/graph-api/", "seiten/notifications/", "seiten/backup/" ] },
 ];

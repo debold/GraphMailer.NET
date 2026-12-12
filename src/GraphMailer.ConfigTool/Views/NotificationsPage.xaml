@@ -2,696 +2,255 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:h="clr-namespace:GraphMailer.ConfigTool.Helpers"
-             Background="{StaticResource BackgroundBrush}">
+             xmlns:c="clr-namespace:GraphMailer.ConfigTool.Controls">
+    <!-- Layout rules: docs/design/configtool-ui.md (Settings-app pattern: section header, SettingsCards,
+         SettingsExpanders for groups; long explanations live in tooltips and the help page). -->
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="24,20,24,24">
+        <c:PageColumn>
+            <StackPanel>
 
-            <!-- Notification settings card -->
-            <Border Style="{StaticResource Card}"
-                    Margin="0,0,0,16">
-                <StackPanel>
-                    <Border Style="{StaticResource CardHeader}">
-                        <TextBlock Text="Notification Settings"
-                                   Style="{StaticResource SectionHeader}"/>
-                    </Border>
-                    <Grid Margin="16,12,16,16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="160"/>
-                            <ColumnDefinition Width="16"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="12"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
+                <TextBlock Text="Settings" Style="{StaticResource Text.SectionHeader}"/>
+                <c:SettingsCard Icon="{StaticResource Icon.Messages}"
+                                Header="Sender address"
+                                Description="The mailbox notifications and reports are sent from. Graph needs Mail.Send for it.">
+                    <TextBox x:Name="NotifFrom" Style="{StaticResource SettingsCard.TextBox}"
+                             h:Placeholder.Text="graphmailer@contoso.com" TextChanged="EmailField_Changed"/>
+                </c:SettingsCard>
+                <TextBlock x:Name="SenderError" Style="{StaticResource Text.CardError}"/>
+                <c:SettingsCard Icon="{StaticResource Icon.Document}"
+                                Header="Subject prefix"
+                                Description="Put in front of every subject, handy for mail rules.">
+                    <TextBox x:Name="SubjectPrefix" Style="{StaticResource SettingsCard.TextBox}"
+                             h:Placeholder.Text="[GraphMailer]" Text="[GraphMailer]" TextChanged="AnyField_Changed"/>
+                </c:SettingsCard>
 
-                        <TextBlock Grid.Row="0"
-                                   Grid.Column="0"
-                                   Text="Sender email address"
-                                   Style="{StaticResource LabelText}"
-                                   Margin="0,0,0,4"/>
-                        <TextBox    Grid.Row="0"
-                                    Grid.Column="2"
-                                    x:Name="NotifFrom" h:Placeholder.Text="graphmailer@contoso.com"
-                                    ToolTip="The From address used when sending admin notification emails.&#x0a;Must be a mailbox that the configured Graph API service principal has Mail.Send permission for."
-                                    TextChanged="EmailField_Changed"/>
-                        <TextBlock Grid.Row="1"
-                                   Grid.Column="2"
-                                   x:Name="SenderError"
-                                   Foreground="{StaticResource DangerBrush}" FontSize="12"
-                                   Margin="0,6,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
-
-                        <TextBlock Grid.Row="3"
-                                   Grid.Column="0"
-                                   Text="Subject prefix"
-                                   Style="{StaticResource LabelText}"
-                                   Margin="0,0,0,4"/>
-                        <TextBox    Grid.Row="3"
-                                    Grid.Column="2"
-                                    x:Name="SubjectPrefix" h:Placeholder.Text="[GraphMailer]"
-                                    Text="[GraphMailer]"
-                                    ToolTip="Prefix prepended to the subject line of every admin notification email.&#x0a;Useful for email rules and filtering. Example: [GraphMailer] Certificate expiring soon."
-                                    TextChanged="AnyField_Changed"/>
-                    </Grid>
+                <!-- Not greyed out by the master switch: NDR copies and the periodic report use it too. -->
+                <StackPanel Style="{StaticResource SectionHeader.Row}">
+                    <TextBlock Text="Admin recipients" Style="{StaticResource Text.SectionHeader.InRow}"/>
+                    <Border x:Name="AdminNotificationsRecBadge" Style="{StaticResource Badge.Info}" Visibility="Collapsed" Margin="12,0,0,0"
+                                Cursor="Hand" MouseLeftButtonUp="RecommendationBadge_Click" ToolTip="Open the Recommendations page.">
+                            <TextBlock x:Name="AdminNotificationsRecBadgeText" Text="Recommendation"/>
+                        </Border>
                 </StackPanel>
-            </Border>
-
-            <!-- Non-Delivery Report card -->
-            <Border Style="{StaticResource Card}"
-                    Margin="0,0,0,16">
-                <StackPanel>
-                    <Border Style="{StaticResource CardHeader}">
-                        <StackPanel>
+                <TextBlock Text="Receive alerts, copies of non-delivery reports and the periodic report."
+                           Style="{StaticResource Text.SectionDescription}"/>
+                <Border Style="{StaticResource Card.List}">
+                    <DockPanel>
+                        <Border Style="{StaticResource CommandBar}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="Non-Delivery Reports (NDR)"
-                                           Style="{StaticResource SectionHeader}"
-                                           VerticalAlignment="Center"/>
-                                <Border x:Name="NdrRecBadge"
-                                        Visibility="Collapsed"
-                                        Background="#FFFFF4CE" BorderBrush="#FFEDBE00" BorderThickness="1"
-                                        CornerRadius="12"
-                                        Padding="10,2"
-                                        Margin="8,0,0,0"
-                                        VerticalAlignment="Center"
-                                        Cursor="Hand"
-                                        MouseLeftButtonUp="RecommendationBadge_Click"
-                                        ToolTip="Open the Recommendations page.">
-                                    <TextBlock x:Name="NdrRecBadgeText"
-                                               Text="● Recommendation"
-                                               FontSize="11"
-                                               Foreground="#FF7A5700"/>
-                                </Border>
+                                <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add recipient" Click="AddRecipient_Click"/>
+                                <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
+                                                SelectionTarget="{Binding ElementName=RecipientsGrid}" Click="EditRecipient_Click"/>
+                                <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
+                                                SelectionTarget="{Binding ElementName=RecipientsGrid}" Click="RemoveRecipient_Click"/>
                             </StackPanel>
-                            <TextBlock Text="When a message is accepted by SMTP but permanently rejected by Microsoft 365, GraphMailer can send a bounce notification to the original sender and/or the admin. Uses the sender address configured in Notification Settings."
-                                       Style="{StaticResource HintText}"
-                                       TextWrapping="Wrap"
-                                       Margin="0,2,0,0"/>
-                        </StackPanel>
-                    </Border>
-                    <StackPanel Margin="16,12,16,16">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="34"/>
-                                <RowDefinition Height="34"/>
-                                <RowDefinition Height="34"/>
-                            </Grid.RowDefinitions>
+                        </Border>
+                        <DataGrid x:Name="RecipientsGrid" Style="{StaticResource DataGrid.InCard}"
+                                  MouseDoubleClick="Grid_MouseDoubleClick">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Width="44" CanUserResize="False"
+                                                        HeaderTemplate="{StaticResource List.SelectHeader}"
+                                                        HeaderStyle="{StaticResource List.SelectHeaderCell}"
+                                                        CellTemplate="{StaticResource List.SelectCell}"/>
+                                <DataGridTextColumn Header="Email address" Binding="{Binding Pattern}" Width="*"
+                                                    ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                <DataGridTemplateColumn Width="76" CanUserResize="False">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0">
+                                                <Button Style="{StaticResource List.RowAction}" ToolTip="Edit" Click="EditRecipient_Click">
+                                                    <Path Data="{StaticResource Icon.Edit}"/>
+                                                </Button>
+                                                <Button Style="{StaticResource List.RowAction}" ToolTip="Remove" Click="RemoveRecipient_Click">
+                                                    <Path Data="{StaticResource Icon.Delete}"/>
+                                                </Button>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
 
-                            <CheckBox Grid.Row="0"
-                                      Grid.Column="0"
-                                      Style="{StaticResource ToggleSwitch}"
-                                      x:Name="NdrEnabled"
-                                      IsChecked="False"
-                                      Checked="AnyCheckbox_Changed"
-                                      Unchecked="AnyCheckbox_Changed"/>
-                            <TextBlock Grid.Row="0"
-                                       Grid.Column="1"
-                                       Text="Enable Non-Delivery Reports"
-                                       Style="{StaticResource BodyText}"
-                                       Margin="10,0,0,0"
-                                       VerticalAlignment="Center"/>
-
-                            <CheckBox Grid.Row="1"
-                                      Grid.Column="0"
-                                      Style="{StaticResource ToggleSwitch}"
-                                      x:Name="NdrNotifySender"
-                                      IsChecked="True"
-                                      Checked="AnyCheckbox_Changed"
-                                      Unchecked="AnyCheckbox_Changed"/>
-                            <TextBlock Grid.Row="1"
-                                       Grid.Column="1"
-                                       Text="Send NDR to original sender"
-                                       Style="{StaticResource BodyText}"
-                                       Margin="10,0,0,0"
-                                       VerticalAlignment="Center"/>
-
-                            <CheckBox Grid.Row="2"
-                                      Grid.Column="0"
-                                      Style="{StaticResource ToggleSwitch}"
-                                      x:Name="NdrNotifyAdmin"
-                                      IsChecked="False"
-                                      Checked="AnyCheckbox_Changed"
-                                      Unchecked="AnyCheckbox_Changed"/>
-                            <StackPanel Grid.Row="2"
-                                        Grid.Column="1"
-                                        Orientation="Horizontal"
-                                        Margin="10,0,0,0"
-                                        VerticalAlignment="Center">
-                                <TextBlock Text="Send NDR copy to admin recipients"
-                                           Style="{StaticResource BodyText}"
-                                           VerticalAlignment="Center"/>
-                                <!-- Explains the greyed-out switch when no recipient exists yet -->
-                                <TextBlock x:Name="NdrNotifyAdminHint"
-                                           Text="— add an admin recipient below first"
-                                           Style="{StaticResource HintText}"
-                                           Margin="6,0,0,0"
-                                           VerticalAlignment="Center"
-                                           Visibility="Collapsed"/>
-                            </StackPanel>
-                        </Grid>
-                    </StackPanel>
+                <StackPanel Style="{StaticResource SectionHeader.Row}">
+                    <TextBlock Text="Alerts" Style="{StaticResource Text.SectionHeader.InRow}"/>
+                    <Border x:Name="CriticalNotificationsRecBadge" Style="{StaticResource Badge.Info}" Visibility="Collapsed" Margin="12,0,0,0"
+                                Cursor="Hand" MouseLeftButtonUp="RecommendationBadge_Click" ToolTip="Open the Recommendations page.">
+                            <TextBlock x:Name="CriticalNotificationsRecBadgeText" Text="Recommendation"/>
+                        </Border>
                 </StackPanel>
-            </Border>
+                <c:SettingsCard Icon="{StaticResource Icon.Notifications}"
+                                Header="Send admin notifications"
+                                Description="Off stops every alert below. Your choices are kept; reports and NDRs have their own switches.">
+                    <CheckBox x:Name="NotifEnabled" Style="{StaticResource ToggleSwitch}"
+                              Checked="NotifEnabled_Changed" Unchecked="NotifEnabled_Changed"/>
+                </c:SettingsCard>
+                <Expander Style="{StaticResource SettingsExpander}">
+                    <Expander.Header>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Header}" Icon="{StaticResource Icon.Warning}"
+                                        Header="Events" Description="Which events send an alert.">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="AllEventsLabel" Text="All" Style="{StaticResource Text.ToggleLabel}"/>
+                                <CheckBox x:Name="AllEvents" Style="{StaticResource ToggleSwitch}"
+                                          ToolTip="Switch every event on or off at once."
+                                          Checked="AllEvents_Changed" Unchecked="AllEvents_Changed"/>
+                            </StackPanel>
+                        </c:SettingsCard>
+                    </Expander.Header>
+                    <StackPanel x:Name="EventToggles">
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                        Header="IP address blocked" Description="An address was blocked after too many failed sign-ins.">
+                            <CheckBox x:Name="NotifIpBlocked" Style="{StaticResource ToggleSwitch}" IsChecked="True"
+                                      Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
+                        </c:SettingsCard>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                        Header="Delivery failed" Description="A message could not be delivered after all retries.">
+                            <CheckBox x:Name="NotifDeliveryFailed" Style="{StaticResource ToggleSwitch}" IsChecked="True"
+                                      Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
+                        </c:SettingsCard>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                        Header="Listener certificate expiring" Description="The TLS certificate of the SMTP ports nears its end date." ToolTip="Watches the SMTP listener certificate only, not the Graph client certificate.">
+                            <CheckBox x:Name="NotifCertExpiring" Style="{StaticResource ToggleSwitch}" IsChecked="True"
+                                      Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
+                        </c:SettingsCard>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                        Header="Listener certificate expired" Description="The TLS certificate of the SMTP ports has expired." ToolTip="Watches the SMTP listener certificate only, not the Graph client certificate.">
+                            <CheckBox x:Name="NotifCertExpired" Style="{StaticResource ToggleSwitch}" IsChecked="True"
+                                      Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
+                        </c:SettingsCard>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                        Header="Graph certificate expiring" Description="Last warning before sign-in to Microsoft 365 stops working." ToolTip="Once it has expired GraphMailer cannot send any mail, so there is no 'expired' alert; that case is logged and shown on the Status page. Only with certificate authentication.">
+                            <CheckBox x:Name="NotifGraphCertExpiring" Style="{StaticResource ToggleSwitch}" IsChecked="True"
+                                      Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
+                        </c:SettingsCard>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                        Header="Low disk space" Description="Free space on the data drive is below the warning threshold.">
+                            <CheckBox x:Name="NotifDiskSpace" Style="{StaticResource ToggleSwitch}" IsChecked="True"
+                                      Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
+                        </c:SettingsCard>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                        Header="Graph API unreachable" Description="Microsoft 365 could not be reached.">
+                            <CheckBox x:Name="NotifGraphDown" Style="{StaticResource ToggleSwitch}" IsChecked="True"
+                                      Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
+                        </c:SettingsCard>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                        Header="SMTP port not reachable" Description="A listener port stopped accepting connections.">
+                            <CheckBox x:Name="NotifPortDown" Style="{StaticResource ToggleSwitch}" IsChecked="True"
+                                      Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
+                        </c:SettingsCard>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                        Header="Service started or stopped" Description="Every start and stop of the GraphMailer service.">
+                            <CheckBox x:Name="NotifServiceStartStop" Style="{StaticResource ToggleSwitch}" IsChecked="False"
+                                      Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
+                        </c:SettingsCard>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                        Header="Backup result" Description="Success or failure of each scheduled configuration backup.">
+                            <CheckBox x:Name="NotifBackup" Style="{StaticResource ToggleSwitch}" IsChecked="True"
+                                      Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
+                        </c:SettingsCard>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                        Header="New version available" Description="One email per new version. Needs the update check on the Monitoring page.">
+                            <CheckBox x:Name="NotifUpdateAvailable" Style="{StaticResource ToggleSwitch}" IsChecked="False"
+                                      Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
+                        </c:SettingsCard>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                        Header="Malware detected" Description="Batched. Includes audit-mode detections, which are delivered.">
+                            <CheckBox x:Name="NotifMalwareDetected" Style="{StaticResource ToggleSwitch}" IsChecked="True"
+                                      Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
+                        </c:SettingsCard>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                        Header="Malware scans failing" Description="Scanning fails open, so affected messages arrive unscanned.">
+                            <CheckBox x:Name="NotifMalwareScanFailure" Style="{StaticResource ToggleSwitch}" IsChecked="True"
+                                      Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
+                        </c:SettingsCard>
+                    </StackPanel>
+                </Expander>
+                <Expander Style="{StaticResource SettingsExpander}">
+                    <Expander.Header>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Header}" Icon="{StaticResource Icon.Sync}"
+                                        Header="Reminders and all-clear"
+                                        Description="How lasting problems such as low disk space are reported again and when they end."/>
+                    </Expander.Header>
+                    <StackPanel>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                        Header="Remind again after"
+                                        Description="While a problem lasts. 0 reports it only once."
+                                        ToolTip="Applies to lasting conditions only (disk space, certificates, ports, Graph). One-off events are reported as they happen.">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBox x:Name="RenotifyMinutes" Style="{StaticResource SettingsCard.NumberBox}" Text="1440"
+                                         h:NumericField.Min="0" h:NumericField.Max="10080" TextChanged="AnyField_Changed"/>
+                                <TextBlock Text="minutes" Style="{StaticResource Text.Unit}"/>
+                            </StackPanel>
+                        </c:SettingsCard>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                        Header="All-clear notification"
+                                        Description="An email when a reported problem is resolved.">
+                            <CheckBox x:Name="SendRecoveryNotification" Style="{StaticResource ToggleSwitch}" IsChecked="True"
+                                      Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
+                        </c:SettingsCard>
+                    </StackPanel>
+                </Expander>
 
-            <!-- Master switch: turns every admin notification off in one place, so the sender
-                 address and the recipient list can be kept without anything being sent. -->
-            <!-- Admin recipients card. Deliberately NOT greyed out by the master switch: NDR admin
-                 copies and the periodic report use the same list and are independent of it. -->
-            <Border Style="{StaticResource Card}"
-                    Margin="0,0,0,16">
-                <StackPanel>
-                    <Border Style="{StaticResource CardHeader}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="Admin Recipients"
-                                               Style="{StaticResource SectionHeader}"
-                                               VerticalAlignment="Center"/>
-                                    <Border x:Name="AdminNotificationsRecBadge"
-                                            Visibility="Collapsed"
-                                            Background="#FFFFF4CE" BorderBrush="#FFEDBE00" BorderThickness="1"
-                                            CornerRadius="12"
-                                            Padding="10,2"
-                                            Margin="8,0,0,0"
-                                            VerticalAlignment="Center"
-                                            Cursor="Hand"
-                                            MouseLeftButtonUp="RecommendationBadge_Click"
-                                            ToolTip="Open the Recommendations page.">
-                                        <TextBlock x:Name="AdminNotificationsRecBadgeText"
-                                                   Text="● Recommendation"
-                                                   FontSize="11"
-                                                   Foreground="#FF7A5700"/>
-                                    </Border>
+                <StackPanel Style="{StaticResource SectionHeader.Row}">
+                    <TextBlock Text="Delivery reports" Style="{StaticResource Text.SectionHeader.InRow}"/>
+                    <Border x:Name="NdrRecBadge" Style="{StaticResource Badge.Info}" Visibility="Collapsed" Margin="12,0,0,0"
+                                Cursor="Hand" MouseLeftButtonUp="RecommendationBadge_Click" ToolTip="Open the Recommendations page.">
+                            <TextBlock x:Name="NdrRecBadgeText" Text="Recommendation"/>
+                        </Border>
+                </StackPanel>
+                <Expander Style="{StaticResource SettingsExpander}">
+                    <Expander.Header>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Header}" Icon="{StaticResource Icon.Error}"
+                                        Header="Non-delivery reports"
+                                        Description="Tell the sender when Microsoft 365 rejects a message for good.">
+                            <CheckBox x:Name="NdrEnabled" Style="{StaticResource ToggleSwitch}" IsChecked="False"
+                                      Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
+                        </c:SettingsCard>
+                    </Expander.Header>
+                    <StackPanel>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                        Header="Send to the original sender"
+                                        Description="The usual bounce message, from the sender address above.">
+                            <CheckBox x:Name="NdrNotifySender" Style="{StaticResource ToggleSwitch}" IsChecked="True"
+                                      Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
+                        </c:SettingsCard>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                        Header="Send a copy to the admin recipients">
+                            <c:SettingsCard.Description>
+                                <StackPanel>
+                                    <TextBlock Text="Useful to spot devices with wrong addresses."/>
+                                    <TextBlock x:Name="NdrNotifyAdminHint" Text="Add an admin recipient first." Visibility="Collapsed"/>
                                 </StackPanel>
-                                <TextBlock Text="Email addresses that receive all system notification emails."
-                                           Style="{StaticResource HintText}"
-                                           Margin="0,2,0,0"/>
-                            </StackPanel>
-                            <Button Grid.Column="1"
-                                    Content="+ Add"
-                                    Style="{StaticResource SmallPrimaryButton}"
-                                    Click="AddRecipient_Click"/>
-                        </Grid>
-                    </Border>
-                    <DataGrid x:Name="RecipientsGrid"
-                              Margin="0"
-                              MinHeight="40"
-                              MaxHeight="240"
-                              CanUserAddRows="False"
-                              CanUserDeleteRows="False"
-                              AutoGenerateColumns="False"
-                              IsReadOnly="True">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Email Address"
-                                                Binding="{Binding Pattern}"
-                                                Width="*"/>
-                            <DataGridTemplateColumn Header=""
-                                                    Width="90">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal"
-                                                    HorizontalAlignment="Center">
-                                            <Button Content="&#x270E;"
-                                                    Style="{StaticResource SmallButton}"
-                                                    Padding="6,2"
-                                                    Height="22"
-                                                    Margin="0,0,4,0"
-                                                    Click="EditRecipient_Click"/>
-                                            <Button Content="&#x2715;"
-                                                    Style="{StaticResource SmallDangerButton}"
-                                                    Padding="6,2"
-                                                    Height="22"
-                                                    Click="RemoveRecipient_Click"/>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </StackPanel>
-            </Border>
-
-            <!-- Master switch, directly above the event toggles it governs -->
-            <Border Style="{StaticResource Card}"
-                    Margin="0,0,0,16">
-                <StackPanel>
-                    <Border Style="{StaticResource CardHeader}">
-                        <StackPanel>
-                            <TextBlock Text="Admin Notifications"
-                                       Style="{StaticResource SectionHeader}"/>
-                            <TextBlock Text="Master switch for the event alerts below. Turn it off to stop every admin alert at once without losing the recipient list, the sender address or the individual event settings — they are kept and take effect again when you switch it back on. Non-delivery reports and the periodic report have their own switches and keep sending; the recipient list stays editable because they use it too."
-                                       Style="{StaticResource HintText}"
-                                       TextWrapping="Wrap"
-                                       Margin="0,2,0,0"/>
-                        </StackPanel>
-                    </Border>
-                    <Grid Margin="16,12,16,16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <CheckBox Grid.Column="0"
-                                  Style="{StaticResource ToggleSwitch}"
-                                  x:Name="NotifEnabled"
-                                  Checked="NotifEnabled_Changed"
-                                  Unchecked="NotifEnabled_Changed"/>
-                        <TextBlock Grid.Column="1"
-                                   Text="Send admin notifications"
-                                   Style="{StaticResource BodyText}"
-                                   Margin="10,0,0,0"
-                                   VerticalAlignment="Center"/>
-                    </Grid>
-                </StackPanel>
-            </Border>
-
-            <!-- Event toggles card -->
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <Border Style="{StaticResource CardHeader}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0"
-                                        Orientation="Horizontal"
-                                        VerticalAlignment="Center">
-                                <TextBlock Text="Notify on Events"
-                                           Style="{StaticResource SectionHeader}"
-                                           VerticalAlignment="Center"/>
-                                <Border x:Name="CriticalNotificationsRecBadge"
-                                        Visibility="Collapsed"
-                                        Background="#FFFFF4CE" BorderBrush="#FFEDBE00" BorderThickness="1"
-                                        CornerRadius="12"
-                                        Padding="10,2"
-                                        Margin="8,0,0,0"
-                                        VerticalAlignment="Center"
-                                        Cursor="Hand"
-                                        MouseLeftButtonUp="RecommendationBadge_Click"
-                                        ToolTip="Open the Recommendations page.">
-                                    <TextBlock x:Name="CriticalNotificationsRecBadgeText"
-                                               Text="● Recommendation"
-                                               FontSize="11"
-                                               Foreground="#FF7A5700"/>
-                                </Border>
-                            </StackPanel>
-                            <!-- Select-all: reflects "every event is on" and sets them all when
-                                 toggled. Follows the master switch's enabled state. -->
-                            <TextBlock Grid.Column="1"
-                                       x:Name="AllEventsLabel"
-                                       Text="All"
-                                       Style="{StaticResource HintText}"
-                                       Margin="0,0,8,0"
-                                       VerticalAlignment="Center"/>
-                            <CheckBox Grid.Column="2"
-                                      Style="{StaticResource ToggleSwitch}"
-                                      x:Name="AllEvents"
-                                      ToolTip="Switch every event notification below on or off at once."
-                                      VerticalAlignment="Center"
-                                      Checked="AllEvents_Changed"
-                                      Unchecked="AllEvents_Changed"/>
-                        </Grid>
-                    </Border>
-                    <StackPanel x:Name="EventToggles"
-                                Margin="16,12,16,16">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="34"/>
-                                <RowDefinition Height="34"/>
-                                <RowDefinition Height="34"/>
-                                <RowDefinition Height="34"/>
-                                <RowDefinition Height="34"/>
-                                <RowDefinition Height="34"/>
-                                <RowDefinition Height="34"/>
-                                <RowDefinition Height="34"/>
-                                <RowDefinition Height="34"/>
-                                <RowDefinition Height="34"/>
-                                <RowDefinition Height="34"/>
-                                <RowDefinition Height="34"/>
-                                <RowDefinition Height="34"/>
-                            </Grid.RowDefinitions>
-
-                            <CheckBox Grid.Row="0"
-                                      Grid.Column="0"
-                                      Style="{StaticResource ToggleSwitch}"
-                                      x:Name="NotifIpBlocked"
-                                      IsChecked="True"
-                                      Checked="AnyCheckbox_Changed"
-                                      Unchecked="AnyCheckbox_Changed"/>
-                            <TextBlock Grid.Row="0"
-                                       Grid.Column="1"
-                                       Text="IP address blocked"
-                                       Style="{StaticResource BodyText}"
-                                       Margin="10,0,0,0"
-                                       VerticalAlignment="Center"/>
-
-                            <CheckBox Grid.Row="1"
-                                      Grid.Column="0"
-                                      Style="{StaticResource ToggleSwitch}"
-                                      x:Name="NotifDeliveryFailed"
-                                      IsChecked="True"
-                                      Checked="AnyCheckbox_Changed"
-                                      Unchecked="AnyCheckbox_Changed"/>
-                            <TextBlock Grid.Row="1"
-                                       Grid.Column="1"
-                                       Text="Email delivery failed (all retries exhausted)"
-                                       Style="{StaticResource BodyText}"
-                                       Margin="10,0,0,0"
-                                       VerticalAlignment="Center"/>
-
-                            <CheckBox Grid.Row="2"
-                                      Grid.Column="0"
-                                      Style="{StaticResource ToggleSwitch}"
-                                      x:Name="NotifCertExpiring"
-                                      IsChecked="True"
-                                      Checked="AnyCheckbox_Changed"
-                                      Unchecked="AnyCheckbox_Changed"/>
-                            <TextBlock Grid.Row="2"
-                                       Grid.Column="1"
-                                       Text="TLS listener certificate expiring within warning threshold"
-                                       Style="{StaticResource BodyText}"
-                                       Margin="10,0,0,0"
-                                       VerticalAlignment="Center"/>
-
-                            <CheckBox Grid.Row="3"
-                                      Grid.Column="0"
-                                      Style="{StaticResource ToggleSwitch}"
-                                      x:Name="NotifCertExpired"
-                                      IsChecked="True"
-                                      Checked="AnyCheckbox_Changed"
-                                      Unchecked="AnyCheckbox_Changed"/>
-                            <StackPanel Grid.Row="3"
-                                        Grid.Column="1"
-                                        Orientation="Horizontal"
-                                        Margin="10,0,0,0"
-                                        VerticalAlignment="Center">
-                                <TextBlock Text="TLS listener certificate expired"
-                                           Style="{StaticResource BodyText}"
-                                           VerticalAlignment="Center"/>
-                                <!-- Both cert alerts are about the SMTP listener certificate, not the
-                                     Graph client certificate — see the tooltip and the help page. -->
-                                <TextBlock Text="&#x2139;"
-                                           Style="{StaticResource HintText}"
-                                           Margin="6,0,0,0"
-                                           VerticalAlignment="Center"
-                                           ToolTip="These two alerts watch the SMTP listener certificate only.&#x0a;The Graph client certificate used for Entra authentication is a different certificate:&#x0a;if it expires, GraphMailer cannot reach Graph at all and therefore cannot email anything —&#x0a;that case is reported in the log and on the Status page instead."/>
-                            </StackPanel>
-
-                            <CheckBox Grid.Row="4"
-                                      Grid.Column="0"
-                                      Style="{StaticResource ToggleSwitch}"
-                                      x:Name="NotifGraphCertExpiring"
-                                      IsChecked="True"
-                                      Checked="AnyCheckbox_Changed"
-                                      Unchecked="AnyCheckbox_Changed"/>
-                            <StackPanel Grid.Row="4"
-                                        Grid.Column="1"
-                                        Orientation="Horizontal"
-                                        Margin="10,0,0,0"
-                                        VerticalAlignment="Center">
-                                <TextBlock Text="Graph client certificate expiring (Entra authentication)"
-                                           Style="{StaticResource BodyText}"
-                                           VerticalAlignment="Center"/>
-                                <TextBlock Text="&#x2139;"
-                                           Style="{StaticResource HintText}"
-                                           Margin="6,0,0,0"
-                                           VerticalAlignment="Center"
-                                           ToolTip="Warns while the certificate is still valid — this is the last warning you get.&#x0a;Once it expires GraphMailer can no longer authenticate against Graph and therefore&#x0a;cannot send any email at all, so there is deliberately no &quot;expired&quot; alert:&#x0a;that case is written to the log and shown in the operations report instead.&#x0a;Only applies when Graph API uses certificate authentication."/>
-                            </StackPanel>
-
-                            <CheckBox Grid.Row="5"
-                                      Grid.Column="0"
-                                      Style="{StaticResource ToggleSwitch}"
-                                      x:Name="NotifDiskSpace"
-                                      IsChecked="True"
-                                      Checked="AnyCheckbox_Changed"
-                                      Unchecked="AnyCheckbox_Changed"/>
-                            <TextBlock Grid.Row="5"
-                                       Grid.Column="1"
-                                       Text="Low disk space"
-                                       Style="{StaticResource BodyText}"
-                                       Margin="10,0,0,0"
-                                       VerticalAlignment="Center"/>
-
-                            <CheckBox Grid.Row="6"
-                                      Grid.Column="0"
-                                      Style="{StaticResource ToggleSwitch}"
-                                      x:Name="NotifGraphDown"
-                                      IsChecked="True"
-                                      Checked="AnyCheckbox_Changed"
-                                      Unchecked="AnyCheckbox_Changed"/>
-                            <TextBlock Grid.Row="6"
-                                       Grid.Column="1"
-                                       Text="Graph API unreachable"
-                                       Style="{StaticResource BodyText}"
-                                       Margin="10,0,0,0"
-                                       VerticalAlignment="Center"/>
-
-                            <CheckBox Grid.Row="7"
-                                      Grid.Column="0"
-                                      Style="{StaticResource ToggleSwitch}"
-                                      x:Name="NotifPortDown"
-                                      IsChecked="True"
-                                      Checked="AnyCheckbox_Changed"
-                                      Unchecked="AnyCheckbox_Changed"/>
-                            <TextBlock Grid.Row="7"
-                                       Grid.Column="1"
-                                       Text="SMTP port connectivity failure"
-                                       Style="{StaticResource BodyText}"
-                                       Margin="10,0,0,0"
-                                       VerticalAlignment="Center"/>
-
-                            <CheckBox Grid.Row="8"
-                                      Grid.Column="0"
-                                      Style="{StaticResource ToggleSwitch}"
-                                      x:Name="NotifServiceStartStop"
-                                      IsChecked="False"
-                                      Checked="AnyCheckbox_Changed"
-                                      Unchecked="AnyCheckbox_Changed"/>
-                            <TextBlock Grid.Row="8"
-                                       Grid.Column="1"
-                                       Text="Service started / stopped"
-                                       Style="{StaticResource BodyText}"
-                                       Margin="10,0,0,0"
-                                       VerticalAlignment="Center"/>
-
-                            <CheckBox Grid.Row="9"
-                                      Grid.Column="0"
-                                      Style="{StaticResource ToggleSwitch}"
-                                      x:Name="NotifBackup"
-                                      IsChecked="True"
-                                      Checked="AnyCheckbox_Changed"
-                                      Unchecked="AnyCheckbox_Changed"/>
-                            <TextBlock Grid.Row="9"
-                                       Grid.Column="1"
-                                       Text="Configuration backup result (success / failure)"
-                                       Style="{StaticResource BodyText}"
-                                       Margin="10,0,0,0"
-                                       VerticalAlignment="Center"/>
-
-                            <CheckBox Grid.Row="10"
-                                      Grid.Column="0"
-                                      Style="{StaticResource ToggleSwitch}"
-                                      x:Name="NotifUpdateAvailable"
-                                      IsChecked="False"
-                                      Checked="AnyCheckbox_Changed"
-                                      Unchecked="AnyCheckbox_Changed"/>
-                            <TextBlock Grid.Row="10"
-                                       Grid.Column="1"
-                                       Text="New GraphMailer version available (requires the update check on the Monitoring page; one email per new version)"
-                                       Style="{StaticResource BodyText}"
-                                       Margin="10,0,0,0"
-                                       VerticalAlignment="Center"/>
-
-                            <CheckBox Grid.Row="11"
-                                      Grid.Column="0"
-                                      Style="{StaticResource ToggleSwitch}"
-                                      x:Name="NotifMalwareDetected"
-                                      IsChecked="True"
-                                      Checked="AnyCheckbox_Changed"
-                                      Unchecked="AnyCheckbox_Changed"/>
-                            <TextBlock Grid.Row="11"
-                                       Grid.Column="1"
-                                       Text="Malware detected in an incoming message (batched; also reports audit-mode detections, which are delivered)"
-                                       Style="{StaticResource BodyText}"
-                                       Margin="10,0,0,0"
-                                       VerticalAlignment="Center"/>
-
-                            <CheckBox Grid.Row="12"
-                                      Grid.Column="0"
-                                      Style="{StaticResource ToggleSwitch}"
-                                      x:Name="NotifMalwareScanFailure"
-                                      IsChecked="True"
-                                      Checked="AnyCheckbox_Changed"
-                                      Unchecked="AnyCheckbox_Changed"/>
-                            <TextBlock Grid.Row="12"
-                                       Grid.Column="1"
-                                       Text="Malware scans are failing (scanning fails open, so affected messages are delivered unscanned)"
-                                       Style="{StaticResource BodyText}"
-                                       Margin="10,0,0,0"
-                                       VerticalAlignment="Center"/>
-                        </Grid>
+                            </c:SettingsCard.Description>
+                            <CheckBox x:Name="NdrNotifyAdmin" Style="{StaticResource ToggleSwitch}" IsChecked="False"
+                                      Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
+                        </c:SettingsCard>
                     </StackPanel>
-                </StackPanel>
-            </Border>
+                </Expander>
 
-            <!-- Repeat & recovery card: one cadence for every monitored condition -->
-            <Border Style="{StaticResource Card}"
-                    Margin="0,16,0,0">
-                <StackPanel>
-                    <Border Style="{StaticResource CardHeader}">
-                        <StackPanel>
-                            <TextBlock Text="Repeat &amp; Recovery"
-                                       Style="{StaticResource SectionHeader}"/>
-                            <TextBlock Text="Applies to every lasting condition alike — low disk space, expiring or expired certificates, unreachable ports, Graph connectivity and permission gaps. One-off events (backup result, new version, service start/stop, delivery failures) are reported as they happen and are not affected."
-                                       Style="{StaticResource HintText}"
-                                       TextWrapping="Wrap"
-                                       Margin="0,2,0,0"/>
-                        </StackPanel>
-                    </Border>
-                    <Grid Margin="16,12,16,8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="200"/>
-                            <ColumnDefinition Width="24"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0">
-                            <TextBlock Text="Repeat after (minutes)"
-                                       Style="{StaticResource LabelText}"
-                                       Margin="0,0,0,4"/>
-                            <TextBox x:Name="RenotifyMinutes"
-                                     Text="1440"
-                                     h:NumericField.Min="0"
-                                     h:NumericField.Max="10080"
-                                     ToolTip="How long a condition that is still present stays quiet before it is reported again.&#x0a;0 reports it once and stays silent until it clears.&#x0a;Range: 0 – 10080 min (7 days)."
-                                     TextChanged="AnyField_Changed"/>
-                        </StackPanel>
-                        <TextBlock Grid.Column="2"
-                                   Margin="0,18,0,0"
-                                   Text="Reminder interval while a problem persists. Set to 0 to be told exactly once per occurrence."
-                                   Style="{StaticResource HintText}"
-                                   TextWrapping="Wrap"/>
-                    </Grid>
-                    <Grid Margin="16,4,16,16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="200"/>
-                            <ColumnDefinition Width="24"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0">
-                            <TextBlock Text="All-clear notifications"
-                                       Style="{StaticResource LabelText}"
-                                       Margin="0,0,0,4"/>
-                            <StackPanel Orientation="Horizontal">
-                                <CheckBox x:Name="SendRecoveryNotification"
-                                          Style="{StaticResource ToggleSwitch}"
-                                          IsChecked="True"
-                                          Checked="AnyCheckbox_Changed"
-                                          Unchecked="AnyCheckbox_Changed"/>
-                                <TextBlock Text="Enabled"
-                                           Style="{StaticResource BodyText}"
-                                           Margin="10,0,0,0"
-                                           VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </StackPanel>
-                        <TextBlock Grid.Column="2"
-                                   Margin="0,4,0,0"
-                                   Text="Send a follow-up email when a reported problem is resolved. Only ever sent for conditions that were reported before."
-                                   Style="{StaticResource HintText}"
-                                   TextWrapping="Wrap"/>
-                    </Grid>
-                </StackPanel>
-            </Border>
-
-            <!-- Periodic report card -->
-            <Border Style="{StaticResource Card}"
-                    Margin="0,16,0,0">
-                <StackPanel>
-                    <Border Style="{StaticResource CardHeader}">
-                        <StackPanel>
-                            <TextBlock Text="Periodic Reports"
-                                       Style="{StaticResource SectionHeader}"/>
-                            <TextBlock Text="Send an HTML operations report (health checks, statistics, mail queue status and recent failures) to the admin recipients above on a weekly or monthly schedule. Uses the sender address from Notification Settings."
-                                       Style="{StaticResource HintText}"
-                                       TextWrapping="Wrap"
-                                       Margin="0,2,0,0"/>
-                        </StackPanel>
-                    </Border>
-                    <StackPanel Margin="16,12,16,16">
-
-                        <!-- Enable toggle (always active) -->
-                        <Grid Margin="0,0,0,12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="200"/>
-                                <ColumnDefinition Width="16"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0"
-                                       Text="Enable periodic reports"
-                                       Style="{StaticResource LabelText}"
-                                       VerticalAlignment="Center"/>
-                            <CheckBox  Grid.Column="2"
-                                       x:Name="ReportEnabled"
-                                       Style="{StaticResource ToggleSwitch}"
-                                       HorizontalAlignment="Left"
-                                       VerticalAlignment="Center"
-                                       Checked="ReportEnabled_Changed"
-                                       Unchecked="ReportEnabled_Changed"/>
-                        </Grid>
-
-                        <!-- Schedule fields (greyed + disabled when not enabled) -->
-                        <Grid x:Name="ReportFields">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="200"/>
-                                <ColumnDefinition Width="16"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="10"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="10"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="10"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-
-                            <TextBlock Grid.Row="0" Grid.Column="0"
-                                       Text="Frequency"
-                                       Style="{StaticResource LabelText}"
-                                       VerticalAlignment="Center"/>
-                            <ComboBox  Grid.Row="0" Grid.Column="2"
-                                       x:Name="ReportFrequencyBox"
-                                       Width="160" HorizontalAlignment="Left"
-                                       SelectionChanged="ReportFrequency_Changed">
+                <TextBlock Text="Reports" Style="{StaticResource Text.SectionHeader}"/>
+                <Expander Style="{StaticResource SettingsExpander}">
+                    <Expander.Header>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Header}" Icon="{StaticResource Icon.Metrics}"
+                                        Header="Periodic report"
+                                        Description="Health, statistics, queue and recent failures as an HTML email to the admin recipients.">
+                            <CheckBox x:Name="ReportEnabled" Style="{StaticResource ToggleSwitch}"
+                                      Checked="ReportEnabled_Changed" Unchecked="ReportEnabled_Changed"/>
+                        </c:SettingsCard>
+                    </Expander.Header>
+                    <StackPanel x:Name="ReportFields">
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Frequency">
+                            <ComboBox x:Name="ReportFrequencyBox" Style="{StaticResource SettingsCard.ComboBox}"
+                                      SelectionChanged="ReportFrequency_Changed">
                                 <ComboBoxItem Content="Weekly"/>
                                 <ComboBoxItem Content="Monthly"/>
                             </ComboBox>
-
-                            <TextBlock Grid.Row="2" Grid.Column="0"
-                                       x:Name="ReportDayOfWeekLabel"
-                                       Text="Day of week"
-                                       Style="{StaticResource LabelText}"
-                                       VerticalAlignment="Center"/>
-                            <ComboBox  Grid.Row="2" Grid.Column="2"
-                                       x:Name="ReportDayOfWeekBox"
-                                       Width="160" HorizontalAlignment="Left"
-                                       SelectionChanged="AnyCombo_Changed">
+                        </c:SettingsCard>
+                        <c:SettingsCard x:Name="ReportDayOfWeekLabel" Style="{StaticResource SettingsCard.Nested}" Header="Day of the week">
+                            <ComboBox x:Name="ReportDayOfWeekBox" Style="{StaticResource SettingsCard.ComboBox}"
+                                      SelectionChanged="AnyCombo_Changed">
                                 <ComboBoxItem Content="Sunday"/>
                                 <ComboBoxItem Content="Monday"/>
                                 <ComboBoxItem Content="Tuesday"/>
@@ -700,41 +259,26 @@
                                 <ComboBoxItem Content="Friday"/>
                                 <ComboBoxItem Content="Saturday"/>
                             </ComboBox>
-
-                            <TextBlock Grid.Row="4" Grid.Column="0"
-                                       x:Name="ReportDayOfMonthLabel"
-                                       Text="Day of month"
-                                       Style="{StaticResource LabelText}"
-                                       VerticalAlignment="Center"/>
-                            <StackPanel Grid.Row="4" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBox x:Name="ReportDayOfMonthBox" Width="64"
-                                         h:NumericField.Min="1" h:NumericField.Max="28"
-                                         ToolTip="Day of the month to send on (1–28, so it exists in every month)."
-                                         TextChanged="AnyField_Changed"/>
-                                <TextBlock Text="(1–28)" Style="{StaticResource HintText}"
-                                           VerticalAlignment="Center" Margin="10,0,0,0"/>
+                        </c:SettingsCard>
+                        <c:SettingsCard x:Name="ReportDayOfMonthLabel" Style="{StaticResource SettingsCard.Nested}"
+                                        Header="Day of the month" Description="1 to 28, so the day exists in every month.">
+                            <TextBox x:Name="ReportDayOfMonthBox" Style="{StaticResource SettingsCard.NumberBox}"
+                                     h:NumericField.Min="1" h:NumericField.Max="28" TextChanged="AnyField_Changed"/>
+                        </c:SettingsCard>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                        Header="Time of day" Description="24-hour clock, local time of the server.">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBox x:Name="ReportHourBox" Style="{StaticResource SettingsCard.TimeBox}" MaxLength="2"
+                                         h:NumericField.Min="0" h:NumericField.Max="23" ToolTip="Hour (0–23)" TextChanged="AnyField_Changed"/>
+                                <TextBlock Text=":" Style="{StaticResource Text.TimeSeparator}"/>
+                                <TextBox x:Name="ReportMinuteBox" Style="{StaticResource SettingsCard.TimeBox}" MaxLength="2"
+                                         h:NumericField.Min="0" h:NumericField.Max="59" ToolTip="Minute (0–59)" TextChanged="AnyField_Changed"/>
                             </StackPanel>
-
-                            <TextBlock Grid.Row="6" Grid.Column="0"
-                                       Text="Time of day"
-                                       Style="{StaticResource LabelText}"
-                                       VerticalAlignment="Center"/>
-                            <StackPanel Grid.Row="6" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBox x:Name="ReportHourBox" Width="48" MaxLength="2"
-                                         h:NumericField.Min="0" h:NumericField.Max="23"
-                                         ToolTip="Hour (0–23)" TextChanged="AnyField_Changed"/>
-                                <TextBlock Text=":" FontSize="16" Margin="6,0,6,0" VerticalAlignment="Center"/>
-                                <TextBox x:Name="ReportMinuteBox" Width="48" MaxLength="2"
-                                         h:NumericField.Min="0" h:NumericField.Max="59"
-                                         ToolTip="Minute (0–59)" TextChanged="AnyField_Changed"/>
-                                <TextBlock Text="(24-hour, HH:mm — service local time)" Style="{StaticResource HintText}"
-                                           VerticalAlignment="Center" Margin="10,0,0,0"/>
-                            </StackPanel>
-                        </Grid>
+                        </c:SettingsCard>
                     </StackPanel>
-                </StackPanel>
-            </Border>
+                </Expander>
 
-        </StackPanel>
+            </StackPanel>
+        </c:PageColumn>
     </ScrollViewer>
 </UserControl>
