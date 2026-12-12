@@ -190,9 +190,13 @@
             <!-- Icons and labels inside a nav item follow the item's foreground. -->
             <Style TargetType="Path" BasedOn="{StaticResource IconPath}">
                 <Setter Property="Fill" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
-                <Setter Property="Margin" Value="0,0,12,0"/>
             </Style>
         </Style.Resources>
+    </Style>
+    <!-- Label and badges of a nav item, right of the icon. The gap sits here and not on the
+         icon, so the icon keeps its full width when the collapsed pane hides this panel. -->
+    <Style x:Key="NavItem.Label" TargetType="DockPanel">
+        <Setter Property="Margin" Value="12,0,0,0"/>
     </Style>
 
     <!-- Group label in the navigation pane. -->

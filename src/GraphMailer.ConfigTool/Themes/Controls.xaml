@@ -6,8 +6,8 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- Column header text and cell text start at the same x: Fluent's header padding (4,0)
-         plus the cell's own offset, so cells get 8 and headers 12. -->
-    <Thickness x:Key="DataGridColumnHeaderPadding">12,0</Thickness>
+         sits 2 px further left than a cell's content, so cells get 8 and headers 6. -->
+    <Thickness x:Key="DataGridColumnHeaderPadding">6,0</Thickness>
     <Thickness x:Key="DataGrid.CellContentMargin">8,6,12,6</Thickness>
 
     <!-- Tables: read-only lists with explicit columns everywhere in the app. -->
