@@ -30,7 +30,7 @@
                     <c:StatusTile x:Name="KpiFailed" Grid.Column="4" Title="Failed today" Icon="{StaticResource Icon.Error}"
                                   ToolTip="Mails that failed permanently since midnight (UTC)."/>
                     <!-- Malware next to Failed: both answer "what did not go through today". -->
-                    <c:StatusTile x:Name="KpiMalware" Grid.Column="6" Title="Malware today" Icon="{StaticResource Icon.Malware}"/>
+                    <c:StatusTile x:Name="KpiMalware" Grid.Column="6" Title="Malware" Icon="{StaticResource Icon.Malware}"/>
                     <c:StatusTile x:Name="KpiUptime" Grid.Column="8" Title="Uptime" Icon="{StaticResource Icon.Status}"/>
                 </Grid>
 
@@ -169,14 +169,14 @@
                                     <TextBlock x:Name="AreaHeader" Text="{Binding AreaHeader}"
                                                Style="{StaticResource Text.Caption}" FontWeight="SemiBold"
                                                Margin="0,8,0,2"/>
-                                    <StackPanel Orientation="Horizontal" Margin="0,3,0,3">
+                                    <DockPanel Margin="0,3,0,3">
                                         <Path x:Name="Glyph" Style="{StaticResource IconPath}"
                                               Data="{StaticResource Icon.Success}"
                                               Fill="{DynamicResource SystemFillColorSuccessBrush}"
-                                              Margin="0,0,10,0"/>
+                                              VerticalAlignment="Top" Margin="0,2,10,0"/>
                                         <TextBlock Text="{Binding Name}" Style="{StaticResource Text.Body}" Margin="0,0,8,0"/>
                                         <TextBlock Text="{Binding Detail}" Style="{StaticResource Text.Secondary}" TextWrapping="Wrap"/>
-                                    </StackPanel>
+                                    </DockPanel>
                                 </StackPanel>
                                 <DataTemplate.Triggers>
                                     <DataTrigger Binding="{Binding AreaHeader}" Value="{x:Null}">

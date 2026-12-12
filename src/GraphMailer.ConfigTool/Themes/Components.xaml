@@ -640,7 +640,13 @@
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <ContentPresenter Content="{TemplateBinding Header}"
                                                   TextElement.FontSize="14"
-                                                  TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                                  TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                                    <ContentPresenter.Resources>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextWrapping" Value="Wrap"/>
+                                        </Style>
+                                    </ContentPresenter.Resources>
+                                </ContentPresenter>
                                 <ContentPresenter x:Name="DescriptionPart"
                                                   Content="{TemplateBinding Description}"
                                                   TextElement.FontSize="12"

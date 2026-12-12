@@ -111,23 +111,21 @@ public partial class StatusPage : UserControl
         var malware = await Task.Run(() => MalwareStatsReader.Read(DbPath, DateTime.UtcNow.Date));
         if (!File.Exists(DbPath))
         {
-            KpiMalware.Title = "Malware today";
             SetTile(KpiMalware, "—", Severity.Neutral, "No data yet.");
         }
         else
         {
-            // The title, not the number, says whether anything was actually stopped: a bare
-            // count would read as "we blocked these" even when audit mode delivered every one.
-            // Red only when something actually got through; a blocked finding means the filter
+            // A bare count would read as "we blocked these" even when audit mode delivered every
+            // one, so the colour carries the mode. Red only when something actually got through; a blocked finding means the filter
             // did its job, and colouring that as an alarm would train the operator to ignore it.
-            var (title, severity, tip) = malware switch
+            // Blue = found and blocked, red = some got through (audit mode); the tooltip says which.
+            var (severity, tip) = malware switch
             {
-                { Any: false } => ("Malware today", Severity.Neutral, "No malware found since midnight (UTC)."),
-                { Audited: 0 } => ("Malware blocked", Severity.Informational, "Malware found and blocked since midnight (UTC)."),
-                { Blocked: 0 } => ("Malware delivered", Severity.Critical, $"Malware found since midnight (UTC); all {malware.Audited} delivered because scanning is in audit mode."),
-                _ => ("Malware found", Severity.Critical, $"Malware found since midnight (UTC): {malware.Blocked} blocked, {malware.Audited} delivered (audit mode)."),
+                { Any: false } => (Severity.Neutral, "No malware found since midnight (UTC)."),
+                { Audited: 0 } => (Severity.Informational, $"{malware.Blocked} malware found and blocked since midnight (UTC)."),
+                { Blocked: 0 } => (Severity.Critical, $"Malware found since midnight (UTC); all {malware.Audited} delivered because scanning is in audit mode."),
+                _ => (Severity.Critical, $"Malware found since midnight (UTC): {malware.Blocked} blocked, {malware.Audited} delivered (audit mode)."),
             };
-            KpiMalware.Title = title;
             SetTile(KpiMalware, malware.Total.ToString(), severity, tip);
         }
 

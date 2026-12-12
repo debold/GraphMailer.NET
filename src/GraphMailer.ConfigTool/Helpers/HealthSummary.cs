@@ -124,7 +124,9 @@ internal static class HealthSummary
                 problem ? "Re-run the Entra setup on the Graph API page." : null,
                 problem ? "NavGraphApi" : null),
 
-            "Graph API" => new(HealthArea.Delivery, "Last delivery", detail, severity, null, null),
+            "Graph API" => new(HealthArea.Delivery, "Last delivery",
+                detail.StartsWith("Last delivery: ", StringComparison.Ordinal) ? detail["Last delivery: ".Length..] : detail,
+                severity, null, null),
 
             "Mail Queue" => new(HealthArea.Delivery, "Failed mails", detail, severity,
                 problem ? "Check the reason and retry them on the Messages page." : null,
