@@ -101,12 +101,11 @@
 
                     <TextBlock Text="Limits" Style="{StaticResource Text.SectionHeader}"/>
                     <c:SettingsCard Icon="{StaticResource Icon.Document}"
-                                    Header="Maximum message size"
+                                    Header="Maximum message size (MB)"
                                     Description="Match your tenant's MaxSendSize (often 35 MB, at most 150 MB). When unsure, set it higher rather than lower.">
                         <StackPanel Orientation="Horizontal">
                             <TextBox x:Name="MaxSizeMb" Style="{StaticResource SettingsCard.NumberBox}"
                                      h:NumericField.Min="1" h:NumericField.Max="150" TextChanged="AnyField_Changed"/>
-                            <TextBlock Text="MB" Style="{StaticResource Text.Unit}"/>
                         </StackPanel>
                     </c:SettingsCard>
                     <c:SettingsCard Icon="{StaticResource Icon.People}"
@@ -115,25 +114,22 @@
                         <StackPanel Orientation="Horizontal">
                             <TextBox x:Name="MaxRecipients" Style="{StaticResource SettingsCard.NumberBox}"
                                      h:NumericField.Min="1" h:NumericField.Max="1000" TextChanged="AnyField_Changed"/>
-                            <TextBlock Text="recipients" Style="{StaticResource Text.Unit}"/>
                         </StackPanel>
                     </c:SettingsCard>
                     <c:SettingsCard Icon="{StaticResource Icon.Timer}"
-                                    Header="Idle timeout"
+                                    Header="Idle timeout (seconds)"
                                     Description="How long a connection may wait for the next command. Raise it if programs that connect early end with an idle timeout.">
                         <StackPanel Orientation="Horizontal">
                             <TextBox x:Name="IdleTimeoutSeconds" Style="{StaticResource SettingsCard.NumberBox}"
                                      h:NumericField.Min="30" h:NumericField.Max="3600" TextChanged="AnyField_Changed"/>
-                            <TextBlock Text="seconds" Style="{StaticResource Text.Unit}"/>
                         </StackPanel>
                     </c:SettingsCard>
                     <c:SettingsCard Icon="{StaticResource Icon.Timer}"
-                                    Header="Session timeout"
+                                    Header="Session timeout (seconds)"
                                     Description="Longest a whole session may take, upload included. Raise it for large attachments over slow lines.">
                         <StackPanel Orientation="Horizontal">
                             <TextBox x:Name="SessionTimeoutSeconds" Style="{StaticResource SettingsCard.NumberBox}"
                                      h:NumericField.Min="60" h:NumericField.Max="7200" TextChanged="AnyField_Changed"/>
-                            <TextBlock Text="seconds" Style="{StaticResource Text.Unit}"/>
                         </StackPanel>
                     </c:SettingsCard>
                     <c:SettingsCard Icon="{StaticResource Icon.Chat}"

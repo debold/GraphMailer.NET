@@ -26,53 +26,59 @@
                 </c:SettingsCard>
 
                 <!-- Not greyed out by the master switch: NDR copies and the periodic report use it too. -->
-                <StackPanel Style="{StaticResource SectionHeader.Row}">
-                    <TextBlock Text="Admin recipients" Style="{StaticResource Text.SectionHeader.InRow}"/>
-                    <Border x:Name="AdminNotificationsRecBadge" Style="{StaticResource Badge.Info}" Visibility="Collapsed" Margin="12,0,0,0"
-                                Cursor="Hand" MouseLeftButtonUp="RecommendationBadge_Click" ToolTip="Open the Recommendations page.">
-                            <TextBlock x:Name="AdminNotificationsRecBadgeText" Text="Recommendation"/>
-                        </Border>
-                </StackPanel>
-                <TextBlock Text="Receive alerts, copies of non-delivery reports and the periodic report."
-                           Style="{StaticResource Text.SectionDescription}"/>
-                <Border Style="{StaticResource Card.List}">
-                    <DockPanel>
-                        <Border Style="{StaticResource CommandBar}">
+                <Expander Style="{StaticResource SettingsExpander}">
+                    <Expander.Header>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Header}" Icon="{StaticResource Icon.People}"
+                                        Header="Admin recipients"
+                                        Description="Receive alerts, copies of non-delivery reports and the periodic report.">
                             <StackPanel Orientation="Horizontal">
-                                <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add recipient" Click="AddRecipient_Click"/>
-                                <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
-                                                SelectionTarget="{Binding ElementName=RecipientsGrid}" Click="EditRecipient_Click"/>
-                                <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
-                                                SelectionTarget="{Binding ElementName=RecipientsGrid}" Click="RemoveRecipient_Click"/>
+                                <Border x:Name="AdminNotificationsRecBadge" Style="{StaticResource Badge.Info}" Visibility="Collapsed"
+                                        Cursor="Hand" MouseLeftButtonUp="RecommendationBadge_Click" ToolTip="Open the Recommendations page.">
+                                    <TextBlock x:Name="AdminNotificationsRecBadgeText" Text="Recommendation"/>
+                                </Border>
+                                <Border Style="{StaticResource Badge.Count}"><TextBlock Text="{Binding Items.Count, ElementName=RecipientsGrid}"/></Border>
                             </StackPanel>
-                        </Border>
-                        <DataGrid x:Name="RecipientsGrid" Style="{StaticResource DataGrid.InCard}"
-                                  MouseDoubleClick="Grid_MouseDoubleClick">
-                            <DataGrid.Columns>
-                                <DataGridTemplateColumn Width="44" CanUserResize="False"
-                                                        HeaderTemplate="{StaticResource List.SelectHeader}"
-                                                        HeaderStyle="{StaticResource List.SelectHeaderCell}"
-                                                        CellTemplate="{StaticResource List.SelectCell}"/>
-                                <DataGridTextColumn Header="Email address" Binding="{Binding Pattern}" Width="*"
-                                                    ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                <DataGridTemplateColumn Width="76" CanUserResize="False">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0">
-                                                <Button Style="{StaticResource List.RowAction}" ToolTip="Edit" Click="EditRecipient_Click">
-                                                    <Path Data="{StaticResource Icon.Edit}"/>
-                                                </Button>
-                                                <Button Style="{StaticResource List.RowAction}" ToolTip="Remove" Click="RemoveRecipient_Click">
-                                                    <Path Data="{StaticResource Icon.Delete}"/>
-                                                </Button>
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </DockPanel>
-                </Border>
+                        </c:SettingsCard>
+                    </Expander.Header>
+                    <Border Style="{StaticResource Card.List.InExpander}">
+                        <DockPanel>
+                            <Border Style="{StaticResource CommandBar}">
+                                <StackPanel Orientation="Horizontal">
+                                    <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add recipient" Click="AddRecipient_Click"/>
+                                    <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
+                                                    SelectionTarget="{Binding ElementName=RecipientsGrid}" Click="EditRecipient_Click"/>
+                                    <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
+                                                    SelectionTarget="{Binding ElementName=RecipientsGrid}" Click="RemoveRecipient_Click"/>
+                                </StackPanel>
+                            </Border>
+                            <DataGrid x:Name="RecipientsGrid" Style="{StaticResource DataGrid.InCard}"
+                                      MouseDoubleClick="Grid_MouseDoubleClick">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Width="44" CanUserResize="False"
+                                                            HeaderTemplate="{StaticResource List.SelectHeader}"
+                                                            HeaderStyle="{StaticResource List.SelectHeaderCell}"
+                                                            CellTemplate="{StaticResource List.SelectCell}"/>
+                                    <DataGridTextColumn Header="Email address" Binding="{Binding Pattern}" Width="*"
+                                                        ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                    <DataGridTemplateColumn Width="76" CanUserResize="False">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0">
+                                                    <Button Style="{StaticResource List.RowAction}" ToolTip="Edit" Click="EditRecipient_Click">
+                                                        <Path Data="{StaticResource Icon.Edit}"/>
+                                                    </Button>
+                                                    <Button Style="{StaticResource List.RowAction}" ToolTip="Remove" Click="RemoveRecipient_Click">
+                                                        <Path Data="{StaticResource Icon.Delete}"/>
+                                                    </Button>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+                </Expander>
 
                 <StackPanel Style="{StaticResource SectionHeader.Row}">
                     <TextBlock Text="Alerts" Style="{StaticResource Text.SectionHeader.InRow}"/>
@@ -175,13 +181,12 @@
                     </Expander.Header>
                     <StackPanel>
                         <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
-                                        Header="Remind again after"
+                                        Header="Reminder interval (minutes)"
                                         Description="While a problem lasts. 0 reports it only once."
                                         ToolTip="Applies to lasting conditions only (disk space, certificates, ports, Graph). One-off events are reported as they happen.">
                             <StackPanel Orientation="Horizontal">
                                 <TextBox x:Name="RenotifyMinutes" Style="{StaticResource SettingsCard.NumberBox}" Text="1440"
                                          h:NumericField.Min="0" h:NumericField.Max="10080" TextChanged="AnyField_Changed"/>
-                                <TextBlock Text="minutes" Style="{StaticResource Text.Unit}"/>
                             </StackPanel>
                         </c:SettingsCard>
                         <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
@@ -241,14 +246,14 @@
                         </c:SettingsCard>
                     </Expander.Header>
                     <StackPanel x:Name="ReportFields">
-                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Frequency">
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Frequency" Description="How often the report is sent.">
                             <ComboBox x:Name="ReportFrequencyBox" Style="{StaticResource SettingsCard.ComboBox}"
                                       SelectionChanged="ReportFrequency_Changed">
                                 <ComboBoxItem Content="Weekly"/>
                                 <ComboBoxItem Content="Monthly"/>
                             </ComboBox>
                         </c:SettingsCard>
-                        <c:SettingsCard x:Name="ReportDayOfWeekLabel" Style="{StaticResource SettingsCard.Nested}" Header="Day of the week">
+                        <c:SettingsCard x:Name="ReportDayOfWeekLabel" Style="{StaticResource SettingsCard.Nested}" Header="Day of the week" Description="Only used for weekly reports.">
                             <ComboBox x:Name="ReportDayOfWeekBox" Style="{StaticResource SettingsCard.ComboBox}"
                                       SelectionChanged="AnyCombo_Changed">
                                 <ComboBoxItem Content="Sunday"/>

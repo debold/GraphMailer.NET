@@ -9,113 +9,124 @@
         <c:PageColumn>
             <StackPanel>
 
-                <TextBlock Text="Allowed IP addresses" Style="{StaticResource Text.SectionHeader}"/>
-                <TextBlock Text="Computers and networks that may send. While this list is empty, any address may connect."
-                           Style="{StaticResource Text.SectionDescription}"/>
+                <TextBlock Text="Address lists" Style="{StaticResource Text.SectionHeader}"/>
                 <c:InfoBar x:Name="WhitelistNote" Severity="Informational" IsOpen="False" IsClosable="False"
                            Title="Only these addresses may send." Message="Mail from any other IP address is rejected." Margin="0,0,0,8"/>
-                    <Border Style="{StaticResource Card.List}">
-                        <DockPanel>
-                            <Border Style="{StaticResource CommandBar}">
-                                <StackPanel Orientation="Horizontal">
-                                    <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add address" Click="AddWhitelist_Click"/>
-                                    <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
-                                                    SelectionTarget="{Binding ElementName=WhitelistGrid}" Click="EditWhitelist_Click"/>
-                                    <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
-                                                    SelectionTarget="{Binding ElementName=WhitelistGrid}" Click="RemoveWhitelist_Click"/>
-                                </StackPanel>
+                <Expander Style="{StaticResource SettingsExpander}">
+                    <Expander.Header>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Header}" Icon="{StaticResource Icon.Globe}"
+                                        Header="Allowed IP addresses" Description="Computers and networks that may send. While this list is empty, any address may connect.">
+                            <StackPanel Orientation="Horizontal"><Border Style="{StaticResource Badge.Count}"><TextBlock Text="{Binding Items.Count, ElementName=WhitelistGrid}"/></Border></StackPanel>
+                        </c:SettingsCard>
+                    </Expander.Header>
+                            <Border Style="{StaticResource Card.List.InExpander}">
+                                <DockPanel>
+                                    <Border Style="{StaticResource CommandBar}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add address" Click="AddWhitelist_Click"/>
+                                            <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
+                                                            SelectionTarget="{Binding ElementName=WhitelistGrid}" Click="EditWhitelist_Click"/>
+                                            <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
+                                                            SelectionTarget="{Binding ElementName=WhitelistGrid}" Click="RemoveWhitelist_Click"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Grid>
+                                        <DataGrid x:Name="WhitelistGrid" Style="{StaticResource DataGrid.InCard}"
+                                                  MouseDoubleClick="Grid_MouseDoubleClick">
+                                            <DataGrid.Columns>
+                                                <DataGridTemplateColumn Width="44" CanUserResize="False"
+                                                                        HeaderTemplate="{StaticResource List.SelectHeader}"
+                                                                        HeaderStyle="{StaticResource List.SelectHeaderCell}"
+                                                                        CellTemplate="{StaticResource List.SelectCell}"/>
+                                                <DataGridTextColumn Header="IP address or range" Binding="{Binding Entry}" Width="220"
+                                                                    ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                                <DataGridTemplateColumn Header="Type" Width="110">
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate>
+                                                            <c:StatusBadge Style="{StaticResource StatusBadge.Cell}" Text="{Binding Kind}"/>
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                </DataGridTemplateColumn>
+                                                <DataGridTextColumn Header="Comment" Binding="{Binding Comment}" Width="*"
+                                                                    ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                                <DataGridTemplateColumn Width="76" CanUserResize="False">
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate>
+                                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0">
+                                                                <Button Style="{StaticResource List.RowAction}" ToolTip="Edit" Click="EditWhitelist_Click">
+                                                                    <Path Data="{StaticResource Icon.Edit}"/>
+                                                                </Button>
+                                                                <Button Style="{StaticResource List.RowAction}" ToolTip="Remove" Click="RemoveWhitelist_Click">
+                                                                    <Path Data="{StaticResource Icon.Delete}"/>
+                                                                </Button>
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                </DataGridTemplateColumn>
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                    </Grid>
+                                </DockPanel>
                             </Border>
-                            <Grid>
-                                <DataGrid x:Name="WhitelistGrid" Style="{StaticResource DataGrid.InCard}"
-                                          MouseDoubleClick="Grid_MouseDoubleClick">
-                                    <DataGrid.Columns>
-                                        <DataGridTemplateColumn Width="44" CanUserResize="False"
-                                                                HeaderTemplate="{StaticResource List.SelectHeader}"
-                                                                HeaderStyle="{StaticResource List.SelectHeaderCell}"
-                                                                CellTemplate="{StaticResource List.SelectCell}"/>
-                                        <DataGridTextColumn Header="IP address or range" Binding="{Binding Entry}" Width="220"
-                                                            ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                        <DataGridTemplateColumn Header="Type" Width="110">
-                                            <DataGridTemplateColumn.CellTemplate>
-                                                <DataTemplate>
-                                                    <c:StatusBadge Style="{StaticResource StatusBadge.Cell}" Text="{Binding Kind}"/>
-                                                </DataTemplate>
-                                            </DataGridTemplateColumn.CellTemplate>
-                                        </DataGridTemplateColumn>
-                                        <DataGridTextColumn Header="Comment" Binding="{Binding Comment}" Width="*"
-                                                            ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                        <DataGridTemplateColumn Width="76" CanUserResize="False">
-                                            <DataGridTemplateColumn.CellTemplate>
-                                                <DataTemplate>
-                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0">
-                                                        <Button Style="{StaticResource List.RowAction}" ToolTip="Edit" Click="EditWhitelist_Click">
-                                                            <Path Data="{StaticResource Icon.Edit}"/>
-                                                        </Button>
-                                                        <Button Style="{StaticResource List.RowAction}" ToolTip="Remove" Click="RemoveWhitelist_Click">
-                                                            <Path Data="{StaticResource Icon.Delete}"/>
-                                                        </Button>
-                                                    </StackPanel>
-                                                </DataTemplate>
-                                            </DataGridTemplateColumn.CellTemplate>
-                                        </DataGridTemplateColumn>
-                                    </DataGrid.Columns>
-                                </DataGrid>
-                            </Grid>
-                        </DockPanel>
-                    </Border>
+                </Expander>
 
-                <TextBlock Text="Blocked IP addresses" Style="{StaticResource Text.SectionHeader}"/>
-                <TextBlock Text="Computers and networks whose mail is always rejected, even when they are allowed above."
-                           Style="{StaticResource Text.SectionDescription}"/>
-                    <Border Style="{StaticResource Card.List}">
-                        <DockPanel>
-                            <Border Style="{StaticResource CommandBar}">
-                                <StackPanel Orientation="Horizontal">
-                                    <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add address" Click="AddBlacklist_Click"/>
-                                    <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
-                                                    SelectionTarget="{Binding ElementName=BlacklistGrid}" Click="EditBlacklist_Click"/>
-                                    <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
-                                                    SelectionTarget="{Binding ElementName=BlacklistGrid}" Click="RemoveBlacklist_Click"/>
-                                </StackPanel>
+                <Expander Style="{StaticResource SettingsExpander}">
+                    <Expander.Header>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Header}" Icon="{StaticResource Icon.Prohibited}"
+                                        Header="Blocked IP addresses" Description="Computers and networks whose mail is always rejected, even when they are allowed above.">
+                            <StackPanel Orientation="Horizontal"><Border Style="{StaticResource Badge.Count}"><TextBlock Text="{Binding Items.Count, ElementName=BlacklistGrid}"/></Border></StackPanel>
+                        </c:SettingsCard>
+                    </Expander.Header>
+                            <Border Style="{StaticResource Card.List.InExpander}">
+                                <DockPanel>
+                                    <Border Style="{StaticResource CommandBar}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add address" Click="AddBlacklist_Click"/>
+                                            <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
+                                                            SelectionTarget="{Binding ElementName=BlacklistGrid}" Click="EditBlacklist_Click"/>
+                                            <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
+                                                            SelectionTarget="{Binding ElementName=BlacklistGrid}" Click="RemoveBlacklist_Click"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Grid>
+                                        <DataGrid x:Name="BlacklistGrid" Style="{StaticResource DataGrid.InCard}"
+                                                  MouseDoubleClick="Grid_MouseDoubleClick">
+                                            <DataGrid.Columns>
+                                                <DataGridTemplateColumn Width="44" CanUserResize="False"
+                                                                        HeaderTemplate="{StaticResource List.SelectHeader}"
+                                                                        HeaderStyle="{StaticResource List.SelectHeaderCell}"
+                                                                        CellTemplate="{StaticResource List.SelectCell}"/>
+                                                <DataGridTextColumn Header="IP address or range" Binding="{Binding Entry}" Width="220"
+                                                                    ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                                <DataGridTemplateColumn Header="Type" Width="110">
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate>
+                                                            <c:StatusBadge Style="{StaticResource StatusBadge.Cell}" Text="{Binding Kind}"/>
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                </DataGridTemplateColumn>
+                                                <DataGridTextColumn Header="Comment" Binding="{Binding Comment}" Width="*"
+                                                                    ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                                <DataGridTemplateColumn Width="76" CanUserResize="False">
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate>
+                                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0">
+                                                                <Button Style="{StaticResource List.RowAction}" ToolTip="Edit" Click="EditBlacklist_Click">
+                                                                    <Path Data="{StaticResource Icon.Edit}"/>
+                                                                </Button>
+                                                                <Button Style="{StaticResource List.RowAction}" ToolTip="Remove" Click="RemoveBlacklist_Click">
+                                                                    <Path Data="{StaticResource Icon.Delete}"/>
+                                                                </Button>
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                </DataGridTemplateColumn>
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                    </Grid>
+                                </DockPanel>
                             </Border>
-                            <Grid>
-                                <DataGrid x:Name="BlacklistGrid" Style="{StaticResource DataGrid.InCard}"
-                                          MouseDoubleClick="Grid_MouseDoubleClick">
-                                    <DataGrid.Columns>
-                                        <DataGridTemplateColumn Width="44" CanUserResize="False"
-                                                                HeaderTemplate="{StaticResource List.SelectHeader}"
-                                                                HeaderStyle="{StaticResource List.SelectHeaderCell}"
-                                                                CellTemplate="{StaticResource List.SelectCell}"/>
-                                        <DataGridTextColumn Header="IP address or range" Binding="{Binding Entry}" Width="220"
-                                                            ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                        <DataGridTemplateColumn Header="Type" Width="110">
-                                            <DataGridTemplateColumn.CellTemplate>
-                                                <DataTemplate>
-                                                    <c:StatusBadge Style="{StaticResource StatusBadge.Cell}" Text="{Binding Kind}"/>
-                                                </DataTemplate>
-                                            </DataGridTemplateColumn.CellTemplate>
-                                        </DataGridTemplateColumn>
-                                        <DataGridTextColumn Header="Comment" Binding="{Binding Comment}" Width="*"
-                                                            ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                        <DataGridTemplateColumn Width="76" CanUserResize="False">
-                                            <DataGridTemplateColumn.CellTemplate>
-                                                <DataTemplate>
-                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0">
-                                                        <Button Style="{StaticResource List.RowAction}" ToolTip="Edit" Click="EditBlacklist_Click">
-                                                            <Path Data="{StaticResource Icon.Edit}"/>
-                                                        </Button>
-                                                        <Button Style="{StaticResource List.RowAction}" ToolTip="Remove" Click="RemoveBlacklist_Click">
-                                                            <Path Data="{StaticResource Icon.Delete}"/>
-                                                        </Button>
-                                                    </StackPanel>
-                                                </DataTemplate>
-                                            </DataGridTemplateColumn.CellTemplate>
-                                        </DataGridTemplateColumn>
-                                    </DataGrid.Columns>
-                                </DataGrid>
-                            </Grid>
-                        </DockPanel>
-                    </Border>
+                </Expander>
 
                 <TextBlock Text="Automatic blocking" Style="{StaticResource Text.SectionHeader}"/>
                 <TextBlock Text="An address that fails too often (wrong password, rejected sender) is blocked for a while. Default: 10 failures in 10 minutes block for 10 minutes."
@@ -126,58 +137,62 @@
                     <StackPanel Orientation="Horizontal">
                         <TextBox x:Name="MaxFailures" Style="{StaticResource SettingsCard.NumberBox}"
                                  h:NumericField.Min="1" h:NumericField.Max="100" TextChanged="AnyField_Changed"/>
-                        <TextBlock Text="failures" Style="{StaticResource Text.Unit}"/>
                     </StackPanel>
                 </c:SettingsCard>
                 <c:SettingsCard Icon="{StaticResource Icon.Timer}"
-                                Header="Counted within"
-                                Description="The time window the failures are counted in. 1 to 1440 minutes.">
+                                Header="Counting window (minutes)"
+                                Description="The time the failures are counted in. 1 to 1440.">
                     <StackPanel Orientation="Horizontal">
                         <TextBox x:Name="WindowMinutes" Style="{StaticResource SettingsCard.NumberBox}"
                                  h:NumericField.Min="1" h:NumericField.Max="1440" TextChanged="AnyField_Changed"/>
-                        <TextBlock Text="minutes" Style="{StaticResource Text.Unit}"/>
                     </StackPanel>
                 </c:SettingsCard>
                 <c:SettingsCard Icon="{StaticResource Icon.Prohibited}"
-                                Header="Block for"
-                                Description="How long all connections from the address are rejected. 1 to 1440 minutes.">
+                                Header="Block duration (minutes)"
+                                Description="How long all connections from the address are rejected. 1 to 1440.">
                     <StackPanel Orientation="Horizontal">
                         <TextBox x:Name="BlockMinutes" Style="{StaticResource SettingsCard.NumberBox}"
                                  h:NumericField.Min="1" h:NumericField.Max="1440" TextChanged="AnyField_Changed"/>
-                        <TextBlock Text="minutes" Style="{StaticResource Text.Unit}"/>
                     </StackPanel>
                 </c:SettingsCard>
 
-                <TextBlock Text="Blocked right now" Style="{StaticResource Text.SectionHeader}"/>
-                <TextBlock x:Name="BlockedAgeText" Style="{StaticResource Text.SectionDescription}"/>
-                <Border Style="{StaticResource Card.List}">
-                    <DockPanel>
-                        <Border Style="{StaticResource CommandBar}">
-                            <StackPanel Orientation="Horizontal">
-                                <c:AppBarButton Icon="{StaticResource Icon.Sync}" Label="Refresh" Click="RefreshBlocked_Click"/>
-                            </StackPanel>
+                <Expander Style="{StaticResource SettingsExpander}">
+                    <Expander.Header>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Header}" Icon="{StaticResource Icon.Timer}"
+                                        Header="Blocked right now">
+                            <c:SettingsCard.Description><TextBlock x:Name="BlockedAgeText"/></c:SettingsCard.Description>
+                            <StackPanel Orientation="Horizontal"><Border Style="{StaticResource Badge.Count}"><TextBlock Text="{Binding Items.Count, ElementName=BlockedGrid}"/></Border></StackPanel>
+                        </c:SettingsCard>
+                    </Expander.Header>
+                        <Border Style="{StaticResource Card.List.InExpander}">
+                            <DockPanel>
+                                <Border Style="{StaticResource CommandBar}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <c:AppBarButton Icon="{StaticResource Icon.Sync}" Label="Refresh" Click="RefreshBlocked_Click"/>
+                                    </StackPanel>
+                                </Border>
+                                <!-- Read-only: blocking lives in the service process and the two only talk
+                                     through files, so nothing here can release an address. A block clears
+                                     itself when its time is up. -->
+                                <Grid>
+                                    <DataGrid x:Name="BlockedGrid" Style="{StaticResource DataGrid.InCard}" SelectionMode="Single">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="IP address" Binding="{Binding IpAddress}" Width="*"
+                                                                ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                            <DataGridTextColumn Header="Failures" Binding="{Binding Failures}" Width="100"
+                                                                ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                            <DataGridTextColumn Header="Blocked at" Binding="{Binding BlockedAt}" Width="180"
+                                                                ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                            <DataGridTextColumn Header="Released at" Binding="{Binding UnblocksAt}" Width="180"
+                                                                ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                    <TextBlock x:Name="NoBlockedText" Text="No address is blocked right now."
+                                               Style="{StaticResource Text.ListEmpty}" Margin="16,48,16,12"/>
+                                </Grid>
+                            </DockPanel>
                         </Border>
-                        <!-- Read-only: blocking lives in the service process and the two only talk
-                             through files, so nothing here can release an address. A block clears
-                             itself when its time is up. -->
-                        <Grid>
-                            <DataGrid x:Name="BlockedGrid" Style="{StaticResource DataGrid.InCard}" SelectionMode="Single">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="IP address" Binding="{Binding IpAddress}" Width="*"
-                                                        ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                    <DataGridTextColumn Header="Failures" Binding="{Binding Failures}" Width="100"
-                                                        ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                    <DataGridTextColumn Header="Blocked at" Binding="{Binding BlockedAt}" Width="180"
-                                                        ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                    <DataGridTextColumn Header="Released at" Binding="{Binding UnblocksAt}" Width="180"
-                                                        ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                </DataGrid.Columns>
-                            </DataGrid>
-                            <TextBlock x:Name="NoBlockedText" Text="No address is blocked right now."
-                                       Style="{StaticResource Text.ListEmpty}" Margin="16,48,16,12"/>
-                        </Grid>
-                    </DockPanel>
-                </Border>
+                </Expander>
 
             </StackPanel>
         </c:PageColumn>

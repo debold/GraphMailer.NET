@@ -33,22 +33,22 @@
                                         Header="Registration details" Description="The app, tenant and certificate in use."/>
                     </Expander.Header>
                     <StackPanel>
-                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="App name">
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="App name" Description="Name of the app registration in Entra ID.">
                             <TextBlock x:Name="InfoAppName" Style="{StaticResource Text.CardValue}"/>
                         </c:SettingsCard>
-                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Tenant ID">
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Tenant ID" Description="Your Microsoft 365 organisation.">
                             <TextBlock x:Name="InfoTenantId" Style="{StaticResource Text.CardValue.Mono}"/>
                         </c:SettingsCard>
-                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Client ID">
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Client ID" Description="The app GraphMailer signs in as.">
                             <TextBlock x:Name="InfoClientId" Style="{StaticResource Text.CardValue.Mono}"/>
                         </c:SettingsCard>
-                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Certificate">
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Certificate" Description="Used to sign in instead of a client secret.">
                             <TextBlock x:Name="InfoCertSubject" Style="{StaticResource Text.CardValue}"/>
                         </c:SettingsCard>
-                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Thumbprint">
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Thumbprint" Description="Identifies the certificate in the computer store.">
                             <TextBlock x:Name="InfoThumbprint" Style="{StaticResource Text.CardValue.Mono}"/>
                         </c:SettingsCard>
-                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Valid until">
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Valid until" Description="Renew the certificate before this date.">
                             <TextBlock x:Name="InfoValidUntil" Style="{StaticResource Text.CardValue}"/>
                         </c:SettingsCard>
                     </StackPanel>
@@ -67,12 +67,12 @@
                                      h:Placeholder.Text="graphmailer@contoso.com" TextChanged="TestField_Changed"/>
                         </c:SettingsCard>
                         <TextBlock x:Name="TestFromHint" Text="Not a valid email address." Style="{StaticResource Text.CardError.Nested}"/>
-                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="To">
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="To" Description="Who receives the test email.">
                             <TextBox x:Name="TestTo" Style="{StaticResource SettingsCard.TextBox}"
                                      h:Placeholder.Text="admin@contoso.com" TextChanged="TestField_Changed"/>
                         </c:SettingsCard>
                         <TextBlock x:Name="TestToHint" Text="Not a valid email address." Style="{StaticResource Text.CardError.Nested}"/>
-                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Send now">
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Send now" Description="Sends one email with the settings above.">
                             <Button x:Name="TestSendButton" Content="Send test email" IsEnabled="False" Click="TestSend_Click"/>
                         </c:SettingsCard>
                         <c:InfoBar x:Name="TestResultBar" IsOpen="False" IsClosable="True"/>
@@ -103,7 +103,7 @@
                             <TextBox x:Name="ClientId" Style="{StaticResource SettingsCard.IdBox}"
                                      h:Placeholder.Text="00000000-0000-0000-0000-000000000000" TextChanged="AnyField_Changed"/>
                         </c:SettingsCard>
-                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Sign-in method">
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Sign-in method" Description="A client secret, or a certificate from the computer store.">
                             <ComboBox x:Name="AuthMethodBox" Style="{StaticResource SettingsCard.ComboBox}"
                                       SelectedIndex="0" SelectionChanged="AuthMethod_Changed">
                                 <ComboBoxItem Content="Client secret"/>

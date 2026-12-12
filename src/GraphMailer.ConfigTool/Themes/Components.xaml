@@ -1129,14 +1129,6 @@
         <Setter Property="Margin" Value="16,12,16,12"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
-    <!-- Unit after a number field ("MB", "seconds"). -->
-    <!-- Fixed width so number fields with different units line up in a column of cards. -->
-    <Style x:Key="Text.Unit" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
-        <Setter Property="Width" Value="64"/>
-        <Setter Property="VerticalAlignment" Value="Center"/>
-        <Setter Property="Margin" Value="12,0,0,0"/>
-    </Style>
     <!-- Pick one entry from a list inside a Card.List (certificates): rows with a divider, the
          selected row marked by an accent bar on the left like a nav entry. -->
     <Style x:Key="List.Choice" TargetType="ListBox">
@@ -1378,6 +1370,18 @@
     <!-- Button right next to a field in a card ("Browse…"). -->
     <Style x:Key="Button.NextToField" TargetType="Button" BasedOn="{StaticResource Button.Secondary}">
         <Setter Property="Margin" Value="8,0,0,0"/>
+    </Style>
+    <!-- Number of entries of a list, in the header of its SettingsExpander (small neutral bubble). -->
+    <Style x:Key="Badge.Count" TargetType="Border" BasedOn="{StaticResource Badge.Neutral}">
+        <Setter Property="Margin" Value="12,0,0,0"/>
+    </Style>
+    <!-- A list as the content of a SettingsExpander: no outer margin of its own. -->
+    <Style x:Key="Card.List.InExpander" TargetType="Border" BasedOn="{StaticResource Card.List}">
+        <Setter Property="Margin" Value="0"/>
+    </Style>
+    <!-- ToggleSwitch after other header content (e.g. a count bubble). -->
+    <Style x:Key="ToggleSwitch.InHeader" TargetType="CheckBox" BasedOn="{StaticResource ToggleSwitch}">
+        <Setter Property="Margin" Value="16,0,0,0"/>
     </Style>
     <!-- Wider text field for GUIDs and similar ids. -->
     <Style x:Key="SettingsCard.IdBox" TargetType="TextBox" BasedOn="{StaticResource SettingsCard.TextBox}">

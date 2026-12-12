@@ -142,6 +142,15 @@ Groups of related settings, or a feature with sub-settings, are a `SettingsExpan
 page, never into the page text. Results and states are `InfoBar`s; validation text under a card uses
 `Text.CardError` / `Text.CardError.Nested`.
 
+- **Every row has a header and a short description**, nested rows included. No header-only rows.
+- **Units belong in the header**, never as text right of the field: "Idle timeout (seconds)",
+  "Number of backups to keep". There is no unit style any more.
+- **Lists on settings pages** (allowed/blocked lists, recipients, third-party list) are a
+  `SettingsExpander`: header card with icon, title, description and the entry count as a small
+  bubble (`Badge.Count`, bound to `Items.Count` of the grid); the `Card.List.InExpander` with its
+  CommandBar is the content. Only a page whose whole topic is one list (SMTP users, listeners,
+  certificates) shows the list directly.
+
 ## Settings search
 
 The title-bar search finds individual settings, not only pages, and suggests matches while

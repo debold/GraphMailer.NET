@@ -26,14 +26,14 @@
                         </c:SettingsCard>
                     </Expander.Header>
                     <StackPanel x:Name="ScheduleFields">
-                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Frequency">
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Frequency" Description="How often a backup is made.">
                             <ComboBox x:Name="FrequencyBox" Style="{StaticResource SettingsCard.ComboBox}"
                                       SelectionChanged="Frequency_Changed">
                                 <ComboBoxItem Content="Daily"/>
                                 <ComboBoxItem Content="Weekly"/>
                             </ComboBox>
                         </c:SettingsCard>
-                        <c:SettingsCard x:Name="DayOfWeekLabel" Style="{StaticResource SettingsCard.Nested}" Header="Day of the week">
+                        <c:SettingsCard x:Name="DayOfWeekLabel" Style="{StaticResource SettingsCard.Nested}" Header="Day of the week" Description="Only used for weekly backups.">
                             <ComboBox x:Name="DayOfWeekBox" Style="{StaticResource SettingsCard.ComboBox}"
                                       SelectionChanged="AnyCombo_Changed">
                                 <ComboBoxItem Content="Sunday"/>
@@ -55,12 +55,11 @@
                                          h:NumericField.Min="0" h:NumericField.Max="59" ToolTip="Minute (0–59)" TextChanged="AnyField_Changed"/>
                             </StackPanel>
                         </c:SettingsCard>
-                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Keep"
-                                        Description="Older backups are deleted.">
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Number of backups to keep"
+                                        Description="Older backups are deleted. 1 to 365.">
                             <StackPanel Orientation="Horizontal">
                                 <TextBox x:Name="MaxBackupsBox" Style="{StaticResource SettingsCard.NumberBox}"
                                          h:NumericField.Min="1" h:NumericField.Max="365" TextChanged="AnyField_Changed"/>
-                                <TextBlock Text="backups" Style="{StaticResource Text.Unit}"/>
                             </StackPanel>
                         </c:SettingsCard>
                         <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Folder"
@@ -76,61 +75,69 @@
                 <TextBlock Text="Backup password" Style="{StaticResource Text.SectionHeader}"/>
                 <TextBlock Text="Encrypts every backup. It is separate from your Microsoft 365 secret and needed to restore, so keep it safe."
                            Style="{StaticResource Text.SectionDescription}"/>
-                <c:SettingsCard Icon="{StaticResource Icon.Lock}" Header="Password">
+                <c:SettingsCard Icon="{StaticResource Icon.Lock}" Header="Password" Description="At least 8 characters.">
                     <c:PasswordField x:Name="PasswordBoxCtl" Style="{StaticResource SettingsCard.PasswordField}"
                                      Placeholder="At least 8 characters" PasswordChanged="Password_Changed"/>
                 </c:SettingsCard>
-                <c:SettingsCard Icon="{StaticResource Icon.Lock}" Header="Confirm password">
+                <c:SettingsCard Icon="{StaticResource Icon.Lock}" Header="Confirm password" Description="Type it again to rule out typos.">
                     <c:PasswordField x:Name="PasswordConfirmCtl" Style="{StaticResource SettingsCard.PasswordField}"
                                      Placeholder="Repeat the password" PasswordChanged="Password_Changed"/>
                 </c:SettingsCard>
                 <TextBlock x:Name="PasswordError" Style="{StaticResource Text.CardError}"/>
 
                 <TextBlock Text="Email backups" Style="{StaticResource Text.SectionHeader}"/>
-                <c:SettingsCard Icon="{StaticResource Icon.Messages}" Header="Email each scheduled backup"
-                                Description="To the recipients below, from the sender address on the Notifications page.">
-                    <CheckBox x:Name="EmailEnabledToggle" Style="{StaticResource ToggleSwitch}"
-                              Checked="EmailEnabled_Changed" Unchecked="EmailEnabled_Changed"/>
-                </c:SettingsCard>
-                <TextBlock x:Name="EmailError" Style="{StaticResource Text.CardError}"/>
-                <Border Style="{StaticResource Card.List}">
-                    <DockPanel>
-                        <Border Style="{StaticResource CommandBar}">
+                <Expander Style="{StaticResource SettingsExpander}">
+                    <Expander.Header>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Header}" Icon="{StaticResource Icon.Messages}"
+                                        Header="Email each scheduled backup"
+                                        Description="To these recipients, from the sender address on the Notifications page.">
                             <StackPanel Orientation="Horizontal">
-                                <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add recipient" Click="AddRecipient_Click"/>
-                                <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
-                                                SelectionTarget="{Binding ElementName=RecipientsGrid}" Click="EditRecipient_Click"/>
-                                <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
-                                                SelectionTarget="{Binding ElementName=RecipientsGrid}" Click="RemoveRecipient_Click"/>
+                                <Border Style="{StaticResource Badge.Count}"><TextBlock Text="{Binding Items.Count, ElementName=RecipientsGrid}"/></Border>
+                                <CheckBox x:Name="EmailEnabledToggle" Style="{StaticResource ToggleSwitch.InHeader}"
+                                          Checked="EmailEnabled_Changed" Unchecked="EmailEnabled_Changed"/>
                             </StackPanel>
-                        </Border>
-                        <DataGrid x:Name="RecipientsGrid" Style="{StaticResource DataGrid.InCard}"
-                                  MouseDoubleClick="Grid_MouseDoubleClick">
-                            <DataGrid.Columns>
-                                <DataGridTemplateColumn Width="44" CanUserResize="False"
-                                                        HeaderTemplate="{StaticResource List.SelectHeader}"
-                                                        HeaderStyle="{StaticResource List.SelectHeaderCell}"
-                                                        CellTemplate="{StaticResource List.SelectCell}"/>
-                                <DataGridTextColumn Header="Email address" Binding="{Binding Pattern}" Width="*"
-                                                    ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                <DataGridTemplateColumn Width="76" CanUserResize="False">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0">
-                                                <Button Style="{StaticResource List.RowAction}" ToolTip="Edit" Click="EditRecipient_Click">
-                                                    <Path Data="{StaticResource Icon.Edit}"/>
-                                                </Button>
-                                                <Button Style="{StaticResource List.RowAction}" ToolTip="Remove" Click="RemoveRecipient_Click">
-                                                    <Path Data="{StaticResource Icon.Delete}"/>
-                                                </Button>
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </DockPanel>
-                </Border>
+                        </c:SettingsCard>
+                    </Expander.Header>
+                    <Border Style="{StaticResource Card.List.InExpander}">
+                        <DockPanel>
+                            <Border Style="{StaticResource CommandBar}">
+                                <StackPanel Orientation="Horizontal">
+                                    <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add recipient" Click="AddRecipient_Click"/>
+                                    <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
+                                                    SelectionTarget="{Binding ElementName=RecipientsGrid}" Click="EditRecipient_Click"/>
+                                    <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
+                                                    SelectionTarget="{Binding ElementName=RecipientsGrid}" Click="RemoveRecipient_Click"/>
+                                </StackPanel>
+                            </Border>
+                            <DataGrid x:Name="RecipientsGrid" Style="{StaticResource DataGrid.InCard}"
+                                      MouseDoubleClick="Grid_MouseDoubleClick">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Width="44" CanUserResize="False"
+                                                            HeaderTemplate="{StaticResource List.SelectHeader}"
+                                                            HeaderStyle="{StaticResource List.SelectHeaderCell}"
+                                                            CellTemplate="{StaticResource List.SelectCell}"/>
+                                    <DataGridTextColumn Header="Email address" Binding="{Binding Pattern}" Width="*"
+                                                        ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                    <DataGridTemplateColumn Width="76" CanUserResize="False">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0">
+                                                    <Button Style="{StaticResource List.RowAction}" ToolTip="Edit" Click="EditRecipient_Click">
+                                                        <Path Data="{StaticResource Icon.Edit}"/>
+                                                    </Button>
+                                                    <Button Style="{StaticResource List.RowAction}" ToolTip="Remove" Click="RemoveRecipient_Click">
+                                                        <Path Data="{StaticResource Icon.Delete}"/>
+                                                    </Button>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+                </Expander>
+                <TextBlock x:Name="EmailError" Style="{StaticResource Text.CardError}"/>
 
                 <TextBlock Text="Back up and restore now" Style="{StaticResource Text.SectionHeader}"/>
                 <c:SettingsCard Icon="{StaticResource Icon.Save}" Header="Create a backup"

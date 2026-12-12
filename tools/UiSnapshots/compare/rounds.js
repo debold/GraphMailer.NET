@@ -18,4 +18,9 @@ window.ROUNDS = [
     "seiten/backup/", "seiten/notifications/", "seiten/access-control/routing-info" ] },
   { key: "r4a", label: "Runde 4a", title: "Graph API, Notifications, Backup im Einstellungs-Layout", items: [
     "seiten/graph-api/", "seiten/notifications/", "seiten/backup/" ] },
+  { key: "r4b", label: "Runde 4b", title: "Listen aufklappbar, Einheiten im Titel, Beschreibungen, Monitoring", items: [
+    "seiten/monitoring/", "seiten/notifications/", "seiten/backup/", "seiten/graph-api/", "seiten/ip-filtering/",
+    "seiten/access-control/senders", "seiten/access-control/recipients", "seiten/access-control/validation",
+    "seiten/access-control/routing", "seiten/access-control/full", "seiten/servers-tls/window", "seiten/servers-tls/full",
+    "seiten/about/" ] },
 ];
