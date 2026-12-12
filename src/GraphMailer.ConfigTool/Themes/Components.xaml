@@ -1181,10 +1181,11 @@
     <!-- Search field in a list's command bar: takes the free width between the commands. -->
     <Style x:Key="SearchField.InCommandBar" TargetType="c:SearchField" BasedOn="{StaticResource {x:Type c:SearchField}}">
         <Setter Property="Margin" Value="4,0,8,0"/>
+        <Setter Property="MinWidth" Value="160"/>
     </Style>
     <!-- Filter drop-down in a list's command bar (e.g. Show: All / Failed). -->
     <Style x:Key="ComboBox.InCommandBar" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
-        <Setter Property="MinWidth" Value="150"/>
+        <Setter Property="MinWidth" Value="120"/>
         <Setter Property="Margin" Value="4,0,4,0"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
@@ -1280,6 +1281,10 @@
         <Setter Property="FontSize" Value="12"/>
     </Style>
     <!-- A toggle with its label inside a command bar (Logs: Live). -->
+    <Style x:Key="Text.CommandBarToggleLabel" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+        <Setter Property="Margin" Value="8,0,8,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
     <Style x:Key="CommandBar.Toggle" TargetType="StackPanel">
         <Setter Property="Orientation" Value="Horizontal"/>
         <Setter Property="VerticalAlignment" Value="Center"/>

@@ -21,7 +21,7 @@
                                     ToolTip="Reload the log every 5 seconds and jump to the newest entry. Turn off to freeze the view while reading.">
                             <CheckBox x:Name="AutoScrollCheck" Style="{StaticResource ToggleSwitch}" IsChecked="True"
                                       Checked="AutoScroll_Changed" Unchecked="AutoScroll_Changed"/>
-                            <TextBlock Text="Live" Style="{StaticResource Text.ToggleLabel}"/>
+                            <TextBlock Text="Live" Style="{StaticResource Text.CommandBarToggleLabel}"/>
                         </StackPanel>
                         <c:AppBarButton DockPanel.Dock="Right" Icon="{StaticResource Icon.Sync}" Label="Refresh"
                                         Click="BtnRefresh_Click"/>

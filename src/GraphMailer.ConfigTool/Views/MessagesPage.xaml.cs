@@ -262,7 +262,9 @@ public partial class MessagesPage : UserControl
         if (_restoringSelection) return;
         UpdateRetryButtons();
 
-        if (MessagesGrid.SelectedItem is not MessageRow row)
+        // Details for exactly one message (list/details pattern); a multi-selection keeps the
+        // full list with its Retry command instead.
+        if (MessagesGrid.SelectedItems.Count != 1 || MessagesGrid.SelectedItem is not MessageRow row)
         {
             ShowDetailsPane(false);
             return;
@@ -320,7 +322,8 @@ public partial class MessagesPage : UserControl
     {
         var count = RetryableSelection().Count;
         RetryButton.Label = count == 1 ? "Retry delivery" : $"Retry delivery ({count})";
-        RetryButton.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        RetryButton.Visibility = count > 0 && MessageDetails.Visibility != Visibility.Visible
+            ? Visibility.Visible : Visibility.Collapsed;
 
         DetailRetryButton.Visibility = MessagesGrid.SelectedItem is MessageRow shown && FailedMailRequeue.CanRetry(shown)
             ? Visibility.Visible
@@ -412,6 +415,9 @@ public partial class MessagesPage : UserControl
         MessageDetails.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         var columns = show ? Visibility.Collapsed : Visibility.Visible;
         FromColumn.Visibility = ToColumn.Visibility = AttemptsColumn.Visibility = columns;
+        // The pane carries its own Retry; the count would squeeze the search field.
+        CountText.Visibility = columns;
+        UpdateRetryButtons();
     }
 
     /// <summary>Empty fields become an em dash, so every row keeps its place in the raster.</summary>
