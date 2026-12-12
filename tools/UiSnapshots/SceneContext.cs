@@ -154,7 +154,7 @@ internal sealed class SceneContext : IDisposable
     {
         ResizeClient(Main, MainSize);
         Pump(400);
-        Save(scene, variantId, variant, RenderRoot(Main), note);
+        Save(scene, variantId, variant, RenderRoot(Main, MainSize), note);
     }
 
     /// <summary>
@@ -168,19 +168,31 @@ internal sealed class SceneContext : IDisposable
         ResizeClient(Main, MainSize);
         Pump(300);
         var scroller = Visuals.Descendants<ScrollViewer>(page)
-            .Where(s => s.ScrollableHeight > 1 && s.ComputedVerticalScrollBarVisibility == Visibility.Visible)
+            // the page's own scroller, not the inside of a list or grid (the Logs grid alone
+            // would be thousands of rows tall)
+            .Where(s => s.ScrollableHeight > 1 && s.ComputedVerticalScrollBarVisibility == Visibility.Visible
+                        && s.TemplatedParent is not ItemsControl)
             .OrderByDescending(s => s.ActualHeight)
             .FirstOrDefault();
         if (scroller is null)
         {
-            if (fallbackToWindow) Save(scene, variantId, variant, RenderRoot(Main));
+            if (fallbackToWindow) Save(scene, variantId, variant, RenderRoot(Main, MainSize));
             return;
         }
 
-        var extra = Math.Min(scroller.ScrollableHeight, 12000);
-        ResizeClient(Main, new Size(MainSize.Width, MainSize.Height + extra));
+        // The window may be shorter than designed (screen cap, see RenderRoot): what it lacks
+        // is already part of ScrollableHeight.
+        var shortfall = MainSize.Height - ((FrameworkElement)Main.Content).ActualHeight;
+        var extra = Math.Min(scroller.ScrollableHeight - Math.Max(0, shortfall), 12000);
+        if (extra < 2)
+        {
+            if (fallbackToWindow) Save(scene, variantId, variant, RenderRoot(Main, MainSize));
+            return;
+        }
+        var full = new Size(MainSize.Width, MainSize.Height + extra);
+        ResizeClient(Main, full);
         Pump(600);
-        Save(scene, variantId, variant, RenderRoot(Main), "Fenster so hoch gezogen, dass die Seite ohne Scrollen passt.");
+        Save(scene, variantId, variant, RenderRoot(Main, full), "Fenster so hoch gezogen, dass die Seite ohne Scrollen passt.");
         ResizeClient(Main, MainSize);
         Pump(300);
     }
@@ -300,11 +312,39 @@ internal sealed class SceneContext : IDisposable
 
     // ── Rendering ─────────────────────────────────────────────────────────────
 
-    private BitmapSource RenderRoot(Window window)
+    private BitmapSource RenderRoot(Window window) => RenderRoot(window, null);
+
+    /// <summary>
+    /// Renders the window content at <paramref name="target"/> (default: as laid out). When
+    /// Windows kept the window smaller than asked — the CI runner's screen is small and Windows
+    /// caps window sizes to it — the content is briefly taken out of the window and laid out at
+    /// the target size on its own, which gives the same layout without the cap.
+    /// </summary>
+    private BitmapSource RenderRoot(Window window, Size? target)
     {
         var root = (FrameworkElement)window.Content;
-        var size = new Size(root.ActualWidth, root.ActualHeight);
-        return RenderElement(root, size, window.Background ?? Brushes.White);
+        var size = target ?? new Size(root.ActualWidth, root.ActualHeight);
+        var background = window.Background ?? Brushes.White;
+        if (Math.Abs(root.ActualWidth - size.Width) < 1 && Math.Abs(root.ActualHeight - size.Height) < 1)
+            return RenderElement(root, size, background);
+
+        window.Content = null;
+        try
+        {
+            for (var pass = 0; pass < 3; pass++)
+            {
+                root.Measure(size);
+                root.Arrange(new Rect(size));
+                root.UpdateLayout();
+                Pump(250);   // size-dependent drawing (charts) reacts to SizeChanged
+            }
+            return RenderElement(root, size, background);
+        }
+        finally
+        {
+            window.Content = root;
+            Pump(300);
+        }
     }
 
     /// <summary>

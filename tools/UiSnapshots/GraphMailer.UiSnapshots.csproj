@@ -31,6 +31,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The dialogs set Icon="/Assets/graphmailer.ico", which resolves against the entry assembly:
+         that is this exe here, not the ConfigTool, so it needs its own copy. -->
+    <Resource Include="..\..\src\GraphMailer.ConfigTool\Assets\graphmailer.ico" Link="Assets\graphmailer.ico" />
     <EmbeddedResource Include="compare\*.html;compare\*.css;compare\*.js" LogicalName="compare/%(Filename)%(Extension)" />
   </ItemGroup>
 
