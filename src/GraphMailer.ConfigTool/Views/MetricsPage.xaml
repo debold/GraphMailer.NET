@@ -97,71 +97,19 @@
                                                                 <ColumnDefinition Width="12"/>
                                                                 <ColumnDefinition Width="*"/>
                                                         </Grid.ColumnDefinitions>
-                                                        <Border Grid.Column="0"
-                                                                Style="{StaticResource Card.Kpi}">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="Received"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="OvReceived"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue}"/>
-                                                                        <TextBlock Text="mails accepted"
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
-                                                        <Border Grid.Column="2"
-                                                                Style="{StaticResource Card.Kpi}">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="Delivered"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="OvDelivered"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue.Accent}"/>
-                                                                        <TextBlock Text="via Graph API"
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
-                                                        <Border Grid.Column="4"
-                                                                Style="{StaticResource Card.Kpi}">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="Failed"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="OvFailed"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue.Critical}"/>
-                                                                        <TextBlock x:Name="OvFailedSub"
-                                                                                   Text="permanently failed"
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
+                                                        <c:StatusTile x:Name="OvReceived" Grid.Column="0" Style="{StaticResource StatusTile.Kpi}" Title="Received"
+                                                                      Icon="{StaticResource Icon.Messages}" Caption="mails accepted"/>
+                                                        <c:StatusTile x:Name="OvDelivered" Grid.Column="2" Style="{StaticResource StatusTile.Kpi}" Title="Delivered"
+                                                                      Icon="{StaticResource Icon.Cloud}" Caption="via Graph API"/>
+                                                        <c:StatusTile x:Name="OvFailed" Grid.Column="4" Style="{StaticResource StatusTile.Kpi}" Title="Failed"
+                                                                      Icon="{StaticResource Icon.Error}" Caption="permanently failed"/>
                                                         <!-- Malware next to Failed: both answer "what did not get
                                                              through". The subtitle carries whether anything was
                                                              actually stopped — in audit mode nothing was. -->
-                                                        <Border Grid.Column="6"
-                                                                Style="{StaticResource Card.Kpi}">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="Malware"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="OvMalware"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue}"/>
-                                                                        <TextBlock x:Name="OvMalwareSub"
-                                                                                   Text="found by the scanner"
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
-                                                        <Border Grid.Column="8"
-                                                                Style="{StaticResource Card.Kpi}">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="Success Rate"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="OvSuccessRate"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue.Success}"/>
-                                                                        <TextBlock Text="delivered / (delivered + failed)"
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
+                                                        <c:StatusTile x:Name="OvMalware" Grid.Column="6" Style="{StaticResource StatusTile.Kpi}" Title="Malware"
+                                                                      Icon="{StaticResource Icon.Malware}" Caption="found by the scanner"/>
+                                                        <c:StatusTile x:Name="OvSuccessRate" Grid.Column="8" Style="{StaticResource StatusTile.Kpi}" Title="Success Rate"
+                                                                      Icon="{StaticResource Icon.Success}" Caption="delivered / (delivered + failed)"/>
                                                 </Grid>
 
                                                 <Border Style="{StaticResource Card}"
@@ -208,57 +156,14 @@
                                                                 <ColumnDefinition Width="12"/>
                                                                 <ColumnDefinition Width="*"/>
                                                         </Grid.ColumnDefinitions>
-                                                        <Border Grid.Column="0"
-                                                                Style="{StaticResource Card.Kpi}">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="Volume"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="OvVolume"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue}"/>
-                                                                        <TextBlock x:Name="OvVolumeSub"
-                                                                                   Text="Ø per mail"
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
-                                                        <Border Grid.Column="2"
-                                                                Style="{StaticResource Card.Kpi}">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="Avg. Delivery"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="OvAvgDelivery"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue}"/>
-                                                                        <TextBlock x:Name="OvAvgDeliverySub"
-                                                                                   Text="max —"
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
-                                                        <Border Grid.Column="4"
-                                                                Style="{StaticResource Card.Kpi}">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="Unique Senders"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="OvSenders"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue}"/>
-                                                                        <TextBlock x:Name="OvSendersSub"
-                                                                                   Text=""
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
-                                                        <Border Grid.Column="6"
-                                                                Style="{StaticResource Card.Kpi}">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="Queued Now"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="OvQueuedNow"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue}"/>
-                                                                        <TextBlock Text="waiting for delivery"
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
+                                                        <c:StatusTile x:Name="OvVolume" Grid.Column="0" Style="{StaticResource StatusTile.Kpi}" Title="Volume"
+                                                                      Icon="{StaticResource Icon.Document}" Caption="Ø per mail"/>
+                                                        <c:StatusTile x:Name="OvAvgDelivery" Grid.Column="2" Style="{StaticResource StatusTile.Kpi}" Title="Avg. Delivery"
+                                                                      Icon="{StaticResource Icon.Timer}" Caption="max —"/>
+                                                        <c:StatusTile x:Name="OvSenders" Grid.Column="4" Style="{StaticResource StatusTile.Kpi}" Title="Unique Senders"
+                                                                      Icon="{StaticResource Icon.People}"/>
+                                                        <c:StatusTile x:Name="OvQueuedNow" Grid.Column="6" Style="{StaticResource StatusTile.Kpi}" Title="Queued Now"
+                                                                      Icon="{StaticResource Icon.Queue}" Caption="waiting for delivery"/>
                                                 </Grid>
 
                                         </StackPanel>
@@ -283,74 +188,16 @@
                                                                 <ColumnDefinition Width="12"/>
                                                                 <ColumnDefinition Width="*"/>
                                                         </Grid.ColumnDefinitions>
-                                                        <Border Grid.Column="0"
-                                                                Style="{StaticResource Card}"
-                                                                Padding="14,13">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="Sessions"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="RcSessions"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue}"/>
-                                                                        <TextBlock Text="excl. own health probes"
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
-                                                        <Border Grid.Column="2"
-                                                                Style="{StaticResource Card}"
-                                                                Padding="14,13">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="Aborted (no QUIT)"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="RcAborted"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue.Warning}"/>
-                                                                        <TextBlock x:Name="RcAbortedSub"
-                                                                                   Text=""
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
-                                                        <Border Grid.Column="4"
-                                                                Style="{StaticResource Card}"
-                                                                Padding="14,13">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="Rejected"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="RcRejected"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue.Critical}"/>
-                                                                        <TextBlock Text="by filter / auth / policy"
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
-                                                        <Border Grid.Column="6"
-                                                                Style="{StaticResource Card}"
-                                                                Padding="14,13">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="TLS Share"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="RcTlsShare"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue.Success}"/>
-                                                                        <TextBlock x:Name="RcTlsShareSub"
-                                                                                   Text=""
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
-                                                        <Border Grid.Column="8"
-                                                                Style="{StaticResource Card}"
-                                                                Padding="14,13">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="Auth Share"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="RcAuthShare"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue}"/>
-                                                                        <TextBlock x:Name="RcAuthShareSub"
-                                                                                   Text=""
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
+                                                        <c:StatusTile x:Name="RcSessions" Grid.Column="0" Style="{StaticResource StatusTile.Kpi}" Title="Sessions"
+                                                                      Icon="{StaticResource Icon.Server}" Caption="excl. own health probes"/>
+                                                        <c:StatusTile x:Name="RcAborted" Grid.Column="2" Style="{StaticResource StatusTile.Kpi}" Title="Aborted (no QUIT)"
+                                                                      Icon="{StaticResource Icon.Prohibited}"/>
+                                                        <c:StatusTile x:Name="RcRejected" Grid.Column="4" Style="{StaticResource StatusTile.Kpi}" Title="Rejected"
+                                                                      Icon="{StaticResource Icon.Prohibited}" Caption="by filter / auth / policy"/>
+                                                        <c:StatusTile x:Name="RcTlsShare" Grid.Column="6" Style="{StaticResource StatusTile.Kpi}" Title="TLS Share"
+                                                                      Icon="{StaticResource Icon.Lock}"/>
+                                                        <c:StatusTile x:Name="RcAuthShare" Grid.Column="8" Style="{StaticResource StatusTile.Kpi}" Title="Auth Share"
+                                                                      Icon="{StaticResource Icon.Access}"/>
                                                 </Grid>
 
                                                 <Grid Margin="0,0,0,14">
@@ -586,56 +433,14 @@
                                                                 <ColumnDefinition Width="12"/>
                                                                 <ColumnDefinition Width="*"/>
                                                         </Grid.ColumnDefinitions>
-                                                        <Border Grid.Column="0"
-                                                                Style="{StaticResource Card.Kpi}">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="Delivered"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="DlDelivered"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue.Accent}"/>
-                                                                        <TextBlock Text="via Graph API"
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
-                                                        <Border Grid.Column="2"
-                                                                Style="{StaticResource Card.Kpi}">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="Avg. Delivery Time"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="DlAvgTime"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue}"/>
-                                                                        <TextBlock x:Name="DlAvgTimeSub"
-                                                                                   Text="max —"
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
-                                                        <Border Grid.Column="4"
-                                                                Style="{StaticResource Card.Kpi}">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="First-Try Rate"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="DlFirstTry"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue.Success}"/>
-                                                                        <TextBlock x:Name="DlFirstTrySub"
-                                                                                   Text=""
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
-                                                        <Border Grid.Column="6"
-                                                                Style="{StaticResource Card.Kpi}">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="Retries / Mail"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="DlRetriesPerMail"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue}"/>
-                                                                        <TextBlock Text="Ø over all delivered"
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
+                                                        <c:StatusTile x:Name="DlDelivered" Grid.Column="0" Style="{StaticResource StatusTile.Kpi}" Title="Delivered"
+                                                                      Icon="{StaticResource Icon.Cloud}" Caption="via Graph API"/>
+                                                        <c:StatusTile x:Name="DlAvgTime" Grid.Column="2" Style="{StaticResource StatusTile.Kpi}" Title="Avg. Delivery Time"
+                                                                      Icon="{StaticResource Icon.Timer}" Caption="max —"/>
+                                                        <c:StatusTile x:Name="DlFirstTry" Grid.Column="4" Style="{StaticResource StatusTile.Kpi}" Title="First-Try Rate"
+                                                                      Icon="{StaticResource Icon.Success}"/>
+                                                        <c:StatusTile x:Name="DlRetriesPerMail" Grid.Column="6" Style="{StaticResource StatusTile.Kpi}" Title="Retries / Mail"
+                                                                      Icon="{StaticResource Icon.Sync}" Caption="Ø over all delivered"/>
                                                 </Grid>
 
                                                 <Grid Margin="0,0,0,14">
@@ -722,54 +527,14 @@
                                                                 <ColumnDefinition Width="12"/>
                                                                 <ColumnDefinition Width="*"/>
                                                         </Grid.ColumnDefinitions>
-                                                        <Border Grid.Column="0"
-                                                                Style="{StaticResource Card.Kpi}">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="Queue Latency Ø"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="E2AvgLatency"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue}"/>
-                                                                        <TextBlock Text="receipt → delivered"
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
-                                                        <Border Grid.Column="2"
-                                                                Style="{StaticResource Card.Kpi}">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="Queue Latency P95"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="E2P95Latency"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue}"/>
-                                                                        <TextBlock Text="95 % delivered faster"
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
-                                                        <Border Grid.Column="4"
-                                                                Style="{StaticResource Card.Kpi}">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="Queue Latency Max"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="E2MaxLatency"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue.Warning}"/>
-                                                                        <TextBlock Text="delivered within retry window"
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
-                                                        <Border Grid.Column="6"
-                                                                Style="{StaticResource Card.Kpi}">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="First-Try Rate"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="E2FirstTry"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue.Success}"/>
-                                                                        <TextBlock Text="delivered on the 1st attempt"
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
+                                                        <c:StatusTile x:Name="E2AvgLatency" Grid.Column="0" Style="{StaticResource StatusTile.Kpi}" Title="Queue Latency Ø"
+                                                                      Icon="{StaticResource Icon.Timer}" Caption="receipt → delivered"/>
+                                                        <c:StatusTile x:Name="E2P95Latency" Grid.Column="2" Style="{StaticResource StatusTile.Kpi}" Title="Queue Latency P95"
+                                                                      Icon="{StaticResource Icon.Timer}" Caption="95 % delivered faster"/>
+                                                        <c:StatusTile x:Name="E2MaxLatency" Grid.Column="4" Style="{StaticResource StatusTile.Kpi}" Title="Queue Latency Max"
+                                                                      Icon="{StaticResource Icon.Timer}" Caption="delivered within retry window"/>
+                                                        <c:StatusTile x:Name="E2FirstTry" Grid.Column="6" Style="{StaticResource StatusTile.Kpi}" Title="First-Try Rate"
+                                                                      Icon="{StaticResource Icon.Success}" Caption="delivered on the 1st attempt"/>
                                                 </Grid>
 
                                                 <Grid Margin="0,0,0,14">
@@ -826,57 +591,14 @@
                                                                 <ColumnDefinition Width="12"/>
                                                                 <ColumnDefinition Width="*"/>
                                                         </Grid.ColumnDefinitions>
-                                                        <Border Grid.Column="0"
-                                                                Style="{StaticResource Card.Kpi}">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="Memory (latest)"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="PerfMemory"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue.Accent}"/>
-                                                                        <TextBlock x:Name="PerfMemorySub"
-                                                                                   Text=""
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
-                                                        <Border Grid.Column="2"
-                                                                Style="{StaticResource Card.Kpi}">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="CPU (latest)"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="PerfCpu"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue}"/>
-                                                                        <TextBlock x:Name="PerfCpuSub"
-                                                                                   Text=""
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
-                                                        <Border Grid.Column="4"
-                                                                Style="{StaticResource Card.Kpi}">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="Disk Free (latest)"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="PerfDisk"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue.Success}"/>
-                                                                        <TextBlock Text=""
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
-                                                        <Border Grid.Column="6"
-                                                                Style="{StaticResource Card.Kpi}">
-                                                                <StackPanel>
-                                                                        <TextBlock Text="metrics.db"
-                                                                                   Style="{StaticResource LabelText}"/>
-                                                                        <TextBlock x:Name="SrvDbSize"
-                                                                                   Text="—"
-                                                                                   Style="{StaticResource Text.KpiValue}"/>
-                                                                        <TextBlock x:Name="SrvDbSizeSub"
-                                                                                   Text=""
-                                                                                   Style="{StaticResource Text.KpiCaption}"/>
-                                                                </StackPanel>
-                                                        </Border>
+                                                        <c:StatusTile x:Name="PerfMemory" Grid.Column="0" Style="{StaticResource StatusTile.Kpi}" Title="Memory (latest)"
+                                                                      Icon="{StaticResource Icon.Metrics}"/>
+                                                        <c:StatusTile x:Name="PerfCpu" Grid.Column="2" Style="{StaticResource StatusTile.Kpi}" Title="CPU (latest)"
+                                                                      Icon="{StaticResource Icon.Metrics}"/>
+                                                        <c:StatusTile x:Name="PerfDisk" Grid.Column="4" Style="{StaticResource StatusTile.Kpi}" Title="Disk Free (latest)"
+                                                                      Icon="{StaticResource Icon.Folder}"/>
+                                                        <c:StatusTile x:Name="SrvDbSize" Grid.Column="6" Style="{StaticResource StatusTile.Kpi}" Title="metrics.db"
+                                                                      Icon="{StaticResource Icon.Document}"/>
                                                 </Grid>
 
                                                 <Border Style="{StaticResource Card}">

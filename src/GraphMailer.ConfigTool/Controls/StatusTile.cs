@@ -28,6 +28,10 @@ public class StatusTile : Control
     public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(
         nameof(Value), typeof(string), typeof(StatusTile), new FrameworkPropertyMetadata("—"));
 
+    /// <summary>Optional short line under the value (Metrics: "max 2.80 s"); hidden while empty.</summary>
+    public static readonly DependencyProperty CaptionProperty = DependencyProperty.Register(
+        nameof(Caption), typeof(string), typeof(StatusTile), new FrameworkPropertyMetadata(string.Empty));
+
     public static readonly DependencyProperty ValueIconProperty = DependencyProperty.Register(
         nameof(ValueIcon), typeof(Geometry), typeof(StatusTile), new FrameworkPropertyMetadata(null));
 
@@ -53,6 +57,12 @@ public class StatusTile : Control
     {
         get => (string)GetValue(ValueProperty);
         set => SetValue(ValueProperty, value);
+    }
+
+    public string Caption
+    {
+        get => (string)GetValue(CaptionProperty);
+        set => SetValue(CaptionProperty, value ?? string.Empty);
     }
 
     public Geometry? ValueIcon

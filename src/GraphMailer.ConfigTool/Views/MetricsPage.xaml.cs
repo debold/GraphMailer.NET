@@ -126,7 +126,7 @@ public partial class MetricsPage : UserControl
             E2AvgLatency, E2P95Latency, E2MaxLatency, E2FirstTry,
             PerfMemory, PerfCpu, PerfDisk, SrvDbSize,
         })
-            t.Text = "—";
+            t.Value = "—";
 
         _memSamples = [];
         _cpuSamples = [];
@@ -159,30 +159,31 @@ public partial class MetricsPage : UserControl
         var sent = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
         var failed = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='failed' AND occurred_at >= $c", cutoff);
 
-        OvReceived.Text = Num(received);
-        OvDelivered.Text = Num(sent);
-        OvFailed.Text = Num(failed);
-        OvSuccessRate.Text = sent + failed > 0 ? $"{sent * 100.0 / (sent + failed):F1} %" : "—";
+        OvReceived.Value = Num(received);
+        OvDelivered.Value = Num(sent);
+        OvFailed.Value = Num(failed);
+        OvFailed.Severity = failed > 0 ? Severity.Critical : Severity.Neutral;
+        OvSuccessRate.Value = sent + failed > 0 ? $"{sent * 100.0 / (sent + failed):F1} %" : "—";
 
         var volume = QueryLong(conn, "SELECT COALESCE(SUM(size_bytes),0) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
-        OvVolume.Text = volume > 0 ? FormatBytes(volume) : "—";
-        OvVolumeSub.Text = sent > 0 ? $"Ø {FormatBytes(volume / sent)} per mail" : "Ø per mail";
+        OvVolume.Value = volume > 0 ? FormatBytes(volume) : "—";
+        OvVolume.Caption = sent > 0 ? $"Ø {FormatBytes(volume / sent)} per mail" : "Ø per mail";
 
         var avgMs = QueryDouble(conn, "SELECT AVG(duration_ms) FROM email_events WHERE event_type='sent' AND duration_ms > 0 AND occurred_at >= $c", cutoff);
         var maxMs = QueryDouble(conn, "SELECT MAX(duration_ms) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
-        OvAvgDelivery.Text = avgMs.HasValue ? FormatMs(avgMs.Value) : "—";
-        OvAvgDeliverySub.Text = maxMs.HasValue ? $"max {FormatMs(maxMs.Value)}" : "max —";
+        OvAvgDelivery.Value = avgMs.HasValue ? FormatMs(avgMs.Value) : "—";
+        OvAvgDelivery.Caption = maxMs.HasValue ? $"max {FormatMs(maxMs.Value)}" : "max —";
 
-        OvSenders.Text = Num(QueryLong(conn, "SELECT COUNT(DISTINCT from_addr) FROM email_events WHERE event_type='sent' AND from_addr<>'' AND occurred_at >= $c", cutoff));
+        OvSenders.Value = Num(QueryLong(conn, "SELECT COUNT(DISTINCT from_addr) FROM email_events WHERE event_type='sent' AND from_addr<>'' AND occurred_at >= $c", cutoff));
         var topSender = QueryString(conn, "SELECT from_addr FROM email_events WHERE event_type='sent' AND from_addr<>'' AND occurred_at >= $c GROUP BY from_addr ORDER BY COUNT(*) DESC LIMIT 1", cutoff);
-        OvSendersSub.Text = topSender is not null ? $"top: {topSender}" : "";
+        OvSenders.Caption = topSender is not null ? $"top: {topSender}" : "";
 
-        OvQueuedNow.Text = Num(CountQueueFiles());
+        OvQueuedNow.Value = Num(CountQueueFiles());
 
         // Same figures as the Reception card and the Status tile, from the same query.
         var malware = MalwareStatsReader.Read(conn, DateTime.UtcNow.AddDays(-_rangeDays));
-        OvMalware.Text = Num(malware.Total);
-        OvMalwareSub.Text = malware switch
+        OvMalware.Value = Num(malware.Total);
+        OvMalware.Caption = malware switch
         {
             { Any: false } => "none found",
             { Audited: 0 } => "blocked before queueing",
@@ -190,11 +191,11 @@ public partial class MetricsPage : UserControl
             _ => $"{malware.Blocked} blocked, {malware.Audited} delivered",
         };
         // Red only when something got through — a blocked finding means the filter worked.
-        OvMalware.SetResourceReference(TextBlock.ForegroundProperty,
-            malware.Audited > 0 ? "SystemFillColorCriticalBrush" : "TextFillColorPrimaryBrush");
+        // Only malware that got through (audit mode) needs a look; blocked malware is the scanner working.
+        OvMalware.Severity = malware.Audited > 0 ? Severity.Critical : Severity.Neutral;
 
         var permanentFailed = TryQueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='failed' AND permanent=1 AND occurred_at >= $c", cutoff);
-        OvFailedSub.Text = permanentFailed.HasValue ? $"{permanentFailed.Value} rejected permanently" : "permanently failed";
+        OvFailed.Caption = permanentFailed.HasValue ? $"{permanentFailed.Value} rejected permanently" : "permanently failed";
 
         // Daily chart: hourly buckets for the 24 h range, daily buckets otherwise.
         _dailyBars = ReadFlowBars(conn, cutoff);
@@ -272,16 +273,17 @@ public partial class MetricsPage : UserControl
             }
         }
 
-        RcSessions.Text = Num(sessions);
-        RcAborted.Text = Num(aborted);
-        RcAbortedSub.Text = sessions > 0 ? $"{aborted * 100.0 / sessions:F1} % of sessions" : "";
-        RcTlsShare.Text = sessions > 0 ? $"{tls * 100.0 / sessions:F0} %" : "—";
-        RcTlsShareSub.Text = sessions > 0 ? $"{Num(tls)} encrypted sessions" : "";
-        RcAuthShare.Text = sessions > 0 ? $"{auth * 100.0 / sessions:F0} %" : "—";
-        RcAuthShareSub.Text = sessions > 0 ? $"{Num(auth)} authenticated" : "";
+        RcSessions.Value = Num(sessions);
+        RcAborted.Value = Num(aborted);
+        RcAborted.Caption = sessions > 0 ? $"{aborted * 100.0 / sessions:F1} % of sessions" : "";
+        RcTlsShare.Value = sessions > 0 ? $"{tls * 100.0 / sessions:F0} %" : "—";
+        RcTlsShare.Caption = sessions > 0 ? $"{Num(tls)} encrypted sessions" : "";
+        RcAuthShare.Value = sessions > 0 ? $"{auth * 100.0 / sessions:F0} %" : "—";
+        RcAuthShare.Caption = sessions > 0 ? $"{Num(auth)} authenticated" : "";
 
         var rejectedTotal = QueryLong(conn, "SELECT COALESCE(SUM(count),0) FROM smtp_rejection_stats WHERE bucket_hour >= $c", cutoffBucket);
-        RcRejected.Text = Num(rejectedTotal);
+        RcRejected.Value = Num(rejectedTotal);
+        RcRejected.Severity = rejectedTotal > 0 ? Severity.Warning : Severity.Neutral;
 
         // Aborted sessions by last stage
         var stages = ReadNameCounts(conn, """
@@ -462,19 +464,19 @@ public partial class MetricsPage : UserControl
     private void LoadDelivery(SqliteConnection conn, string cutoff)
     {
         var sent = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
-        DlDelivered.Text = Num(sent);
+        DlDelivered.Value = Num(sent);
 
         var avgMs = QueryDouble(conn, "SELECT AVG(duration_ms) FROM email_events WHERE event_type='sent' AND duration_ms > 0 AND occurred_at >= $c", cutoff);
         var maxMs = QueryDouble(conn, "SELECT MAX(duration_ms) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
-        DlAvgTime.Text = avgMs.HasValue ? FormatMs(avgMs.Value) : "—";
-        DlAvgTimeSub.Text = maxMs.HasValue ? $"max {FormatMs(maxMs.Value)}" : "max —";
+        DlAvgTime.Value = avgMs.HasValue ? FormatMs(avgMs.Value) : "—";
+        DlAvgTime.Caption = maxMs.HasValue ? $"max {FormatMs(maxMs.Value)}" : "max —";
 
         var firstTry = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND retry_count=0 AND occurred_at >= $c", cutoff);
-        DlFirstTry.Text = sent > 0 ? $"{firstTry * 100.0 / sent:F1} %" : "—";
-        DlFirstTrySub.Text = sent > 0 ? $"{Num(firstTry)} without retry" : "";
+        DlFirstTry.Value = sent > 0 ? $"{firstTry * 100.0 / sent:F1} %" : "—";
+        DlFirstTry.Caption = sent > 0 ? $"{Num(firstTry)} without retry" : "";
 
         var totalRetries = QueryLong(conn, "SELECT COALESCE(SUM(retry_count),0) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
-        DlRetriesPerMail.Text = sent > 0 ? $"{(double)totalRetries / sent:F2}" : "—";
+        DlRetriesPerMail.Value = sent > 0 ? $"{(double)totalRetries / sent:F2}" : "—";
 
         // Retry histogram (attempts until success = retry_count + 1)
         var histogram = new List<(string Name, long Count)>
@@ -541,8 +543,8 @@ public partial class MetricsPage : UserControl
     {
         var avg = QueryDouble(conn, "SELECT AVG(queue_latency_ms) FROM email_events WHERE event_type='sent' AND queue_latency_ms > 0 AND occurred_at >= $c", cutoff);
         var max = QueryDouble(conn, "SELECT MAX(queue_latency_ms) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
-        E2AvgLatency.Text = avg.HasValue ? FormatMs(avg.Value) : "—";
-        E2MaxLatency.Text = max is > 0 ? FormatMs(max.Value) : "—";
+        E2AvgLatency.Value = avg.HasValue ? FormatMs(avg.Value) : "—";
+        E2MaxLatency.Value = max is > 0 ? FormatMs(max.Value) : "—";
 
         var count = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND queue_latency_ms > 0 AND occurred_at >= $c", cutoff);
         if (count > 0)
@@ -555,18 +557,18 @@ public partial class MetricsPage : UserControl
                 """;
             cmd.Parameters.AddWithValue("$c", cutoff);
             cmd.Parameters.AddWithValue("$o", Math.Max(0, (long)Math.Ceiling(count * 0.95) - 1));
-            E2P95Latency.Text = cmd.ExecuteScalar() is long p95 ? FormatMs(p95) : "—";
+            E2P95Latency.Value = cmd.ExecuteScalar() is long p95 ? FormatMs(p95) : "—";
         }
         else
         {
-            E2P95Latency.Text = "—";
+            E2P95Latency.Value = "—";
         }
 
         var received = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='received' AND occurred_at >= $c", cutoff);
         var sent = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
         var failed = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='failed' AND occurred_at >= $c", cutoff);
         var firstTry = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND retry_count=0 AND occurred_at >= $c", cutoff);
-        E2FirstTry.Text = sent > 0 ? $"{firstTry * 100.0 / sent:F1} %" : "—";
+        E2FirstTry.Value = sent > 0 ? $"{firstTry * 100.0 / sent:F1} %" : "—";
 
         E2Funnel.ItemsSource = new List<HBarRow>
         {
@@ -595,21 +597,21 @@ public partial class MetricsPage : UserControl
         _cpuSamples = QueryPerfSamples(conn, "cpu_percent", perfCutoff);
         _diskSamples = QueryPerfSamples(conn, "disk_free_percent", perfCutoff);
 
-        PerfMemory.Text = _memSamples.Count > 0 ? $"{_memSamples.Last():F0} MB" : "—";
-        PerfMemorySub.Text = _memSamples.Count > 0 ? $"peak {_memSamples.Max():F0} MB" : "";
-        PerfCpu.Text = _cpuSamples.Count > 0 ? $"{_cpuSamples.Last():F1} %" : "—";
-        PerfCpuSub.Text = _cpuSamples.Count > 0 ? $"peak {_cpuSamples.Max():F1} %" : "";
-        PerfDisk.Text = _diskSamples.Count > 0 ? $"{_diskSamples.Last():F1} %" : "—";
+        PerfMemory.Value = _memSamples.Count > 0 ? $"{_memSamples.Last():F0} MB" : "—";
+        PerfMemory.Caption = _memSamples.Count > 0 ? $"peak {_memSamples.Max():F0} MB" : "";
+        PerfCpu.Value = _cpuSamples.Count > 0 ? $"{_cpuSamples.Last():F1} %" : "—";
+        PerfCpu.Caption = _cpuSamples.Count > 0 ? $"peak {_cpuSamples.Max():F1} %" : "";
+        PerfDisk.Value = _diskSamples.Count > 0 ? $"{_diskSamples.Last():F1} %" : "—";
 
         try
         {
             var info = new FileInfo(DbPath);
-            SrvDbSize.Text = info.Exists ? FormatBytes(info.Length) : "—";
-            SrvDbSizeSub.Text = "on-disk size";
+            SrvDbSize.Value = info.Exists ? FormatBytes(info.Length) : "—";
+            SrvDbSize.Caption = "on-disk size";
         }
         catch
         {
-            SrvDbSize.Text = "—";
+            SrvDbSize.Value = "—";
         }
 
         NoPerfText.Visibility = (_memSamples.Count < 2 && _cpuSamples.Count < 2 && _diskSamples.Count < 2)

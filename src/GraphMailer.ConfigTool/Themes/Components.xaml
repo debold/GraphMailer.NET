@@ -661,6 +661,7 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
                                 <Path Style="{StaticResource IconPath}" Width="20" Height="20"
                                       HorizontalAlignment="Left"
@@ -686,10 +687,19 @@
                                            FontWeight="SemiBold"
                                            VerticalAlignment="Center"
                                            TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="CaptionPart" Grid.Row="2" Grid.ColumnSpan="2"
+                                           Margin="0,2,0,0"
+                                           Text="{TemplateBinding Caption}"
+                                           Style="{StaticResource CaptionTextBlockStyle}"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                           TextTrimming="CharacterEllipsis"/>
                             </Grid>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="Caption" Value="">
+                            <Setter TargetName="CaptionPart" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
                         <Trigger Property="ValueIcon" Value="{x:Null}">
                             <Setter TargetName="ValueIconPart" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="ValuePart" Property="Grid.Column" Value="0"/>
@@ -721,6 +731,10 @@
     <!-- Health area tile: state word with its glyph instead of a big number. -->
     <Style x:Key="StatusTile.State" TargetType="c:StatusTile" BasedOn="{StaticResource {x:Type c:StatusTile}}">
         <Setter Property="FontSize" Value="18"/>
+    </Style>
+    <!-- Metrics: the same tile, a little smaller value, with the caption line under it. -->
+    <Style x:Key="StatusTile.Kpi" TargetType="c:StatusTile" BasedOn="{StaticResource {x:Type c:StatusTile}}">
+        <Setter Property="FontSize" Value="24"/>
     </Style>
 
     <!-- ── InfoBar ───────────────────────────────────────────────────────── -->
