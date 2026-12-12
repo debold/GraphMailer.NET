@@ -11,6 +11,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Data.Sqlite;
+using GraphMailer.ConfigTool.Controls;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.ConfigTool.Services;
 using GraphMailer.Service.Configuration;
@@ -102,6 +103,7 @@ public partial class StatusPage : UserControl
         {
             KpiDelivered.Text = delivered.ToString(); KpiDeliveredSub.Text = "sent today (UTC)";
             KpiFailed.Text = failed.ToString(); KpiFailedSub.Text = "failed today (UTC)";
+            SetAlarm(KpiFailed, failed > 0);
         }
 
         KpiQueued.Text = queued.ToString(); KpiQueuedSub.Text = "messages in queue";
@@ -127,7 +129,7 @@ public partial class StatusPage : UserControl
             };
             // Red only when something actually got through. A blocked finding means the filter
             // did its job, and colouring that as an alarm would train the operator to ignore it.
-            KpiMalware.Foreground = (Brush)FindResource(malware.Audited > 0 ? "DangerBrush" : "TextBrush");
+            SetAlarm(KpiMalware, malware.Audited > 0);
         }
 
         var (uptimeText, uptimeSub) = await Task.Run(GetServiceUptime);
@@ -179,10 +181,9 @@ public partial class StatusPage : UserControl
 
         UpdLatestVersion.Text = status.LatestVersion;
         UpdStatusBadge.Visibility = Visibility.Visible;
-        UpdStatusText.Text = status.UpdateAvailable ? "Update available" : "Up to date";
-        (UpdStatusBadge.Background, UpdStatusText.Foreground) = status.UpdateAvailable
-            ? ((Brush)new SolidColorBrush(Color.FromRgb(0xFF, 0xF4, 0xCE)), new SolidColorBrush(Color.FromRgb(0x7A, 0x57, 0x00)))
-            : (new SolidColorBrush(Color.FromRgb(0xDF, 0xF6, 0xDD)), new SolidColorBrush(Color.FromRgb(0x0F, 0x7B, 0x0F)));
+        UpdStatusBadge.Text = status.UpdateAvailable ? "Update available" : "Up to date";
+        // Same mapping as the navigation badge: an available update is good news, not a warning.
+        UpdStatusBadge.Severity = status.UpdateAvailable ? Severity.Success : Severity.Neutral;
 
         string detail;
         if (status.LastError is { } error)
@@ -254,7 +255,7 @@ public partial class StatusPage : UserControl
         var (state, exists) = QueryServiceState();
         bool running = state == "RUNNING";
 
-        SvcStatusText.Text = state switch
+        SvcStatusBadge.Text = state switch
         {
             "RUNNING" => "Running",
             "STOPPED" => "Stopped",
@@ -265,13 +266,12 @@ public partial class StatusPage : UserControl
             _ => state,
         };
 
-        (SvcStatusBadge.Background, SvcStatusText.Foreground) = state switch
+        SvcStatusBadge.Severity = state switch
         {
-            "RUNNING" => ((Brush)new SolidColorBrush(Color.FromRgb(0xDF, 0xF6, 0xDD)), new SolidColorBrush(Color.FromRgb(0x0F, 0x7B, 0x0F))),
-            "STOPPED" => (new SolidColorBrush(Color.FromRgb(0xFD, 0xE7, 0xE9)), new SolidColorBrush(Color.FromRgb(0xC4, 0x2B, 0x1C))),
-            "Not Installed" => (new SolidColorBrush(Color.FromRgb(0xF0, 0xF0, 0xF0)), new SolidColorBrush(Color.FromRgb(0x61, 0x61, 0x61))),
-            "Pending Deletion" => (new SolidColorBrush(Color.FromRgb(0xFF, 0xF4, 0xCE)), new SolidColorBrush(Color.FromRgb(0x7A, 0x57, 0x00))),
-            _ => (new SolidColorBrush(Color.FromRgb(0xFF, 0xF4, 0xCE)), new SolidColorBrush(Color.FromRgb(0x7A, 0x57, 0x00))),
+            "RUNNING" => Severity.Success,
+            "STOPPED" => Severity.Critical,
+            "Not Installed" => Severity.Neutral,
+            _ => Severity.Warning,
         };
 
         BtnStart.IsEnabled = !running && exists;
@@ -335,11 +335,21 @@ public partial class StatusPage : UserControl
 
     private void ShowFeedback(string msg, bool isError = false)
     {
-        SvcFeedback.Text = msg;
-        SvcFeedback.Foreground = isError
-            ? new SolidColorBrush(Color.FromRgb(0xC4, 0x2B, 0x1C))
-            : new SolidColorBrush(Color.FromRgb(0x61, 0x61, 0x61));
-        SvcFeedback.Visibility = string.IsNullOrEmpty(msg) ? Visibility.Collapsed : Visibility.Visible;
+        if (string.IsNullOrEmpty(msg))
+        {
+            SvcFeedback.IsOpen = false;
+            return;
+        }
+        SvcFeedback.Show(isError ? Severity.Critical : Severity.Informational, string.Empty, msg);
+    }
+
+    /// <summary>KPI numbers are neutral; only a count that needs attention turns critical.</summary>
+    private static void SetAlarm(TextBlock kpi, bool alarm)
+    {
+        if (alarm)
+            kpi.SetResourceReference(TextBlock.ForegroundProperty, "SystemFillColorCriticalBrush");
+        else
+            kpi.ClearValue(TextBlock.ForegroundProperty);
     }
 
     private async void BtnStart_Click(object sender, RoutedEventArgs e)
@@ -751,27 +761,23 @@ public partial class StatusPage : UserControl
         if (!hasError)
         {
             _secretsBannerDismissed = false;
-            SecretsBanner.Visibility = Visibility.Collapsed;
+            SecretsBanner.IsOpen = false;
             return;
         }
 
         if (_secretsBannerDismissed)
         {
-            SecretsBanner.Visibility = Visibility.Collapsed;
+            SecretsBanner.IsOpen = false;
             return;
         }
 
-        SecretsBannerText.Text =
-            $"⚠ {secretsRow!.Detail}. Re-enter the affected value(s) in the configuration " +
+        SecretsBanner.Message =
+            $"{secretsRow!.Detail}. Re-enter the affected value(s) in the configuration " +
             "to re-encrypt them with the current key.";
-        SecretsBanner.Visibility = Visibility.Visible;
+        SecretsBanner.IsOpen = true;
     }
 
-    private void SecretsBannerDismiss_Click(object sender, MouseButtonEventArgs e)
-    {
-        _secretsBannerDismissed = true;
-        SecretsBanner.Visibility = Visibility.Collapsed;
-    }
+    private void SecretsBanner_Closed(object sender, RoutedEventArgs e) => _secretsBannerDismissed = true;
 
     private static HealthRow CheckCertHealth(string checkTime)
     {
@@ -1111,19 +1117,12 @@ public partial class StatusPage : UserControl
 
     private record HealthRow(string Component, string Status, string Detail, string LastCheck)
     {
-        public string StatusBg => Status switch
+        public Severity Severity => Status switch
         {
-            "OK" => "#FFDFF6DD",
-            "Warning" => "#FFFFF4CE",
-            "Error" => "#FFFDE7E9",
-            _ => "#FFF0F0F0",
-        };
-        public string StatusFg => Status switch
-        {
-            "OK" => "#FF0F7B0F",
-            "Warning" => "#FF7A5700",
-            "Error" => "#FFC42B1C",
-            _ => "#FF616161",
+            "OK" => Severity.Success,
+            "Warning" => Severity.Warning,
+            "Error" => Severity.Critical,
+            _ => Severity.Neutral,
         };
     }
 }

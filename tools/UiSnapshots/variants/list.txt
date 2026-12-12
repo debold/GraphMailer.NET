@@ -1,6 +1,4 @@
 # Design variants shown side by side in the comparison (one line each: key|label).
 # The line "main" is the app as it is (Themes/Tokens.xaml); every other key renders again with
 # variants/<key>.xaml merged over the app's themes. Leave only "main" once a direction is chosen.
-main|A · Hell
-dark-nav|B · Dunkle Navigation
-compact|C · Hell, kompakt
+main|Nachher

@@ -19,5 +19,11 @@
         <Setter Property="Background" Value="{DynamicResource App.SurfaceBrush}"/>
         <Setter Property="BorderThickness" Value="0"/>
     </Style>
+    <!-- ElementStyle of a DataGridTextColumn: text centred in the row like the other cells. -->
+    <Style x:Key="DataGrid.TextCell" TargetType="TextBlock">
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="12,6,12,6"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
 
 </ResourceDictionary>

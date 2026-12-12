@@ -21,7 +21,7 @@ internal static class Catalog
     public static IEnumerable<Scene> All()
     {
         // ── Pages (sidebar order) ─────────────────────────────────────────────
-        yield return Page("Status", "status", "Status", 2500);
+        yield return Page("Status", "status", "Status", 2500, StatusExtras);
         yield return Page("Recommendations", "recommendations", "Recommendations");
         yield return Page("Smtp", "servers-tls", "Servers & TLS");
         yield return Page("Access", "access-control", "Access Control");
@@ -231,6 +231,31 @@ internal static class Catalog
 
             extra?.Invoke(ctx, s);
         });
+
+    /// <summary>
+    /// Status page: the window with the navigation collapsed, and the page with its message
+    /// bars open (secret cannot be decrypted, service action feedback).
+    /// </summary>
+    private static void StatusExtras(SceneContext ctx, Scene s)
+    {
+        ctx.Main.SetNavCollapsed(true);
+        ctx.Pump(400);
+        ctx.CaptureMain(s, "nav-collapsed", "Navigation eingeklappt");
+        ctx.Main.SetNavCollapsed(false);
+        ctx.Pump(300);
+
+        if (ctx.CurrentPage is not StatusPage page) return;
+        page.SecretsBanner.Message = "SMTP user 'scanner' password cannot be decrypted. Re-enter the affected value(s) "
+            + "in the configuration to re-encrypt them with the current key.";
+        page.SecretsBanner.IsOpen = true;
+        page.SvcFeedback.Show(GraphMailer.ConfigTool.Controls.Severity.Critical, "Start failed.",
+            "The service did not reach RUNNING within 30 seconds. See the Logs page for details.");
+        ctx.Pump(400);
+        ctx.CaptureMain(s, "infobars", "Mit Meldungsleisten");
+        page.SecretsBanner.IsOpen = false;
+        page.SvcFeedback.IsOpen = false;
+        ctx.Pump(200);
+    }
 
     /// <summary>Messages page: the detail pane for a failed, a late and a normal message.</summary>
     private static void MessageDetails(SceneContext ctx, Scene s)

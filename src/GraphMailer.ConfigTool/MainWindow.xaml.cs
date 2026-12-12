@@ -24,6 +24,8 @@ public partial class MainWindow : Window
     // Help page (relative to the bundled help\ folder) for the currently shown screen;
     // opened by the toolbar help icon / F1. Set by NavigateTo.
     private string _currentHelpPage = "index.html";
+    private RadioButton? _currentNavItem;
+    private bool _navCollapsed;
     private bool _isDirty;
     private bool _suppressDirty;
     private bool _pagesInitialized;
@@ -721,9 +723,12 @@ public partial class MainWindow : Window
         UpdateRestartBadge();
 
         ClearDirty();
+        // Keep the bar up for a moment so the save is visibly confirmed, then let it hide.
+        _savedFlash = true;
         SaveButton.Content = "Saved";
+        UpdateSaveBar();
         var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-        t.Tick += (_, _) => { SaveButton.Content = "Save"; t.Stop(); };
+        t.Tick += (_, _) => { _savedFlash = false; SaveButton.Content = "Save"; UpdateSaveBar(); t.Stop(); };
         t.Start();
     }
 
@@ -772,11 +777,41 @@ public partial class MainWindow : Window
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
+    /// <summary>Intro line under each page title (design rule: one or two short sentences).</summary>
+    private static readonly Dictionary<string, string> PageIntros = new()
+    {
+        ["Status"] = "Service state, today's mail traffic and the health of every component.",
+        ["Recommendations"] = "Suggestions that make this installation safer or easier to run.",
+        ["Servers & TLS"] = "The SMTP listeners devices and applications connect to, and their TLS certificate.",
+        ["Access Control"] = "Who may send through GraphMailer, and from which addresses.",
+        ["IP Filtering"] = "Allow or block client addresses before an SMTP session starts.",
+        ["Malware Scan"] = "Scan attachments with Microsoft Defender before a message is delivered.",
+        ["Message Rules"] = "Change, redirect or reject messages that match conditions.",
+        ["Graph API"] = "The Entra app registration GraphMailer uses to deliver mail through Microsoft 365.",
+        ["Mail Queue"] = "Where messages wait for delivery and how often delivery is retried.",
+        ["Monitoring"] = "Logging, health checks, update check and telemetry.",
+        ["Notifications"] = "Who is told about failures, and the delivery reports senders receive.",
+        ["Backup & Restore"] = "Scheduled backups of the configuration and restoring an earlier one.",
+        ["Metrics"] = "Mail volume, delivery times and errors over time.",
+        ["Messages"] = "Every message received, with the full path from SMTP to Microsoft 365.",
+        ["Logs"] = "The service log, filterable by level and text.",
+    };
+
+    private readonly Stack<RadioButton> _history = new();
+
     private void NavigateTo(RadioButton navItem, string title, string helpPage, Func<UserControl> pageFactory)
     {
+        // Remember where we came from for the title-bar back button.
+        if (_currentNavItem is not null && _currentNavItem != navItem)
+            _history.Push(_currentNavItem);
+        _currentNavItem = navItem;
+        BackButton.IsEnabled = _history.Count > 0;
+
         // The nav items form one RadioButton group: checking this one unchecks the previous.
         navItem.IsChecked = true;
         PageTitleText.Text = title;
+        PageIntroText.Text = PageIntros.GetValueOrDefault(title, "");
+        PageIntroText.Visibility = PageIntroText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         _currentHelpPage = helpPage;
         _suppressDirty = true;
         try { PageHost.Content = pageFactory(); }
@@ -787,11 +822,89 @@ public partial class MainWindow : Window
         Dispatcher.InvokeAsync(() => _suppressDirty = false, DispatcherPriority.Loaded);
     }
 
+    private bool _savedFlash;
+
+    /// <summary>The save bar is shown while something is unsaved, a restart is pending, or right after a save.</summary>
+    private void UpdateSaveBar()
+    {
+        var show = _isDirty || _restartRequired || _savedFlash;
+        SaveBar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        SaveButton.IsEnabled = _isDirty || _savedFlash;
+        DiscardButton.IsEnabled = _isDirty;
+    }
+
+    // ── Title bar ────────────────────────────────────────────────────────────
+
+    private void Back_Click(object sender, RoutedEventArgs e)
+    {
+        if (_history.Count == 0) return;
+        var target = _history.Pop();
+        _currentNavItem = null;   // the jump back must not push the page we leave
+        target.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, target));
+        BackButton.IsEnabled = _history.Count > 0;
+    }
+
+    /// <summary>Collapses the navigation pane to its icons (and back), like the NavigationView hamburger.</summary>
+    private void PaneToggle_Click(object sender, RoutedEventArgs e) => SetNavCollapsed(!_navCollapsed);
+
+    internal void SetNavCollapsed(bool collapsed)
+    {
+        _navCollapsed = collapsed;
+        NavColumn.Width = new GridLength((double)FindResource(collapsed ? "Layout.NavCompactWidth" : "Layout.NavWidth"));
+        PaneToggleButton.ToolTip = collapsed ? "Expand navigation" : "Collapse navigation";
+        var hidden = collapsed ? Visibility.Collapsed : Visibility.Visible;
+        foreach (var item in VisualTreeWalk.Descendants<RadioButton>(NavPane))
+        {
+            // Label and badges of an entry; the icon stays. The tooltip names the page instead.
+            if (item.Content is not Panel panel) continue;
+            foreach (UIElement child in panel.Children)
+                if (child is not System.Windows.Shapes.Path)
+                    child.SetValue(VisibilityProperty, collapsed ? Visibility.Collapsed : DependencyProperty.UnsetValue);
+            item.ToolTip = collapsed ? panel.Children.OfType<TextBlock>().FirstOrDefault()?.Text : null;
+        }
+        foreach (var label in VisualTreeWalk.Descendants<TextBlock>(NavPane).Where(t => t.Style == FindResource("Nav.GroupLabel")))
+            label.Visibility = hidden;
+        ServiceStatusTexts.Visibility = hidden;
+    }
+
+    /// <summary>Enter in the search box opens the first page whose title or intro contains the text.</summary>
+    private void SearchBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        var q = SearchBox.Text.Trim();
+        if (q.Length == 0) return;
+        var hit = VisualTreeWalk.Descendants<RadioButton>(NavPane).FirstOrDefault(r =>
+            r.Content is Panel p && p.Children.OfType<TextBlock>().FirstOrDefault()?.Text is { } title
+            && (title.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || PageIntros.GetValueOrDefault(title, "").Contains(q, StringComparison.OrdinalIgnoreCase)));
+        hit?.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, hit));
+    }
+
+    private void Minimize_Click(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
+
+    private void Maximize_Click(object sender, RoutedEventArgs e)
+    {
+        if (WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this);
+        else SystemCommands.MaximizeWindow(this);
+    }
+
+    private void Close_Click(object sender, RoutedEventArgs e) => SystemCommands.CloseWindow(this);
+
+    private void Window_StateChanged(object? sender, EventArgs e)
+    {
+        // A maximized chrome-less window extends past the screen by its resize border.
+        WindowRoot.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
+        MaximizeGlyph.SetResourceReference(System.Windows.Shapes.Path.DataProperty,
+            WindowState == WindowState.Maximized ? "Icon.Restore" : "Icon.Maximize");
+        MaximizeButton.ToolTip = WindowState == WindowState.Maximized ? "Restore" : "Maximize";
+    }
+
     public void MarkDirty()
     {
         if (_suppressDirty) return;
         _isDirty = true;
         UnsavedBadge.Visibility = Visibility.Visible;
+        UpdateSaveBar();
         // An edit may have cleared an undecryptable marker (re-entered secret/password).
         UpdateNavBadges();
     }
@@ -800,12 +913,14 @@ public partial class MainWindow : Window
     {
         _isDirty = false;
         UnsavedBadge.Visibility = Visibility.Collapsed;
+        UpdateSaveBar();
     }
 
     private void UpdateRestartBadge()
     {
         _restartRequired = _restartForced || _diskSnapshot != _serviceSnapshot;
         RestartBadge.Visibility = _restartRequired ? Visibility.Visible : Visibility.Collapsed;
+        UpdateSaveBar();
     }
 
     private void OnServiceRestartDetected()
