@@ -19,7 +19,7 @@ internal static class RecommendationNavigation
     internal static string NavItemName(RecommendationTarget target) => target switch
     {
         RecommendationTarget.ServersAndTls => "NavSmtp",
-        RecommendationTarget.AccessControl => "NavAccess",
+        RecommendationTarget.AccessControl => "NavAccessValidation",   // the only Access Control tip is sender validation
         RecommendationTarget.GraphApi => "NavGraphApi",
         RecommendationTarget.MailQueue => "NavQueue",
         RecommendationTarget.Monitoring => "NavMonitoring",

@@ -24,6 +24,14 @@
         <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
         <Setter Property="BorderThickness" Value="0"/>
     </Style>
+    <!-- A list inside a Card.List under its command bar: the card draws frame and fill. -->
+    <Style x:Key="DataGrid.InCard" TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="IsReadOnly" Value="True"/>
+        <Setter Property="MinHeight" Value="40"/>
+        <Setter Property="MaxHeight" Value="320"/>
+        <Setter Property="Margin" Value="0,0,0,4"/>
+    </Style>
     <!-- ElementStyle of a DataGridTextColumn: text centred in the row like the other cells. -->
     <Style x:Key="DataGrid.TextCell" TargetType="TextBlock">
         <Setter Property="VerticalAlignment" Value="Center"/>

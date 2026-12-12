@@ -24,7 +24,7 @@ internal static class Catalog
         yield return Page("Status", "status", "Status", 2500, StatusExtras);
         yield return Page("Recommendations", "recommendations", "Recommendations");
         yield return Page("Smtp", "servers-tls", "Servers & TLS");
-        yield return Page("Access", "access-control", "Access Control");
+        yield return Page("AccessUsers", "access-control", "Access Control", 900, AccessSubPages);
         yield return Page("IpFiltering", "ip-filtering", "IP Filtering");
         yield return Page("MalwareScan", "malware-scan", "Malware Scan");
         yield return Page("MessageRules", "message-rules", "Message Rules");
@@ -36,6 +36,7 @@ internal static class Catalog
         yield return Page("Metrics", "metrics", "Metrics", 3000);
         yield return Page("Messages", "messages", "Messages", 3000, MessageDetails);
         yield return Page("Logs", "logs", "Logs", 2500);
+        yield return Page("About", "about", "About");
 
         // ── Dialogs ───────────────────────────────────────────────────────────
         const string senderHint = "Exact address: user@domain.com\nAll addresses at a domain: @domain.com";
@@ -253,6 +254,33 @@ internal static class Catalog
         page.SvcFeedback.IsOpen = false;
         page.HealthPassed.IsExpanded = false;
         ctx.Pump(200);
+    }
+
+    /// <summary>
+    /// Access Control: since the redesign one sub-page per topic. The scene opens on "SMTP users";
+    /// this adds the other four, and the collapsed pane, which marks the group of the open sub-page.
+    /// </summary>
+    private static void AccessSubPages(SceneContext ctx, Scene s)
+    {
+        (string Nav, string Id, string Label)[] subPages =
+        [
+            ("AccessSenders", "senders", "Sender lists"),
+            ("AccessRecipients", "recipients", "Recipient lists"),
+            ("AccessValidation", "validation", "Sender validation"),
+            ("AccessRouting", "routing", "Sender routing"),
+        ];
+        foreach (var (nav, id, label) in subPages)
+        {
+            ctx.Navigate(nav);
+            ctx.CaptureMain(s, id, label);
+            ctx.CaptureMainFull(s, $"{id}-full", $"{label} (ganze Seite)");
+        }
+
+        ctx.Main.SetNavCollapsed(true);
+        ctx.Pump(400);
+        ctx.CaptureMain(s, "nav-collapsed", "Navigation eingeklappt (Gruppe markiert)");
+        ctx.Main.SetNavCollapsed(false);
+        ctx.Pump(300);
     }
 
     /// <summary>Messages page: the detail pane for a failed, a late and a normal message.</summary>

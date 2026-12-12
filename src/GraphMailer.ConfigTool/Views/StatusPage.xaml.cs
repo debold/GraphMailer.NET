@@ -20,7 +20,6 @@ using GraphMailer.Service.Infrastructure.Config;
 using GraphMailer.Service.Infrastructure.Encryption;
 using GraphMailer.Service.Infrastructure.Metrics;
 using GraphMailer.Service.Services;
-using GraphMailer.Service.Services.UpdateCheck;
 using static GraphMailer.ConfigTool.Helpers.ServiceControl;
 
 namespace GraphMailer.ConfigTool.Views;
@@ -144,7 +143,6 @@ public partial class StatusPage : UserControl
         ShowHealth(healthRows);
 
         UpdateServiceStatus();
-        UpdateSoftwareUpdateCard();
     }
 
     // ── System health ────────────────────────────────────────────────────
@@ -216,93 +214,6 @@ public partial class StatusPage : UserControl
             return;
         }
         (Window.GetWindow(this) as MainWindow)?.OpenNavItem(target);
-    }
-
-    // ── Software Update card ─────────────────────────────────────────────
-
-    /// <summary>
-    /// Always assigned through <see cref="GitHubUpdateChecker.SafeReleaseUrl"/> — never the raw
-    /// stored value. The service already filters the URL before writing the status file; this is
-    /// the check at the sink, next to the ShellExecute call that would act on it.
-    /// </summary>
-    private string? _releaseUrl;
-
-    private void UpdateSoftwareUpdateCard()
-    {
-        UpdInstalledVersion.Text = BuildInfo.FileVersion;
-
-        var status = UpdateCheckStatus.TryLoad(UpdateCheckStatus.StatusFilePath);
-        var pending = File.Exists(UpdateCheckStatus.CheckRequestFilePath);
-        _releaseUrl = GitHubUpdateChecker.SafeReleaseUrl(status?.ReleaseUrl);
-        UpdReleaseLink.Visibility = string.IsNullOrEmpty(_releaseUrl) ? Visibility.Collapsed : Visibility.Visible;
-
-        if (status?.LatestVersion is null)
-        {
-            UpdLatestVersion.Text = "—";
-            UpdStatusBadge.Visibility = Visibility.Collapsed;
-            UpdDetail.Text = pending
-                ? "Check requested — waiting for the service to pick it up…"
-                : status?.LastError is { } err
-                    ? $"Last check failed: {err} (checked {LocalTime(status.LastCheckUtc)})"
-                    : "No check has run yet. Enable the weekly update check on the Monitoring page or press \"Check now\".";
-            return;
-        }
-
-        UpdLatestVersion.Text = status.LatestVersion;
-        UpdStatusBadge.Visibility = Visibility.Visible;
-        UpdStatusBadge.Text = status.UpdateAvailable ? "Update available" : "Up to date";
-        // Same mapping as the navigation badge: an available update is good news, not a warning.
-        UpdStatusBadge.Severity = status.UpdateAvailable ? Severity.Success : Severity.Neutral;
-
-        string detail;
-        if (status.LastError is { } error)
-        {
-            detail = $"Last check failed: {error} ({LocalTime(status.LastCheckUtc)}) — showing the previous result.";
-        }
-        else
-        {
-            detail = $"Last check: {LocalTime(status.LastCheckUtc)}";
-            if (status.NextCheckUtc is { } next)
-                detail += $" — next scheduled check: {LocalTime(next)}";
-        }
-        if (pending)
-            detail += " — check requested…";
-        UpdDetail.Text = detail;
-    }
-
-    private static string LocalTime(DateTime? utc)
-        => utc is { } u ? DateTime.SpecifyKind(u, DateTimeKind.Utc).ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "—";
-
-    private void BtnUpdateCheck_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(UpdateCheckStatus.CheckRequestFilePath)!);
-            File.WriteAllText(UpdateCheckStatus.CheckRequestFilePath, DateTime.UtcNow.ToString("O"));
-            var (state, _) = QueryServiceState();
-            UpdDetail.Text = state == "RUNNING"
-                ? "Check requested — the result appears here within a few seconds."
-                : "Check requested — the service is not running; the check will run once it starts.";
-        }
-        catch (Exception ex)
-        {
-            UpdDetail.Text = $"Could not request a check: {ex.Message}";
-        }
-    }
-
-    private void UpdReleaseLink_Click(object sender, RoutedEventArgs e)
-    {
-        // _releaseUrl passed SafeReleaseUrl on assignment — a page in our own GitHub repository,
-        // never a local path or a foreign host.
-        if (string.IsNullOrEmpty(_releaseUrl)) return;
-        try
-        {
-            Process.Start(new ProcessStartInfo(_releaseUrl) { UseShellExecute = true });
-        }
-        catch
-        {
-            // browser launch failure is not actionable here
-        }
     }
 
     private static long QueryScalar(SqliteConnection conn, string sql, string param)

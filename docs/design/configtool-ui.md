@@ -62,8 +62,15 @@ Modelled on the WinUI Gallery:
 - **Tabs inside a page**: different views of the *same* data or object. Examples: Metrics views,
   Rule tester, message details. Tabs are slim with icon and text and have no close button.
 
-Planned splits: Access Control → SMTP users, Sender lists, Microsoft 365 sender validation,
-Sender routing. Servers & TLS → Listeners, Certificate. Metrics keeps its tabs.
+Splits: Access Control → SMTP users, Sender lists, Recipient lists, Sender validation, Sender
+routing (done, round 2). Planned: Servers & TLS → Listeners, Certificate. Metrics keeps its tabs.
+
+How a group is built (`Controls/NavGroupItem`): the group entry opens and closes its sub-pages
+(chevron right) and carries the badges of all its sub-pages. Sub-page entries use
+`NavItem.Child` (indented, own icon). While the group is closed, or the pane is collapsed to
+icons, the group entry shows the selection bar of its open sub-page. Opening a sub-page opens its
+group. The sub-pages of one area may share one page class that shows one section at a time
+(`AccessControlPage.Show(AccessSection)`), because loading and saving work on the whole area.
 
 ## Components
 
@@ -84,6 +91,12 @@ Sender routing. Servers & TLS → Listeners, Certificate. Metrics keeps its tabs
 
 Badge mapping: recommendations = Attention (high severity) or Informational. Graph "Required" and
 an undecryptable secret = Critical. Update available = Success.
+
+Lists (`Card.List`): a card with a command bar on top (`CommandBar` border with
+`c:AppBarButton`: Add, Edit, Remove) and the list below (`DataGrid.InCard`). Edit and Remove act
+on the selected row and are disabled without one (`AppBarButton.SelectionTarget`); a double-click
+on a row edits it. No buttons inside the rows. A section header and a one-line description
+(`Text.SectionDescription`) sit above the card.
 
 CommandBar placements: above every editable list (SMTP users, sender lists, IP lists,
 listeners, sender routes), Message Rules (add, edit, duplicate, test, move), Messages and

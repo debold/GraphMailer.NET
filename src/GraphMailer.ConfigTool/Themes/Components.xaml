@@ -197,6 +197,76 @@
     <Style x:Key="NavItem.Label" TargetType="DockPanel">
         <Setter Property="Margin" Value="12,0,0,0"/>
     </Style>
+    <!-- Sub-page entry under a NavGroupItem: indented by one icon width plus the gap. -->
+    <Style x:Key="NavItem.Child" TargetType="RadioButton" BasedOn="{StaticResource NavItem}">
+        <Setter Property="Padding" Value="44,7,12,7"/>
+    </Style>
+    <!-- Sub-pages of a group; shown while the group is open. -->
+    <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
+
+    <!-- Group entry with sub-pages (NavGroupItem.cs): chevron right, selection bar while a
+         sub-page is open and the group is closed. -->
+    <Style TargetType="c:NavGroupItem">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Padding" Value="{DynamicResource Layout.NavItemPadding}"/>
+        <Setter Property="Margin" Value="{DynamicResource Layout.NavItemMargin}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="c:NavGroupItem">
+                    <Border x:Name="Bg"
+                            Background="Transparent"
+                            CornerRadius="{DynamicResource Shape.Control}"
+                            Padding="{TemplateBinding Padding}">
+                        <Grid>
+                            <Border x:Name="Indicator"
+                                    Width="3" Height="16"
+                                    CornerRadius="1.5"
+                                    Margin="-12,0,0,0"
+                                    HorizontalAlignment="Left"
+                                    Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                    Visibility="Collapsed"/>
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsChildSelected" Value="True"/>
+                                <Condition Property="IsChecked" Value="False"/>
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+                            <Setter TargetName="Indicator" Property="Visibility" Value="Visible"/>
+                        </MultiTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Resources>
+            <Style TargetType="Path" BasedOn="{StaticResource IconPath}">
+                <Setter Property="Fill" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=c:NavGroupItem}}"/>
+            </Style>
+        </Style.Resources>
+    </Style>
+    <!-- Chevron of a group entry: down while closed, up while open. -->
+    <Style x:Key="NavGroup.Chevron" TargetType="Path" BasedOn="{StaticResource IconPath}">
+        <Setter Property="DockPanel.Dock" Value="Right"/>
+        <Setter Property="Width" Value="12"/>
+        <Setter Property="Height" Value="12"/>
+        <Setter Property="Margin" Value="8,0,0,0"/>
+        <Setter Property="Data" Value="{StaticResource Icon.ChevronDown}"/>
+        <Setter Property="Fill" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=c:NavGroupItem}}" Value="True">
+                <Setter Property="Data" Value="{StaticResource Icon.ChevronUp}"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
 
     <!-- Group label in the navigation pane. -->
     <Style x:Key="Nav.GroupLabel" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
@@ -690,6 +760,80 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- ── Lists: command bar above a list in a card ─────────────────────── -->
+    <!-- A list card: Card.List > DockPanel { CommandBar (top), DataGrid }. The commands act
+         on the selected row (AppBarButton.SelectionTarget); a double-click edits it. -->
+    <Style x:Key="Card.List" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="Margin" Value="0,0,0,4"/>
+    </Style>
+    <Style x:Key="CommandBar" TargetType="Border">
+        <Setter Property="DockPanel.Dock" Value="Top"/>
+        <Setter Property="Padding" Value="4"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+    </Style>
+    <Style TargetType="c:AppBarButton">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+        <Setter Property="Padding" Value="10,6,12,6"/>
+        <Setter Property="Margin" Value="0,0,4,0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="c:AppBarButton">
+                    <Border x:Name="Bg" Background="Transparent"
+                            CornerRadius="{DynamicResource Shape.Control}"
+                            Padding="{TemplateBinding Padding}">
+                        <StackPanel Orientation="Horizontal">
+                            <Path x:Name="IconPart" Style="{StaticResource IconPath}"
+                                  Width="16" Height="16"
+                                  Data="{TemplateBinding Icon}"
+                                  Fill="{TemplateBinding Foreground}"
+                                  Margin="0,0,8,0"/>
+                            <TextBlock Text="{TemplateBinding Label}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Icon" Value="{x:Null}">
+                            <Setter TargetName="IconPart" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- Text shown in a list card while the list is empty. -->
+    <Style x:Key="Text.ListEmpty" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Setter Property="Margin" Value="16,12,16,12"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <!-- Status badge next to a Text.SectionHeader (same margins, so both centre on one line). -->
+    <Style x:Key="StatusBadge.SectionHeader" TargetType="c:StatusBadge" BasedOn="{StaticResource {x:Type c:StatusBadge}}">
+        <Setter Property="Margin" Value="12,16,0,8"/>
+    </Style>
+    <!-- Section description under a Text.SectionHeader. -->
+    <Style x:Key="Text.SectionDescription" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Setter Property="Margin" Value="0,-4,0,8"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <!-- A text field inside a SettingsCard (right column). -->
+    <Style x:Key="SettingsCard.TextBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="Width" Value="280"/>
+    </Style>
+    <Style x:Key="SettingsCard.NumberBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="Width" Value="120"/>
     </Style>
 
     <!-- Page content column: fills up to the max width, left-aligned (see PageColumn.cs).

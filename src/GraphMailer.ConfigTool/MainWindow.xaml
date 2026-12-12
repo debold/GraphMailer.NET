@@ -151,6 +151,16 @@
                                 </Grid>
                         </Border>
 
+                        <!-- About: bottom of the pane, like Settings in a NavigationView footer. -->
+                        <RadioButton x:Name="NavAbout" DockPanel.Dock="Bottom" Style="{StaticResource NavItem}" Click="NavAbout_Click">
+                                <DockPanel>
+                                        <Path Data="{StaticResource Icon.Info}"/>
+                                        <DockPanel Tag="NavLabel" Style="{StaticResource NavItem.Label}">
+                                                <TextBlock Text="About" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        </DockPanel>
+                                </DockPanel>
+                        </RadioButton>
+
                         <!-- Navigation items: one RadioButton group, the checked one is the open page. -->
                         <ScrollViewer VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled">
@@ -192,22 +202,67 @@
                                                 </DockPanel>
                                         </DockPanel>
                                 </RadioButton>
-                                <RadioButton x:Name="NavAccess" Style="{StaticResource NavItem}" Click="NavAccess_Click">
+                                <!-- Group with sub-pages: the entry opens and closes the group. -->
+                                <c:NavGroupItem x:Name="NavAccess" Click="NavAccess_Click">
                                         <DockPanel>
                                                 <Path Data="{StaticResource Icon.Access}"/>
                                                 <!-- Label and badges: hidden as one when the pane is collapsed. -->
                                                 <DockPanel Tag="NavLabel" Style="{StaticResource NavItem.Label}">
+                                                        <Path Style="{StaticResource NavGroup.Chevron}"/>
                                                         <Ellipse x:Name="NavAccessBadge" DockPanel.Dock="Right" Width="8" Height="8" Margin="8,0,0,0" Visibility="Collapsed"
                                                                  Fill="{DynamicResource SystemFillColorCriticalBrush}" VerticalAlignment="Center"
-                                                                 ToolTip="A stored secret on this page could not be decrypted."/>
+                                                                 ToolTip="A stored secret on these pages could not be decrypted."/>
                                                         <Border x:Name="NavAccessRecBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Info}" Margin="8,0,0,0" Visibility="Collapsed"
-                                                                ToolTip="Open recommendations apply to a setting on this page.">
+                                                                ToolTip="Open recommendations apply to a setting on these pages.">
                                                                 <TextBlock x:Name="NavAccessRecBadgeText" Text="0"/>
                                                         </Border>
                                                         <TextBlock Text="Access Control" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                                 </DockPanel>
                                         </DockPanel>
-                                </RadioButton>
+                                </c:NavGroupItem>
+                                <StackPanel x:Name="NavAccessChildren"
+                                            Visibility="{Binding IsChecked, ElementName=NavAccess, Converter={StaticResource BoolToVisibility}}">
+                                        <RadioButton x:Name="NavAccessUsers" Style="{StaticResource NavItem.Child}" Click="NavAccessUsers_Click">
+                                                <DockPanel>
+                                                        <Path Data="{StaticResource Icon.People}"/>
+                                                        <DockPanel Tag="NavLabel" Style="{StaticResource NavItem.Label}">
+                                                                <TextBlock Text="SMTP users" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                        </DockPanel>
+                                                </DockPanel>
+                                        </RadioButton>
+                                        <RadioButton x:Name="NavAccessSenders" Style="{StaticResource NavItem.Child}" Click="NavAccessSenders_Click">
+                                                <DockPanel>
+                                                        <Path Data="{StaticResource Icon.SenderList}"/>
+                                                        <DockPanel Tag="NavLabel" Style="{StaticResource NavItem.Label}">
+                                                                <TextBlock Text="Sender lists" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                        </DockPanel>
+                                                </DockPanel>
+                                        </RadioButton>
+                                        <RadioButton x:Name="NavAccessRecipients" Style="{StaticResource NavItem.Child}" Click="NavAccessRecipients_Click">
+                                                <DockPanel>
+                                                        <Path Data="{StaticResource Icon.RecipientList}"/>
+                                                        <DockPanel Tag="NavLabel" Style="{StaticResource NavItem.Label}">
+                                                                <TextBlock Text="Recipient lists" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                        </DockPanel>
+                                                </DockPanel>
+                                        </RadioButton>
+                                        <RadioButton x:Name="NavAccessValidation" Style="{StaticResource NavItem.Child}" Click="NavAccessValidation_Click">
+                                                <DockPanel>
+                                                        <Path Data="{StaticResource Icon.ShieldCheck}"/>
+                                                        <DockPanel Tag="NavLabel" Style="{StaticResource NavItem.Label}">
+                                                                <TextBlock Text="Sender validation" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                        </DockPanel>
+                                                </DockPanel>
+                                        </RadioButton>
+                                        <RadioButton x:Name="NavAccessRouting" Style="{StaticResource NavItem.Child}" Click="NavAccessRouting_Click">
+                                                <DockPanel>
+                                                        <Path Data="{StaticResource Icon.Routing}"/>
+                                                        <DockPanel Tag="NavLabel" Style="{StaticResource NavItem.Label}">
+                                                                <TextBlock Text="Sender routing" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                        </DockPanel>
+                                                </DockPanel>
+                                        </RadioButton>
+                                </StackPanel>
                                 <RadioButton x:Name="NavIpFiltering" Style="{StaticResource NavItem}" Click="NavIpFiltering_Click">
                                         <DockPanel>
                                                 <Path Data="{StaticResource Icon.Filter}"/>

@@ -62,33 +62,6 @@
                 </c:SettingsCard>
                 <c:InfoBar x:Name="SvcFeedback" IsOpen="False" IsClosable="True" Margin="0,4,0,0"/>
 
-                <!-- ── Software update (moves to the About page in round 2) ─ -->
-                <TextBlock Text="Software update" Style="{StaticResource Text.SectionHeader}"/>
-                <c:SettingsCard Icon="{StaticResource Icon.Update}">
-                    <c:SettingsCard.Header>
-                        <TextBlock>
-                            <Run Text="GraphMailer"/>
-                            <Run x:Name="UpdInstalledVersion" Text="—"/>
-                        </TextBlock>
-                    </c:SettingsCard.Header>
-                    <c:SettingsCard.Description>
-                        <TextBlock x:Name="UpdDetail"/>
-                    </c:SettingsCard.Description>
-                    <StackPanel Orientation="Horizontal">
-                        <c:StatusBadge x:Name="UpdStatusBadge" Visibility="Collapsed" Margin="0,0,12,0"/>
-                        <TextBlock Style="{StaticResource Text.Secondary}" VerticalAlignment="Center" Margin="0,0,12,0">
-                            <Run Text="Latest:"/>
-                            <Run x:Name="UpdLatestVersion" Text="—"/>
-                        </TextBlock>
-                        <TextBlock x:Name="UpdReleaseLink" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,0,16,0">
-                            <Hyperlink Click="UpdReleaseLink_Click">Release notes</Hyperlink>
-                        </TextBlock>
-                        <Button x:Name="BtnUpdateCheck" Content="Check now" Style="{StaticResource Button.Secondary}"
-                                ToolTip="Asks the running service to query the GitHub releases immediately."
-                                Click="BtnUpdateCheck_Click"/>
-                    </StackPanel>
-                </c:SettingsCard>
-
                 <!-- ── System health: area tiles, a card per problem, passed checks folded ── -->
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="System health" Style="{StaticResource Text.SectionHeader}"/>

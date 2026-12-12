@@ -1,0 +1,107 @@
+<UserControl x:Class="GraphMailer.ConfigTool.Views.AboutPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:GraphMailer.ConfigTool.Controls">
+    <!-- About: the last entry of the navigation, like Settings/About in WinUI apps.
+         Layout of every page: docs/design/configtool-ui.md. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <c:PageColumn>
+            <StackPanel>
+
+                <!-- ── Version and update ────────────────────────────────── -->
+                <TextBlock Text="Version" Style="{StaticResource Text.SectionHeader}"/>
+                <c:SettingsCard Icon="{StaticResource Icon.Messages}"
+                                Description="Relays SMTP mail to Microsoft 365 through Microsoft Graph.">
+                    <c:SettingsCard.Header>
+                        <TextBlock>
+                            <Run Text="GraphMailer"/>
+                            <Run x:Name="UpdInstalledVersion" Text="—"/>
+                        </TextBlock>
+                    </c:SettingsCard.Header>
+                </c:SettingsCard>
+                <c:SettingsCard Icon="{StaticResource Icon.Update}" Header="Software update">
+                    <c:SettingsCard.Description>
+                        <TextBlock x:Name="UpdDetail"/>
+                    </c:SettingsCard.Description>
+                    <StackPanel Orientation="Horizontal">
+                        <c:StatusBadge x:Name="UpdStatusBadge" Visibility="Collapsed" Margin="0,0,12,0"/>
+                        <TextBlock Style="{StaticResource Text.Secondary}" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <Run Text="Latest:"/>
+                            <Run x:Name="UpdLatestVersion" Text="—"/>
+                        </TextBlock>
+                        <TextBlock x:Name="UpdReleaseLink" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,0,16,0">
+                            <Hyperlink Click="UpdReleaseLink_Click">Release notes</Hyperlink>
+                        </TextBlock>
+                        <Button x:Name="BtnUpdateCheck" Content="Check now" Style="{StaticResource Button.Secondary}"
+                                ToolTip="Asks the running service to query the GitHub releases immediately."
+                                Click="BtnUpdateCheck_Click"/>
+                    </StackPanel>
+                </c:SettingsCard>
+
+                <!-- ── Help and links ────────────────────────────────────── -->
+                <TextBlock Text="Help and links" Style="{StaticResource Text.SectionHeader}"/>
+                <c:SettingsCard Icon="{StaticResource Icon.Help}" Header="Help"
+                                Description="The manual installed with GraphMailer. F1 opens the page for the screen you are on.">
+                    <Button Content="Open" Style="{StaticResource Button.Secondary}" Click="OpenHelp_Click"/>
+                </c:SettingsCard>
+                <c:SettingsCard Icon="{StaticResource Icon.Document}" Header="Release notes"
+                                Description="What changed in each version.">
+                    <Button Content="Open" Style="{StaticResource Button.Secondary}" Tag="https://github.com/debold/GraphMailer.NET/releases" Click="OpenLink_Click"/>
+                </c:SettingsCard>
+                <c:SettingsCard Icon="{StaticResource Icon.Link}" Header="Source code"
+                                Description="github.com/debold/GraphMailer.NET">
+                    <Button Content="Open" Style="{StaticResource Button.Secondary}" Tag="https://github.com/debold/GraphMailer.NET" Click="OpenLink_Click"/>
+                </c:SettingsCard>
+                <c:SettingsCard Icon="{StaticResource Icon.Error}" Header="Report a problem"
+                                Description="Open an issue on GitHub. Please leave out addresses, tenant ids and secrets.">
+                    <Button Content="Open" Style="{StaticResource Button.Secondary}" Tag="https://github.com/debold/GraphMailer.NET/issues" Click="OpenLink_Click"/>
+                </c:SettingsCard>
+
+                <!-- ── Folders ───────────────────────────────────────────── -->
+                <TextBlock Text="Folders" Style="{StaticResource Text.SectionHeader}"/>
+                <c:SettingsCard Icon="{StaticResource Icon.Folder}" Header="Configuration">
+                    <c:SettingsCard.Description><TextBlock x:Name="DirConfig"/></c:SettingsCard.Description>
+                    <Button Content="Open folder" Style="{StaticResource Button.Secondary}" Tag="config" Click="OpenFolder_Click"/>
+                </c:SettingsCard>
+                <c:SettingsCard Icon="{StaticResource Icon.Folder}" Header="Logs">
+                    <c:SettingsCard.Description><TextBlock x:Name="DirLogs"/></c:SettingsCard.Description>
+                    <Button Content="Open folder" Style="{StaticResource Button.Secondary}" Tag="logs" Click="OpenFolder_Click"/>
+                </c:SettingsCard>
+                <c:SettingsCard Icon="{StaticResource Icon.Folder}" Header="Mail">
+                    <c:SettingsCard.Description><TextBlock x:Name="DirMail"/></c:SettingsCard.Description>
+                    <Button Content="Open folder" Style="{StaticResource Button.Secondary}" Tag="mail" Click="OpenFolder_Click"/>
+                </c:SettingsCard>
+                <c:SettingsCard Icon="{StaticResource Icon.Folder}" Header="Data and backups">
+                    <c:SettingsCard.Description><TextBlock x:Name="DirData"/></c:SettingsCard.Description>
+                    <Button Content="Open folder" Style="{StaticResource Button.Secondary}" Tag="data" Click="OpenFolder_Click"/>
+                </c:SettingsCard>
+
+                <!-- ── Third-party software ──────────────────────────────── -->
+                <TextBlock Text="Third-party software" Style="{StaticResource Text.SectionHeader}"/>
+                <Border Style="{StaticResource Card.List}">
+                    <ItemsControl x:Name="ThirdParty" Margin="0,4">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="16,8,16,8">
+                                    <TextBlock DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center">
+                                        <Hyperlink NavigateUri="{Binding Url}" Click="ThirdPartyLink_Click">Website</Hyperlink>
+                                    </TextBlock>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding License}" Style="{StaticResource Text.Secondary}"
+                                               Width="110" VerticalAlignment="Center"/>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource Text.Body}"/>
+                                        <TextBlock Text="{Binding Owner}" Style="{StaticResource Text.Caption}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+
+                <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,16,0,0"
+                           Text="© 2026 Marc Debold. GraphMailer is free software under the MIT License and comes without warranty of any kind."/>
+            </StackPanel>
+        </c:PageColumn>
+    </ScrollViewer>
+</UserControl>

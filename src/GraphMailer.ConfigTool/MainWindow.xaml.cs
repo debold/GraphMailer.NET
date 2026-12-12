@@ -49,6 +49,7 @@ public partial class MainWindow : Window
 
     // Pages — config pages are created eagerly in constructor; others lazily on first navigation
     private StatusPage? _statusPage;
+    private AboutPage? _aboutPage;
     private SmtpPage _smtpPage = null!;
     private AccessControlPage _accessPage = null!;
     private IpFilteringPage _ipFilteringPage = null!;
@@ -514,7 +515,7 @@ public partial class MainWindow : Window
             UpdateBadgeText.Text = $"↑ {status.LatestVersion}";
             UpdateBadge.ToolTip =
                 $"Update available: {status.LatestVersion} (installed: {BuildInfo.FileVersion}).\n" +
-                "Click for details on the Status page.";
+                "Click for details on the About page.";
             UpdateBadge.Visibility = Visibility.Visible;
         }
         else
@@ -525,7 +526,7 @@ public partial class MainWindow : Window
 
     // ── Navigation handlers ──────────────────────────────────────────────────
 
-    private void UpdateBadge_Click(object s, MouseButtonEventArgs e) => NavStatus_Click(s, e);
+    private void UpdateBadge_Click(object s, MouseButtonEventArgs e) => NavAbout_Click(s, e);
 
     private void NavStatus_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavStatus, "Status", "monitoring/status.html", () => _statusPage ??= new StatusPage());
@@ -538,8 +539,38 @@ public partial class MainWindow : Window
     private void NavSmtp_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavSmtp, "Servers & TLS", "configuration/servers-tls.html", () => _smtpPage!);
 
+    /// <summary>
+    /// The Access Control group entry: the click has already opened or closed the group. With the
+    /// pane collapsed to icons there is no room for the sub-pages, so the pane opens first and the
+    /// last Access Control sub-page (or the first one) is shown.
+    /// </summary>
     private void NavAccess_Click(object s, RoutedEventArgs e)
-        => NavigateTo(NavAccess, "Access Control", "configuration/access-control.html", () => _accessPage!);
+    {
+        if (!_navCollapsed) return;
+        SetNavCollapsed(false);
+        NavAccess.IsChecked = true;
+        if (!NavAccess.IsChildSelected) NavAccessUsers_Click(s, e);
+    }
+
+    private const string AccessHelp = "configuration/access-control.html";
+
+    private void NavAccessUsers_Click(object s, RoutedEventArgs e)
+        => NavigateTo(NavAccessUsers, "SMTP users", AccessHelp, () => _accessPage.Show(AccessSection.Users));
+
+    private void NavAccessSenders_Click(object s, RoutedEventArgs e)
+        => NavigateTo(NavAccessSenders, "Sender lists", AccessHelp, () => _accessPage.Show(AccessSection.Senders));
+
+    private void NavAccessRecipients_Click(object s, RoutedEventArgs e)
+        => NavigateTo(NavAccessRecipients, "Recipient lists", AccessHelp, () => _accessPage.Show(AccessSection.Recipients));
+
+    private void NavAccessValidation_Click(object s, RoutedEventArgs e)
+        => NavigateTo(NavAccessValidation, "Sender validation", AccessHelp, () => _accessPage.Show(AccessSection.Validation));
+
+    private void NavAccessRouting_Click(object s, RoutedEventArgs e)
+        => NavigateTo(NavAccessRouting, "Sender routing", AccessHelp, () => _accessPage.Show(AccessSection.Routing));
+
+    private void NavAbout_Click(object s, RoutedEventArgs e)
+        => NavigateTo(NavAbout, "About", "index.html", () => _aboutPage ??= new AboutPage());
 
     private void NavIpFiltering_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavIpFiltering, "IP Filtering", "configuration/ip-filtering.html", () => _ipFilteringPage!);
@@ -600,7 +631,7 @@ public partial class MainWindow : Window
     /// INSTALLFOLDER\help\…). Falls back to the help index, then to a friendly notice when
     /// the help is absent (e.g. a dev build that was not produced by build-installer.ps1).
     /// </summary>
-    private static void OpenHelp(string relativePage)
+    internal static void OpenHelp(string relativePage)
     {
         try
         {
@@ -783,7 +814,11 @@ public partial class MainWindow : Window
         ["Status"] = "Service state, today's mail traffic and the health of every component.",
         ["Recommendations"] = "Suggestions that make this installation safer or easier to run.",
         ["Servers & TLS"] = "The SMTP listeners devices and applications connect to, and their TLS certificate.",
-        ["Access Control"] = "Who may send through GraphMailer, and from which addresses.",
+        ["SMTP users"] = "Accounts that devices and applications sign in with to send mail over SMTP.",
+        ["Sender lists"] = "Which MAIL FROM addresses may send, and which are always rejected.",
+        ["Recipient lists"] = "Which recipients mail may go to, and which are always rejected.",
+        ["Sender validation"] = "Check senders against the Microsoft 365 tenant while the SMTP session is still open.",
+        ["Sender routing"] = "Send as distribution groups, public folders and mail users, which have no mailbox of their own.",
         ["IP Filtering"] = "Allow or block client addresses before an SMTP session starts.",
         ["Malware Scan"] = "Scan attachments with Microsoft Defender before a message is delivered.",
         ["Message Rules"] = "Change, redirect or reject messages that match conditions.",
@@ -795,6 +830,7 @@ public partial class MainWindow : Window
         ["Metrics"] = "Mail volume, delivery times and errors over time.",
         ["Messages"] = "Every message received, with the full path from SMTP to Microsoft 365.",
         ["Logs"] = "The service log, filterable by level and text.",
+        ["About"] = "Version and updates, help, the folders GraphMailer works in and the software it builds on.",
     };
 
     private readonly Stack<RadioButton> _history = new();
@@ -809,6 +845,10 @@ public partial class MainWindow : Window
 
         // The nav items form one RadioButton group: checking this one unchecks the previous.
         navItem.IsChecked = true;
+        // A sub-page keeps its group open and, while the group is closed, marks the group.
+        var inAccess = NavAccessChildren.Children.Contains(navItem);
+        NavAccess.IsChildSelected = inAccess;
+        if (inAccess && !_navCollapsed) NavAccess.IsChecked = true;
         PageTitleText.Text = title;
         PageIntroText.Text = PageIntros.GetValueOrDefault(title, "");
         PageIntroText.Visibility = PageIntroText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -853,7 +893,9 @@ public partial class MainWindow : Window
         NavColumn.Width = new GridLength((double)FindResource(collapsed ? "Layout.NavCompactWidth" : "Layout.NavWidth"));
         PaneToggleButton.ToolTip = collapsed ? "Expand navigation" : "Collapse navigation";
         var hidden = collapsed ? Visibility.Collapsed : Visibility.Visible;
-        foreach (var item in VisualTreeWalk.Descendants<RadioButton>(NavPane))
+        // Sub-pages need the labels to be told apart: the collapsed pane folds the groups.
+        if (collapsed) NavAccess.IsChecked = false;
+        foreach (var item in VisualTreeWalk.Descendants<ToggleButton>(NavPane))
         {
             // Label and badges of an entry sit in one inner panel, so hiding it never touches
             // the badges' own Visibility (set by the recommendation and setup updaters).
@@ -869,16 +911,16 @@ public partial class MainWindow : Window
     /// <summary>Opens the page behind the sidebar entry named <paramref name="navName"/> (e.g. "NavSmtp").</summary>
     internal void OpenNavItem(string navName)
     {
-        if (FindName(navName) is RadioButton item)
+        if (FindName(navName) is ButtonBase item)
             item.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, item));
     }
 
     /// <summary>The inner panel of a nav entry that holds its label and badges.</summary>
-    private static Panel? NavLabel(RadioButton item) =>
+    private static Panel? NavLabel(ContentControl item) =>
         (item.Content as Panel)?.Children.OfType<Panel>().FirstOrDefault(p => Equals(p.Tag, "NavLabel"));
 
     /// <summary>The page title shown by a nav entry.</summary>
-    private static string? NavTitle(RadioButton item) =>
+    private static string? NavTitle(ContentControl item) =>
         NavLabel(item)?.Children.OfType<TextBlock>().LastOrDefault()?.Text;
 
     /// <summary>Enter in the search box opens the first page whose title or intro contains the text.</summary>

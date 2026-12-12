@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Threading;
+using GraphMailer.ConfigTool.Controls;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.ConfigTool.Services;
 using GraphMailer.Service.Infrastructure;
@@ -14,6 +15,9 @@ using GraphMailer.Service.Infrastructure.Config;
 using GraphMailer.Service.Services;
 using GraphMailer.Service.Services.Advisor;
 namespace GraphMailer.ConfigTool.Views;
+
+/// <summary>The Access Control sub-pages, one per navigation entry.</summary>
+internal enum AccessSection { Users, Senders, Recipients, Validation, Routing }
 
 public partial class AccessControlPage : UserControl
 {
@@ -55,6 +59,47 @@ public partial class AccessControlPage : UserControl
             if ((bool)e.NewValue) { UpdateSyncStatus(); _syncStatusTimer.Start(); }
             else _syncStatusTimer.Stop();
         };
+    }
+
+    // ── Sub-pages ─────────────────────────────────────────────────────────
+
+    /// <summary>Shows one section, as the navigation's sub-page entry for it; returns the page.</summary>
+    internal AccessControlPage Show(AccessSection section)
+    {
+        SectionUsers.Visibility = Vis(section == AccessSection.Users);
+        SectionSenders.Visibility = Vis(section == AccessSection.Senders);
+        SectionRecipients.Visibility = Vis(section == AccessSection.Recipients);
+        SectionValidation.Visibility = Vis(section == AccessSection.Validation);
+        SectionRouting.Visibility = Vis(section == AccessSection.Routing);
+        Scroller.ScrollToTop();
+        return this;
+
+        static Visibility Vis(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // ── Lists ─────────────────────────────────────────────────────────────
+
+    /// <summary>The row a command bar button acts on: the list's selected row.</summary>
+    private static T? Selected<T>(DataGrid grid) where T : class => grid.SelectedItem as T;
+
+    /// <summary>A double-click on a row edits it, like the Edit command of its list.</summary>
+    private void Grid_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        // Only a click on a row: not on the header, the scroll bar or the empty area below.
+        if (e.OriginalSource is not DependencyObject source
+            || VisualTreeWalk.Ancestor<DataGridRow>(source) is null) return;
+
+        RoutedEventHandler? edit = sender switch
+        {
+            _ when sender == UsersGrid => EditUser_Click,
+            _ when sender == SendersGrid => EditSender_Click,
+            _ when sender == BlockedSendersGrid => EditBlockedSender_Click,
+            _ when sender == RecipientsGrid => EditRecipient_Click,
+            _ when sender == BlockedRecipientsGrid => EditBlockedRecipient_Click,
+            _ when sender == RoutesGrid => EditRoute_Click,
+            _ => null,
+        };
+        edit?.Invoke(sender, e);
     }
 
     private Action? _openRecommendations;
@@ -105,10 +150,8 @@ public partial class AccessControlPage : UserControl
         // A part of the sync was skipped for lack of a permission — almost always an option that
         // was switched on without re-running the Entra setup. Say so where the option lives.
         var warning = status?.LastWarning;
-        SvSyncWarning.Text = warning ?? "";
-        SvSyncWarning.Visibility = string.IsNullOrWhiteSpace(warning)
-            ? Visibility.Collapsed
-            : Visibility.Visible;
+        SvSyncWarning.Message = warning ?? "";
+        SvSyncWarning.IsOpen = !string.IsNullOrWhiteSpace(warning);
     }
 
     private void SvSyncNow_Click(object sender, RoutedEventArgs e)
@@ -300,8 +343,8 @@ public partial class AccessControlPage : UserControl
             validationOn: SvEnabled.IsChecked == true,
             acceptOn: SvAcceptMailboxless.IsChecked == true);
 
-        SrRelayMailboxError.Text = state.RelayError ?? "";
-        SrRelayMailboxError.Visibility = state.RelayError is null ? Visibility.Collapsed : Visibility.Visible;
+        SrRelayMailboxError.Message = state.RelayError ?? "";
+        SrRelayMailboxError.IsOpen = state.RelayError is not null;
 
         SvAcceptMailboxless.IsEnabled = state.CanRelay;
         if (!state.CanRelay)
@@ -311,14 +354,14 @@ public partial class AccessControlPage : UserControl
             if (cleared && fromUser) _markDirty();
         }
 
-        SetChip(SrRoutesChip, SrRoutesChipText, state.RoutesStatus, state.RoutesTone);
-        SetChip(SrRelayChip, SrRelayChipText, state.RelayStatus, state.RelayTone);
-        SetChip(SrReqRelayChip, SrReqRelayChipText,
-            state.CanRelay ? "\u2713 Relay mailbox set" : "\u2715 Relay mailbox set",
+        SetChip(SrRoutesChip, state.RoutesStatus, state.RoutesTone);
+        SetChip(SrRelayChip, state.RelayStatus, state.RelayTone);
+        SetChip(SrReqRelayChip,
+            state.CanRelay ? "Relay mailbox set" : "No relay mailbox",
             state.CanRelay ? RoutingTone.Ok : RoutingTone.Error);
         var validationOn = SvEnabled.IsChecked == true;
-        SetChip(SrReqValidationChip, SrReqValidationChipText,
-            validationOn ? "\u2713 Sender validation on" : "\u2013 Sender validation off",
+        SetChip(SrReqValidationChip,
+            validationOn ? "Sender validation on" : "Sender validation off",
             validationOn ? RoutingTone.Ok : RoutingTone.Warn);
         SrAcceptHint.Text = state.AcceptHint;
 
@@ -328,7 +371,7 @@ public partial class AccessControlPage : UserControl
         {
             var text = new TextBlock
             {
-                Style = (Style)FindResource("BodyText"),
+                Style = (Style)FindResource("Text.Body"),
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 3),
             };
@@ -339,18 +382,16 @@ public partial class AccessControlPage : UserControl
         }
     }
 
-    private void SetChip(Border chip, TextBlock text, string label, RoutingTone tone)
+    private static void SetChip(StatusBadge chip, string label, RoutingTone tone)
     {
-        var (bg, fg) = tone switch
+        chip.Severity = tone switch
         {
-            RoutingTone.Ok    => ("BadgeOkBg", "OkBrush"),
-            RoutingTone.Warn  => ("BadgeWarnBg", "WarnBrush"),
-            RoutingTone.Error => ("BadgeErrBg", "DangerBrush"),
-            _                 => ("BadgePlainBg", "TextSecondaryBrush"),
+            RoutingTone.Ok => Severity.Success,
+            RoutingTone.Warn => Severity.Warning,
+            RoutingTone.Error => Severity.Critical,
+            _ => Severity.Neutral,
         };
-        chip.Background = (Brush)FindResource(bg);
-        text.Foreground = (Brush)FindResource(fg);
-        text.Text = label;
+        chip.Text = label;
     }
 
     private void AddRoute_Click(object sender, RoutedEventArgs e)
@@ -367,7 +408,7 @@ public partial class AccessControlPage : UserControl
 
     private void EditRoute_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button btn || btn.DataContext is not RouteRow row) return;
+        if (Selected<RouteRow>(RoutesGrid) is not { } row) return;
 
         var dlg = new SenderRouteDialog(
             "Edit Route", row.Sender, row.Mailbox,
@@ -384,7 +425,7 @@ public partial class AccessControlPage : UserControl
 
     private void RemoveRoute_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button btn || btn.DataContext is not RouteRow row) return;
+        if (Selected<RouteRow>(RoutesGrid) is not { } row) return;
         _routes.Remove(row);
         _markDirty();
     }
@@ -480,7 +521,7 @@ public partial class AccessControlPage : UserControl
 
     private void EditUser_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button btn || btn.DataContext is not UserRow row) return;
+        if (Selected<UserRow>(UsersGrid) is not { } row) return;
 
         // If capture is still pending, do a sync read before opening the dialog
         // so the user sees the captured password rather than the stale capture-mode state.
@@ -507,7 +548,7 @@ public partial class AccessControlPage : UserControl
 
     private void RemoveUser_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.DataContext is UserRow row)
+        if (Selected<UserRow>(UsersGrid) is { } row)
         { _users.Remove(row); _markDirty(); }
     }
 
@@ -533,7 +574,7 @@ public partial class AccessControlPage : UserControl
 
     private void EditSender_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button btn || btn.DataContext is not PatternRow row) return;
+        if (Selected<PatternRow>(SendersGrid) is not { } row) return;
 
         var dlg = new PatternDialog(
             title: "Edit Sender",
@@ -551,7 +592,7 @@ public partial class AccessControlPage : UserControl
 
     private void RemoveSender_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.DataContext is PatternRow row)
+        if (Selected<PatternRow>(SendersGrid) is { } row)
         { _senders.Remove(row); _markDirty(); }
     }
 
@@ -575,7 +616,7 @@ public partial class AccessControlPage : UserControl
 
     private void EditRecipient_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button btn || btn.DataContext is not PatternRow row) return;
+        if (Selected<PatternRow>(RecipientsGrid) is not { } row) return;
 
         var dlg = new PatternDialog(
             title: "Edit Recipient",
@@ -593,7 +634,7 @@ public partial class AccessControlPage : UserControl
 
     private void RemoveRecipient_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.DataContext is PatternRow row)
+        if (Selected<PatternRow>(RecipientsGrid) is { } row)
         { _recipients.Remove(row); _markDirty(); }
     }
 
@@ -617,7 +658,7 @@ public partial class AccessControlPage : UserControl
 
     private void EditBlockedSender_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button btn || btn.DataContext is not PatternRow row) return;
+        if (Selected<PatternRow>(BlockedSendersGrid) is not { } row) return;
 
         var dlg = new PatternDialog(
             title: "Edit Blocked Sender",
@@ -635,7 +676,7 @@ public partial class AccessControlPage : UserControl
 
     private void RemoveBlockedSender_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.DataContext is PatternRow row)
+        if (Selected<PatternRow>(BlockedSendersGrid) is { } row)
         { _blockedSenders.Remove(row); _markDirty(); }
     }
 
@@ -659,7 +700,7 @@ public partial class AccessControlPage : UserControl
 
     private void EditBlockedRecipient_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button btn || btn.DataContext is not PatternRow row) return;
+        if (Selected<PatternRow>(BlockedRecipientsGrid) is not { } row) return;
 
         var dlg = new PatternDialog(
             title: "Edit Blocked Recipient",
@@ -677,7 +718,7 @@ public partial class AccessControlPage : UserControl
 
     private void RemoveBlockedRecipient_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.DataContext is PatternRow row)
+        if (Selected<PatternRow>(BlockedRecipientsGrid) is { } row)
         { _blockedRecipients.Remove(row); _markDirty(); }
     }
 
