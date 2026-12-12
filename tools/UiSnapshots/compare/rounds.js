@@ -23,4 +23,6 @@ window.ROUNDS = [
     "seiten/access-control/senders", "seiten/access-control/recipients", "seiten/access-control/validation",
     "seiten/access-control/routing", "seiten/access-control/full", "seiten/servers-tls/window", "seiten/servers-tls/full",
     "seiten/about/" ] },
+  { key: "r5a", label: "Runde 5a", title: "Messages, Logs, Mail Queue: Suchfeld, Befehlsleiste, Detailbereich", items: [
+    "seiten/messages/", "seiten/logs/", "seiten/mail-queue/" ] },
 ];

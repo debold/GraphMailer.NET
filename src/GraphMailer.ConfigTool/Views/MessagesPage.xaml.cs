@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using GraphMailer.ConfigTool.Controls;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.ConfigTool.Services;
 using GraphMailer.Service.Infrastructure;
@@ -93,17 +94,11 @@ public partial class MessagesPage : UserControl
         LoadData();
     }
 
-    private void Search_Changed(object sender, TextChangedEventArgs e)
+    private void Search_Changed(object sender, RoutedEventArgs e)
     {
         // Restart the window: only the last keystroke of a burst re-reads the data
         _searchDebounce.Stop();
         _searchDebounce.Start();
-    }
-
-    private void SearchClear_Click(object sender, RoutedEventArgs e)
-    {
-        SearchBox.Clear();      // TextChanged re-runs the (now empty) search
-        SearchBox.Focus();
     }
 
     /// <summary>
@@ -269,17 +264,16 @@ public partial class MessagesPage : UserControl
 
         if (MessagesGrid.SelectedItem is not MessageRow row)
         {
-            MessageDetails.Visibility = Visibility.Collapsed;
+            ShowDetailsPane(false);
             return;
         }
 
-        MessageDetails.Visibility = Visibility.Visible;
+        ShowDetailsPane(true);
 
         DetailSubjectValue.Text = Show(row.Subject);
         DetailSubjectValue.ToolTip = row.Subject;
         DetailStatus.Text = row.StatusLabel;
-        DetailStatus.Foreground = Brush(row.StatusFg);
-        DetailStatusPill.Background = Brush(row.StatusBg);
+        DetailStatus.Severity = row.StatusSeverity;
         DetailReceived.Text = row.ReceivedAt.ToString("yyyy-MM-dd HH:mm:ss");
         DetailFrom.Text = Show(row.From);
         DetailTo.Text = Show(row.To);
@@ -305,9 +299,10 @@ public partial class MessagesPage : UserControl
         if (!ReferenceEquals(MessagesGrid.SelectedItem, row)) return;
 
         var summary = MessageTimeline.Summarize(row, events);
-        DetailSummary.Text = summary;
+        DetailSummaryBar.Message = summary;
+        DetailSummaryBar.Severity = row.StatusSeverity == Severity.Neutral ? Severity.Success : row.StatusSeverity;
         _copyText = MessageTimeline.BuildCopyText(row, summary);
-        HistoryHint.Visibility = events.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        HistoryHint.IsOpen = events.Count == 0;
         TimelineList.ItemsSource = MessageTimeline.Build(row, events, receipt);
     }
 
@@ -324,7 +319,7 @@ public partial class MessagesPage : UserControl
     private void UpdateRetryButtons()
     {
         var count = RetryableSelection().Count;
-        RetryButton.Content = count == 1 ? "Retry delivery" : $"Retry delivery ({count})";
+        RetryButton.Label = count == 1 ? "Retry delivery" : $"Retry delivery ({count})";
         RetryButton.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         DetailRetryButton.Visibility = MessagesGrid.SelectedItem is MessageRow shown && FailedMailRequeue.CanRetry(shown)
@@ -408,7 +403,16 @@ public partial class MessagesPage : UserControl
         }
     }
 
-    private static SolidColorBrush Brush(string argb) => new((Color)ColorConverter.ConvertFromString(argb));
+    /// <summary>
+    /// Shows or hides the details pane. While it is open the list drops From, To and Attempts
+    /// (the pane shows them), so status, time and subject stay readable next to it.
+    /// </summary>
+    private void ShowDetailsPane(bool show)
+    {
+        MessageDetails.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        var columns = show ? Visibility.Collapsed : Visibility.Visible;
+        FromColumn.Visibility = ToColumn.Visibility = AttemptsColumn.Visibility = columns;
+    }
 
     /// <summary>Empty fields become an em dash, so every row keeps its place in the raster.</summary>
     private static string Show(string? value) => string.IsNullOrEmpty(value) ? "—" : value;

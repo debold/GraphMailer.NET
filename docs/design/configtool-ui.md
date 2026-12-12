@@ -175,3 +175,21 @@ At the bottom of the navigation. It shows:
 2. Remaining pages in batches of two or three, each checked in the comparison gallery.
 3. Polish: texts, empty and error states. Then a check that fails the build on inline colours
    and font sizes in views. Then delete `Themes/Legacy.xaml`.
+
+## Data views (Messages, Logs)
+
+- Page = `Grid Style=DataView.Root` with two columns: the list card (`Card.DataView`) and a
+  details pane (`Card.DetailsPane`, 440 px) that shows only while one row is selected.
+- The list card starts with a `CommandBar`: filters as `ComboBox.InCommandBar` on the left,
+  then the `c:SearchField` (takes the free width), commands (`c:AppBarButton`) and the
+  count (`Text.CommandBarInfo`) on the right. "Load more" below the list uses `Button.ListFooter`.
+- Lists use `DataGrid.DataView` (virtualised, one line per row with `DataGrid.TextCell.NoWrap`).
+  Status/level is a `StatusBadge.Cell`; only what needs a look is coloured (sent and info stay neutral).
+- While the details pane is open, the list hides the columns the pane repeats, so it stays readable.
+- Details pane: title row (`Text.PaneTitle`, status badge, `Button.PaneClose`), a command bar
+  with the row's commands, then an `InfoBar` summary, `Text.SectionHeader` sections and a
+  `Text.FactLabel` / `Text.FactValue` raster. Timelines use the `Timeline.*` styles.
+
+| Component | Use |
+|---|---|
+| Search field | `c:SearchField`: magnifier, clear button while it has text, Esc clears. One per list. |

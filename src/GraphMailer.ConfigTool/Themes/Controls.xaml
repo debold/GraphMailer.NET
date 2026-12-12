@@ -34,6 +34,15 @@
         <Setter Property="MaxHeight" Value="320"/>
         <Setter Property="Margin" Value="0,0,0,4"/>
     </Style>
+    <!-- The list of a data view (Messages, Logs): fills the card, many rows, virtualised. -->
+    <Style x:Key="DataGrid.DataView" TargetType="DataGrid" BasedOn="{StaticResource DataGrid.InCard}">
+        <Setter Property="MaxHeight" Value="Infinity"/>
+        <Setter Property="MinHeight" Value="120"/>
+        <Setter Property="Margin" Value="0"/>
+        <Setter Property="EnableRowVirtualization" Value="True"/>
+        <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
+        <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
+    </Style>
     <!-- Header of the check-box column: the Fluent header keeps room for a sort arrow (even
          hidden), which clips the "select all" box in a narrow column, so this one has none. -->
     <Style x:Key="List.SelectHeaderCell" TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
@@ -54,6 +63,11 @@
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="Margin" Value="{DynamicResource DataGrid.CellContentMargin}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <!-- Same, one line with an ellipsis: long lists where every row keeps one height. -->
+    <Style x:Key="DataGrid.TextCell.NoWrap" TargetType="TextBlock" BasedOn="{StaticResource DataGrid.TextCell}">
+        <Setter Property="TextWrapping" Value="NoWrap"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     </Style>
 
 </ResourceDictionary>

@@ -1123,6 +1123,234 @@
         </Setter>
     </Style>
 
+    <!-- ── SearchField (SearchField.cs): AutoSuggestBox look ──────────────── -->
+    <!-- Clear (X) left of the magnifier while the field holds text; Esc clears too. -->
+    <Style x:Key="SearchField.Clear" TargetType="Button">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Width" Value="28"/>
+        <Setter Property="Height" Value="24"/>
+        <Setter Property="Margin" Value="0,0,30,0"/>
+        <Setter Property="HorizontalAlignment" Value="Right"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="ToolTip" Value="Clear"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bg" Background="Transparent" CornerRadius="{DynamicResource Shape.Control}">
+                        <Path Style="{StaticResource IconPath}" Width="12" Height="12"
+                              Data="{StaticResource Icon.Close}" Fill="{TemplateBinding Foreground}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="c:SearchField">
+        <Setter Property="Focusable" Value="True"/>
+        <Setter Property="MinWidth" Value="200"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="c:SearchField">
+                    <Grid>
+                        <TextBox x:Name="PART_TextBox" Padding="10,5,64,6" VerticalContentAlignment="Center"
+                                 h:Placeholder.Text="{TemplateBinding Placeholder}"/>
+                        <Button x:Name="PART_Clear" Style="{StaticResource SearchField.Clear}" Visibility="Collapsed"/>
+                        <Path Style="{StaticResource IconPath}" Data="{StaticResource Icon.Search}"
+                              Fill="{DynamicResource TextFillColorSecondaryBrush}"
+                              HorizontalAlignment="Right" Margin="0,0,10,0" IsHitTestVisible="False"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="HasText" Value="True">
+                            <Setter TargetName="PART_Clear" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- Search field in a list's command bar: takes the free width between the commands. -->
+    <Style x:Key="SearchField.InCommandBar" TargetType="c:SearchField" BasedOn="{StaticResource {x:Type c:SearchField}}">
+        <Setter Property="Margin" Value="4,0,8,0"/>
+    </Style>
+    <!-- Filter drop-down in a list's command bar (e.g. Show: All / Failed). -->
+    <Style x:Key="ComboBox.InCommandBar" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+        <Setter Property="MinWidth" Value="150"/>
+        <Setter Property="Margin" Value="4,0,4,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <!-- Count text at the right end of a command bar ("500 of 900 messages"). -->
+    <Style x:Key="Text.CommandBarInfo" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="8,0,12,0"/>
+    </Style>
+
+    <!-- ══ Data views (Messages, Logs): a list card filling the page, details pane right ══ -->
+    <Style x:Key="DataView.Root" TargetType="Grid">
+        <Setter Property="Margin" Value="{DynamicResource Layout.PageContentPadding}"/>
+    </Style>
+    <Style x:Key="Card.DataView" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="Margin" Value="0"/>
+        <!-- Bottom padding = corner radius: the grid paints an opaque row background and would
+             otherwise cover the rounded bottom corners. -->
+        <Setter Property="Padding" Value="0,0,0,4"/>
+    </Style>
+    <!-- "Load 500 more" under a list. -->
+    <Style x:Key="Button.ListFooter" TargetType="Button" BasedOn="{StaticResource Button.Secondary}">
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="0,8,0,4"/>
+    </Style>
+    <!-- Small icon in a list cell for the row's message file; only while it is on disk (HasFile). -->
+    <Style x:Key="List.FileIcon" TargetType="Path" BasedOn="{StaticResource IconPath}">
+        <Setter Property="Width" Value="16"/>
+        <Setter Property="Height" Value="16"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Fill" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Setter Property="Visibility" Value="Collapsed"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding HasFile}" Value="True">
+                <Setter Property="Visibility" Value="Visible"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <!-- Details pane right of a list (WinUI list/details): a card with title row, command bar,
+         then sections. Shown only while one row is selected. -->
+    <Style x:Key="Card.DetailsPane" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="Width" Value="440"/>
+        <Setter Property="Margin" Value="12,0,0,0"/>
+        <Setter Property="Padding" Value="0"/>
+    </Style>
+    <Style x:Key="DetailsPane.Header" TargetType="Border">
+        <Setter Property="DockPanel.Dock" Value="Top"/>
+        <Setter Property="Padding" Value="16,12,8,8"/>
+    </Style>
+    <Style x:Key="Text.PaneTitle" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="StatusBadge.PaneHeader" TargetType="c:StatusBadge" BasedOn="{StaticResource {x:Type c:StatusBadge}}">
+        <Setter Property="Margin" Value="8,0,4,0"/>
+    </Style>
+    <Style x:Key="Button.PaneClose" TargetType="Button" BasedOn="{StaticResource Button.Subtle}">
+        <Setter Property="Width" Value="32"/>
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Style.Resources>
+            <Style TargetType="Path" BasedOn="{StaticResource IconPath}">
+                <Setter Property="Width" Value="12"/>
+                <Setter Property="Height" Value="12"/>
+                <Setter Property="Fill" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+            </Style>
+        </Style.Resources>
+    </Style>
+    <Style x:Key="DetailsPane.Body" TargetType="StackPanel">
+        <Setter Property="Margin" Value="16,12,16,16"/>
+    </Style>
+    <Style x:Key="DetailsPane.Facts" TargetType="Grid">
+        <Setter Property="Margin" Value="0,0,0,8"/>
+    </Style>
+    <!-- Label / value raster in a details pane. -->
+    <Style x:Key="Text.FactLabel" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Setter Property="Margin" Value="0,3,16,3"/>
+        <Setter Property="VerticalAlignment" Value="Top"/>
+    </Style>
+    <Style x:Key="Text.FactValue" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+        <Setter Property="Margin" Value="0,3,0,3"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <!-- Stack traces and raw log text in a details pane. -->
+    <Style x:Key="Text.FactValue.Mono" TargetType="TextBlock" BasedOn="{StaticResource Text.FactValue}">
+        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas"/>
+        <Setter Property="FontSize" Value="12"/>
+    </Style>
+    <!-- A toggle with its label inside a command bar (Logs: Live). -->
+    <Style x:Key="CommandBar.Toggle" TargetType="StackPanel">
+        <Setter Property="Orientation" Value="Horizontal"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="8,0,0,0"/>
+    </Style>
+    <!-- Timeline (message history): time | dot on a line | what happened. Items bind
+         TimeText, DateText, Group/HasGroup, Summary, Detail/HasDetail, DotSeverity. -->
+    <Style x:Key="Timeline.Group" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Setter Property="Margin" Value="80,6,0,4"/>
+        <Setter Property="Visibility" Value="Collapsed"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding HasGroup}" Value="True">
+                <Setter Property="Visibility" Value="Visible"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="Timeline.Time" TargetType="StackPanel">
+        <Setter Property="HorizontalAlignment" Value="Right"/>
+        <Setter Property="Margin" Value="0,0,6,0"/>
+    </Style>
+    <Style x:Key="Timeline.TimeText" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+        <Setter Property="HorizontalAlignment" Value="Right"/>
+    </Style>
+    <Style x:Key="Timeline.DateText" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Setter Property="HorizontalAlignment" Value="Right"/>
+    </Style>
+    <Style x:Key="Timeline.Line" TargetType="Rectangle">
+        <Setter Property="Width" Value="2"/>
+        <Setter Property="Fill" Value="{DynamicResource DividerStrokeColorDefaultBrush}"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="0,14,0,0"/>
+    </Style>
+    <Style x:Key="Timeline.Dot" TargetType="Ellipse">
+        <Setter Property="Width" Value="12"/>
+        <Setter Property="Height" Value="12"/>
+        <Setter Property="VerticalAlignment" Value="Top"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="0,4,0,0"/>
+        <Setter Property="Fill" Value="{DynamicResource SystemFillColorSolidNeutralBrush}"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding DotSeverity}" Value="Success">
+                <Setter Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding DotSeverity}" Value="Warning">
+                <Setter Property="Fill" Value="{DynamicResource SystemFillColorCautionBrush}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding DotSeverity}" Value="Critical">
+                <Setter Property="Fill" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="Timeline.Body" TargetType="StackPanel">
+        <Setter Property="Margin" Value="8,0,0,12"/>
+    </Style>
+    <Style x:Key="Timeline.Summary" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style x:Key="Timeline.Detail" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="Visibility" Value="Collapsed"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding HasDetail}" Value="True">
+                <Setter Property="Visibility" Value="Visible"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- Text shown in a list card while the list is empty. -->
     <Style x:Key="Text.ListEmpty" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>

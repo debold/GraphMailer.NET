@@ -39,23 +39,19 @@ public sealed class MessageRow
         _ => char.ToUpperInvariant(Status[0]) + Status[1..],
     };
 
-    public string StatusBg => Status switch
+    /// <summary>
+    /// Colour of the status pill (variant C lists: only what needs a look is coloured).
+    /// Delivered mail stays neutral, waiting or late is a warning, a refusal is critical.
+    /// </summary>
+    public Controls.Severity StatusSeverity => Status switch
     {
-        "sent" when IsSentLate => "#FFFFF4CE",   // delivered, but late — amber like waiting
-        "sent" => "#FFDCEEFB",      // delivered — blue, matching the metrics charts
-        "failed" or "rejected" or "discarded" => "#FFFDE7E9",    // danger
-        "queued" => "#FFFFF4CE",    // waiting
-        _ => "#FFF0F0F0",
+        "sent" when IsSentLate => Controls.Severity.Warning,
+        "sent" => Controls.Severity.Neutral,
+        "failed" or "rejected" or "discarded" => Controls.Severity.Critical,
+        "queued" => Controls.Severity.Informational,
+        _ => Controls.Severity.Neutral,
     };
 
-    public string StatusFg => Status switch
-    {
-        "sent" when IsSentLate => "#FF7A5700",
-        "sent" => "#FF0F5A9C",
-        "failed" or "rejected" or "discarded" => "#FFC42B1C",
-        "queued" => "#FF7A5700",
-        _ => "#FF616161",
-    };
     /// <summary>
     /// Number of delivery attempts so far. For queued/failed messages this is the failed-attempt
     /// count; for sent messages the successful attempt is included (first-try = "1"). Retries are

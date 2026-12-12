@@ -325,6 +325,16 @@ internal static class Catalog
                 Console.WriteLine($"    selection moved to {shown.MessageId}");
             ctx.CaptureMain(s, variantId, variant);
         }
+
+        // The search field with text in it (clear button) and the filtered list.
+        grid.UnselectAll();
+        var search = Visuals.Descendants<GraphMailer.ConfigTool.Controls.SearchField>(ctx.CurrentPage).FirstOrDefault();
+        if (search is null) return;
+        search.Text = "Rechnung";
+        ctx.Pump(1500);
+        ctx.CaptureMain(s, "search", "Suche");
+        search.Text = "";
+        ctx.Pump(800);
     }
 
     private static Scene Dialog(string id, string title, Action<SceneContext, Scene> run)

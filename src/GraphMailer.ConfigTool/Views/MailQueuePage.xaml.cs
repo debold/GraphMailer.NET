@@ -16,7 +16,7 @@ public partial class MailQueuePage : UserControl
     {
         _markDirty = markDirty;
         InitializeComponent();
-        QueueDir.Tag = AppPaths.MailDir;
+        Helpers.Placeholder.SetText(QueueDir, AppPaths.MailDir);
     }
 
     internal void LoadFrom(ConfigDocument doc)

@@ -1,3 +1,4 @@
+using GraphMailer.ConfigTool.Controls;
 using System.Text.Json;
 using GraphMailer.ConfigTool.Services;
 using GraphMailer.Service.Services;
@@ -239,17 +240,15 @@ public sealed class MailFolderReaderTests : IDisposable
     }
 
     [Fact]
-    public void StatusPill_EachStatusHasItsOwnColours()
+    public void StatusPill_ColoursOnlyWhatNeedsALook()
     {
-        var queued = new MessageRow { Status = "queued" };
-        var sent = new MessageRow { Status = "sent" };
-        var failed = new MessageRow { Status = "failed" };
-        var unknown = new MessageRow { Status = "something-new" };
-
-        new[] { queued.StatusBg, sent.StatusBg, failed.StatusBg }.Should().OnlyHaveUniqueItems(
-            "the pill colour is what distinguishes the folders at a glance in the merged view");
-        new[] { queued.StatusFg, sent.StatusFg, failed.StatusFg }.Should().OnlyHaveUniqueItems();
-        unknown.StatusBg.Should().Be(new MessageRow().StatusBg,
+        new MessageRow { Status = "sent" }.StatusSeverity.Should().Be(Severity.Neutral,
+            "delivered mail is the normal case and stays grey in the list");
+        new MessageRow { Status = "sent", FailedAttempts = 2 }.StatusSeverity.Should().Be(Severity.Warning);
+        new MessageRow { Status = "queued" }.StatusSeverity.Should().Be(Severity.Informational);
+        new MessageRow { Status = "failed" }.StatusSeverity.Should().Be(Severity.Critical);
+        new MessageRow { Status = "rejected" }.StatusSeverity.Should().Be(Severity.Critical);
+        new MessageRow { Status = "something-new" }.StatusSeverity.Should().Be(Severity.Neutral,
             "an unknown status must fall back to the neutral pill, never crash the grid");
     }
 
