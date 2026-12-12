@@ -328,6 +328,7 @@ internal sealed class SceneContext : IDisposable
         if (Math.Abs(root.ActualWidth - size.Width) < 1 && Math.Abs(root.ActualHeight - size.Height) < 1)
             return RenderElement(root, size, background);
 
+        Console.WriteLine($"    window content {root.ActualWidth:0}x{root.ActualHeight:0}, wanted {size.Width:0}x{size.Height:0} — laying out detached");
         window.Content = null;
         try
         {
@@ -338,6 +339,7 @@ internal sealed class SceneContext : IDisposable
                 root.UpdateLayout();
                 Pump(250);   // size-dependent drawing (charts) reacts to SizeChanged
             }
+            Console.WriteLine($"    detached layout {root.ActualWidth:0}x{root.ActualHeight:0}");
             return RenderElement(root, size, background);
         }
         finally

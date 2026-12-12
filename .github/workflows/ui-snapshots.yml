@@ -72,6 +72,16 @@ jobs:
           "label=$branch @ $short" >> $env:GITHUB_OUTPUT
           Write-Host "Result branch: $resultBranch · baseline: $(if ($baselineSha) { $baselineSha } else { '(none — current state only)' })"
 
+      # The hosted runner's screen is 1024x768, and Windows caps window sizes to the screen: the
+      # 1180x860 main window (and the stretched full-page shots) need a larger one.
+      - name: Enlarge the screen
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1200 -Force
+          Add-Type -AssemblyName System.Windows.Forms
+          [System.Windows.Forms.Screen]::PrimaryScreen.Bounds | Format-List
+
       - name: Build renderer (current)
         run: dotnet build tools/UiSnapshots/GraphMailer.UiSnapshots.csproj -c Debug -o "${{ runner.temp }}/bin-after"
 
