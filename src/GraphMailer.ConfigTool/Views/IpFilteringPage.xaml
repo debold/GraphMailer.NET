@@ -123,8 +123,11 @@
                 <c:SettingsCard Icon="{StaticResource Icon.Error}"
                                 Header="Failures before blocking"
                                 Description="Failed sign-ins or rejected senders from one address. 1 to 100.">
-                    <TextBox x:Name="MaxFailures" Style="{StaticResource SettingsCard.NumberBox}"
-                             h:NumericField.Min="1" h:NumericField.Max="100" TextChanged="AnyField_Changed"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBox x:Name="MaxFailures" Style="{StaticResource SettingsCard.NumberBox}"
+                                 h:NumericField.Min="1" h:NumericField.Max="100" TextChanged="AnyField_Changed"/>
+                        <TextBlock Text="failures" Style="{StaticResource Text.Unit}"/>
+                    </StackPanel>
                 </c:SettingsCard>
                 <c:SettingsCard Icon="{StaticResource Icon.Timer}"
                                 Header="Counted within"

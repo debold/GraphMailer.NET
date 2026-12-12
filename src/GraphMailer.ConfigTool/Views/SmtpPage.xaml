@@ -14,7 +14,7 @@
                 <!-- ══ Listeners ═══════════════════════════════════════════════ -->
                 <StackPanel x:Name="SectionListeners">
                     <StackPanel Style="{StaticResource SectionHeader.Row}">
-                        <TextBlock Text="Listeners" Style="{StaticResource Text.SectionHeader.InRow}"/>
+                        <TextBlock Text="Ports" Style="{StaticResource Text.SectionHeader.InRow}"/>
                         <Border x:Name="TlsListenerRecBadge"
                                 Style="{StaticResource Badge.Info}"
                                 Visibility="Collapsed"
@@ -112,8 +112,11 @@
                     <c:SettingsCard Icon="{StaticResource Icon.People}"
                                     Header="Maximum recipients per message"
                                     Description="Match your tenant's RecipientLimits (default 500). Set too low, mail is rejected that Microsoft 365 would accept.">
-                        <TextBox x:Name="MaxRecipients" Style="{StaticResource SettingsCard.NumberBox}"
-                                 h:NumericField.Min="1" h:NumericField.Max="1000" TextChanged="AnyField_Changed"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBox x:Name="MaxRecipients" Style="{StaticResource SettingsCard.NumberBox}"
+                                     h:NumericField.Min="1" h:NumericField.Max="1000" TextChanged="AnyField_Changed"/>
+                            <TextBlock Text="recipients" Style="{StaticResource Text.Unit}"/>
+                        </StackPanel>
                     </c:SettingsCard>
                     <c:SettingsCard Icon="{StaticResource Icon.Timer}"
                                     Header="Idle timeout"

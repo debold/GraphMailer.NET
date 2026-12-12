@@ -375,7 +375,7 @@ public class CertItem
         Thumbprint = cert.Thumbprint;
         NotAfter = cert.NotAfter;
         ExpiryText = NotAfter < DateTime.Now
-            ? $"EXPIRED {NotAfter:yyyy-MM-dd}"
+            ? $"Expired {NotAfter:yyyy-MM-dd}"
             : $"Expires {NotAfter:yyyy-MM-dd}";
         IsExpired = NotAfter < DateTime.Now;
     }

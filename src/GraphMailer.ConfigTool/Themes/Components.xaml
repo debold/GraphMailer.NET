@@ -350,11 +350,11 @@
     <!-- ── Dialog layout ─────────────────────────────────────────────────── -->
     <!-- Every dialog: content area (Dialog.Content) above a button bar (Dialog.Footer). -->
     <Style x:Key="Dialog.Content" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorQuarternaryBrush}"/>
         <Setter Property="Padding" Value="{DynamicResource Layout.DialogPadding}"/>
     </Style>
     <Style x:Key="Dialog.Footer" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorTertiaryBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorBaseBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
         <Setter Property="BorderThickness" Value="0,1,0,0"/>
         <Setter Property="Padding" Value="{DynamicResource Layout.DialogFooterPadding}"/>
@@ -1034,7 +1034,7 @@
                                PlacementTarget="{Binding ElementName=Trigger}" Placement="Bottom"
                                StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" VerticalOffset="4">
                             <Border Margin="8,0,8,12" MaxWidth="420"
-                                    Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+                                    Background="{DynamicResource SolidBackgroundFillColorQuarternaryBrush}"
                                     BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1"
                                     CornerRadius="{DynamicResource Shape.Card}" Padding="16,12,8,16">
                                 <Border.Effect>
@@ -1071,8 +1071,10 @@
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
     <!-- Unit after a number field ("MB", "seconds"). -->
+    <!-- Fixed width so number fields with different units line up in a column of cards. -->
     <Style x:Key="Text.Unit" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Setter Property="Width" Value="64"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="Margin" Value="12,0,0,0"/>
     </Style>
