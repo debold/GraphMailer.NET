@@ -126,7 +126,9 @@ internal static class HealthSummary
 
             "Graph API" => new(HealthArea.Delivery, "Last delivery",
                 detail.StartsWith("Last delivery: ", StringComparison.Ordinal) ? detail["Last delivery: ".Length..] : detail,
-                severity, null, null),
+                severity,
+                problem ? "Check the connection settings on the Graph API page." : null,
+                problem ? "NavGraphApi" : null),
 
             "Mail Queue" => new(HealthArea.Delivery, "Failed mails", detail, severity,
                 problem ? "Check the reason and retry them on the Messages page." : null,
