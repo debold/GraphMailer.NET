@@ -13,7 +13,9 @@ internal static class CompareSite
 {
     public static int Build(string beforeDir, string afterDir, string outDir, string beforeLabel, string afterLabel)
     {
-        var before = Load(beforeDir);
+        // Same run on both sides (no baseline yet): show it once instead of twice.
+        var single = Path.GetFullPath(beforeDir).TrimEnd('\\', '/') == Path.GetFullPath(afterDir).TrimEnd('\\', '/');
+        var before = single ? new Manifest() : Load(beforeDir);
         var after = Load(afterDir);
         Directory.CreateDirectory(outDir);
 
@@ -32,6 +34,7 @@ internal static class CompareSite
 
             string state;
             if (b?.Error is not null || a?.Error is not null) state = "error";
+            else if (single) state = "same";
             else if (b is null) state = "new";
             else if (a is null) state = "removed";
             else if (bFile is not null && aFile is not null &&
@@ -56,7 +59,7 @@ internal static class CompareSite
         {
             beforeLabel,
             afterLabel,
-            beforeInfo = before.Label,
+            beforeInfo = single ? "" : before.Label,
             afterInfo = after.Label,
             generatedAtUtc = DateTime.UtcNow,
             scale = after.Scale,

@@ -180,21 +180,52 @@ internal sealed class SceneContext : IDisposable
             return;
         }
 
-        // The window may be shorter than designed (screen cap, see RenderRoot): what it lacks
-        // is already part of ScrollableHeight.
-        var shortfall = MainSize.Height - ((FrameworkElement)Main.Content).ActualHeight;
-        var extra = Math.Min(scroller.ScrollableHeight - Math.Max(0, shortfall), 12000);
-        if (extra < 2)
+        // Windows caps windows at about the screen height, so a long page cannot simply get a
+        // taller window. Instead the page is scrolled one screen at a time and the pieces of its
+        // scroll area are stacked; header and sidebar come from the first piece.
+        var root = (FrameworkElement)Main.Content;
+        var area = scroller.TransformToAncestor(root).TransformBounds(new Rect(scroller.RenderSize));
+        var viewport = scroller.ViewportHeight;
+        var scrollable = Math.Min(scroller.ScrollableHeight, 15000);
+        var total = new Size(root.ActualWidth, root.ActualHeight + scrollable);
+        var background = Main.Background ?? Brushes.White;
+
+        var pieces = new List<(double Offset, BitmapSource Image)>();
+        for (var offset = 0.0; ; offset += viewport)
         {
-            if (fallbackToWindow) Save(scene, variantId, variant, RenderRoot(Main, MainSize));
-            return;
+            var o = Math.Min(offset, scrollable);
+            scroller.ScrollToVerticalOffset(o);
+            Pump(250);
+            pieces.Add((scroller.VerticalOffset, RenderRoot(Main, null)));
+            if (o >= scrollable) break;
         }
-        var full = new Size(MainSize.Width, MainSize.Height + extra);
-        ResizeClient(Main, full);
-        Pump(600);
-        Save(scene, variantId, variant, RenderRoot(Main, full), "Fenster so hoch gezogen, dass die Seite ohne Scrollen passt.");
-        ResizeClient(Main, MainSize);
-        Pump(300);
+        scroller.ScrollToTop();
+
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(background, null, new Rect(total));
+            var first = pieces[0].Image;
+            var full = new Rect(0, 0, root.ActualWidth, root.ActualHeight);
+            // everything above the scroll area bottom (header, sidebar, first screen of the page)
+            dc.PushClip(new RectangleGeometry(new Rect(0, 0, full.Width, area.Bottom)));
+            dc.DrawImage(first, full);
+            dc.Pop();
+            // each further screen of the scroll area, at its place in the long page
+            foreach (var (o, image) in pieces.Skip(1))
+            {
+                dc.PushClip(new RectangleGeometry(new Rect(area.Left, area.Top + o, area.Width, area.Height)));
+                dc.DrawImage(image, new Rect(0, o, full.Width, full.Height));
+                dc.Pop();
+            }
+            // whatever sits below the scroll area (status bar, buttons) at the very bottom
+            var last = pieces[^1];
+            dc.PushClip(new RectangleGeometry(new Rect(area.Left, area.Bottom + scrollable, area.Width, full.Height - area.Bottom)));
+            dc.DrawImage(last.Image, new Rect(0, scrollable, full.Width, full.Height));
+            dc.Pop();
+        }
+        Save(scene, variantId, variant, ToBitmap(visual, total),
+            $"Seite in {pieces.Count} Schritten gescrollt und zusammengesetzt; Kopfzeile und Seitenleiste aus dem ersten Bild.");
     }
 
     /// <summary>
