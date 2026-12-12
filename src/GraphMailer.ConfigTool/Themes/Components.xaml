@@ -835,7 +835,7 @@
                   IsChecked="{Binding IsSelected, Mode=TwoWay, RelativeSource={RelativeSource AncestorType=DataGridRow}}"/>
     </DataTemplate>
     <DataTemplate x:Key="List.SelectHeader">
-        <CheckBox Style="{StaticResource List.SelectBox}" Margin="6,0,0,0" h:ListSelection.SelectsAll="True"
+        <CheckBox Style="{StaticResource List.SelectBox}" h:ListSelection.SelectsAll="True"
                   ToolTip="Select all"/>
     </DataTemplate>
     <!-- Edit / Remove at the end of a row: shown while the pointer is over the row. -->

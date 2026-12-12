@@ -176,7 +176,7 @@ public partial class StatusPage : UserControl
         }
 
         HealthProblems.ItemsSource = summary.Problems.Select(p => new HealthItemView(
-            p.Headline, p.Name, p.Detail, p.Fix is null ? p.Detail : $"{p.Detail}\n{p.Fix}", HealthSummary.AreaTitle(p.Area), null,
+            p.Headline, p.Name, p.Detail, p.Fix is null ? p.Detail : p.Detail.Length == 0 ? p.Fix : $"{p.Detail}\n{p.Fix}", HealthSummary.AreaTitle(p.Area), null,
             p.Severity, p.Target, TargetHint(p.Target))).ToList();
 
         HealthArea? lastArea = null;

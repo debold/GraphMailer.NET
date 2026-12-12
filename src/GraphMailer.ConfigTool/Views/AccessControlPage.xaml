@@ -37,6 +37,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Width="44" CanUserResize="False"
                                                             HeaderTemplate="{StaticResource List.SelectHeader}"
+                                                            HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                             CellTemplate="{StaticResource List.SelectCell}"/>
                                     <DataGridTemplateColumn Header="Enabled" Width="80" CanUserResize="False">
                                         <DataGridTemplateColumn.CellTemplate>
@@ -125,6 +126,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Width="44" CanUserResize="False"
                                                             HeaderTemplate="{StaticResource List.SelectHeader}"
+                                                            HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                             CellTemplate="{StaticResource List.SelectCell}"/>
                                     <DataGridTextColumn Header="Address or domain" Binding="{Binding Pattern}" Width="*"
                                                         ElementStyle="{StaticResource DataGrid.TextCell}"/>
@@ -173,6 +175,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Width="44" CanUserResize="False"
                                                             HeaderTemplate="{StaticResource List.SelectHeader}"
+                                                            HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                             CellTemplate="{StaticResource List.SelectCell}"/>
                                     <DataGridTextColumn Header="Address or domain" Binding="{Binding Pattern}" Width="*"
                                                         ElementStyle="{StaticResource DataGrid.TextCell}"/>
@@ -226,6 +229,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Width="44" CanUserResize="False"
                                                             HeaderTemplate="{StaticResource List.SelectHeader}"
+                                                            HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                             CellTemplate="{StaticResource List.SelectCell}"/>
                                     <DataGridTextColumn Header="Address or domain" Binding="{Binding Pattern}" Width="*"
                                                         ElementStyle="{StaticResource DataGrid.TextCell}"/>
@@ -274,6 +278,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Width="44" CanUserResize="False"
                                                             HeaderTemplate="{StaticResource List.SelectHeader}"
+                                                            HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                             CellTemplate="{StaticResource List.SelectCell}"/>
                                     <DataGridTextColumn Header="Address or domain" Binding="{Binding Pattern}" Width="*"
                                                         ElementStyle="{StaticResource DataGrid.TextCell}"/>
@@ -416,6 +421,7 @@
                                         <DataGrid.Columns>
                                             <DataGridTemplateColumn Width="44" CanUserResize="False"
                                                                     HeaderTemplate="{StaticResource List.SelectHeader}"
+                                                            HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                                     CellTemplate="{StaticResource List.SelectCell}"/>
                                             <DataGridTextColumn Header="Sender or domain" Binding="{Binding Sender}" Width="*"
                                                                 ElementStyle="{StaticResource DataGrid.TextCell}"/>

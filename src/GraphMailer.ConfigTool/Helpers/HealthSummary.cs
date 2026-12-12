@@ -119,7 +119,8 @@ internal static class HealthSummary
         switch (c.Component)
         {
             case "SMTP Service":
-                return Item(HealthArea.Reception, "Service", detail,
+                // The headline already says what is wrong; the detail would repeat it.
+                return Item(HealthArea.Reception, "Service", problem ? "" : detail,
                     c.Status == "Error" ? "Install the Windows service below." : "Start the service below.",
                     HealthTargets.ServiceCard,
                     c.Status == "Error" ? "Service is not installed" : "Service is not running");

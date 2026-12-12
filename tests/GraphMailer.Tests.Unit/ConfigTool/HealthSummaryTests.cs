@@ -73,6 +73,8 @@ public sealed class HealthSummaryTests
 
         item.Target.Should().Be(HealthTargets.ServiceCard);
         item.Fix.Should().Contain("Install");
+        item.Headline.Should().Be("Service is not installed");
+        item.Detail.Should().BeEmpty("the headline already says it");
     }
 
     [Fact]

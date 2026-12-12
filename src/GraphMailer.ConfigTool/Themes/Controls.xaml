@@ -34,6 +34,21 @@
         <Setter Property="MaxHeight" Value="320"/>
         <Setter Property="Margin" Value="0,0,0,4"/>
     </Style>
+    <!-- Header of the check-box column: the Fluent header keeps room for a sort arrow (even
+         hidden), which clips the "select all" box in a narrow column, so this one has none. -->
+    <Style x:Key="List.SelectHeaderCell" TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridColumnHeader">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}">
+                        <ContentPresenter VerticalAlignment="Center"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <!-- ElementStyle of a DataGridTextColumn: text centred in the row like the other cells. -->
     <Style x:Key="DataGrid.TextCell" TargetType="TextBlock">
         <Setter Property="VerticalAlignment" Value="Center"/>
