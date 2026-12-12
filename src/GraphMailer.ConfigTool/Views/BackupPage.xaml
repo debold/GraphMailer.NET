@@ -16,12 +16,12 @@
                         <TextBlock x:Name="ConfigBackupRecBadgeText" Text="Recommendation"/>
                     </Border>
                 </StackPanel>
-                <Expander Style="{StaticResource SettingsExpander}" IsExpanded="True">
+                <Expander Style="{StaticResource SettingsExpander}">
                     <Expander.Header>
                         <c:SettingsCard Style="{StaticResource SettingsCard.Header}" Icon="{StaticResource Icon.Backup}"
                                         Header="Back up automatically"
                                         Description="An encrypted copy of the configuration, secrets included. It can be restored on any computer.">
-                            <CheckBox x:Name="EnabledToggle" Style="{StaticResource ToggleSwitch}"
+                            <CheckBox x:Name="EnabledToggle" Style="{StaticResource ToggleSwitch.InHeader}"
                                       Checked="Enabled_Changed" Unchecked="Enabled_Changed"/>
                         </c:SettingsCard>
                     </Expander.Header>
