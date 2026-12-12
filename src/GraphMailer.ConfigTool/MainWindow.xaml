@@ -11,7 +11,7 @@
         MinWidth="960"
         MinHeight="680"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource App.PageBackgroundBrush}"
+        Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
         StateChanged="Window_StateChanged">
 
         <!-- The window draws its own title bar (WinUI Gallery layout): back, hamburger, app name,
@@ -141,11 +141,11 @@
                                                 <TextBlock x:Name="ServiceStatusText"
                                                            Text="Checking…"
                                                            Style="{StaticResource BodyStrongTextBlockStyle}"
-                                                           Foreground="{DynamicResource Nav.TextBrush}"/>
+                                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
                                                 <TextBlock x:Name="ServiceSinceText"
                                                            Text="—"
                                                            Style="{StaticResource CaptionTextBlockStyle}"
-                                                           Foreground="{DynamicResource Nav.TextSecondaryBrush}"
+                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                            TextWrapping="Wrap"/>
                                         </StackPanel>
                                 </Grid>
@@ -342,8 +342,8 @@
 
                 <!-- ════════ CONTENT LAYER ════════ -->
                 <Border Grid.Row="1" Grid.Column="1"
-                        Background="{DynamicResource App.ContentLayerBrush}"
-                        BorderBrush="{DynamicResource App.StrokeBrush}"
+                        Background="{DynamicResource LayerFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                         BorderThickness="1,1,0,0"
                         CornerRadius="8,0,0,0">
                 <DockPanel LastChildFill="True">
@@ -352,8 +352,8 @@
                         <Border x:Name="SaveBar"
                                 DockPanel.Dock="Bottom"
                                 Visibility="Collapsed"
-                                Background="{DynamicResource App.SurfaceBrush}"
-                                BorderBrush="{DynamicResource App.StrokeBrush}"
+                                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                                 BorderThickness="0,1,0,0"
                                 Padding="24,12">
                                 <Grid>

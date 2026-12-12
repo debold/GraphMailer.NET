@@ -29,7 +29,7 @@ font, no acrylic. Surfaces are opaque, and icons are vector geometry.
 | Type ramp | Fluent styles: Caption 12, Body 14, BodyStrong 14 semibold, Subtitle 20, Title 28 |
 | Spacing | 4-px grid. 8 between buttons and between control and header. 12 between control and label and between content blocks. 16 surface padding |
 | Corners | 4 controls, 8 cards, dialogs and flyouts |
-| Colours | Fluent palette. Status colours only via `SystemFillColor{Success,Caution,Critical,Attention}Brush` |
+| Colours | Only Fluent system brushes, no own colour values. Surfaces `SolidBackgroundFillColorBase` (window), `LayerFillColorDefault` (content layer), `CardBackgroundFillColorDefault` + `CardStrokeColorDefault` (cards); status via `SystemFillColor{Success,Caution,Critical,Attention,SolidNeutral}Brush` and their `…BackgroundBrush` |
 | Icons | Fluent UI System Icons (MIT) as `Geometry` in `Themes/Icons.xaml`, drawn with `IconPath` |
 
 ## Window

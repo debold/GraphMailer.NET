@@ -20,33 +20,11 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
-    <!-- ── Surfaces ──────────────────────────────────────────────────────── -->
-    <!-- Window background behind pages and cards. -->
-    <SolidColorBrush x:Key="App.PageBackgroundBrush" Color="#FFF3F3F3"/>
-    <!-- Cards, dialogs' content area, toolbars. Opaque on purpose: no Mica on Server 2019. -->
-    <SolidColorBrush x:Key="App.SurfaceBrush" Color="#FFFFFFFF"/>
-    <!-- Dialog button bar, table headers, quiet areas inside a card. -->
-    <SolidColorBrush x:Key="App.SurfaceAltBrush" Color="#FFF9F9F9"/>
-    <SolidColorBrush x:Key="App.StrokeBrush" Color="#FFE5E5E5"/>
-    <!-- Content layer: the raised surface right of the navigation (rounded top-left corner). -->
-    <SolidColorBrush x:Key="App.ContentLayerBrush" Color="#FFF9F9F9"/>
-    <!-- Title bar caption buttons. -->
-    <SolidColorBrush x:Key="App.CaptionHoverBrush" Color="#0F000000"/>
-    <SolidColorBrush x:Key="App.CaptionCloseHoverBrush" Color="#FFC42B1C"/>
-    <!-- Background of neutral information (Fluent's attention background is grey). -->
-    <SolidColorBrush x:Key="App.InfoBackgroundBrush" Color="#FFEFF6FC"/>
-
-    <!-- ── Navigation pane ───────────────────────────────────────────────── -->
-    <SolidColorBrush x:Key="Nav.BackgroundBrush" Color="#FFF3F3F3"/>
-    <SolidColorBrush x:Key="Nav.StrokeBrush" Color="#00000000"/>
-    <SolidColorBrush x:Key="Nav.TextBrush" Color="#E4000000"/>
-    <SolidColorBrush x:Key="Nav.TextSecondaryBrush" Color="#9E000000"/>
-    <SolidColorBrush x:Key="Nav.IconBrush" Color="#C8000000"/>
-    <SolidColorBrush x:Key="Nav.ItemHoverBrush" Color="#09000000"/>
-    <SolidColorBrush x:Key="Nav.ItemSelectedBrush" Color="#0F000000"/>
-    <SolidColorBrush x:Key="Nav.ItemSelectedTextBrush" Color="#E4000000"/>
-    <!-- Small accent bar left of the selected item (Windows 11 style). -->
-    <SolidColorBrush x:Key="Nav.IndicatorBrush" Color="#FF005FB8"/>
+    <!-- No own colours: every brush in the app is a Fluent system brush (see the list above),
+         so the look follows Windows exactly. Surfaces: SolidBackgroundFillColorBaseBrush (window),
+         LayerFillColorDefaultBrush (content layer), CardBackgroundFillColorDefaultBrush (cards),
+         SolidBackgroundFillColorTertiaryBrush (quiet areas, dialog footer), CardStrokeColorDefaultBrush.
+         Navigation: SubtleFillColorSecondaryBrush (hover/selected), AccentFillColorDefaultBrush (indicator). -->
 
     <!-- ── Spacing scale (4 px grid) ─────────────────────────────────────── -->
     <sys:Double x:Key="Space.XS">4</sys:Double>

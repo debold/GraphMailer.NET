@@ -54,24 +54,24 @@
     <Style x:Key="WarnBox" TargetType="Border" BasedOn="{StaticResource InfoBar.Warning}"/>
     <Style x:Key="OkBox" TargetType="Border" BasedOn="{StaticResource InfoBar.Success}"/>
     <Style x:Key="SectionDivider" TargetType="Border">
-        <Setter Property="BorderBrush" Value="{DynamicResource App.StrokeBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
         <Setter Property="BorderThickness" Value="0,0,0,1"/>
         <Setter Property="Margin" Value="0,16,0,8"/>
     </Style>
 
     <!-- ── Certificate picker list ── -->
     <Style x:Key="CertList" TargetType="ListBox">
-        <Setter Property="BorderBrush" Value="{DynamicResource App.StrokeBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Background" Value="{DynamicResource App.SurfaceBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
         <Setter Property="Padding" Value="0"/>
     </Style>
     <Style x:Key="CertListItem" TargetType="ListBoxItem">
         <Setter Property="Padding" Value="12"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource App.StrokeBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
         <Setter Property="BorderThickness" Value="0,0,0,1"/>
-        <Setter Property="Background" Value="{DynamicResource App.SurfaceBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
@@ -86,7 +86,7 @@
                             <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource App.InfoBackgroundBrush}"/>
+                            <Setter Property="Background" Value="{DynamicResource SystemFillColorAttentionBackgroundBrush}"/>
                             <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
                             <Setter Property="BorderThickness" Value="3,0,0,1"/>
                             <Setter Property="Padding" Value="9,12,12,12"/>

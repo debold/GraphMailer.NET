@@ -21,7 +21,7 @@
         <Setter Property="RowHeaderWidth" Value="0"/>
         <Setter Property="GridLinesVisibility" Value="Horizontal"/>
         <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}"/>
-        <Setter Property="Background" Value="{DynamicResource App.SurfaceBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
         <Setter Property="BorderThickness" Value="0"/>
     </Style>
     <!-- ElementStyle of a DataGridTextColumn: text centred in the row like the other cells. -->
