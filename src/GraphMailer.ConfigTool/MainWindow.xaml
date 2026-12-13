@@ -549,6 +549,11 @@
                                       Margin="{DynamicResource Layout.PageHeaderPadding}">
                         <StackPanel>
                                 <StackPanel Orientation="Horizontal">
+                                        <!-- Breadcrumb: the nav group of a sub-page, then a chevron. -->
+                                        <StackPanel x:Name="PageParentPanel" Orientation="Horizontal" Visibility="Collapsed">
+                                                <TextBlock x:Name="PageParentText" Style="{StaticResource Text.PageHeading.Parent}"/>
+                                                <Path Style="{StaticResource PageHeading.Separator}"/>
+                                        </StackPanel>
                                         <TextBlock x:Name="PageTitleText"
                                                    Style="{StaticResource Text.PageHeading}"
                                                    Text="Status"

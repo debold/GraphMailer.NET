@@ -29,7 +29,7 @@ font, no acrylic. Surfaces are opaque, and icons are vector geometry.
 | Type ramp | Fluent styles: Caption 12, Body 14, BodyStrong 14 semibold, Subtitle 20, Title 28 |
 | Spacing | 4-px grid. 8 between buttons and between control and header. 12 between control and label and between content blocks. 16 surface padding |
 | Corners | 4 controls, 8 cards, dialogs and flyouts |
-| Colours | Only Fluent system brushes, no own colour values. Surfaces `SolidBackgroundFillColorBase` (window), `LayerFillColorDefault` (content layer), `CardBackgroundFillColorDefault` + `CardStrokeColorDefault` (cards); status via `SystemFillColor{Success,Caution,Critical,Attention,SolidNeutral}Brush` and their `…BackgroundBrush` |
+| Colours | Only Fluent system brushes, no own colour values (single exception: `Brand.LogoBrush` for the MD>_ logo). Surfaces `SolidBackgroundFillColorBase` (window), `LayerFillColorDefault` (content layer), `CardBackgroundFillColorDefault` + `CardStrokeColorDefault` (cards); status via `SystemFillColor{Success,Caution,Critical,Attention,SolidNeutral}Brush` and their `…BackgroundBrush` |
 | Icons | Fluent UI System Icons (MIT) as `Geometry` in `Themes/Icons.xaml`, drawn with `IconPath` |
 
 ## Window
@@ -76,6 +76,9 @@ bottom. Each group is one stage of the mail flow:
 The help (docs/help, `build-help.ps1` SiteMap) uses the same groups, one help page per sub-page
 (Sender lists and Recipient lists share one). A closed group shows the summed recommendation
 count of its pages and a red dot when a child has a critical marker (`UpdateNavGroupBadges`).
+The page header of a sub-page is a breadcrumb like the WinUI BreadcrumbBar in Windows Settings:
+group name in the secondary colour, chevron, page title (`Text.PageHeading.Parent`,
+`PageHeading.Separator`). The group part is not a link, because a group has no page of its own.
 Metrics keeps its tabs.
 
 How a group is built (`Controls/NavGroupItem`): the group entry opens and closes its sub-pages
@@ -122,8 +125,8 @@ Allow-lists show an Informational InfoBar once they have an entry ("only these �
 Other shared pieces: `NumberBox` style (TextBox + spin buttons, `NumericField.StepUp/StepDown`,
 arrow keys, wheel while focused), `SettingsExpander` (Expander style; header like a SettingsCard,
 nested rows use `SettingsCard.Nested`), `c:InfoTip` ((i) toggle with a popup card; the TeachingTip
-stand-in), `Nav.Separator` (line above About), `Logo.MD` (the author's MD>_ logo, one colour in
-the text brush; `Nav.Brand` at the very bottom of the pane, hidden when collapsed).
+stand-in), `Nav.Separator` (line above About), `Logo.MD` (the author's MD>_ logo in its original navy,
+`Brand.LogoBrush` in Tokens.xaml, the only own colour; `Nav.Brand` at the very bottom of the pane, hidden when collapsed).
 
 Status messages: a problem card has a short headline (under ~45 characters) and the compact
 detail plus the fix as its description; the "checks passed" list groups rows by area with aligned

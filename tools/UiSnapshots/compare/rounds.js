@@ -45,4 +45,7 @@ window.ROUNDS = [
   { key: "r10", label: "Runde 10", title: "Navigation in zwei Ebenen, MD>_-Logo, About", items: [
     "seiten/status/window", "seiten/status/nav-collapsed", "seiten/about/", "seiten/access-control/",
     "seiten/servers-tls/" ] },
+  { key: "r10b", label: "Runde 10b", title: "Seitentitel als Breadcrumb, Logo in Originalfarbe", items: [
+    "seiten/about/", "seiten/access-control/", "seiten/servers-tls/", "seiten/ip-filtering/", "seiten/graph-api/",
+    "seiten/monitoring/", "seiten/messages/" ] },
 ];

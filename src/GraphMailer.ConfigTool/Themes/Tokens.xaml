@@ -56,4 +56,7 @@
     <sys:Double x:Key="Icon.Size">16</sys:Double>
     <sys:Double x:Key="Icon.SizeLarge">24</sys:Double>
 
+    <!-- The only own colour: the navy of the author's MD>_ logo (team-debold.de), so the logo
+         keeps its original look. Everything else uses the Fluent system brushes. -->
+    <SolidColorBrush x:Key="Brand.LogoBrush" Color="#06365A"/>
 </ResourceDictionary>

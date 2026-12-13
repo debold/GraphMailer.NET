@@ -173,10 +173,10 @@
         <Setter Property="Margin" Value="16,4,16,4"/>
         <Setter Property="Background" Value="{DynamicResource DividerStrokeColorDefaultBrush}"/>
     </Style>
-    <!-- MD>_ logo of the author (Icons.xaml Logo.MD.Geometry), sized by Height, in the text colour. -->
+    <!-- MD>_ logo of the author (Icons.xaml Logo.MD.Geometry), sized by Height, in its original navy. -->
     <Style x:Key="Logo.MD" TargetType="Path">
         <Setter Property="Data" Value="{StaticResource Logo.MD.Geometry}"/>
-        <Setter Property="Fill" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+        <Setter Property="Fill" Value="{DynamicResource Brand.LogoBrush}"/>
         <Setter Property="Stretch" Value="Uniform"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
@@ -185,7 +185,6 @@
     </Style>
     <Style x:Key="Nav.BrandLogo" TargetType="Path" BasedOn="{StaticResource Logo.MD}">
         <Setter Property="Height" Value="11"/>
-        <Setter Property="Fill" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
     <Style x:Key="Nav.BrandText" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
@@ -668,6 +667,21 @@
     <!-- ── Page header ───────────────────────────────────────────────────── -->
     <Style x:Key="Text.PageHeading" TargetType="TextBlock" BasedOn="{StaticResource TitleTextBlockStyle}">
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+    </Style>
+    <!-- Breadcrumb in the page header (WinUI BreadcrumbBar look, as in Windows Settings):
+         the nav group of a sub-page in the secondary colour, a chevron, then the page title. -->
+    <Style x:Key="Text.PageHeading.Parent" TargetType="TextBlock" BasedOn="{StaticResource Text.PageHeading}">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="PageHeading.Separator" TargetType="Path">
+        <Setter Property="Data" Value="{StaticResource Icon.ChevronRight}"/>
+        <Setter Property="Fill" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Setter Property="Stretch" Value="Uniform"/>
+        <Setter Property="Width" Value="14"/>
+        <Setter Property="Height" Value="14"/>
+        <Setter Property="Margin" Value="12,4,12,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
     <Style x:Key="Text.PageIntro" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>

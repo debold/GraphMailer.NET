@@ -916,6 +916,9 @@ public partial class MainWindow : Window
             if (inGroup && !_navCollapsed) group.IsChecked = true;
         }
         PageTitleText.Text = title;
+        var parent = NavGroups.FirstOrDefault(g => g.Children.Children.Contains(navItem)).Group;
+        PageParentText.Text = parent is null ? "" : NavTitle(parent);
+        PageParentPanel.Visibility = parent is null ? Visibility.Collapsed : Visibility.Visible;
         PageIntroText.Text = PageIntros.GetValueOrDefault(title, "");
         PageIntroText.Visibility = PageIntroText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         _currentHelpPage = helpPage;
