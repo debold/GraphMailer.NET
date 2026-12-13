@@ -416,12 +416,9 @@
                                 <c:SettingsCard Style="{StaticResource SettingsCard.Header}" Icon="{StaticResource Icon.SenderList}"
                                                 Header="Routes"
                                                 Description="Send a sender or a whole domain through a mailbox of your choice. Works without a relay mailbox and is needed for public folders.">
-                                    <StackPanel Orientation="Horizontal">
-                                        <c:StatusBadge x:Name="SrRoutesChip"/>
-                                        <Border Style="{StaticResource Badge.Count}">
-                                            <TextBlock Text="{Binding Items.Count, ElementName=RoutesGrid}"/>
-                                        </Border>
-                                    </StackPanel>
+                                    <Border Style="{StaticResource Badge.Count}">
+                                        <TextBlock Text="{Binding Items.Count, ElementName=RoutesGrid}"/>
+                                    </Border>
                                 </c:SettingsCard>
                             </Expander.Header>
                             <Border Style="{StaticResource Card.List.InExpander}">

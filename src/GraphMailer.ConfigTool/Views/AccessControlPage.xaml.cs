@@ -380,7 +380,6 @@ public partial class AccessControlPage : UserControl
             if (cleared && fromUser) _markDirty();
         }
 
-        SetChip(SrRoutesChip, state.RoutesStatus, state.RoutesTone);
         SetChip(SrRelayChip, state.RelayStatus, state.RelayTone);
         SrAcceptHint.Text = state.AcceptHint;
 
