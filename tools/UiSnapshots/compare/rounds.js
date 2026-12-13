@@ -28,4 +28,9 @@ window.ROUNDS = [
   { key: "r5b", label: "Runde 5b", title: "Metrics, Auswahlspalte, Log-Details", items: [
     "seiten/metrics/", "seiten/messages/", "seiten/logs/", "seiten/access-control/", "seiten/ip-filtering/",
     "seiten/notifications/", "seiten/backup/", "seiten/servers-tls/" ] },
+  { key: "r5c", label: "Runde 5c", title: "Metrics-Kacheln wie auf der Statusseite", items: [
+    "seiten/metrics/" ] },
+  { key: "r6", label: "Runde 6", title: "Malware Scan, Message Rules, Recommendations, Regel-Dialoge", items: [
+    "seiten/malware-scan/", "seiten/message-rules/", "seiten/recommendations/",
+    "dialoge/rule/", "dialoge/rule-condition/", "dialoge/rule-action/", "dialoge/rule-tester/" ] },
 ];

@@ -1,3 +1,4 @@
+using GraphMailer.ConfigTool.Controls;
 using System.Windows;
 using System.Windows.Controls;
 using GraphMailer.ConfigTool.Helpers;
@@ -14,7 +15,7 @@ namespace GraphMailer.ConfigTool.Views;
 /// combination that could never match is not offered at all — a condition that silently never
 /// fires is otherwise invisible: the operator sees a configured rule and no effect.
 /// </summary>
-public partial class RuleConditionDialog : Window
+public partial class RuleConditionDialog : ContentDialogWindow
 {
     private readonly int _regexTimeoutMs;
     private bool _loading = true;

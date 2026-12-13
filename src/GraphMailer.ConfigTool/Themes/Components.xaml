@@ -447,6 +447,64 @@
         <Setter Property="FontFamily" Value="Consolas"/>
         <Setter Property="FontSize" Value="12"/>
     </Style>
+    <!-- Several lines of free text (e.g. a footer a rule appends): wraps, scrolls. -->
+    <Style x:Key="TextBox.Multiline" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="AcceptsReturn" Value="True"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="Height" Value="80"/>
+        <Setter Property="VerticalContentAlignment" Value="Top"/>
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+    </Style>
+    <!-- Two lines of free text (address lists in the rule tester). -->
+    <Style x:Key="TextBox.TwoLines" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="AcceptsReturn" Value="True"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="MinLines" Value="2"/>
+        <Setter Property="MaxLines" Value="2"/>
+        <Setter Property="VerticalContentAlignment" Value="Top"/>
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+    </Style>
+    <!-- A text area filling a tab (message body, headers). -->
+    <Style x:Key="TextBox.Editor" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="AcceptsReturn" Value="True"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="VerticalContentAlignment" Value="Top"/>
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+        <Setter Property="Margin" Value="0,8,0,0"/>
+    </Style>
+    <Style x:Key="TextBox.Editor.Mono" TargetType="TextBox" BasedOn="{StaticResource TextBox.Editor}">
+        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas"/>
+        <Setter Property="FontSize" Value="12"/>
+    </Style>
+    <!-- A field that a loaded file can lock: read-only has to look locked, not just faint.
+         The text stays selectable on purpose (copying a body out of a loaded message). -->
+    <Style x:Key="TextBox.Lockable" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Style.Triggers>
+            <Trigger Property="IsReadOnly" Value="True">
+                <Setter Property="Background" Value="{DynamicResource ControlFillColorDisabledBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+                <Setter Property="ToolTip" Value="This value comes from the loaded file. Use &quot;Edit as form&quot; to change it."/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <!-- A command bar standing alone above a dialog's content (rule tester). -->
+    <Style x:Key="Card.CommandBar" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="Padding" Value="4"/>
+        <Setter Property="Margin" Value="0,0,0,12"/>
+    </Style>
+    <!-- Drag bar between two stacked areas. -->
+    <Style x:Key="GridSplitter.Horizontal" TargetType="GridSplitter">
+        <Setter Property="Height" Value="4"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Background" Value="{DynamicResource DividerStrokeColorDefaultBrush}"/>
+    </Style>
+    <!-- Tabs without a frame; items use FlatTabItem (selected = accent underline). -->
+    <Style x:Key="TabControl.Flat" TargetType="TabControl" BasedOn="{StaticResource {x:Type TabControl}}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+    </Style>
     <!-- Script or code to read and copy: read-only, monospace, scrolls both ways. -->
     <Style x:Key="TextBox.Code" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
         <Setter Property="IsReadOnly" Value="True"/>
@@ -462,6 +520,20 @@
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
         <Setter Property="Margin" Value="0,4,0,0"/>
+    </Style>
+    <!-- Hint under a list card in a dialog (the card itself carries the 16 px gap). -->
+    <Style x:Key="Text.FieldHint.AfterList" TargetType="TextBlock" BasedOn="{StaticResource Text.FieldHint}">
+        <Setter Property="Margin" Value="0,-12,0,16"/>
+    </Style>
+    <!-- Two short fields side by side in a dialog (Mode | Apply when). -->
+    <Style x:Key="Dialog.FieldPair" TargetType="UniformGrid">
+        <Setter Property="Rows" Value="1"/>
+        <Setter Property="Margin" Value="-8,0"/>
+        <Style.Resources>
+            <Style TargetType="StackPanel" BasedOn="{StaticResource Dialog.Field}">
+                <Setter Property="Margin" Value="8,0,8,16"/>
+            </Style>
+        </Style.Resources>
     </Style>
     <Style x:Key="Text.FieldError" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
         <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
@@ -1671,6 +1743,10 @@
         <Setter Property="Margin" Value="12,0,0,0"/>
     </Style>
     <!-- A list as the content of a SettingsExpander: no outer margin of its own. -->
+    <!-- A list inside a dialog (rule conditions and actions): 16 px to the next field. -->
+    <Style x:Key="Card.List.Dialog" TargetType="Border" BasedOn="{StaticResource Card.List}">
+        <Setter Property="Margin" Value="0,0,0,16"/>
+    </Style>
     <Style x:Key="Card.List.InExpander" TargetType="Border" BasedOn="{StaticResource Card.List}">
         <Setter Property="Margin" Value="0"/>
     </Style>

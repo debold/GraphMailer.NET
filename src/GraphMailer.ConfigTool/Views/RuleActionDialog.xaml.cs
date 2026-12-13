@@ -1,3 +1,4 @@
+using GraphMailer.ConfigTool.Controls;
 using System.Windows;
 using System.Windows.Controls;
 using GraphMailer.ConfigTool.Helpers;
@@ -14,7 +15,7 @@ namespace GraphMailer.ConfigTool.Views;
 /// <c>RuleActionSchema</c> — the same table the validator and the config writer use, so the form
 /// can never offer a value the runtime ignores.
 /// </summary>
-public partial class RuleActionDialog : Window
+public partial class RuleActionDialog : ContentDialogWindow
 {
     private bool _loading = true;
 
@@ -112,15 +113,15 @@ public partial class RuleActionDialog : Window
     {
         var type = SelectedType;
 
-        Show(RecipientLabel, RecipientBox, MessageRuleValidation.ActionUses(type, RuleActionParam.Recipient));
-        Show(MatchLabel, MatchBox, MessageRuleValidation.ActionUses(type, RuleActionParam.Match));
-        Show(HeaderNameLabel, HeaderNameBox, MessageRuleValidation.ActionUses(type, RuleActionParam.HeaderName));
-        Show(AttachmentMatchLabel, AttachmentMatchBox, MessageRuleValidation.ActionUses(type, RuleActionParam.AttachmentMatch));
-        Show(HtmlLabel, HtmlBox, MessageRuleValidation.ActionUses(type, RuleActionParam.Html));
-        Show(SmtpCodeLabel, SmtpCodeBox, MessageRuleValidation.ActionUses(type, RuleActionParam.SmtpCode));
+        Show(RecipientField, MessageRuleValidation.ActionUses(type, RuleActionParam.Recipient));
+        Show(MatchField, MessageRuleValidation.ActionUses(type, RuleActionParam.Match));
+        Show(HeaderNameField, MessageRuleValidation.ActionUses(type, RuleActionParam.HeaderName));
+        Show(AttachmentMatchField, MessageRuleValidation.ActionUses(type, RuleActionParam.AttachmentMatch));
+        Show(HtmlField, MessageRuleValidation.ActionUses(type, RuleActionParam.Html));
+        Show(SmtpCodeField, MessageRuleValidation.ActionUses(type, RuleActionParam.SmtpCode));
 
         var usesValue = MessageRuleValidation.ActionUses(type, RuleActionParam.Value);
-        ValueLabel.Visibility = usesValue ? Visibility.Visible : Visibility.Collapsed;
+        Show(ValueField, usesValue);
         ValueLabel.Text = ValueCaption(type);
         ValueBox.Visibility = usesValue && !UsesMultilineValue ? Visibility.Visible : Visibility.Collapsed;
         MultilineValueBox.Visibility = usesValue && UsesMultilineValue ? Visibility.Visible : Visibility.Collapsed;
@@ -128,12 +129,8 @@ public partial class RuleActionDialog : Window
         DescriptionText.Text = Describe(type);
     }
 
-    private static void Show(UIElement label, UIElement field, bool visible)
-    {
-        var visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-        label.Visibility = visibility;
-        field.Visibility = visibility;
-    }
+    private static void Show(UIElement field, bool visible)
+        => field.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>The value field means something different for every action — say which.</summary>
     private static string ValueCaption(RuleActionType type) => type switch
@@ -242,8 +239,8 @@ public partial class RuleActionDialog : Window
         SetError(MessageRuleValidation.ValidateAction(type, entry));
 
         var warning = MessageRuleValidation.DescribeActionWarning(type, entry);
-        WarningText.Text = warning ?? string.Empty;
-        WarningBox.Visibility = warning is null ? Visibility.Collapsed : Visibility.Visible;
+        WarningBox.Message = warning ?? string.Empty;
+        WarningBox.IsOpen = warning is not null;
     }
 
     private void SetError(string? message)
