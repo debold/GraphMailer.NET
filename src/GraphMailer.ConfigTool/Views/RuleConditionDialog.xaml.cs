@@ -115,7 +115,7 @@ public partial class RuleConditionDialog : ContentDialogWindow
     {
         RuleConditionOperator.RegexMatches => @"^INV-\d{4}$",
         RuleConditionOperator.Matches => "*@contoso.com",
-        RuleConditionOperator.DomainIs => "contoso.com",
+        RuleConditionOperator.DomainIs => "@contoso.com",
         RuleConditionOperator.InIpRange => "10.0.0.0/24; 192.168.1.20",
         _ => field switch
         {
