@@ -393,7 +393,7 @@ public partial class MainWindow : Window
         if (PageHost.Content is FrameworkElement page)
         {
             var anchor = RecommendationNavigation.AnchorName(recommendationId);
-            Dispatcher.InvokeAsync(() => RecommendationReveal.Reveal(page, anchor), DispatcherPriority.Loaded);
+            Dispatcher.InvokeAsync(() => SettingReveal.Reveal(page, anchor), DispatcherPriority.Loaded);
         }
     }
 

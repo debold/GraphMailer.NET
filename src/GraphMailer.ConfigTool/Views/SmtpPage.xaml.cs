@@ -387,8 +387,6 @@ public class CertItem
     public string ExpiryText { get; }
     public bool IsExpired { get; }
 
-    public string ExpiryFg => IsExpired ? "#FFC42B1C" : "#FF616161";
-
     /// <summary>Second line in the certificate list.</summary>
     public string IssuerText => $"Issued by {Issuer}";
 

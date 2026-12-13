@@ -193,19 +193,17 @@ internal sealed class SceneContext : IDisposable
                 // Placement="Bottom": below the target, left edges aligned
                 var at = target.TransformToAncestor(root)
                     .Transform(new Point(popup.HorizontalOffset, target.ActualHeight + popup.VerticalOffset));
-                // The child plus room for its margin and drop shadow, so no edge is cut off.
-                const double pad = 24;
-                var area = new Rect(-pad, -pad, child.ActualWidth + 2 * pad, child.ActualHeight + 2 * pad);
-                var brush = new VisualBrush(child)
-                {
-                    Stretch = Stretch.None,
-                    AlignmentX = AlignmentX.Left,
-                    AlignmentY = AlignmentY.Top,
-                    ViewboxUnits = BrushMappingMode.Absolute,
-                    Viewbox = area,
-                };
-                dc.DrawRectangle(brush, null,
-                    new Rect(at.X + child.Margin.Left - pad, at.Y + child.Margin.Top - pad, area.Width, area.Height));
+                // Render the popup's own root (its window content), which starts exactly where
+                // WPF places the popup window. A VisualBrush of the child would be offset by the
+                // drop shadow's bounds and shift the popup sideways.
+                if (PresentationSource.FromVisual(child)?.RootVisual is not FrameworkElement popupRoot
+                    || popupRoot.ActualWidth < 1 || popupRoot.ActualHeight < 1) continue;
+                const double scale = 2;
+                var bmp = new RenderTargetBitmap(
+                    (int)Math.Ceiling(popupRoot.ActualWidth * scale), (int)Math.Ceiling(popupRoot.ActualHeight * scale),
+                    96 * scale, 96 * scale, PixelFormats.Pbgra32);
+                bmp.Render(popupRoot);
+                dc.DrawImage(bmp, new Rect(at.X, at.Y, popupRoot.ActualWidth, popupRoot.ActualHeight));
             }
         }
         Save(scene, variantId, variant, ToBitmap(visual, MainSize), note);

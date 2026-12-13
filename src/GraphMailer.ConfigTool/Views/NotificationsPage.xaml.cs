@@ -325,7 +325,7 @@ public partial class NotificationsPage : UserControl
         if (valid)
             tb.ClearValue(TextBox.BorderBrushProperty);
         else
-            tb.BorderBrush = Brushes.Red;
+            tb.SetResourceReference(TextBox.BorderBrushProperty, "SystemFillColorCriticalBrush");
     }
 
     // ── Admin Recipients ──────────────────────────────────────────────────

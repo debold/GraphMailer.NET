@@ -12,7 +12,7 @@ using GraphMailer.Service.Services.Advisor;
 
 namespace GraphMailer.ConfigTool.Views;
 
-public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
+public partial class GraphApiPage : UserControl
 {
     private readonly Action _markDirty;
     private readonly Action<bool> _setOwnerSuppressDirty;
@@ -483,15 +483,6 @@ public partial class GraphApiPage : UserControl, IRevealsRecommendationAnchor
 
     private void RefreshManualCerts_Click(object sender, RoutedEventArgs e)
         => SmtpPage.LoadClientAuthCertificates(ManualCertList);
-
-    private void SetManualExpanded(bool expanded) => ManualExpander.IsExpanded = expanded;
-
-    /// <summary>The certificate recommendation points into Manual Configuration, which starts collapsed.</summary>
-    void IRevealsRecommendationAnchor.PrepareReveal(string anchorName)
-    {
-        if (anchorName == nameof(GraphCertRecBadge))
-            SetManualExpanded(true);
-    }
 
     private void AnyField_Changed(object sender, TextChangedEventArgs e)
     { if (!_suppressDirty) _markDirty(); }

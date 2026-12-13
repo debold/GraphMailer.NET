@@ -12,10 +12,7 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="70"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="{Binding Name}"
-                                           FontSize="12.5"
-                                           VerticalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Name}" Style="{StaticResource Text.BarName}"/>
                                 <Grid Grid.Column="1"
                                       Height="14"
                                       VerticalAlignment="Center">
@@ -23,20 +20,10 @@
                                                 <ColumnDefinition Width="{Binding FillStar}"/>
                                                 <ColumnDefinition Width="{Binding RestStar}"/>
                                         </Grid.ColumnDefinitions>
-                                        <Border Grid.ColumnSpan="2"
-                                                Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                                CornerRadius="3"/>
-                                        <Border Grid.Column="0"
-                                                Background="{Binding Fill}"
-                                                CornerRadius="3"
-                                                MinWidth="2"/>
+                                        <Border Grid.ColumnSpan="2" Style="{StaticResource Bar.Track}"/>
+                                        <Border Grid.Column="0" Style="{StaticResource Bar.Fill}" Background="{Binding Fill}"/>
                                 </Grid>
-                                <TextBlock Grid.Column="2"
-                                           Text="{Binding CountText}"
-                                           FontSize="12"
-                                           Foreground="{StaticResource TextSecondaryBrush}"
-                                           VerticalAlignment="Center"
-                                           TextAlignment="Right"/>
+                                <TextBlock Grid.Column="2" Text="{Binding CountText}" Style="{StaticResource Text.BarValue}"/>
                         </Grid>
                 </DataTemplate>
 
@@ -75,13 +62,11 @@
                 <TabControl Grid.Row="1"
                             x:Name="StatsTabs"
                             Margin="24,8,24,20"
-                            Background="Transparent"
-                            BorderThickness="0"
-                            Padding="0">
+                            Style="{StaticResource TabControl.Flat}">
 
                         <!-- ══════════ OVERVIEW ══════════ -->
                         <TabItem Header="Overview"
-                                 Style="{StaticResource FlatTabItem}">
+                                 Style="{StaticResource TabItem.Flat}">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto"
                                               HorizontalScrollBarVisibility="Disabled">
                                         <StackPanel Margin="0,14,0,4">
@@ -126,19 +111,11 @@
                                                                         SizeChanged="DailyCanvas_SizeChanged"/>
                                                                 <StackPanel Orientation="Horizontal"
                                                                             Margin="16,2,16,10">
-                                                                        <Border Width="10"
-                                                                                Height="10"
-                                                                                CornerRadius="2"
-                                                                                Background="{StaticResource AccentBrush}"
-                                                                                VerticalAlignment="Center"/>
+                                                                        <Border Style="{StaticResource Legend.Swatch}" Background="{DynamicResource AccentFillColorDefaultBrush}"/>
                                                                         <TextBlock Text="Delivered"
                                                                                    Style="{StaticResource Text.KpiCaption}"
                                                                                    Margin="5,0,14,0"/>
-                                                                        <Border Width="10"
-                                                                                Height="10"
-                                                                                CornerRadius="2"
-                                                                                Background="{StaticResource DangerBrush}"
-                                                                                VerticalAlignment="Center"/>
+                                                                        <Border Style="{StaticResource Legend.Swatch}" Background="{DynamicResource SystemFillColorCriticalBrush}"/>
                                                                         <TextBlock Text="Failed"
                                                                                    Style="{StaticResource Text.KpiCaption}"
                                                                                    Margin="5,0,0,0"/>
@@ -172,7 +149,7 @@
 
                         <!-- ══════════ RECEPTION ══════════ -->
                         <TabItem Header="Reception"
-                                 Style="{StaticResource FlatTabItem}">
+                                 Style="{StaticResource TabItem.Flat}">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto"
                                               HorizontalScrollBarVisibility="Disabled">
                                         <StackPanel Margin="0,14,0,4">
@@ -217,7 +194,7 @@
                                                                                       ItemTemplate="{StaticResource HBarTemplate}"
                                                                                       Margin="16,10,16,6"/>
                                                                         <TextBlock Text="Clients disconnecting right after AUTH are typically monitoring probes — see Top Client Hosts."
-                                                                                   Style="{StaticResource HintText}"
+                                                                                   Style="{StaticResource Text.Caption}"
                                                                                    Margin="16,0,16,12"/>
                                                                 </StackPanel>
                                                         </Border>
@@ -264,19 +241,19 @@
                                                                         </Grid.ColumnDefinitions>
                                                                         <StackPanel Grid.Column="0">
                                                                                 <TextBlock Text="Blocked"
-                                                                                           Style="{StaticResource HintText}"/>
+                                                                                           Style="{StaticResource Text.Caption}"/>
                                                                                 <TextBlock x:Name="RcMalwareBlocked"
                                                                                            Text="0" Style="{StaticResource Text.KpiValue}"/>
                                                                         </StackPanel>
                                                                         <StackPanel Grid.Column="1">
                                                                                 <TextBlock Text="Detected, delivered"
-                                                                                           Style="{StaticResource HintText}"/>
+                                                                                           Style="{StaticResource Text.Caption}"/>
                                                                                 <TextBlock x:Name="RcMalwareAudited"
                                                                                            Text="0" Style="{StaticResource Text.KpiValue}"/>
                                                                         </StackPanel>
                                                                         <TextBlock Grid.Column="2"
                                                                                    x:Name="RcMalwareHint"
-                                                                                   Style="{StaticResource HintText}"
+                                                                                   Style="{StaticResource Text.Caption}"
                                                                                    TextWrapping="Wrap"
                                                                                    VerticalAlignment="Center"/>
                                                                 </Grid>
@@ -323,7 +300,7 @@
                                                                                 </DataGrid.Columns>
                                                                         </DataGrid>
                                                                         <TextBlock x:Name="RcRuleHitsHint"
-                                                                                   Style="{StaticResource HintText}"
+                                                                                   Style="{StaticResource Text.Caption}"
                                                                                    TextWrapping="Wrap"
                                                                                    Margin="0,8,0,0"/>
                                                                 </StackPanel>
@@ -370,7 +347,7 @@
                                                                         </DataGrid>
                                                                         <!-- A top-8 ranking must not read as the complete set of hosts -->
                                                                         <TextBlock x:Name="RcTopHostsMore"
-                                                                                   Style="{StaticResource HintText}"
+                                                                                   Style="{StaticResource Text.Caption}"
                                                                                    Margin="16,8,16,10"
                                                                                    Visibility="Collapsed"/>
                                                                 </StackPanel>
@@ -408,7 +385,7 @@
                                                                         </DataGrid>
                                                                         <TextBlock x:Name="RcRecipientsHint"
                                                                                    Text=""
-                                                                                   Style="{StaticResource HintText}"
+                                                                                   Style="{StaticResource Text.Caption}"
                                                                                    Margin="16,8,16,12"/>
                                                                 </StackPanel>
                                                         </Border>
@@ -419,7 +396,7 @@
 
                         <!-- ══════════ DELIVERY ══════════ -->
                         <TabItem Header="Delivery"
-                                 Style="{StaticResource FlatTabItem}">
+                                 Style="{StaticResource TabItem.Flat}">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto"
                                               HorizontalScrollBarVisibility="Disabled">
                                         <StackPanel Margin="0,14,0,4">
@@ -472,7 +449,7 @@
                                                                                       ItemTemplate="{StaticResource HBarTemplate}"
                                                                                       Margin="16,10,16,6"/>
                                                                         <TextBlock Text="Large attachments (≥ 3 MB) are delivered via draft + upload session (Mail.ReadWrite)."
-                                                                                   Style="{StaticResource HintText}"
+                                                                                   Style="{StaticResource Text.Caption}"
                                                                                    Margin="16,0,16,12"/>
                                                                 </StackPanel>
                                                         </Border>
@@ -502,7 +479,7 @@
                                                                 </DataGrid>
                                                                 <!-- A top-6 ranking must not read as the complete set of causes -->
                                                                 <TextBlock x:Name="DlErrorsMore"
-                                                                           Style="{StaticResource HintText}"
+                                                                           Style="{StaticResource Text.Caption}"
                                                                            Margin="16,8,16,10"
                                                                            Visibility="Collapsed"/>
                                                         </StackPanel>
@@ -513,7 +490,7 @@
 
                         <!-- ══════════ END-TO-END ══════════ -->
                         <TabItem Header="End-to-End"
-                                 Style="{StaticResource FlatTabItem}">
+                                 Style="{StaticResource TabItem.Flat}">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto"
                                               HorizontalScrollBarVisibility="Disabled">
                                         <StackPanel Margin="0,14,0,4">
@@ -566,7 +543,7 @@
                                                                                       ItemTemplate="{StaticResource HBarTemplate}"
                                                                                       Margin="16,10,16,6"/>
                                                                         <TextBlock Text="Permanent Graph rejections fail fast with an immediate NDR; everything else retries until the expiration window closes."
-                                                                                   Style="{StaticResource HintText}"
+                                                                                   Style="{StaticResource Text.Caption}"
                                                                                    Margin="16,0,16,12"/>
                                                                 </StackPanel>
                                                         </Border>
@@ -577,7 +554,7 @@
 
                         <!-- ══════════ SERVER ══════════ -->
                         <TabItem Header="Server"
-                                 Style="{StaticResource FlatTabItem}">
+                                 Style="{StaticResource TabItem.Flat}">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto"
                                               HorizontalScrollBarVisibility="Disabled">
                                         <StackPanel Margin="0,14,0,4">
@@ -617,8 +594,7 @@
                                                                         </Grid.ColumnDefinitions>
                                                                         <StackPanel Grid.Column="0">
                                                                                 <TextBlock Text="Memory (MB)"
-                                                                                           Style="{StaticResource LabelText}"
-                                                                                           Margin="0,0,0,4"/>
+                                                                                           Style="{StaticResource Text.ChartTitle}"/>
                                                                                 <Canvas x:Name="MemoryCanvas"
                                                                                         Height="100"
                                                                                         HorizontalAlignment="Stretch"
@@ -627,8 +603,7 @@
                                                                         </StackPanel>
                                                                         <StackPanel Grid.Column="2">
                                                                                 <TextBlock Text="CPU (%)"
-                                                                                           Style="{StaticResource LabelText}"
-                                                                                           Margin="0,0,0,4"/>
+                                                                                           Style="{StaticResource Text.ChartTitle}"/>
                                                                                 <Canvas x:Name="CpuCanvas"
                                                                                         Height="100"
                                                                                         HorizontalAlignment="Stretch"
@@ -637,8 +612,7 @@
                                                                         </StackPanel>
                                                                         <StackPanel Grid.Column="4">
                                                                                 <TextBlock Text="Disk Free (%)"
-                                                                                           Style="{StaticResource LabelText}"
-                                                                                           Margin="0,0,0,4"/>
+                                                                                           Style="{StaticResource Text.ChartTitle}"/>
                                                                                 <Canvas x:Name="DiskCanvas"
                                                                                         Height="100"
                                                                                         HorizontalAlignment="Stretch"
@@ -648,7 +622,7 @@
                                                                 </Grid>
                                                                 <TextBlock x:Name="NoPerfText"
                                                                            Text="No performance data yet. Enable Performance Metrics in the Monitoring settings."
-                                                                           Style="{StaticResource HintText}"
+                                                                           Style="{StaticResource Text.Caption}"
                                                                            Margin="16,4,16,12"/>
                                                         </StackPanel>
                                                 </Border>

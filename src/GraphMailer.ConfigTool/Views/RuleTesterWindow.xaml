@@ -139,13 +139,13 @@
 
             <!-- Views of the same test message, and the result: tabs (docs/design/configtool-ui.md). -->
             <TabControl Grid.Row="2" x:Name="ContentTabs" Style="{StaticResource TabControl.Flat}">
-                <TabItem Header="Text body" Style="{StaticResource FlatTabItem}">
+                <TabItem Header="Text body" Style="{StaticResource TabItem.Flat}">
                     <TextBox x:Name="TestBodyText" Style="{StaticResource TextBox.Editor}" Text="Message body" h:Placeholder.Text="Message body"/>
                 </TabItem>
-                <TabItem Header="HTML body" Style="{StaticResource FlatTabItem}">
+                <TabItem Header="HTML body" Style="{StaticResource TabItem.Flat}">
                     <TextBox x:Name="TestBodyHtml" Style="{StaticResource TextBox.Editor.Mono}" h:Placeholder.Text="&lt;p&gt;Message body&lt;/p&gt;"/>
                 </TabItem>
-                <TabItem Header="Headers" Style="{StaticResource FlatTabItem}">
+                <TabItem Header="Headers" Style="{StaticResource TabItem.Flat}">
                     <DockPanel Margin="0,8,0,0">
                         <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Text.FieldHint}"
                                    Text="One header per line, as &quot;X-Origin: erp&quot;. Only x-… headers reach the recipient."/>
@@ -153,9 +153,9 @@
                                  HorizontalScrollBarVisibility="Auto" Margin="0"/>
                     </DockPanel>
                 </TabItem>
-                <TabItem x:Name="ResultTab" Header="Result" Style="{StaticResource FlatTabItem}">
+                <TabItem x:Name="ResultTab" Header="Result" Style="{StaticResource TabItem.Flat}">
                     <Border Style="{StaticResource Card}" Margin="0,8,0,0">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Padding="12,10">
+                        <ScrollViewer Style="{StaticResource ScrollViewer.InCard}">
                             <TextBlock x:Name="TestResultText" Style="{StaticResource Text.FactValue.Mono}"
                                        Text="Run the test to see which rules match this message and what they would do."/>
                         </ScrollViewer>

@@ -411,15 +411,20 @@
 
                     <!-- The two ways depend on the switch above; each folds open like a SettingsExpander. -->
                     <StackPanel IsEnabled="{Binding IsChecked, ElementName=SrEnabled}">
-                        <Expander x:Name="RoutesExpander" Style="{StaticResource SettingsExpander}" IsExpanded="True">
+                        <Expander x:Name="RoutesExpander" Style="{StaticResource SettingsExpander}">
                             <Expander.Header>
                                 <c:SettingsCard Style="{StaticResource SettingsCard.Header}" Icon="{StaticResource Icon.SenderList}"
                                                 Header="Routes"
                                                 Description="Send a sender or a whole domain through a mailbox of your choice. Works without a relay mailbox and is needed for public folders.">
-                                    <c:StatusBadge x:Name="SrRoutesChip"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <c:StatusBadge x:Name="SrRoutesChip"/>
+                                        <Border Style="{StaticResource Badge.Count}">
+                                            <TextBlock Text="{Binding Items.Count, ElementName=RoutesGrid}"/>
+                                        </Border>
+                                    </StackPanel>
                                 </c:SettingsCard>
                             </Expander.Header>
-                            <Border Style="{StaticResource Card.List}" Margin="0">
+                            <Border Style="{StaticResource Card.List.InExpander}">
                                 <DockPanel>
                                     <Border Style="{StaticResource CommandBar}">
                                         <StackPanel Orientation="Horizontal">
@@ -461,7 +466,7 @@
                             </Border>
                         </Expander>
 
-                        <Expander x:Name="RelayExpander" Style="{StaticResource SettingsExpander}" IsExpanded="True">
+                        <Expander x:Name="RelayExpander" Style="{StaticResource SettingsExpander}">
                             <Expander.Header>
                                 <c:SettingsCard Style="{StaticResource SettingsCard.Header}" Icon="{StaticResource Icon.Messages}"
                                                 Header="Relay mailbox for all other senders"

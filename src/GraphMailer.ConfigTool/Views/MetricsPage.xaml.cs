@@ -38,9 +38,20 @@ public partial class MetricsPage : UserControl
 
     private static string DbPath => Path.Combine(AppPaths.DataDir, "metrics.db");
 
-    private static readonly Color DeliveredColor = Color.FromRgb(0x00, 0x78, 0xD4);   // accent
-    private static readonly Color FailedColor = Color.FromRgb(0xC4, 0x2B, 0x1C);      // danger
-    private static readonly Color AbortColor = Color.FromRgb(0x9D, 0x5D, 0x00);       // warn
+    // Chart colours come from the Fluent theme (docs/design/configtool-ui.md: no own colours).
+    private static Color ThemeColor(string key)
+        => (Application.Current?.TryFindResource(key) as SolidColorBrush)?.Color ?? Colors.Transparent;
+    private static Brush ThemeBrush(string key)
+        => Application.Current?.TryFindResource(key) as Brush ?? Brushes.Transparent;
+    private static Color DeliveredColor => ThemeColor("AccentFillColorDefaultBrush");
+    private static Color FailedColor => ThemeColor("SystemFillColorCriticalBrush");
+    private static Color AbortColor => ThemeColor("SystemFillColorCautionBrush");
+    private static Brush GridBrush => ThemeBrush("DividerStrokeColorDefaultBrush");
+    private static Brush AxisBrush => ThemeBrush("ControlStrongStrokeColorDefaultBrush");
+
+    /// <summary>Small axis/bar label (Text.ChartLabel).</summary>
+    private static TextBlock ChartLabel(string text)
+        => new() { Text = text, Style = Application.Current?.TryFindResource("Text.ChartLabel") as Style };
 
     public MetricsPage()
     {
@@ -628,9 +639,9 @@ public partial class MetricsPage : UserControl
 
     private void DrawPerfCharts()
     {
-        DrawSparkline(MemoryCanvas, _memSamples, Color.FromRgb(0x42, 0x90, 0xF5), " MB");
-        DrawSparkline(CpuCanvas, _cpuSamples, Color.FromRgb(0xFF, 0x98, 0x00), "%");
-        DrawSparkline(DiskCanvas, _diskSamples, Color.FromRgb(0x4C, 0xAF, 0x50), "%");
+        DrawSparkline(MemoryCanvas, _memSamples, ThemeColor("AccentFillColorDefaultBrush"), " MB");
+        DrawSparkline(CpuCanvas, _cpuSamples, ThemeColor("SystemFillColorCautionBrush"), "%");
+        DrawSparkline(DiskCanvas, _diskSamples, ThemeColor("SystemFillColorSuccessBrush"), "%");
     }
 
     /// <summary>Grouped bars per bucket: delivered (wide, blue) + failed (narrow, red).</summary>
@@ -651,13 +662,12 @@ public partial class MetricsPage : UserControl
         var maxVal = Math.Max(_dailyBars.Max(b => Math.Max(b.Sent, b.Failed)), 1);
 
         // Grid lines + labels at 0/50/100 %
-        var gridBrush = new SolidColorBrush(Color.FromArgb(35, 128, 128, 128));
-        var lblBrush = new SolidColorBrush(Color.FromArgb(170, 110, 110, 110));
+        var gridBrush = GridBrush;
         for (int pct = 0; pct <= 100; pct += 50)
         {
             var y = padT + h * (1 - pct / 100.0);
             canvas.Children.Add(new WpfShapes.Line { X1 = padL, Y1 = y, X2 = padL + w, Y2 = y, Stroke = gridBrush, StrokeThickness = 1 });
-            var lbl = new TextBlock { Text = Num((long)Math.Round(maxVal * pct / 100.0)), FontSize = 9, Foreground = lblBrush };
+            var lbl = ChartLabel(Num((long)Math.Round(maxVal * pct / 100.0)));
             Canvas.SetLeft(lbl, 2);
             Canvas.SetTop(lbl, y - 6);
             canvas.Children.Add(lbl);
@@ -707,7 +717,7 @@ public partial class MetricsPage : UserControl
 
             if (i % labelEvery == 0)
             {
-                var lbl = new TextBlock { Text = bar.Label, FontSize = 9.5, Foreground = lblBrush };
+                var lbl = ChartLabel(bar.Label);
                 Canvas.SetLeft(lbl, xCenter - 14);
                 Canvas.SetTop(lbl, padT + h + 4);
                 canvas.Children.Add(lbl);
@@ -715,7 +725,7 @@ public partial class MetricsPage : UserControl
         }
 
         // Baseline
-        var axisBrush = new SolidColorBrush(Color.FromArgb(90, 128, 128, 128));
+        var axisBrush = AxisBrush;
         canvas.Children.Add(new WpfShapes.Line { X1 = padL, Y1 = padT + h, X2 = padL + w, Y2 = padT + h, Stroke = axisBrush, StrokeThickness = 1 });
     }
 
@@ -740,7 +750,7 @@ public partial class MetricsPage : UserControl
         double ToY(double v) => padT + (1.0 - (v - min) / (max - min)) * h;
 
         // Subtle grid lines at 0 %, 25 %, 50 %, 75 %, 100 % of range
-        var gridBrush = new SolidColorBrush(Color.FromArgb(35, 128, 128, 128));
+        var gridBrush = GridBrush;
         for (int pct = 0; pct <= 100; pct += 25)
         {
             var y = ToY(min + (max - min) * pct / 100.0);
@@ -770,17 +780,16 @@ public partial class MetricsPage : UserControl
         });
 
         // Axes
-        var axisBrush = new SolidColorBrush(Color.FromArgb(70, 128, 128, 128));
+        var axisBrush = AxisBrush;
         canvas.Children.Add(new WpfShapes.Line { X1 = padL, Y1 = padT, X2 = padL, Y2 = padT + h, Stroke = axisBrush, StrokeThickness = 1 });
         canvas.Children.Add(new WpfShapes.Line { X1 = padL, Y1 = padT + h, X2 = padL + w, Y2 = padT + h, Stroke = axisBrush, StrokeThickness = 1 });
 
         // Y-axis labels
-        var lblBrush = new SolidColorBrush(Color.FromArgb(170, 110, 110, 110));
-        var maxLbl = new TextBlock { Text = FormatLabel(max, unit), FontSize = 9, Foreground = lblBrush };
+        var maxLbl = ChartLabel(FormatLabel(max, unit));
         Canvas.SetLeft(maxLbl, 0); Canvas.SetTop(maxLbl, padT - 1);
         canvas.Children.Add(maxLbl);
 
-        var minLbl = new TextBlock { Text = FormatLabel(min, unit), FontSize = 9, Foreground = lblBrush };
+        var minLbl = ChartLabel(FormatLabel(min, unit));
         Canvas.SetLeft(minLbl, 0); Canvas.SetTop(minLbl, padT + h - 10);
         canvas.Children.Add(minLbl);
     }

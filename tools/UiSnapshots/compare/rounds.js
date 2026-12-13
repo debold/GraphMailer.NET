@@ -40,4 +40,6 @@ window.ROUNDS = [
     "dialoge/sender-directory/", "dialoge/entra-setup/" ] },
   { key: "r8", label: "Runde 8", title: "Suche in der Titelleiste, Entra-Einrichtung im Ablauf", items: [
     "seiten/search/", "dialoge/entra-setup/" ] },
+  { key: "r9", label: "Runde 9", title: "Regeln einheitlich: Routing-Listen, Diagrammfarben, Passwort-Platzhalter", items: [
+    "seiten/search/", "seiten/metrics/", "seiten/access-control/routing", "dialoge/password-prompt/" ] },
 ];

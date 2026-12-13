@@ -505,6 +505,104 @@
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Padding" Value="0"/>
     </Style>
+    <!-- ── Window shell (MainWindow) ── -->
+    <!-- Content layer right of the nav: rounded top-left corner like the Settings app. -->
+    <Style x:Key="Shell.ContentLayer" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource LayerFillColorDefaultBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
+        <Setter Property="BorderThickness" Value="1,1,0,0"/>
+        <Setter Property="CornerRadius" Value="8,0,0,0"/>
+    </Style>
+    <!-- Bar at the bottom of the content layer while something is unsaved. -->
+    <Style x:Key="Shell.SaveBar" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
+        <Setter Property="BorderThickness" Value="0,1,0,0"/>
+        <Setter Property="Padding" Value="24,12"/>
+    </Style>
+    <!-- Service state at the bottom of the nav; Background is set by its state in code. -->
+    <Style x:Key="Nav.ServiceStatus" TargetType="Border">
+        <Setter Property="Margin" Value="4,4,4,8"/>
+        <Setter Property="Padding" Value="12,8"/>
+        <Setter Property="CornerRadius" Value="{DynamicResource Shape.Control}"/>
+    </Style>
+
+    <!-- Tab of a TabControl.Flat: text only, selected tab underlined in the accent colour. -->
+    <Style x:Key="TabItem.Flat" TargetType="TabItem">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabItem">
+                    <Border x:Name="Bd"
+                            Background="Transparent"
+                            BorderThickness="0,0,0,2"
+                            BorderBrush="Transparent"
+                            Padding="12,8,12,8"
+                            Margin="0,0,4,0">
+                        <TextBlock x:Name="Txt"
+                                   Text="{TemplateBinding Header}"
+                                   Style="{StaticResource BodyTextBlockStyle}"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                            <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                            <Setter TargetName="Txt" Property="FontWeight" Value="SemiBold"/>
+                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True"/>
+                                <Condition Property="IsSelected" Value="False"/>
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                        </MultiTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ── Charts (Metrics) ── colours are Fluent brushes, set in code from the same keys. -->
+    <Style x:Key="Text.ChartLabel" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="FontSize" Value="10"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}"/>
+    </Style>
+    <!-- Label above a chart. -->
+    <Style x:Key="Text.ChartTitle" TargetType="TextBlock" BasedOn="{StaticResource Text.FieldLabel}">
+        <Setter Property="Margin" Value="0,0,0,4"/>
+    </Style>
+    <!-- Horizontal bar row: name, bar, count. -->
+    <Style x:Key="Text.BarName" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+    <Style x:Key="Text.BarValue" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="TextAlignment" Value="Right"/>
+    </Style>
+    <Style x:Key="Bar.Track" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+        <Setter Property="CornerRadius" Value="3"/>
+    </Style>
+    <Style x:Key="Bar.Fill" TargetType="Border">
+        <Setter Property="CornerRadius" Value="3"/>
+        <Setter Property="MinWidth" Value="2"/>
+    </Style>
+    <!-- Colour square in a chart legend; Background = the series brush. -->
+    <Style x:Key="Legend.Swatch" TargetType="Border">
+        <Setter Property="Width" Value="10"/>
+        <Setter Property="Height" Value="10"/>
+        <Setter Property="CornerRadius" Value="2"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <!-- Scroll area inside a card with a text block (rule tester result). -->
+    <Style x:Key="ScrollViewer.InCard" TargetType="ScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
+        <Setter Property="Padding" Value="12,10"/>
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+        <Setter Property="HorizontalScrollBarVisibility" Value="Auto"/>
+    </Style>
+
     <!-- One step of a running wizard (Entra setup): card, state icon left, details below. -->
     <Style x:Key="Card.Step" TargetType="Border" BasedOn="{StaticResource Card}">
         <Setter Property="Padding" Value="12,10"/>

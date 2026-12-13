@@ -68,12 +68,3 @@ internal static class RecommendationNavigation
     };
 }
 
-/// <summary>
-/// A page whose recommendation anchor can sit in a part the user has to open first, such as the
-/// collapsed Manual Configuration section on the Graph API page.
-/// </summary>
-internal interface IRevealsRecommendationAnchor
-{
-    /// <summary>Opens whatever hides the setting behind <paramref name="anchorName"/>.</summary>
-    void PrepareReveal(string anchorName);
-}

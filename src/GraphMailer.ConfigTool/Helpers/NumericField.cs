@@ -171,11 +171,9 @@ public static class NumericField
 
         SetHasError(tb, !valid);
 
-        var dangerBrush = tb.TryFindResource("DangerBrush") as Brush;
-        var normalBrush = tb.TryFindResource("BorderBrush") as Brush;
-
-        if (dangerBrush is not null && normalBrush is not null)
-            tb.BorderBrush = valid ? normalBrush : dangerBrush;
+        // Invalid: the Fluent critical colour; valid: back to the style's own border.
+        if (valid) tb.ClearValue(Control.BorderBrushProperty);
+        else tb.SetResourceReference(Control.BorderBrushProperty, "SystemFillColorCriticalBrush");
     }
 
     // ── Helper: scan a subtree for any field with HasError = true ─────────

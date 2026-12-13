@@ -78,7 +78,7 @@ internal static class Placeholder
         {
             var text = GetText(_box);
             if (string.IsNullOrEmpty(text)) return;
-            var brush = _box.TryFindResource("TextFillColorTertiaryBrush") as Brush ?? Brushes.Gray;
+            if (_box.TryFindResource("TextFillColorTertiaryBrush") is not Brush brush) return;
             var ft = new FormattedText(text, CultureInfo.CurrentUICulture, _box.FlowDirection,
                 new Typeface(_box.FontFamily, _box.FontStyle, FontWeights.Normal, _box.FontStretch),
                 _box.FontSize, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip)

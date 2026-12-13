@@ -184,8 +184,24 @@ At the bottom of the navigation. It shows:
 
 1. Window, core components, pilot pages Status, Access Control (with sub-pages) and About.
 2. Remaining pages in batches of two or three, each checked in the comparison gallery.
-3. Polish: texts, empty and error states. Then a check that fails the build on inline colours
-   and font sizes in views. Then delete `Themes/Legacy.xaml`.
+3. Polish: texts, empty and error states. Done: `Themes/Legacy.xaml` is deleted.
+
+## Style lint
+
+`tests/GraphMailer.Tests.Unit/ConfigTool/StyleLintTests.cs` fails when
+- a view or `MainWindow.xaml` sets Foreground, Background, BorderBrush, Fill, Stroke, a font
+  property, CornerRadius, BorderThickness, Padding or Opacity to a literal value (placing with
+  Margin, Width, Height and Grid stays allowed; `WindowChrome` is exempt);
+- code uses `Color.FromRgb`, an all-literal `Color.FromArgb`, a `"#RRGGBB"` string, a named
+  `Brushes.*`/`Colors.*` other than Transparent, or `FontSize = <number>`. Use
+  `SetResourceReference` / `TryFindResource` with a Fluent key instead (charts: see MetricsPage).
+
+Known exceptions to the rules, on purpose:
+- NumberBoxes have no placeholder: they always hold a value.
+- Read-only lists (Logs, Metrics tables, sender directory, "Blocked right now") have no select
+  column: there is nothing to act on.
+- Topic lists (SMTP users, sender/recipient allow-lists, listeners, certificates, message rules)
+  are not collapsible: the page is about the list.
 
 ## Data views (Messages, Logs)
 

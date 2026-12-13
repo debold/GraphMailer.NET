@@ -7,18 +7,22 @@ using GraphMailer.ConfigTool.Controls;
 namespace GraphMailer.ConfigTool.Helpers;
 
 /// <summary>
-/// Shows one setting found by the title-bar search: opens the expanders around it, scrolls its
-/// card to the top of the page and tints the card briefly, so the eye finds it.
+/// Shows one setting, for the title-bar search and the recommendation links: opens the expanders
+/// around it, scrolls its card to the top of the page and tints the card briefly, so the eye
+/// finds it. Without an anchor, or when it cannot be found, the page is scrolled to the top: a
+/// reused page would otherwise open wherever it was left.
 /// </summary>
 internal static class SettingReveal
 {
     private const double TopGap = 12;
 
-    internal static void Reveal(FrameworkElement page, string anchorName)
+    internal static void Reveal(FrameworkElement page, string? anchorName)
     {
-        if (page.FindName(anchorName) is not FrameworkElement anchor)
+        if (anchorName is null || page.FindName(anchorName) is not FrameworkElement anchor)
         {
-            ConfigToolLog.Info("Search", $"Anchor {anchorName} not found on {page.GetType().Name}");
+            if (anchorName is not null)
+                ConfigToolLog.Info("Reveal", $"Anchor {anchorName} not found on {page.GetType().Name}");
+            Descendants<ScrollViewer>(page).FirstOrDefault()?.ScrollToTop();
             return;
         }
 
@@ -59,8 +63,9 @@ internal static class SettingReveal
     /// <summary>Tints the card in the accent colour and fades back to its own background.</summary>
     private static void Highlight(SettingsCard card)
     {
-        var accent = (Application.Current?.TryFindResource("AccentFillColorDefaultBrush") as SolidColorBrush)?.Color
-                     ?? Color.FromRgb(0x00, 0x5F, 0xB8);
+        if (Application.Current?.TryFindResource("AccentFillColorDefaultBrush") is not SolidColorBrush accentBrush)
+            return;
+        var accent = accentBrush.Color;
         var tint = Color.FromArgb(0x30, accent.R, accent.G, accent.B);
         var normal = (card.Background as SolidColorBrush)?.Color ?? Colors.Transparent;
 
@@ -72,5 +77,15 @@ internal static class SettingReveal
         };
         fade.Completed += (_, _) => card.ClearValue(Control.BackgroundProperty);
         brush.BeginAnimation(SolidColorBrush.ColorProperty, fade);
+    }
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T t) yield return t;
+            foreach (var d in Descendants<T>(child)) yield return d;
+        }
     }
 }
