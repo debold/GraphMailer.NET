@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Data.Sqlite;
+using GraphMailer.ConfigTool.Controls;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.Service.Infrastructure;
 using GraphMailer.Service.Infrastructure.Metrics;
@@ -37,9 +38,20 @@ public partial class MetricsPage : UserControl
 
     private static string DbPath => Path.Combine(AppPaths.DataDir, "metrics.db");
 
-    private static readonly Color DeliveredColor = Color.FromRgb(0x00, 0x78, 0xD4);   // accent
-    private static readonly Color FailedColor = Color.FromRgb(0xC4, 0x2B, 0x1C);      // danger
-    private static readonly Color AbortColor = Color.FromRgb(0x9D, 0x5D, 0x00);       // warn
+    // Chart colours come from the Fluent theme (docs/design/configtool-ui.md: no own colours).
+    private static Color ThemeColor(string key)
+        => (Application.Current?.TryFindResource(key) as SolidColorBrush)?.Color ?? Colors.Transparent;
+    private static Brush ThemeBrush(string key)
+        => Application.Current?.TryFindResource(key) as Brush ?? Brushes.Transparent;
+    private static Color DeliveredColor => ThemeColor("AccentFillColorDefaultBrush");
+    private static Color FailedColor => ThemeColor("SystemFillColorCriticalBrush");
+    private static Color AbortColor => ThemeColor("SystemFillColorCautionBrush");
+    private static Brush GridBrush => ThemeBrush("DividerStrokeColorDefaultBrush");
+    private static Brush AxisBrush => ThemeBrush("ControlStrongStrokeColorDefaultBrush");
+
+    /// <summary>Small axis/bar label (Text.ChartLabel).</summary>
+    private static TextBlock ChartLabel(string text)
+        => new() { Text = text, Style = Application.Current?.TryFindResource("Text.ChartLabel") as Style };
 
     public MetricsPage()
     {
@@ -49,7 +61,7 @@ public partial class MetricsPage : UserControl
 
         // The XAML wording is the single source for the empty-database hint; a read error
         // replaces it for as long as the error lasts.
-        _noDataText = NoDataText.Text;
+        _noDataText = NoDataText.Message;
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         _timer.Tick += (_, _) => LoadData();
@@ -60,16 +72,11 @@ public partial class MetricsPage : UserControl
         };
     }
 
-    private void Range_Click(object sender, RoutedEventArgs e)
+    private void Range_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (sender is not Button btn || !int.TryParse(btn.Tag?.ToString(), out var days)) return;
+        if (RangeBox?.SelectedItem is not ComboBoxItem { Tag: string tag } || !int.TryParse(tag, out var days)) return;
         _rangeDays = days;
-
-        foreach (var b in new[] { Range24h, Range7d, Range30d, Range90d })
-            b.Style = (Style)FindResource("SmallButton");
-        btn.Style = (Style)FindResource("SmallPrimaryButton");
-
-        LoadData();
+        if (IsLoaded) LoadData();
     }
 
     private void PerfCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawPerfCharts();
@@ -101,14 +108,15 @@ public partial class MetricsPage : UserControl
             TrySection(() => LoadEndToEnd(conn, cutoff));
             LoadServer(conn);
 
-            NoDataText.Text = _noDataText;
-            NoDataText.Visibility = Visibility.Collapsed;
+            NoDataText.Message = _noDataText;
+            NoDataText.IsOpen = false;
         }
         catch (Exception ex)
         {
             ConfigToolLog.ErrorOnChange("MetricsPage", ex, "Could not read metrics database");
-            NoDataText.Text = $"Could not read metrics database: {ex.Message}";
-            NoDataText.Visibility = Visibility.Visible;
+            NoDataText.Message = $"Could not read metrics database: {ex.Message}";
+            NoDataText.Severity = Severity.Critical;
+            NoDataText.IsOpen = true;
         }
     }
 
@@ -129,7 +137,7 @@ public partial class MetricsPage : UserControl
             E2AvgLatency, E2P95Latency, E2MaxLatency, E2FirstTry,
             PerfMemory, PerfCpu, PerfDisk, SrvDbSize,
         })
-            t.Text = "—";
+            t.Value = "—";
 
         _memSamples = [];
         _cpuSamples = [];
@@ -146,8 +154,9 @@ public partial class MetricsPage : UserControl
         DlErrorsGrid.ItemsSource = null;
         E2Funnel.ItemsSource = null;
         E2Failures.ItemsSource = null;
-        NoDataText.Text = _noDataText;
-        NoDataText.Visibility = Visibility.Visible;
+        NoDataText.Message = _noDataText;
+        NoDataText.Severity = Severity.Informational;
+        NoDataText.IsOpen = true;
         NoPerfText.Visibility = Visibility.Visible;
         DrawPerfCharts();
         DrawDailyChart();
@@ -161,30 +170,31 @@ public partial class MetricsPage : UserControl
         var sent = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
         var failed = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='failed' AND occurred_at >= $c", cutoff);
 
-        OvReceived.Text = Num(received);
-        OvDelivered.Text = Num(sent);
-        OvFailed.Text = Num(failed);
-        OvSuccessRate.Text = sent + failed > 0 ? $"{sent * 100.0 / (sent + failed):F1} %" : "—";
+        OvReceived.Value = Num(received);
+        OvDelivered.Value = Num(sent);
+        OvFailed.Value = Num(failed);
+        OvFailed.Severity = failed > 0 ? Severity.Critical : Severity.Neutral;
+        OvSuccessRate.Value = sent + failed > 0 ? $"{sent * 100.0 / (sent + failed):F1} %" : "—";
 
         var volume = QueryLong(conn, "SELECT COALESCE(SUM(size_bytes),0) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
-        OvVolume.Text = volume > 0 ? FormatBytes(volume) : "—";
-        OvVolumeSub.Text = sent > 0 ? $"Ø {FormatBytes(volume / sent)} per mail" : "Ø per mail";
+        OvVolume.Value = volume > 0 ? FormatBytes(volume) : "—";
+        OvVolume.Caption = sent > 0 ? $"Ø {FormatBytes(volume / sent)} per mail" : "Ø per mail";
 
         var avgMs = QueryDouble(conn, "SELECT AVG(duration_ms) FROM email_events WHERE event_type='sent' AND duration_ms > 0 AND occurred_at >= $c", cutoff);
         var maxMs = QueryDouble(conn, "SELECT MAX(duration_ms) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
-        OvAvgDelivery.Text = avgMs.HasValue ? FormatMs(avgMs.Value) : "—";
-        OvAvgDeliverySub.Text = maxMs.HasValue ? $"max {FormatMs(maxMs.Value)}" : "max —";
+        OvAvgDelivery.Value = avgMs.HasValue ? FormatMs(avgMs.Value) : "—";
+        OvAvgDelivery.Caption = maxMs.HasValue ? $"max {FormatMs(maxMs.Value)}" : "max —";
 
-        OvSenders.Text = Num(QueryLong(conn, "SELECT COUNT(DISTINCT from_addr) FROM email_events WHERE event_type='sent' AND from_addr<>'' AND occurred_at >= $c", cutoff));
+        OvSenders.Value = Num(QueryLong(conn, "SELECT COUNT(DISTINCT from_addr) FROM email_events WHERE event_type='sent' AND from_addr<>'' AND occurred_at >= $c", cutoff));
         var topSender = QueryString(conn, "SELECT from_addr FROM email_events WHERE event_type='sent' AND from_addr<>'' AND occurred_at >= $c GROUP BY from_addr ORDER BY COUNT(*) DESC LIMIT 1", cutoff);
-        OvSendersSub.Text = topSender is not null ? $"top: {topSender}" : "";
+        OvSenders.Caption = topSender is not null ? $"top: {topSender}" : "";
 
-        OvQueuedNow.Text = Num(CountQueueFiles());
+        OvQueuedNow.Value = Num(CountQueueFiles());
 
         // Same figures as the Reception card and the Status tile, from the same query.
         var malware = MalwareStatsReader.Read(conn, DateTime.UtcNow.AddDays(-_rangeDays));
-        OvMalware.Text = Num(malware.Total);
-        OvMalwareSub.Text = malware switch
+        OvMalware.Value = Num(malware.Total);
+        OvMalware.Caption = malware switch
         {
             { Any: false } => "none found",
             { Audited: 0 } => "blocked before queueing",
@@ -192,10 +202,11 @@ public partial class MetricsPage : UserControl
             _ => $"{malware.Blocked} blocked, {malware.Audited} delivered",
         };
         // Red only when something got through — a blocked finding means the filter worked.
-        OvMalware.Foreground = (Brush)FindResource(malware.Audited > 0 ? "DangerBrush" : "TextBrush");
+        // Only malware that got through (audit mode) needs a look; blocked malware is the scanner working.
+        OvMalware.Severity = malware.Audited > 0 ? Severity.Critical : Severity.Neutral;
 
         var permanentFailed = TryQueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='failed' AND permanent=1 AND occurred_at >= $c", cutoff);
-        OvFailedSub.Text = permanentFailed.HasValue ? $"{permanentFailed.Value} rejected permanently" : "permanently failed";
+        OvFailed.Caption = permanentFailed.HasValue ? $"{permanentFailed.Value} rejected permanently" : "permanently failed";
 
         // Daily chart: hourly buckets for the 24 h range, daily buckets otherwise.
         _dailyBars = ReadFlowBars(conn, cutoff);
@@ -273,16 +284,17 @@ public partial class MetricsPage : UserControl
             }
         }
 
-        RcSessions.Text = Num(sessions);
-        RcAborted.Text = Num(aborted);
-        RcAbortedSub.Text = sessions > 0 ? $"{aborted * 100.0 / sessions:F1} % of sessions" : "";
-        RcTlsShare.Text = sessions > 0 ? $"{tls * 100.0 / sessions:F0} %" : "—";
-        RcTlsShareSub.Text = sessions > 0 ? $"{Num(tls)} encrypted sessions" : "";
-        RcAuthShare.Text = sessions > 0 ? $"{auth * 100.0 / sessions:F0} %" : "—";
-        RcAuthShareSub.Text = sessions > 0 ? $"{Num(auth)} authenticated" : "";
+        RcSessions.Value = Num(sessions);
+        RcAborted.Value = Num(aborted);
+        RcAborted.Caption = sessions > 0 ? $"{aborted * 100.0 / sessions:F1} % of sessions" : "";
+        RcTlsShare.Value = sessions > 0 ? $"{tls * 100.0 / sessions:F0} %" : "—";
+        RcTlsShare.Caption = sessions > 0 ? $"{Num(tls)} encrypted sessions" : "";
+        RcAuthShare.Value = sessions > 0 ? $"{auth * 100.0 / sessions:F0} %" : "—";
+        RcAuthShare.Caption = sessions > 0 ? $"{Num(auth)} authenticated" : "";
 
         var rejectedTotal = QueryLong(conn, "SELECT COALESCE(SUM(count),0) FROM smtp_rejection_stats WHERE bucket_hour >= $c", cutoffBucket);
-        RcRejected.Text = Num(rejectedTotal);
+        RcRejected.Value = Num(rejectedTotal);
+        RcRejected.Severity = rejectedTotal > 0 ? Severity.Warning : Severity.Neutral;
 
         // Aborted sessions by last stage
         var stages = ReadNameCounts(conn, """
@@ -463,19 +475,19 @@ public partial class MetricsPage : UserControl
     private void LoadDelivery(SqliteConnection conn, string cutoff)
     {
         var sent = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
-        DlDelivered.Text = Num(sent);
+        DlDelivered.Value = Num(sent);
 
         var avgMs = QueryDouble(conn, "SELECT AVG(duration_ms) FROM email_events WHERE event_type='sent' AND duration_ms > 0 AND occurred_at >= $c", cutoff);
         var maxMs = QueryDouble(conn, "SELECT MAX(duration_ms) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
-        DlAvgTime.Text = avgMs.HasValue ? FormatMs(avgMs.Value) : "—";
-        DlAvgTimeSub.Text = maxMs.HasValue ? $"max {FormatMs(maxMs.Value)}" : "max —";
+        DlAvgTime.Value = avgMs.HasValue ? FormatMs(avgMs.Value) : "—";
+        DlAvgTime.Caption = maxMs.HasValue ? $"max {FormatMs(maxMs.Value)}" : "max —";
 
         var firstTry = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND retry_count=0 AND occurred_at >= $c", cutoff);
-        DlFirstTry.Text = sent > 0 ? $"{firstTry * 100.0 / sent:F1} %" : "—";
-        DlFirstTrySub.Text = sent > 0 ? $"{Num(firstTry)} without retry" : "";
+        DlFirstTry.Value = sent > 0 ? $"{firstTry * 100.0 / sent:F1} %" : "—";
+        DlFirstTry.Caption = sent > 0 ? $"{Num(firstTry)} without retry" : "";
 
         var totalRetries = QueryLong(conn, "SELECT COALESCE(SUM(retry_count),0) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
-        DlRetriesPerMail.Text = sent > 0 ? $"{(double)totalRetries / sent:F2}" : "—";
+        DlRetriesPerMail.Value = sent > 0 ? $"{(double)totalRetries / sent:F2}" : "—";
 
         // Retry histogram (attempts until success = retry_count + 1)
         var histogram = new List<(string Name, long Count)>
@@ -542,8 +554,8 @@ public partial class MetricsPage : UserControl
     {
         var avg = QueryDouble(conn, "SELECT AVG(queue_latency_ms) FROM email_events WHERE event_type='sent' AND queue_latency_ms > 0 AND occurred_at >= $c", cutoff);
         var max = QueryDouble(conn, "SELECT MAX(queue_latency_ms) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
-        E2AvgLatency.Text = avg.HasValue ? FormatMs(avg.Value) : "—";
-        E2MaxLatency.Text = max is > 0 ? FormatMs(max.Value) : "—";
+        E2AvgLatency.Value = avg.HasValue ? FormatMs(avg.Value) : "—";
+        E2MaxLatency.Value = max is > 0 ? FormatMs(max.Value) : "—";
 
         var count = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND queue_latency_ms > 0 AND occurred_at >= $c", cutoff);
         if (count > 0)
@@ -556,18 +568,18 @@ public partial class MetricsPage : UserControl
                 """;
             cmd.Parameters.AddWithValue("$c", cutoff);
             cmd.Parameters.AddWithValue("$o", Math.Max(0, (long)Math.Ceiling(count * 0.95) - 1));
-            E2P95Latency.Text = cmd.ExecuteScalar() is long p95 ? FormatMs(p95) : "—";
+            E2P95Latency.Value = cmd.ExecuteScalar() is long p95 ? FormatMs(p95) : "—";
         }
         else
         {
-            E2P95Latency.Text = "—";
+            E2P95Latency.Value = "—";
         }
 
         var received = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='received' AND occurred_at >= $c", cutoff);
         var sent = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
         var failed = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='failed' AND occurred_at >= $c", cutoff);
         var firstTry = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND retry_count=0 AND occurred_at >= $c", cutoff);
-        E2FirstTry.Text = sent > 0 ? $"{firstTry * 100.0 / sent:F1} %" : "—";
+        E2FirstTry.Value = sent > 0 ? $"{firstTry * 100.0 / sent:F1} %" : "—";
 
         E2Funnel.ItemsSource = new List<HBarRow>
         {
@@ -596,21 +608,21 @@ public partial class MetricsPage : UserControl
         _cpuSamples = QueryPerfSamples(conn, "cpu_percent", perfCutoff);
         _diskSamples = QueryPerfSamples(conn, "disk_free_percent", perfCutoff);
 
-        PerfMemory.Text = _memSamples.Count > 0 ? $"{_memSamples.Last():F0} MB" : "—";
-        PerfMemorySub.Text = _memSamples.Count > 0 ? $"peak {_memSamples.Max():F0} MB" : "";
-        PerfCpu.Text = _cpuSamples.Count > 0 ? $"{_cpuSamples.Last():F1} %" : "—";
-        PerfCpuSub.Text = _cpuSamples.Count > 0 ? $"peak {_cpuSamples.Max():F1} %" : "";
-        PerfDisk.Text = _diskSamples.Count > 0 ? $"{_diskSamples.Last():F1} %" : "—";
+        PerfMemory.Value = _memSamples.Count > 0 ? $"{_memSamples.Last():F0} MB" : "—";
+        PerfMemory.Caption = _memSamples.Count > 0 ? $"peak {_memSamples.Max():F0} MB" : "";
+        PerfCpu.Value = _cpuSamples.Count > 0 ? $"{_cpuSamples.Last():F1} %" : "—";
+        PerfCpu.Caption = _cpuSamples.Count > 0 ? $"peak {_cpuSamples.Max():F1} %" : "";
+        PerfDisk.Value = _diskSamples.Count > 0 ? $"{_diskSamples.Last():F1} %" : "—";
 
         try
         {
             var info = new FileInfo(DbPath);
-            SrvDbSize.Text = info.Exists ? FormatBytes(info.Length) : "—";
-            SrvDbSizeSub.Text = "on-disk size";
+            SrvDbSize.Value = info.Exists ? FormatBytes(info.Length) : "—";
+            SrvDbSize.Caption = "on-disk size";
         }
         catch
         {
-            SrvDbSize.Text = "—";
+            SrvDbSize.Value = "—";
         }
 
         NoPerfText.Visibility = (_memSamples.Count < 2 && _cpuSamples.Count < 2 && _diskSamples.Count < 2)
@@ -627,9 +639,9 @@ public partial class MetricsPage : UserControl
 
     private void DrawPerfCharts()
     {
-        DrawSparkline(MemoryCanvas, _memSamples, Color.FromRgb(0x42, 0x90, 0xF5), " MB");
-        DrawSparkline(CpuCanvas, _cpuSamples, Color.FromRgb(0xFF, 0x98, 0x00), "%");
-        DrawSparkline(DiskCanvas, _diskSamples, Color.FromRgb(0x4C, 0xAF, 0x50), "%");
+        DrawSparkline(MemoryCanvas, _memSamples, ThemeColor("AccentFillColorDefaultBrush"), " MB");
+        DrawSparkline(CpuCanvas, _cpuSamples, ThemeColor("SystemFillColorCautionBrush"), "%");
+        DrawSparkline(DiskCanvas, _diskSamples, ThemeColor("SystemFillColorSuccessBrush"), "%");
     }
 
     /// <summary>Grouped bars per bucket: delivered (wide, blue) + failed (narrow, red).</summary>
@@ -650,13 +662,12 @@ public partial class MetricsPage : UserControl
         var maxVal = Math.Max(_dailyBars.Max(b => Math.Max(b.Sent, b.Failed)), 1);
 
         // Grid lines + labels at 0/50/100 %
-        var gridBrush = new SolidColorBrush(Color.FromArgb(35, 128, 128, 128));
-        var lblBrush = new SolidColorBrush(Color.FromArgb(170, 110, 110, 110));
+        var gridBrush = GridBrush;
         for (int pct = 0; pct <= 100; pct += 50)
         {
             var y = padT + h * (1 - pct / 100.0);
             canvas.Children.Add(new WpfShapes.Line { X1 = padL, Y1 = y, X2 = padL + w, Y2 = y, Stroke = gridBrush, StrokeThickness = 1 });
-            var lbl = new TextBlock { Text = Num((long)Math.Round(maxVal * pct / 100.0)), FontSize = 9, Foreground = lblBrush };
+            var lbl = ChartLabel(Num((long)Math.Round(maxVal * pct / 100.0)));
             Canvas.SetLeft(lbl, 2);
             Canvas.SetTop(lbl, y - 6);
             canvas.Children.Add(lbl);
@@ -706,7 +717,7 @@ public partial class MetricsPage : UserControl
 
             if (i % labelEvery == 0)
             {
-                var lbl = new TextBlock { Text = bar.Label, FontSize = 9.5, Foreground = lblBrush };
+                var lbl = ChartLabel(bar.Label);
                 Canvas.SetLeft(lbl, xCenter - 14);
                 Canvas.SetTop(lbl, padT + h + 4);
                 canvas.Children.Add(lbl);
@@ -714,7 +725,7 @@ public partial class MetricsPage : UserControl
         }
 
         // Baseline
-        var axisBrush = new SolidColorBrush(Color.FromArgb(90, 128, 128, 128));
+        var axisBrush = AxisBrush;
         canvas.Children.Add(new WpfShapes.Line { X1 = padL, Y1 = padT + h, X2 = padL + w, Y2 = padT + h, Stroke = axisBrush, StrokeThickness = 1 });
     }
 
@@ -739,7 +750,7 @@ public partial class MetricsPage : UserControl
         double ToY(double v) => padT + (1.0 - (v - min) / (max - min)) * h;
 
         // Subtle grid lines at 0 %, 25 %, 50 %, 75 %, 100 % of range
-        var gridBrush = new SolidColorBrush(Color.FromArgb(35, 128, 128, 128));
+        var gridBrush = GridBrush;
         for (int pct = 0; pct <= 100; pct += 25)
         {
             var y = ToY(min + (max - min) * pct / 100.0);
@@ -769,17 +780,16 @@ public partial class MetricsPage : UserControl
         });
 
         // Axes
-        var axisBrush = new SolidColorBrush(Color.FromArgb(70, 128, 128, 128));
+        var axisBrush = AxisBrush;
         canvas.Children.Add(new WpfShapes.Line { X1 = padL, Y1 = padT, X2 = padL, Y2 = padT + h, Stroke = axisBrush, StrokeThickness = 1 });
         canvas.Children.Add(new WpfShapes.Line { X1 = padL, Y1 = padT + h, X2 = padL + w, Y2 = padT + h, Stroke = axisBrush, StrokeThickness = 1 });
 
         // Y-axis labels
-        var lblBrush = new SolidColorBrush(Color.FromArgb(170, 110, 110, 110));
-        var maxLbl = new TextBlock { Text = FormatLabel(max, unit), FontSize = 9, Foreground = lblBrush };
+        var maxLbl = ChartLabel(FormatLabel(max, unit));
         Canvas.SetLeft(maxLbl, 0); Canvas.SetTop(maxLbl, padT - 1);
         canvas.Children.Add(maxLbl);
 
-        var minLbl = new TextBlock { Text = FormatLabel(min, unit), FontSize = 9, Foreground = lblBrush };
+        var minLbl = ChartLabel(FormatLabel(min, unit));
         Canvas.SetLeft(minLbl, 0); Canvas.SetTop(minLbl, padT + h - 10);
         canvas.Children.Add(minLbl);
     }

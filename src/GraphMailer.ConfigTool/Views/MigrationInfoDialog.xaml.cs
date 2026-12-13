@@ -1,3 +1,4 @@
+using GraphMailer.ConfigTool.Controls;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -9,7 +10,7 @@ namespace GraphMailer.ConfigTool.Views;
 /// schema version. Unlike a plain MessageBox it exposes the backup path as selectable text with
 /// copy-to-clipboard and reveal-in-Explorer actions, so the operator can locate the original.
 /// </summary>
-public partial class MigrationInfoDialog : Window
+public partial class MigrationInfoDialog : ContentDialogWindow
 {
     private readonly string _backupPath;
 

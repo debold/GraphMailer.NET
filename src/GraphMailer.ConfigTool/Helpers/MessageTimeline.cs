@@ -14,13 +14,13 @@ public sealed record TimelineItem(
     public bool HasDetail => !string.IsNullOrEmpty(Detail);
     public bool HasGroup => !string.IsNullOrEmpty(Group);
 
-    /// <summary>Dot colour, following the page's status pills.</summary>
-    public string DotBrush => Outcome switch
+    /// <summary>Dot colour, on the app's one severity scale (Themes/Components.xaml).</summary>
+    public Controls.Severity DotSeverity => Outcome switch
     {
-        TraceOutcomes.Ok => "#FF0F7B0F",
-        TraceOutcomes.Retry or TraceOutcomes.Warning => "#FF9D5D00",
-        TraceOutcomes.Failed => "#FFC42B1C",
-        _ => "#FF8A8A8A",
+        TraceOutcomes.Ok => Controls.Severity.Success,
+        TraceOutcomes.Retry or TraceOutcomes.Warning => Controls.Severity.Warning,
+        TraceOutcomes.Failed => Controls.Severity.Critical,
+        _ => Controls.Severity.Neutral,
     };
 }
 

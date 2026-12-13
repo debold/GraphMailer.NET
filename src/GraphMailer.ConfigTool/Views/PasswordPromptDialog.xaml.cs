@@ -1,9 +1,10 @@
+using GraphMailer.ConfigTool.Controls;
 using System.Windows;
 
 namespace GraphMailer.ConfigTool.Views;
 
 /// <summary>Single-field password prompt (e.g. to unlock a backup file for restore).</summary>
-public partial class PasswordPromptDialog : Window
+public partial class PasswordPromptDialog : ContentDialogWindow
 {
     public string Password { get; private set; } = "";
 

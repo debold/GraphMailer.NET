@@ -57,7 +57,8 @@ are **not** affected by the admin-notification one below.
 ## Admin Recipients
 
 The email addresses that receive **all** system notification emails (alerts, NDR admin copies, the
-periodic report). Add one or more with **+ Add**. With no recipients configured, GraphMailer has
+periodic report). Open **Admin recipients** and add one or more with **Add**; the bubble in its
+header shows how many there are. With no recipients configured, GraphMailer has
 nowhere to send alerts.
 
 ## Admin Notifications
@@ -125,7 +126,7 @@ reported when one of them lapses:
 
 | Certificate | Configured on | What it does | Alerts |
 |---|---|---|---|
-| TLS listener | [Servers & TLS](servers-tls.md) | Secures the SMTP ports | *expiring* **and** *expired* |
+| TLS listener | [Certificate](certificate.md) | Secures the SMTP ports | *expiring* **and** *expired* |
 | Graph client | [Graph API](graph-api.md) | Authenticates against Entra (certificate auth only) | *expiring* only |
 
 If the **TLS listener certificate** expires, Graph still works, so both alerts go out normally.

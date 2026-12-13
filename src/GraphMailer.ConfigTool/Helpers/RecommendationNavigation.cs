@@ -18,8 +18,8 @@ internal static class RecommendationNavigation
     /// <exception cref="ArgumentOutOfRangeException">The target has no sidebar entry.</exception>
     internal static string NavItemName(RecommendationTarget target) => target switch
     {
-        RecommendationTarget.ServersAndTls => "NavSmtp",
-        RecommendationTarget.AccessControl => "NavAccess",
+        RecommendationTarget.ServersAndTls => "NavSmtpListeners",
+        RecommendationTarget.AccessControl => "NavAccessValidation",   // the only Access Control tip is sender validation
         RecommendationTarget.GraphApi => "NavGraphApi",
         RecommendationTarget.MailQueue => "NavQueue",
         RecommendationTarget.Monitoring => "NavMonitoring",
@@ -68,12 +68,3 @@ internal static class RecommendationNavigation
     };
 }
 
-/// <summary>
-/// A page whose recommendation anchor can sit in a part the user has to open first, such as the
-/// collapsed Manual Configuration section on the Graph API page.
-/// </summary>
-internal interface IRevealsRecommendationAnchor
-{
-    /// <summary>Opens whatever hides the setting behind <paramref name="anchorName"/>.</summary>
-    void PrepareReveal(string anchorName);
-}

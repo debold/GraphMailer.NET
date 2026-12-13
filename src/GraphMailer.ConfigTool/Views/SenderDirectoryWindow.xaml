@@ -1,99 +1,50 @@
-<Window x:Class="GraphMailer.ConfigTool.Views.SenderDirectoryWindow"
+<c:ContentDialogWindow x:Class="GraphMailer.ConfigTool.Views.SenderDirectoryWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:GraphMailer.ConfigTool.Controls"
         Title="Synchronised senders"
-        Width="900"
-        Height="640"
-        WindowStartupLocation="CenterOwner"
-        Icon="/Assets/graphmailer.ico"
-        ShowInTaskbar="False"
-        Background="{StaticResource BackgroundBrush}">
-    <Grid Margin="24">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
-
-        <TextBlock Grid.Row="0"
-                   Style="{StaticResource HintText}"
-                   TextWrapping="Wrap"
-                   Margin="0,0,0,12"
-                   Text="Everything the running service recognised during its last tenant sync — read-only. Click a column header to sort. The Domain rows are the tenant mail domains derived from those mailboxes and groups; they are what lets a mail-enabled public folder or a dynamic distribution group through, since Microsoft 365 does not expose either as an object. B2B guests are left out on purpose — they have no mailbox in this tenant and can never be a sender."/>
-
-        <Grid Grid.Row="1"
-              Margin="0,0,0,10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <TextBox Grid.Column="0"
-                     x:Name="FilterBox"
-                     ToolTip="Filters on display name, primary address and every alias."
-                     TextChanged="FilterBox_TextChanged"/>
-            <TextBlock Grid.Column="1"
-                       x:Name="CountText"
-                       Style="{StaticResource HintText}"
-                       VerticalAlignment="Center"
-                       Margin="12,0,0,0"/>
-        </Grid>
-
-        <DataGrid Grid.Row="2"
-                  x:Name="EntriesGrid"
-                  AutoGenerateColumns="False"
-                  CanUserAddRows="False"
-                  CanUserDeleteRows="False"
-                  CanUserSortColumns="True"
-                  IsReadOnly="True"
-                  SelectionMode="Extended"
-                  ClipboardCopyMode="IncludeHeader">
-            <!-- Rows grow with the address list, so everything else lines up with its first line.
-                 VerticalContentAlignment, not VerticalAlignment: the latter shrinks the cell itself
-                 to its content, and the cell's bottom border then draws a second line across the
-                 row above the actual row separator. -->
-            <DataGrid.CellStyle>
-                <Style TargetType="DataGridCell"
-                       BasedOn="{StaticResource {x:Type DataGridCell}}">
-                    <Setter Property="VerticalContentAlignment" Value="Top"/>
-                </Style>
-            </DataGrid.CellStyle>
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="Type"
-                                    Binding="{Binding Kind}"
-                                    Width="90"/>
-                <DataGridTextColumn Header="Name"
-                                    Binding="{Binding DisplayName}"
-                                    Width="220"/>
-                <DataGridTextColumn Header="Primary address"
-                                    Binding="{Binding PrimaryAddress}"
-                                    Width="260"/>
-                <DataGridTextColumn Header="All addresses (primary + aliases)"
-                                    Binding="{Binding AllAddresses}"
-                                    Width="*">
-                    <DataGridTextColumn.ElementStyle>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="TextWrapping" Value="Wrap"/>
-                            <Setter Property="Margin" Value="0,2,0,2"/>
-                        </Style>
-                    </DataGridTextColumn.ElementStyle>
-                </DataGridTextColumn>
-            </DataGrid.Columns>
-        </DataGrid>
-
-        <StackPanel Grid.Row="3"
-                    Orientation="Horizontal"
-                    HorizontalAlignment="Right"
-                    Margin="0,14,0,0">
-            <TextBlock x:Name="StatusText"
-                       Style="{StaticResource HintText}"
-                       VerticalAlignment="Center"
-                       Margin="0,0,12,0"/>
-            <Button Content="Close"
-                    Style="{StaticResource PrimaryButton}"
-                    IsCancel="True"
-                    IsDefault="True"
-                    Click="Close_Click"/>
-        </StackPanel>
-    </Grid>
-</Window>
+        CardWidth="1000"
+        CardHeight="680">
+    <c:ContentDialogWindow.Footer>
+        <UniformGrid Style="{StaticResource Dialog.Buttons}">
+            <Button Content="Close" Style="{StaticResource Dialog.PrimaryButton}" IsCancel="True" IsDefault="True" Click="Close_Click"/>
+        </UniformGrid>
+    </c:ContentDialogWindow.Footer>
+    <DockPanel>
+        <!-- Read-only: what the running service recognised during its last tenant sync. -->
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Text.Body}" Margin="0,0,0,12"
+                   Text="Mailboxes, groups and tenant domains the service recognised during its last tenant sync. Domain rows let mail-enabled public folders and dynamic groups through. Guests are left out: they cannot send from this tenant."/>
+        <TextBlock DockPanel.Dock="Bottom" x:Name="StatusText" Style="{StaticResource Text.FieldHint}"/>
+        <Border Style="{StaticResource Card.DataView}">
+            <DockPanel>
+                <Border Style="{StaticResource CommandBar}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" x:Name="CountText" Style="{StaticResource Text.CommandBarInfo}"/>
+                        <c:SearchField x:Name="FilterBox" Style="{StaticResource SearchField.InCommandBar}" HorizontalAlignment="Left" MinWidth="320"
+                                       Placeholder="Search name, address or alias"
+                                       ToolTip="Filters on display name, primary address and every alias."
+                                       TextChanged="FilterBox_TextChanged"/>
+                    </DockPanel>
+                </Border>
+                <DataGrid x:Name="EntriesGrid" Style="{StaticResource DataGrid.DataView}"
+                          CanUserSortColumns="True" ClipboardCopyMode="IncludeHeader">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="Type" Width="110" SortMemberPath="Kind">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <c:StatusBadge Style="{StaticResource StatusBadge.Cell}" Text="{Binding Kind}" Severity="Neutral"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Name" Binding="{Binding DisplayName}" Width="200"
+                                            ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                        <DataGridTextColumn Header="Primary address" Binding="{Binding PrimaryAddress}" Width="240"
+                                            ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                        <DataGridTextColumn Header="All addresses (primary and aliases)" Binding="{Binding AllAddresses}" Width="*"
+                                            ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </Border>
+    </DockPanel>
+</c:ContentDialogWindow>

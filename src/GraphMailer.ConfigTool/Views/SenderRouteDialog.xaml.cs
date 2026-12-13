@@ -1,3 +1,4 @@
+using GraphMailer.ConfigTool.Controls;
 using System.Windows;
 
 namespace GraphMailer.ConfigTool.Views;
@@ -7,7 +8,7 @@ namespace GraphMailer.ConfigTool.Views;
 /// Usage: new SenderRouteDialog(title, sender, mailbox, validate) { Owner = ... }
 /// After ShowDialog() == true, read Sender and Mailbox.
 /// </summary>
-public partial class SenderRouteDialog : Window
+public partial class SenderRouteDialog : ContentDialogWindow
 {
     private readonly Func<string, string, string?> _validate;
 

@@ -90,6 +90,6 @@ empty and says so: nothing is being blocked while it is not running.
 
 ## Related
 
-- [Servers & TLS](servers-tls.md) — listener ports and whether they require authentication
-- [Access Control](access-control.md) — SMTP users and sender/recipient lists
+- [Listeners](listeners.md) — listener ports and whether they require authentication
+- [SMTP users](smtp-users.md) and [sender and recipient lists](sender-lists.md)
 - [Logs](../monitoring/logs.md) — the reason behind each rejection or block

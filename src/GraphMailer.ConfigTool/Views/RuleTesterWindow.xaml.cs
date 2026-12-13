@@ -1,3 +1,4 @@
+using GraphMailer.ConfigTool.Controls;
 using System.IO;
 using System.Text;
 using System.Text.Json;
@@ -23,7 +24,7 @@ namespace GraphMailer.ConfigTool.Views;
 /// attachments, then the content in tabs. Transport is a group of its own because none of it is
 /// part of the message.
 /// </summary>
-public partial class RuleTesterWindow : Window
+public partial class RuleTesterWindow : ContentDialogWindow
 {
     private readonly Func<ConfigDocument.MessageRulesSection> _section;
     private readonly Func<IReadOnlyList<int>> _configuredPorts;
@@ -48,28 +49,7 @@ public partial class RuleTesterWindow : Window
         _configuredPorts = configuredPorts;
         InitializeComponent();
 
-        ClampToScreen();
         RefreshPortPicker();
-    }
-
-    /// <summary>
-    /// Keeps the window inside the screen's working area.
-    ///
-    /// A fixed size larger than the display left the lower half — including the result — off
-    /// screen with no way to scroll to it, which made the whole tester unusable rather than
-    /// merely cramped. The two halves inside are star-sized and scroll on their own, so shrinking
-    /// the window costs reachability of nothing.
-    /// </summary>
-    private void ClampToScreen()
-    {
-        var work = SystemParameters.WorkArea;
-
-        MaxHeight = work.Height;
-        MaxWidth = work.Width;
-
-        // Leave a margin so the window is obviously a window, not a full-screen takeover.
-        Height = Math.Min(Height, Math.Max(MinHeight, work.Height - 60));
-        Width = Math.Min(Width, Math.Max(MinWidth, work.Width - 60));
     }
 
     /// <summary>
@@ -95,7 +75,7 @@ public partial class RuleTesterWindow : Window
 
         if (ports.Count == 0)
             TransportHint.Text = "No listener is configured, so the test assumes port 25. "
-                                 + "Add one on the Servers & TLS page to pick a real port.";
+                                 + "Add one under Mail reception › Listeners to pick a real port.";
     }
 
     /// <summary>
@@ -203,7 +183,7 @@ public partial class RuleTesterWindow : Window
             _loadedEml = null;
             _clientIpFromFile = false;
             ApplyLockState(messageFromFile: false);
-            MessageBox.Show(this,
+            AppMessage.Show(this,
                 $"The file could not be read as a mail message.{Environment.NewLine}{ex.Message}",
                 "Load message", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
@@ -221,7 +201,7 @@ public partial class RuleTesterWindow : Window
     {
         if (metadata is null)
         {
-            MessageBox.Show(this,
+            AppMessage.Show(this,
                 "This metadata file could not be read, and no message file was found next to it.",
                 "Load message", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
@@ -405,8 +385,8 @@ public partial class RuleTesterWindow : Window
 
     private void ShowBanner(string text)
     {
-        LoadedFileText.Text = text;
-        LoadedBanner.Visibility = Visibility.Visible;
+        LoadedBanner.Message = text;
+        LoadedBanner.IsOpen = true;
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();

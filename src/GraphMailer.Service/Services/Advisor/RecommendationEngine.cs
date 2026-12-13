@@ -94,7 +94,7 @@ internal static class RecommendationEngine
             RecommendationSeverity.High,
             RecommendationCategory.Security,
             RecommendationTarget.ServersAndTls,
-            "configuration/servers-tls.html",
+            "configuration/listeners.html",
             "Enable TLS on the listeners that accept authentication",
             i => i.PlaintextAuthListeners.Count > 0,
             i => $"These listeners accept SMTP authentication but run in plain mode: {string.Join(", ", i.PlaintextAuthListeners)}. "
@@ -187,7 +187,7 @@ internal static class RecommendationEngine
             RecommendationSeverity.Medium,
             RecommendationCategory.Reliability,
             RecommendationTarget.AccessControl,
-            "configuration/access-control.html",
+            "configuration/sender-validation.html",
             "Turn on sender validation",
             i => !i.SenderValidationEnabled,
             "Sender validation checks MAIL FROM against the tenant's users and aliases while the SMTP "

@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using GraphMailer.ConfigTool.Controls;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.Service.Configuration;
 using GraphMailer.Service.Infrastructure.Config;
@@ -82,37 +83,28 @@ public partial class MessageRulesPage : UserControl
         public string Name => Entry.Name;
         public string Mode => Entry.Mode;
 
+        public Severity ModeSeverity =>
+            Entry.Mode.Equals(nameof(MessageRuleMode.Enforce), StringComparison.OrdinalIgnoreCase)
+                ? Severity.Warning
+                : Severity.Neutral;
+
         public string MatchSummary => Entry.Conditions.Count == 0
             ? "every message"
             : Entry.Match.Equals(nameof(ConditionMatch.Any), StringComparison.OrdinalIgnoreCase)
                 ? $"any of {Entry.Conditions.Count}"
                 : $"all of {Entry.Conditions.Count}";
 
+        /// <summary>The actions, and "then stop" when no rule below runs for a matching message.</summary>
         public string ActionSummary =>
-            string.Join(" · ", Entry.Actions.Select(MessageRuleValidation.Describe));
+            string.Join(" · ", Entry.Actions.Select(MessageRuleValidation.Describe))
+            + (Entry.StopProcessing ? " · then stop processing rules" : string.Empty);
 
         /// <summary>True when the rule carries an action that may not have the effect it sounds like.</summary>
         private bool HasActionWarning => Entry.Actions.Any(a =>
             MessageRuleValidation.DescribeActionWarning(
                 MessageRuleModel.Parse(a.Type, RuleActionType.PrefixSubject), a) is not null);
 
-        /// <summary>
-        /// Both rare markers in one named column. Two separate anonymous columns that are empty
-        /// on almost every row read as a broken grid rather than as information.
-        /// </summary>
-        public string NotesGlyphs =>
-            (HasActionWarning ? "⚠" : string.Empty) + (Entry.StopProcessing ? "■" : string.Empty);
-
-        public string? NotesTooltip
-        {
-            get
-            {
-                var parts = new List<string>();
-                if (HasActionWarning) parts.Add("⚠ An action may not have the effect it sounds like — open the rule to see why.");
-                if (Entry.StopProcessing) parts.Add("■ No rule below this one runs for a matching message.");
-                return parts.Count == 0 ? null : string.Join("\n", parts);
-            }
-        }
+        public Visibility WarningVisibility => HasActionWarning ? Visibility.Visible : Visibility.Collapsed;
 
         public int Hits => hits(Entry.Name);
 
@@ -214,19 +206,18 @@ public partial class MessageRulesPage : UserControl
             r.Entry.Enabled && r.Entry.Mode.Equals(nameof(MessageRuleMode.Enforce), StringComparison.OrdinalIgnoreCase));
 
         RuleCountLabel.Text = _rules.Count == 0
-            ? "No rules configured."
-            : $"{_rules.Count} rule(s), {enabled} active, {enforcing} in Enforce mode.";
+            ? "No rules yet"
+            : $"{_rules.Count} rule(s), {enabled} enabled, {enforcing} in Enforce mode";
 
         var active = EnabledBox.IsChecked == true;
-        EnforceNotice.Visibility = active && enforcing > 0 ? Visibility.Visible : Visibility.Collapsed;
-        EnforceNoticeText.Text =
-            $"{enforcing} rule(s) are in Enforce mode and change or refuse live mail. "
-            + "Audit mode records what a rule would do without touching the message.";
+        EnforceNotice.IsOpen = active && enforcing > 0;
+        EnforceNotice.Message =
+            $"{enforcing} rule(s) change or refuse messages. Audit mode only records what a rule would do.";
 
         var problems = MessageRuleValidation.FindProblems(CurrentSection());
-        ProblemNotice.Visibility = problems.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        ProblemText.Text = string.Join(Environment.NewLine,
-            problems.Select(p => $"• {p.RuleName}: {p.Detail}"));
+        ProblemNotice.IsOpen = problems.Count > 0;
+        ProblemNotice.Message = string.Join(Environment.NewLine,
+            problems.Select(p => $"{p.RuleName}: {p.Detail}"));
 
         foreach (var row in _rules)
             row.Refresh();
@@ -260,7 +251,7 @@ public partial class MessageRulesPage : UserControl
 
     private void EditRule_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is not RuleRow row) return;
+        if (RowOf(sender) is not RuleRow row) return;
 
         var dialog = new RuleDialog(
             row.Entry,
@@ -280,7 +271,7 @@ public partial class MessageRulesPage : UserControl
     {
         if (RulesGrid.SelectedItem is not RuleRow row)
         {
-            MessageBox.Show(Window.GetWindow(this), "Select the rule to duplicate first.",
+            AppMessage.Show(Window.GetWindow(this), "Select the rule to duplicate first.",
                 "Duplicate rule", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
@@ -333,10 +324,26 @@ public partial class MessageRulesPage : UserControl
 
     private void RemoveRule_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is not RuleRow row) return;
+        // A row button acts on its own row; the command bar on every selected row.
+        var rows = (sender as FrameworkElement)?.DataContext is RuleRow own
+            ? [own]
+            : RulesGrid.SelectedItems.OfType<RuleRow>().ToList();
+        if (rows.Count == 0) return;
 
-        _rules.Remove(row);
+        foreach (var row in rows) _rules.Remove(row);
         Changed();
+    }
+
+    /// <summary>The row a command acts on: the row of a row button, else the selected row.</summary>
+    private RuleRow? RowOf(object sender)
+        => (sender as FrameworkElement)?.DataContext as RuleRow ?? RulesGrid.SelectedItem as RuleRow;
+
+    private void RulesGrid_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        // Only a double-click on a row edits; one on the header or the toggle does not.
+        if (e.OriginalSource is DependencyObject d && ItemsControl.ContainerFromElement(RulesGrid, d) is DataGridRow
+            && RulesGrid.SelectedItem is RuleRow)
+            EditRule_Click(RulesGrid, e);
     }
 
     private void MoveRuleUp_Click(object sender, RoutedEventArgs e) => MoveRule(sender, up: true);
@@ -345,7 +352,7 @@ public partial class MessageRulesPage : UserControl
 
     private void MoveRule(object sender, bool up)
     {
-        if ((sender as FrameworkElement)?.DataContext is not RuleRow row) return;
+        if (RowOf(sender) is not RuleRow row) return;
 
         var moved = up ? ListReorder.MoveUp(_rules, row) : ListReorder.MoveDown(_rules, row);
         if (!moved) return;
@@ -356,6 +363,20 @@ public partial class MessageRulesPage : UserControl
     }
 
     private void RuleEnabled_Changed(object sender, RoutedEventArgs e) => Changed();
+
+    private void EnableRules_Click(object sender, RoutedEventArgs e) => SetEnabled(true);
+
+    private void DisableRules_Click(object sender, RoutedEventArgs e) => SetEnabled(false);
+
+    /// <summary>Switches every selected rule on or off at once.</summary>
+    private void SetEnabled(bool enabled)
+    {
+        var rows = RulesGrid.SelectedItems.OfType<RuleRow>().Where(r => r.Enabled != enabled).ToList();
+        if (rows.Count == 0) return;
+
+        foreach (var row in rows) row.Enabled = enabled;
+        Changed();
+    }
 
     private void Enabled_Changed(object sender, RoutedEventArgs e) => Changed();
 

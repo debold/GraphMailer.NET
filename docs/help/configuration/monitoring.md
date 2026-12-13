@@ -17,8 +17,8 @@ the [Status](../monitoring/status.md) page.
 ## Update Check
 
 Once a week, queries the GraphMailer releases on GitHub (`api.github.com`) and reports whether a
-newer version is available. The result appears in the **Software Update** card on the
-[Status](../monitoring/status.md) page, which also offers a **Check now** button for an immediate
+newer version is available. The result appears in the **Software update** card on the
+[About](../reference/about.md) page, which also offers a **Check now** button for an immediate
 check, and as a **Software Update** row in the health table of the scheduled
 [report](notifications.md). An optional admin email for new releases can be enabled on the
 [Notifications](notifications.md) page (one email per new version).

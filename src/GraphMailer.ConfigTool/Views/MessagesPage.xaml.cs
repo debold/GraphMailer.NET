@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using GraphMailer.ConfigTool.Controls;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.ConfigTool.Services;
 using GraphMailer.Service.Infrastructure;
@@ -93,17 +94,11 @@ public partial class MessagesPage : UserControl
         LoadData();
     }
 
-    private void Search_Changed(object sender, TextChangedEventArgs e)
+    private void Search_Changed(object sender, RoutedEventArgs e)
     {
         // Restart the window: only the last keystroke of a burst re-reads the data
         _searchDebounce.Stop();
         _searchDebounce.Start();
-    }
-
-    private void SearchClear_Click(object sender, RoutedEventArgs e)
-    {
-        SearchBox.Clear();      // TextChanged re-runs the (now empty) search
-        SearchBox.Focus();
     }
 
     /// <summary>
@@ -267,19 +262,20 @@ public partial class MessagesPage : UserControl
         if (_restoringSelection) return;
         UpdateRetryButtons();
 
-        if (MessagesGrid.SelectedItem is not MessageRow row)
+        // Details for exactly one message (list/details pattern); a multi-selection keeps the
+        // full list with its Retry command instead.
+        if (MessagesGrid.SelectedItems.Count != 1 || MessagesGrid.SelectedItem is not MessageRow row)
         {
-            MessageDetails.Visibility = Visibility.Collapsed;
+            ShowDetailsPane(false);
             return;
         }
 
-        MessageDetails.Visibility = Visibility.Visible;
+        ShowDetailsPane(true);
 
         DetailSubjectValue.Text = Show(row.Subject);
         DetailSubjectValue.ToolTip = row.Subject;
         DetailStatus.Text = row.StatusLabel;
-        DetailStatus.Foreground = Brush(row.StatusFg);
-        DetailStatusPill.Background = Brush(row.StatusBg);
+        DetailStatus.Severity = row.StatusSeverity;
         DetailReceived.Text = row.ReceivedAt.ToString("yyyy-MM-dd HH:mm:ss");
         DetailFrom.Text = Show(row.From);
         DetailTo.Text = Show(row.To);
@@ -290,6 +286,7 @@ public partial class MessagesPage : UserControl
         DetailMessageId.Text = Show(row.SmtpMessageId);
         DetailQueueId.Text = Show(row.MessageId);
         DetailFile.Text = row.EmlPath ?? "Not stored (only the recorded facts are kept)";
+        OpenFileButton.Visibility = row.HasFile ? Visibility.Visible : Visibility.Collapsed;
 
         // The history is read on every selection change (also by the 5 s refresh restoring the
         // selection), so a message still being retried shows its newest attempt.
@@ -305,9 +302,10 @@ public partial class MessagesPage : UserControl
         if (!ReferenceEquals(MessagesGrid.SelectedItem, row)) return;
 
         var summary = MessageTimeline.Summarize(row, events);
-        DetailSummary.Text = summary;
+        DetailSummaryBar.Message = summary;
+        DetailSummaryBar.Severity = row.StatusSeverity == Severity.Neutral ? Severity.Success : row.StatusSeverity;
         _copyText = MessageTimeline.BuildCopyText(row, summary);
-        HistoryHint.Visibility = events.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        HistoryHint.IsOpen = events.Count == 0;
         TimelineList.ItemsSource = MessageTimeline.Build(row, events, receipt);
     }
 
@@ -324,8 +322,9 @@ public partial class MessagesPage : UserControl
     private void UpdateRetryButtons()
     {
         var count = RetryableSelection().Count;
-        RetryButton.Content = count == 1 ? "Retry delivery" : $"Retry delivery ({count})";
-        RetryButton.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        RetryButton.Label = count == 1 ? "Retry delivery" : $"Retry delivery ({count})";
+        RetryButton.Visibility = count > 0 && MessageDetails.Visibility != Visibility.Visible
+            ? Visibility.Visible : Visibility.Collapsed;
 
         DetailRetryButton.Visibility = MessagesGrid.SelectedItem is MessageRow shown && FailedMailRequeue.CanRetry(shown)
             ? Visibility.Visible
@@ -347,7 +346,7 @@ public partial class MessagesPage : UserControl
         var what = targets.Count == 1
             ? (string.IsNullOrWhiteSpace(targets[0].Subject) ? "this failed message" : $"\"{targets[0].Subject}\"")
             : $"{targets.Count} failed messages";
-        var confirm = MessageBox.Show(
+        var confirm = AppMessage.Show(
             $"Send {what} back to the queue?\n\n" +
             "The service tries to deliver " + (targets.Count == 1 ? "it" : "them") + " again within a few seconds, " +
             "with the full retry period. Do this once the cause of the failure is fixed.\n\n" +
@@ -371,7 +370,7 @@ public partial class MessagesPage : UserControl
                 const int shown = 10;
                 var lines = result.Problems.Take(shown).ToList();
                 if (result.Problems.Count > shown) lines.Add($"… and {result.Problems.Count - shown} more (see the ConfigTool log).");
-                MessageBox.Show(
+                AppMessage.Show(
                     (result.Requeued > 0 ? $"{result.Requeued} message(s) went back to the queue. " : string.Empty)
                     + (result.Problems.Count == 1 ? "This one stayed where it was:" : "These stayed where they were:")
                     + "\n\n" + string.Join("\n", lines),
@@ -381,7 +380,7 @@ public partial class MessagesPage : UserControl
         catch (Exception ex)
         {
             ConfigToolLog.Error("MessagesPage", ex, "Retry delivery failed");
-            MessageBox.Show($"Could not send the messages back to the queue:\n{ex.Message}",
+            AppMessage.Show($"Could not send the messages back to the queue:\n{ex.Message}",
                 "Retry delivery", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
@@ -408,7 +407,33 @@ public partial class MessagesPage : UserControl
         }
     }
 
-    private static SolidColorBrush Brush(string argb) => new((Color)ColorConverter.ConvertFromString(argb));
+    /// <summary>
+    /// Shows or hides the details pane. While it is open the list drops From, To and Attempts
+    /// (the pane shows them), so status, time and subject stay readable next to it.
+    /// </summary>
+    private void ShowDetailsPane(bool show)
+    {
+        MessageDetails.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        var columns = show ? Visibility.Collapsed : Visibility.Visible;
+        FromColumn.Visibility = ToColumn.Visibility = AttemptsColumn.Visibility = columns;
+        // The pane carries its own Retry; the count would squeeze the search field.
+        CountText.Visibility = columns;
+        UpdateRetryButtons();
+    }
+
+    /// <summary>Shows the stored message file in Explorer, selected.</summary>
+    private void OpenFile_Click(object sender, RoutedEventArgs e)
+    {
+        if (MessagesGrid.SelectedItem is not MessageRow { EmlPath: { } path } || !File.Exists(path)) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            ConfigToolLog.ErrorOnChange("MessagesPage", ex, "Could not open the message file location");
+        }
+    }
 
     /// <summary>Empty fields become an em dash, so every row keeps its place in the raster.</summary>
     private static string Show(string? value) => string.IsNullOrEmpty(value) ? "—" : value;

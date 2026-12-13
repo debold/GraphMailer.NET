@@ -11,6 +11,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Data.Sqlite;
+using GraphMailer.ConfigTool.Controls;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.ConfigTool.Services;
 using GraphMailer.Service.Configuration;
@@ -19,7 +20,6 @@ using GraphMailer.Service.Infrastructure.Config;
 using GraphMailer.Service.Infrastructure.Encryption;
 using GraphMailer.Service.Infrastructure.Metrics;
 using GraphMailer.Service.Services;
-using GraphMailer.Service.Services.UpdateCheck;
 using static GraphMailer.ConfigTool.Helpers.ServiceControl;
 
 namespace GraphMailer.ConfigTool.Views;
@@ -90,49 +90,49 @@ public partial class StatusPage : UserControl
 
         if (kpiErr)
         {
-            KpiDelivered.Text = "ERR"; KpiDeliveredSub.Text = "cannot read db";
-            KpiFailed.Text = "ERR"; KpiFailedSub.Text = "cannot read db";
+            SetTile(KpiDelivered, "ERR", Severity.Critical, "Cannot read the metrics database.");
+            SetTile(KpiFailed, "ERR", Severity.Critical, "Cannot read the metrics database.");
         }
         else if (!File.Exists(DbPath))
         {
-            KpiDelivered.Text = "—"; KpiDeliveredSub.Text = "no data yet";
-            KpiFailed.Text = "—"; KpiFailedSub.Text = "no data yet";
+            SetTile(KpiDelivered, "—", Severity.Neutral, "No data yet.");
+            SetTile(KpiFailed, "—", Severity.Neutral, "No data yet.");
         }
         else
         {
-            KpiDelivered.Text = delivered.ToString(); KpiDeliveredSub.Text = "sent today (UTC)";
-            KpiFailed.Text = failed.ToString(); KpiFailedSub.Text = "failed today (UTC)";
+            SetTile(KpiDelivered, delivered.ToString(), delivered > 0 ? Severity.Success : Severity.Neutral);
+            SetTile(KpiFailed, failed.ToString(), failed > 0 ? Severity.Critical : Severity.Neutral);
         }
 
-        KpiQueued.Text = queued.ToString(); KpiQueuedSub.Text = "messages in queue";
+        SetTile(KpiQueued, queued.ToString(), queued > 0 ? Severity.Informational : Severity.Neutral);
 
         // Same UTC day as the other KPI cards.
         var malware = await Task.Run(() => MalwareStatsReader.Read(DbPath, DateTime.UtcNow.Date));
         if (!File.Exists(DbPath))
         {
-            KpiMalware.Text = "—";
-            KpiMalwareSub.Text = "no data yet";
+            SetTile(KpiMalware, "—", Severity.Neutral, "No data yet.");
         }
         else
         {
-            KpiMalware.Text = malware.Total.ToString();
-            // The subtitle, not the number, says whether anything was actually stopped: a bare
-            // count would read as "we blocked these" even when audit mode delivered every one.
-            KpiMalwareSub.Text = malware switch
-            {
-                { Any: false } => "none found today (UTC)",
-                { Audited: 0 } => "blocked today (UTC)",
-                { Blocked: 0 } => $"found today — all {malware.Audited} delivered (audit mode)",
-                _ => $"found today — {malware.Blocked} blocked, {malware.Audited} delivered",
-            };
-            // Red only when something actually got through. A blocked finding means the filter
+            // A bare count would read as "we blocked these" even when audit mode delivered every
+            // one, so the colour carries the mode. Red only when something actually got through; a blocked finding means the filter
             // did its job, and colouring that as an alarm would train the operator to ignore it.
-            KpiMalware.Foreground = (Brush)FindResource(malware.Audited > 0 ? "DangerBrush" : "TextBrush");
+            // Blue = found and blocked, red = some got through (audit mode); the tooltip says which.
+            var (severity, tip) = malware switch
+            {
+                { Any: false } => (Severity.Neutral, "No malware found since midnight (UTC)."),
+                { Audited: 0 } => (Severity.Informational, $"{malware.Blocked} malware found and blocked since midnight (UTC)."),
+                { Blocked: 0 } => (Severity.Critical, $"Malware found since midnight (UTC); all {malware.Audited} delivered because scanning is in audit mode."),
+                _ => (Severity.Critical, $"Malware found since midnight (UTC): {malware.Blocked} blocked, {malware.Audited} delivered (audit mode)."),
+            };
+            SetTile(KpiMalware, malware.Total.ToString(), severity, tip);
         }
 
         var (uptimeText, uptimeSub) = await Task.Run(GetServiceUptime);
-        KpiUptime.Text = uptimeText;
-        KpiUptimeSub.Text = uptimeSub;
+        bool hasUptime = uptimeSub.StartsWith("since ", StringComparison.Ordinal);
+        SetTile(KpiUptime, hasUptime ? uptimeText : "Stopped",
+            hasUptime ? Severity.Success : Severity.Neutral,
+            hasUptime ? $"Service running {uptimeSub}" : $"Service {uptimeSub}");
 
         // ── Health rows (slow: sc.exe + TCP connect) — background thread ─
         var healthRows = await Task.Run(() => BuildHealthRows().ToList());
@@ -140,99 +140,81 @@ public partial class StatusPage : UserControl
         // Appended separately: it is the only row that needs the network (an app-only token
         // request), so it must not hold up the ones that answer from disk.
         healthRows.Add(await CheckGraphPermissionsHealthAsync());
-        HealthGrid.ItemsSource = healthRows;
+        ShowHealth(healthRows);
 
-        UpdateSecretsBanner(healthRows.FirstOrDefault(r => r.Component == SecretsComponent));
         UpdateServiceStatus();
-        UpdateSoftwareUpdateCard();
     }
 
-    // ── Software Update card ─────────────────────────────────────────────
+    // ── System health ────────────────────────────────────────────────────
 
-    /// <summary>
-    /// Always assigned through <see cref="GitHubUpdateChecker.SafeReleaseUrl"/> — never the raw
-    /// stored value. The service already filters the URL before writing the status file; this is
-    /// the check at the sink, next to the ShellExecute call that would act on it.
-    /// </summary>
-    private string? _releaseUrl;
-
-    private void UpdateSoftwareUpdateCard()
+    /// <summary>A row of the problem list or of the folded "checks passed" list.</summary>
+    private sealed record HealthItemView(
+        string Title, string Name, string Detail, string? Fix, string AreaTitle, string? AreaHeader,
+        Severity Severity, string? Target, string? TargetHint)
     {
-        UpdInstalledVersion.Text = BuildInfo.FileVersion;
+        public bool IsCritical => Severity == Severity.Critical;
+        public bool IsOk => Severity == Severity.Success;
+    }
 
-        var status = UpdateCheckStatus.TryLoad(UpdateCheckStatus.StatusFilePath);
-        var pending = File.Exists(UpdateCheckStatus.CheckRequestFilePath);
-        _releaseUrl = GitHubUpdateChecker.SafeReleaseUrl(status?.ReleaseUrl);
-        UpdReleaseLink.Visibility = string.IsNullOrEmpty(_releaseUrl) ? Visibility.Collapsed : Visibility.Visible;
+    private void ShowHealth(IReadOnlyList<HealthRow> rows)
+    {
+        var summary = HealthSummary.Build(rows.Select(r => new HealthCheckResult(r.Component, r.Status, r.Detail)));
+        HealthCheckedText.Text = $"checked {DateTime.Now:HH:mm:ss}";
 
-        if (status?.LatestVersion is null)
+        foreach (var (tile, state) in new[] { HealthReception, HealthDelivery, HealthConfiguration, HealthServer }
+                     .Zip(summary.Areas))
         {
-            UpdLatestVersion.Text = "—";
-            UpdStatusBadge.Visibility = Visibility.Collapsed;
-            UpdDetail.Text = pending
-                ? "Check requested — waiting for the service to pick it up…"
-                : status?.LastError is { } err
-                    ? $"Last check failed: {err} (checked {LocalTime(status.LastCheckUtc)})"
-                    : "No check has run yet. Enable the weekly update check on the Monitoring page or press \"Check now\".";
+            tile.Value = state.StateText;
+            tile.Severity = state.Severity;
+            tile.SetResourceReference(StatusTile.ValueIconProperty, state.Severity switch
+            {
+                Severity.Critical => "Icon.Error",
+                Severity.Warning => "Icon.Warning",
+                Severity.Success => "Icon.Success",
+                _ => "Icon.Info",
+            });
+        }
+
+        HealthProblems.ItemsSource = summary.Problems.Select(p => new HealthItemView(
+            p.Headline, p.Name, p.Detail, p.Fix is null ? p.Detail : p.Detail.Length == 0 ? p.Fix : $"{p.Detail}\n{p.Fix}", HealthSummary.AreaTitle(p.Area), null,
+            p.Severity, p.Target, TargetHint(p.Target))).ToList();
+
+        HealthArea? lastArea = null;
+        var passed = new List<HealthItemView>();
+        foreach (var p in summary.Passed)
+        {
+            passed.Add(new HealthItemView(p.Name, p.Name, p.Detail, null, HealthSummary.AreaTitle(p.Area),
+                lastArea == p.Area ? null : HealthSummary.AreaTitle(p.Area), p.Severity, null, null));
+            lastArea = p.Area;
+        }
+        HealthPassedList.ItemsSource = passed;
+        int ok = summary.Passed.Count(p => p.Severity == Severity.Success);
+        int unknown = summary.Passed.Count - ok;
+        HealthPassedTitle.Text = $"{ok} check{(ok == 1 ? "" : "s")} passed"
+            + (unknown > 0 ? $", {unknown} not checked" : "");
+        HealthPassed.Visibility = summary.Passed.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static string? TargetHint(string? target) => target switch
+    {
+        null => null,
+        HealthTargets.ServiceCard => "Go to the service controls above",
+        "NavSmtpListeners" => "Open the listeners",
+        "NavSmtpCertificate" => "Open the certificate",
+        "NavGraphApi" => "Open Graph API",
+        "NavMessages" => "Open Messages",
+        _ => "Open the page",
+    };
+
+    private void Resolve_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not HealthItemView { Target: { } target }) return;
+        if (target == HealthTargets.ServiceCard)
+        {
+            ServiceCard.BringIntoView();
             return;
         }
-
-        UpdLatestVersion.Text = status.LatestVersion;
-        UpdStatusBadge.Visibility = Visibility.Visible;
-        UpdStatusText.Text = status.UpdateAvailable ? "Update available" : "Up to date";
-        (UpdStatusBadge.Background, UpdStatusText.Foreground) = status.UpdateAvailable
-            ? ((Brush)new SolidColorBrush(Color.FromRgb(0xFF, 0xF4, 0xCE)), new SolidColorBrush(Color.FromRgb(0x7A, 0x57, 0x00)))
-            : (new SolidColorBrush(Color.FromRgb(0xDF, 0xF6, 0xDD)), new SolidColorBrush(Color.FromRgb(0x0F, 0x7B, 0x0F)));
-
-        string detail;
-        if (status.LastError is { } error)
-        {
-            detail = $"Last check failed: {error} ({LocalTime(status.LastCheckUtc)}) — showing the previous result.";
-        }
-        else
-        {
-            detail = $"Last check: {LocalTime(status.LastCheckUtc)}";
-            if (status.NextCheckUtc is { } next)
-                detail += $" — next scheduled check: {LocalTime(next)}";
-        }
-        if (pending)
-            detail += " — check requested…";
-        UpdDetail.Text = detail;
-    }
-
-    private static string LocalTime(DateTime? utc)
-        => utc is { } u ? DateTime.SpecifyKind(u, DateTimeKind.Utc).ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "—";
-
-    private void BtnUpdateCheck_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(UpdateCheckStatus.CheckRequestFilePath)!);
-            File.WriteAllText(UpdateCheckStatus.CheckRequestFilePath, DateTime.UtcNow.ToString("O"));
-            var (state, _) = QueryServiceState();
-            UpdDetail.Text = state == "RUNNING"
-                ? "Check requested — the result appears here within a few seconds."
-                : "Check requested — the service is not running; the check will run once it starts.";
-        }
-        catch (Exception ex)
-        {
-            UpdDetail.Text = $"Could not request a check: {ex.Message}";
-        }
-    }
-
-    private void UpdReleaseLink_Click(object sender, RoutedEventArgs e)
-    {
-        // _releaseUrl passed SafeReleaseUrl on assignment — a page in our own GitHub repository,
-        // never a local path or a foreign host.
-        if (string.IsNullOrEmpty(_releaseUrl)) return;
-        try
-        {
-            Process.Start(new ProcessStartInfo(_releaseUrl) { UseShellExecute = true });
-        }
-        catch
-        {
-            // browser launch failure is not actionable here
-        }
+        (Window.GetWindow(this) as MainWindow)?.OpenNavItem(target);
     }
 
     private static long QueryScalar(SqliteConnection conn, string sql, string param)
@@ -254,7 +236,7 @@ public partial class StatusPage : UserControl
         var (state, exists) = QueryServiceState();
         bool running = state == "RUNNING";
 
-        SvcStatusText.Text = state switch
+        SvcStatusBadge.Text = state switch
         {
             "RUNNING" => "Running",
             "STOPPED" => "Stopped",
@@ -265,13 +247,12 @@ public partial class StatusPage : UserControl
             _ => state,
         };
 
-        (SvcStatusBadge.Background, SvcStatusText.Foreground) = state switch
+        SvcStatusBadge.Severity = state switch
         {
-            "RUNNING" => ((Brush)new SolidColorBrush(Color.FromRgb(0xDF, 0xF6, 0xDD)), new SolidColorBrush(Color.FromRgb(0x0F, 0x7B, 0x0F))),
-            "STOPPED" => (new SolidColorBrush(Color.FromRgb(0xFD, 0xE7, 0xE9)), new SolidColorBrush(Color.FromRgb(0xC4, 0x2B, 0x1C))),
-            "Not Installed" => (new SolidColorBrush(Color.FromRgb(0xF0, 0xF0, 0xF0)), new SolidColorBrush(Color.FromRgb(0x61, 0x61, 0x61))),
-            "Pending Deletion" => (new SolidColorBrush(Color.FromRgb(0xFF, 0xF4, 0xCE)), new SolidColorBrush(Color.FromRgb(0x7A, 0x57, 0x00))),
-            _ => (new SolidColorBrush(Color.FromRgb(0xFF, 0xF4, 0xCE)), new SolidColorBrush(Color.FromRgb(0x7A, 0x57, 0x00))),
+            "RUNNING" => Severity.Success,
+            "STOPPED" => Severity.Critical,
+            "Not Installed" => Severity.Neutral,
+            _ => Severity.Warning,
         };
 
         BtnStart.IsEnabled = !running && exists;
@@ -335,11 +316,20 @@ public partial class StatusPage : UserControl
 
     private void ShowFeedback(string msg, bool isError = false)
     {
-        SvcFeedback.Text = msg;
-        SvcFeedback.Foreground = isError
-            ? new SolidColorBrush(Color.FromRgb(0xC4, 0x2B, 0x1C))
-            : new SolidColorBrush(Color.FromRgb(0x61, 0x61, 0x61));
-        SvcFeedback.Visibility = string.IsNullOrEmpty(msg) ? Visibility.Collapsed : Visibility.Visible;
+        if (string.IsNullOrEmpty(msg))
+        {
+            SvcFeedback.IsOpen = false;
+            return;
+        }
+        SvcFeedback.Show(isError ? Severity.Critical : Severity.Informational, string.Empty, msg);
+    }
+
+    /// <summary>One Today tile: value, colour (stripe + value) and, when given, a new tooltip.</summary>
+    private static void SetTile(StatusTile tile, string value, Severity severity, string? toolTip = null)
+    {
+        tile.Value = value;
+        tile.Severity = severity;
+        if (toolTip is not null) tile.ToolTip = toolTip;
     }
 
     private async void BtnStart_Click(object sender, RoutedEventArgs e)
@@ -604,7 +594,7 @@ public partial class StatusPage : UserControl
     {
         try
         {
-            if (MessageBox.Show(
+            if (AppMessage.Show(
                 "This will stop and remove the GraphMailer Windows Service. Continue?",
                 "Uninstall Service",
                 MessageBoxButton.YesNo,
@@ -739,38 +729,6 @@ public partial class StatusPage : UserControl
             ConfigToolLog.ErrorOnChange("StatusPage", ex, "Secrets health check failed");
             return new HealthRow(SecretsComponent, "Unknown", ex.Message, checkTime);
         }
-    }
-
-    private bool _secretsBannerDismissed;
-
-    private void UpdateSecretsBanner(HealthRow? secretsRow)
-    {
-        bool hasError = secretsRow?.Status == "Error";
-
-        // Reset the dismissal once the problem clears, so a later recurrence shows again.
-        if (!hasError)
-        {
-            _secretsBannerDismissed = false;
-            SecretsBanner.Visibility = Visibility.Collapsed;
-            return;
-        }
-
-        if (_secretsBannerDismissed)
-        {
-            SecretsBanner.Visibility = Visibility.Collapsed;
-            return;
-        }
-
-        SecretsBannerText.Text =
-            $"⚠ {secretsRow!.Detail}. Re-enter the affected value(s) in the configuration " +
-            "to re-encrypt them with the current key.";
-        SecretsBanner.Visibility = Visibility.Visible;
-    }
-
-    private void SecretsBannerDismiss_Click(object sender, MouseButtonEventArgs e)
-    {
-        _secretsBannerDismissed = true;
-        SecretsBanner.Visibility = Visibility.Collapsed;
     }
 
     private static HealthRow CheckCertHealth(string checkTime)
@@ -1111,19 +1069,12 @@ public partial class StatusPage : UserControl
 
     private record HealthRow(string Component, string Status, string Detail, string LastCheck)
     {
-        public string StatusBg => Status switch
+        public Severity Severity => Status switch
         {
-            "OK" => "#FFDFF6DD",
-            "Warning" => "#FFFFF4CE",
-            "Error" => "#FFFDE7E9",
-            _ => "#FFF0F0F0",
-        };
-        public string StatusFg => Status switch
-        {
-            "OK" => "#FF0F7B0F",
-            "Warning" => "#FF7A5700",
-            "Error" => "#FFC42B1C",
-            _ => "#FF616161",
+            "OK" => Severity.Success,
+            "Warning" => Severity.Warning,
+            "Error" => Severity.Critical,
+            _ => Severity.Neutral,
         };
     }
 }

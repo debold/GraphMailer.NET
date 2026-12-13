@@ -16,7 +16,7 @@ public partial class MailQueuePage : UserControl
     {
         _markDirty = markDirty;
         InitializeComponent();
-        QueueDir.Tag = AppPaths.MailDir;
+        Helpers.Placeholder.SetText(QueueDir, AppPaths.MailDir);
     }
 
     internal void LoadFrom(ConfigDocument doc)
@@ -59,7 +59,9 @@ public partial class MailQueuePage : UserControl
     /// <summary>Recomputes the human-readable retry-delay preview from the current inputs.</summary>
     private void UpdateRetrySchedule()
     {
-        if (RetryScheduleText is null) return; // called before InitializeComponent completes
+        // TextChanged fires while InitializeComponent is still creating the fields (the summary
+        // sits in the expander header, above them); LoadFrom calls this again once all exist.
+        if (!IsInitialized) return;
 
         var opts = new GraphMailer.Service.Configuration.MailQueueOptions
         {

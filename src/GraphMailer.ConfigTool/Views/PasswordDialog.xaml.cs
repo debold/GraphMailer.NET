@@ -1,8 +1,9 @@
+using GraphMailer.ConfigTool.Controls;
 using System.Windows;
 
 namespace GraphMailer.ConfigTool.Views;
 
-public partial class PasswordDialog : Window
+public partial class PasswordDialog : ContentDialogWindow
 {
     public string Password { get; private set; } = "";
 

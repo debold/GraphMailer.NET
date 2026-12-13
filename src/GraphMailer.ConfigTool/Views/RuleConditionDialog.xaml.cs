@@ -1,3 +1,4 @@
+using GraphMailer.ConfigTool.Controls;
 using System.Windows;
 using System.Windows.Controls;
 using GraphMailer.ConfigTool.Helpers;
@@ -14,7 +15,7 @@ namespace GraphMailer.ConfigTool.Views;
 /// combination that could never match is not offered at all — a condition that silently never
 /// fires is otherwise invisible: the operator sees a configured rule and no effect.
 /// </summary>
-public partial class RuleConditionDialog : Window
+public partial class RuleConditionDialog : ContentDialogWindow
 {
     private readonly int _regexTimeoutMs;
     private bool _loading = true;
@@ -103,9 +104,34 @@ public partial class RuleConditionDialog : Window
         CaseSensitiveBox.Visibility = caseSensitivity;
         CaseSensitiveLabel.Visibility = caseSensitivity;
 
+        Placeholder.SetText(ValueBox, Example(field, op));
+
         HintText.Text = Hint(field, op);
         HintText.Visibility = HintText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    /// <summary>An example value for the empty field, fitting the field and the operator.</summary>
+    private static string Example(RuleConditionField field, RuleConditionOperator op) => op switch
+    {
+        RuleConditionOperator.RegexMatches => @"^INV-\d{4}$",
+        RuleConditionOperator.Matches => "*@contoso.com",
+        RuleConditionOperator.DomainIs => "@contoso.com",
+        RuleConditionOperator.InIpRange => "10.0.0.0/24; 192.168.1.20",
+        _ => field switch
+        {
+            RuleConditionField.MessageSizeBytes or RuleConditionField.AttachmentSizeBytes => "10485760",
+            RuleConditionField.ListenerPort => "587",
+            RuleConditionField.RecipientCount or RuleConditionField.AttachmentCount => "5",
+            RuleConditionField.ClientIp => "192.168.1.20",
+            RuleConditionField.AuthUser => "scanner",
+            RuleConditionField.Subject => "Invoice",
+            RuleConditionField.AttachmentName => "report.pdf",
+            RuleConditionField.AttachmentExtension => ".exe",
+            RuleConditionField.BodyText or RuleConditionField.BodyHtml => "confidential",
+            RuleConditionField.Header => "erp",
+            _ => "user@contoso.com",
+        },
+    };
 
     /// <summary>
     /// What the operator would otherwise have to discover from behaviour. The multi-value note

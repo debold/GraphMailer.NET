@@ -41,11 +41,11 @@ SMTP to Exchange Online.
 
 **Implicit TLS**
 : Encryption that starts from the first byte of the connection (classic port 465), as opposed to
-STARTTLS. See [Servers & TLS](../configuration/servers-tls.md).
+STARTTLS. See [Listeners](../configuration/listeners.md).
 
 **Listener**
 : One TCP port GraphMailer accepts SMTP connections on, with its own encryption and authentication
-settings. See [Servers & TLS](../configuration/servers-tls.md).
+settings. See [Listeners](../configuration/listeners.md).
 
 **MAIL FROM**
 : The SMTP command carrying the sender (envelope) address. Sender allow/block lists and validation

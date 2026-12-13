@@ -1,9 +1,10 @@
+using GraphMailer.ConfigTool.Controls;
 using System.Windows;
 using System.Windows.Controls;
 
 namespace GraphMailer.ConfigTool.Views;
 
-public partial class ListenerDialog : Window
+public partial class ListenerDialog : ContentDialogWindow
 {
     public bool ResultEnabled { get; private set; }
     public string ResultDescription { get; private set; } = "";

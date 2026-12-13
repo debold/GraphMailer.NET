@@ -114,12 +114,9 @@ public partial class NotificationsPage : UserControl
     {
         var on = NotifEnabled.IsChecked == true;
         EventToggles.IsEnabled = on;
-        EventToggles.Opacity = on ? 1.0 : 0.5;
 
-        // The select-all switch lives in the card header, outside the panel that greys out.
+        // The select-all switch lives in the expander header, outside the panel that greys out.
         AllEvents.IsEnabled = on;
-        AllEvents.Opacity = on ? 1.0 : 0.5;
-        AllEventsLabel.Opacity = on ? 1.0 : 0.5;
     }
 
     /// <summary>
@@ -282,7 +279,6 @@ public partial class NotificationsPage : UserControl
     {
         var on = ReportEnabled.IsChecked == true;
         ReportFields.IsEnabled = on;
-        ReportFields.Opacity = on ? 1.0 : 0.5;
         UpdateReportDayEnabled();
     }
 
@@ -290,11 +286,7 @@ public partial class NotificationsPage : UserControl
     {
         var monthly = ComboText(ReportFrequencyBox).Equals("Monthly", StringComparison.OrdinalIgnoreCase);
         ReportDayOfWeekBox.IsEnabled = !monthly;
-        ReportDayOfWeekBox.Opacity = monthly ? 0.5 : 1.0;
-        ReportDayOfWeekLabel.Opacity = monthly ? 0.5 : 1.0;
         ReportDayOfMonthBox.IsEnabled = monthly;
-        ReportDayOfMonthBox.Opacity = monthly ? 1.0 : 0.5;
-        ReportDayOfMonthLabel.Opacity = monthly ? 1.0 : 0.5;
     }
 
     // ── Combo / time helpers ──────────────────────────────────────────────
@@ -333,7 +325,7 @@ public partial class NotificationsPage : UserControl
         if (valid)
             tb.ClearValue(TextBox.BorderBrushProperty);
         else
-            tb.BorderBrush = Brushes.Red;
+            tb.SetResourceReference(TextBox.BorderBrushProperty, "SystemFillColorCriticalBrush");
     }
 
     // ── Admin Recipients ──────────────────────────────────────────────────
@@ -352,7 +344,8 @@ public partial class NotificationsPage : UserControl
                 if (_adminRecipients.Any(r => r.Pattern.Equals(t, StringComparison.OrdinalIgnoreCase)))
                     return "This address is already in the list.";
                 return null;
-            })
+            },
+            placeholder: "admin@contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -366,7 +359,7 @@ public partial class NotificationsPage : UserControl
 
     private void EditRecipient_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button btn || btn.DataContext is not PatternRow row) return;
+        if (ListSelection.Single<PatternRow>(sender, RecipientsGrid) is not { } row) return;
 
         var dlg = new PatternDialog(
             title: "Edit Admin Recipient",
@@ -380,7 +373,8 @@ public partial class NotificationsPage : UserControl
                 if (_adminRecipients.Where(r => r != row).Any(r => r.Pattern.Equals(t, StringComparison.OrdinalIgnoreCase)))
                     return "This address is already in the list.";
                 return null;
-            })
+            },
+            placeholder: "admin@contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -392,7 +386,18 @@ public partial class NotificationsPage : UserControl
 
     private void RemoveRecipient_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.DataContext is PatternRow row)
-        { _adminRecipients.Remove(row); UpdateNdrAdminEnabled(); UpdateSenderError(); _markDirty(); }
+        var targets = ListSelection.Targets<PatternRow>(sender, RecipientsGrid);
+        if (targets.Count == 0) return;
+        foreach (var row in targets) _adminRecipients.Remove(row);
+        UpdateNdrAdminEnabled();
+        UpdateSenderError();
+        _markDirty();
+    }
+
+    private void Grid_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        // Only a click on a row: not on the header, the scroll bar or the empty area below.
+        if (e.OriginalSource is DependencyObject source && VisualTreeWalk.Ancestor<DataGridRow>(source) is { } row)
+            EditRecipient_Click(row, e);
     }
 }
