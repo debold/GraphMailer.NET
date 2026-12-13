@@ -1014,6 +1014,17 @@
         <Setter Property="Margin" Value="4,0,8,0"/>
         <Setter Property="Background" Value="{DynamicResource DividerStrokeColorDefaultBrush}"/>
     </Style>
+    <!-- A small marker icon inside a list cell (e.g. a rule's warning); the tooltip explains it. -->
+    <Style x:Key="List.CellIcon" TargetType="Path" BasedOn="{StaticResource IconPath}">
+        <Setter Property="Width" Value="16"/>
+        <Setter Property="Height" Value="16"/>
+        <Setter Property="Margin" Value="0,0,6,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Fill" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+    </Style>
+    <Style x:Key="List.CellIcon.Warning" TargetType="Path" BasedOn="{StaticResource List.CellIcon}">
+        <Setter Property="Fill" Value="{DynamicResource SystemFillColorCautionBrush}"/>
+    </Style>
     <!-- A pill inside a list cell. -->
     <Style x:Key="StatusBadge.Cell" TargetType="c:StatusBadge" BasedOn="{StaticResource {x:Type c:StatusBadge}}">
         <Setter Property="Margin" Value="8,0,8,0"/>
