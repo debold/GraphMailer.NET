@@ -94,8 +94,10 @@ public partial class MessageRulesPage : UserControl
                 ? $"any of {Entry.Conditions.Count}"
                 : $"all of {Entry.Conditions.Count}";
 
+        /// <summary>The actions, and "then stop" when no rule below runs for a matching message.</summary>
         public string ActionSummary =>
-            string.Join(" · ", Entry.Actions.Select(MessageRuleValidation.Describe));
+            string.Join(" · ", Entry.Actions.Select(MessageRuleValidation.Describe))
+            + (Entry.StopProcessing ? " · then stop processing rules" : string.Empty);
 
         /// <summary>True when the rule carries an action that may not have the effect it sounds like.</summary>
         private bool HasActionWarning => Entry.Actions.Any(a =>
@@ -103,8 +105,6 @@ public partial class MessageRulesPage : UserControl
                 MessageRuleModel.Parse(a.Type, RuleActionType.PrefixSubject), a) is not null);
 
         public Visibility WarningVisibility => HasActionWarning ? Visibility.Visible : Visibility.Collapsed;
-
-        public Visibility StopVisibility => Entry.StopProcessing ? Visibility.Visible : Visibility.Collapsed;
 
         public int Hits => hits(Entry.Name);
 
@@ -363,6 +363,20 @@ public partial class MessageRulesPage : UserControl
     }
 
     private void RuleEnabled_Changed(object sender, RoutedEventArgs e) => Changed();
+
+    private void EnableRules_Click(object sender, RoutedEventArgs e) => SetEnabled(true);
+
+    private void DisableRules_Click(object sender, RoutedEventArgs e) => SetEnabled(false);
+
+    /// <summary>Switches every selected rule on or off at once.</summary>
+    private void SetEnabled(bool enabled)
+    {
+        var rows = RulesGrid.SelectedItems.OfType<RuleRow>().Where(r => r.Enabled != enabled).ToList();
+        if (rows.Count == 0) return;
+
+        foreach (var row in rows) row.Enabled = enabled;
+        Changed();
+    }
 
     private void Enabled_Changed(object sender, RoutedEventArgs e) => Changed();
 

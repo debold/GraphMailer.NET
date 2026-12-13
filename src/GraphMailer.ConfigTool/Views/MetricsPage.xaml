@@ -190,8 +190,8 @@
                                                         </Grid.ColumnDefinitions>
                                                         <c:StatusTile x:Name="RcSessions" Grid.Column="0" Style="{StaticResource StatusTile.Kpi}" Title="Sessions"
                                                                       Icon="{StaticResource Icon.Server}" Caption="excl. own health probes"/>
-                                                        <c:StatusTile x:Name="RcAborted" Grid.Column="2" Style="{StaticResource StatusTile.Kpi}" Title="Aborted (no QUIT)"
-                                                                      Icon="{StaticResource Icon.Prohibited}"/>
+                                                        <c:StatusTile x:Name="RcAborted" Grid.Column="2" Style="{StaticResource StatusTile.Kpi}" Title="Aborted"
+                                                                      Icon="{StaticResource Icon.Prohibited}" Caption="ended without QUIT"/>
                                                         <c:StatusTile x:Name="RcRejected" Grid.Column="4" Style="{StaticResource StatusTile.Kpi}" Title="Rejected"
                                                                       Icon="{StaticResource Icon.Prohibited}" Caption="by filter / auth / policy"/>
                                                         <c:StatusTile x:Name="RcTlsShare" Grid.Column="6" Style="{StaticResource StatusTile.Kpi}" Title="TLS Share"

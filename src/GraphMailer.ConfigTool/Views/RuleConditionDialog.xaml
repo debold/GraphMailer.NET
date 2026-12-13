@@ -35,11 +35,17 @@
         </StackPanel>
         <DockPanel Style="{StaticResource Dialog.ToggleRow}">
             <CheckBox x:Name="NegateBox" DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" Click="Validate"/>
-            <TextBlock Text="Invert this condition" Style="{StaticResource Text.Body}" VerticalAlignment="Center"/>
+            <StackPanel>
+                <TextBlock Text="Invert this condition" Style="{StaticResource Text.Body}"/>
+                <TextBlock Text="The condition is true when the comparison does not match." Style="{StaticResource Text.FieldHint}"/>
+            </StackPanel>
         </DockPanel>
         <DockPanel x:Name="CaseSensitiveLabel" Style="{StaticResource Dialog.ToggleRow}">
             <CheckBox x:Name="CaseSensitiveBox" DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" Click="Validate"/>
-            <TextBlock Text="Match upper and lower case exactly" Style="{StaticResource Text.Body}" VerticalAlignment="Center"/>
+            <StackPanel>
+                <TextBlock Text="Case-sensitive" Style="{StaticResource Text.Body}"/>
+                <TextBlock Text="Upper and lower case must match exactly. Off: &quot;Invoice&quot; also matches &quot;INVOICE&quot;." Style="{StaticResource Text.FieldHint}"/>
+            </StackPanel>
         </DockPanel>
         <TextBlock x:Name="ErrorText" Style="{StaticResource Text.FieldError}"/>
     </StackPanel>

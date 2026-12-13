@@ -15,7 +15,10 @@
     <StackPanel>
         <DockPanel Style="{StaticResource Dialog.ToggleRow}">
             <CheckBox x:Name="EnabledBox" DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" Click="Validate"/>
-            <TextBlock Text="Rule enabled" Style="{StaticResource Text.Body}" VerticalAlignment="Center"/>
+            <StackPanel>
+                <TextBlock Text="Rule enabled" Style="{StaticResource Text.Body}"/>
+                <TextBlock Text="A disabled rule is kept but not applied." Style="{StaticResource Text.FieldHint}"/>
+            </StackPanel>
         </DockPanel>
         <StackPanel Style="{StaticResource Dialog.Field}">
             <TextBlock Text="Name" Style="{StaticResource Text.FieldLabel}"/>

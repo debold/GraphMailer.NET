@@ -1,3 +1,4 @@
+using GraphMailer.ConfigTool.Controls;
 ﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -35,8 +36,8 @@ internal sealed class SetupStepViewModel : INotifyPropertyChanged
         {
             _state = value;
             Notify();
-            Notify(nameof(Icon)); Notify(nameof(IconBrush));
-            Notify(nameof(LabelBrush)); Notify(nameof(ItemBackground));
+            Notify(nameof(IconGeometry)); Notify(nameof(IconBrush));
+            Notify(nameof(LabelBrush));
             Notify(nameof(ItemBorderBrush)); Notify(nameof(ExpandedVisibility));
             Notify(nameof(SummaryVisibility)); Notify(nameof(ExpandedDetailVisibility));
             Notify(nameof(CountdownVisibility)); Notify(nameof(LoginUrlPanelVisibility));
@@ -73,51 +74,36 @@ internal sealed class SetupStepViewModel : INotifyPropertyChanged
         set { _decisionPending = value; Notify(); Notify(nameof(DecisionVisibility)); }
     }
 
-    // ── Icon ──────────────────────────────────────────────────────────────────
+    // ── Icon and colours (Fluent theme brushes, looked up by key) ──────────────
 
-    public string Icon => _state switch
+    private static T Res<T>(string key) => (T)Application.Current.FindResource(key);
+
+    public Geometry IconGeometry => Res<Geometry>(_state switch
     {
-        SetupStepState.Pending => "○",
-        SetupStepState.Running => "↻",
-        SetupStepState.Done => "✔",
-        SetupStepState.Skipped => "–",
-        SetupStepState.Error => "✗",
-        _ => "○",
-    };
+        SetupStepState.Running => "Icon.Sync",
+        SetupStepState.Done => "Icon.Success",
+        SetupStepState.Error => "Icon.Error",
+        _ => "Icon.Timer",
+    });
 
-    public Brush IconBrush => _state switch
+    public Brush IconBrush => Res<Brush>(_state switch
     {
-        SetupStepState.Running => new SolidColorBrush(Color.FromRgb(0x3B, 0x9F, 0xE8)),
-        SetupStepState.Done => new SolidColorBrush(Color.FromRgb(0x6C, 0xCB, 0x5F)),
-        SetupStepState.Skipped => new SolidColorBrush(Color.FromRgb(0x88, 0x88, 0x88)),
-        SetupStepState.Error => new SolidColorBrush(Color.FromRgb(0xE0, 0x60, 0x60)),
-        _ => new SolidColorBrush(Color.FromRgb(0x66, 0x66, 0x66)),
-    };
+        SetupStepState.Running => "AccentTextFillColorPrimaryBrush",
+        SetupStepState.Done => "SystemFillColorSuccessBrush",
+        SetupStepState.Error => "SystemFillColorCriticalBrush",
+        _ => "TextFillColorTertiaryBrush",
+    });
 
-    public Brush LabelBrush => _state switch
+    public Brush LabelBrush => Res<Brush>(_state is SetupStepState.Pending or SetupStepState.Skipped
+        ? "TextFillColorSecondaryBrush"
+        : "TextFillColorPrimaryBrush");
+
+    public Brush ItemBorderBrush => Res<Brush>(_state switch
     {
-        SetupStepState.Pending => new SolidColorBrush(Color.FromRgb(0x88, 0x88, 0x88)),
-        SetupStepState.Skipped => new SolidColorBrush(Color.FromRgb(0x88, 0x88, 0x88)),
-        _ => new SolidColorBrush(Color.FromRgb(0x1A, 0x1A, 0x1A)),
-    };
-
-    // ── Card styling ──────────────────────────────────────────────────────────
-
-    public Brush ItemBackground => _state switch
-    {
-        SetupStepState.Running => System.Windows.Media.Brushes.White,
-        SetupStepState.Error => new SolidColorBrush(Color.FromRgb(0xFF, 0xF4, 0xF4)),
-        _ => new SolidColorBrush(Color.FromRgb(0xFA, 0xFA, 0xFA)),
-    };
-
-    public Brush ItemBorderBrush => _state switch
-    {
-        SetupStepState.Running => new SolidColorBrush(Color.FromRgb(0x3B, 0x9F, 0xE8)),
-        SetupStepState.Done => new SolidColorBrush(Color.FromRgb(0x6C, 0xCB, 0x5F)),
-        SetupStepState.Error => new SolidColorBrush(Color.FromRgb(0xE0, 0x60, 0x60)),
-        SetupStepState.Skipped => new SolidColorBrush(Color.FromRgb(0xCC, 0xCC, 0xCC)),
-        _ => new SolidColorBrush(Color.FromRgb(0xE0, 0xE0, 0xE0)),
-    };
+        SetupStepState.Running => "AccentFillColorDefaultBrush",
+        SetupStepState.Error => "SystemFillColorCriticalBrush",
+        _ => "CardStrokeColorDefaultBrush",
+    });
 
     // ── Visibility ────────────────────────────────────────────────────────────
 
@@ -155,7 +141,7 @@ internal sealed class SetupStepViewModel : INotifyPropertyChanged
 
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001",
     Justification = "WPF owns the Window lifetime; the cancellation source is disposed when the setup operation ends (Window_Loaded finally).")]
-public partial class EntraSetupProgressWindow : Window
+public partial class EntraSetupProgressWindow : ContentDialogWindow
 {
     private readonly string _appName;
 
@@ -186,26 +172,30 @@ public partial class EntraSetupProgressWindow : Window
 
     // ── Window events ─────────────────────────────────────────────────────────
 
+    /// <summary>False only for screenshots: shows the start state without signing in.</summary>
+    internal bool StartOnLoad { get; init; } = true;
+
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
+        if (!StartOnLoad) return;
         _operationRunning = true;
         try
         {
             SetupResult = await EntraSetupService.RunAsync(
                 _appName, Report, OnLoginUrl, OnCertDecision, _cts.Token);
 
-            ShowResult("✔  Completed successfully.", isError: false);
+            ShowResult("Completed successfully.", isError: false);
         }
         catch (OperationCanceledException)
         {
             MarkRunningStepsAsCancelled();
-            ShowResult("Cancelled.", isError: false);
+            ShowResult("Cancelled.", isError: false, cancelled: true);
         }
         catch (Exception ex)
         {
             ConfigToolLog.Error("EntraSetup", ex, "Entra setup wizard failed");
             MarkRunningStepsAsError(ex.Message);
-            ShowResult($"⚠  {ex.Message}", isError: true);
+            ShowResult(ex.Message, isError: true);
         }
         finally
         {
@@ -371,12 +361,10 @@ public partial class EntraSetupProgressWindow : Window
             }
     }
 
-    private void ShowResult(string message, bool isError)
+    private void ShowResult(string message, bool isError, bool cancelled = false)
     {
-        ResultText.Text = message;
-        ResultBox.Style = isError
-            ? (Style)FindResource("WarnBox")
-            : (Style)FindResource("OkBox");
-        ResultBox.Visibility = Visibility.Visible;
+        ResultBar.Severity = isError ? Severity.Critical : cancelled ? Severity.Warning : Severity.Success;
+        ResultBar.Message = message;
+        ResultBar.IsOpen = true;
     }
 }

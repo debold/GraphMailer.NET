@@ -37,6 +37,11 @@
                                 <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
                                                 SelectionTarget="{Binding ElementName=RulesGrid}" Click="RemoveRule_Click"/>
                                 <Border Style="{StaticResource CommandBar.Separator}"/>
+                                <c:AppBarButton Icon="{StaticResource Icon.Success}" Label="Enable"
+                                                SelectionTarget="{Binding ElementName=RulesGrid}" Click="EnableRules_Click"/>
+                                <c:AppBarButton Icon="{StaticResource Icon.Error}" Label="Disable"
+                                                SelectionTarget="{Binding ElementName=RulesGrid}" Click="DisableRules_Click"/>
+                                <Border Style="{StaticResource CommandBar.Separator}"/>
                                 <c:AppBarButton Icon="{StaticResource Icon.ArrowUp}" Label="Up" RequiresSingleSelection="True"
                                                 SelectionTarget="{Binding ElementName=RulesGrid}" Click="MoveRuleUp_Click"/>
                                 <c:AppBarButton Icon="{StaticResource Icon.ArrowDown}" Label="Down" RequiresSingleSelection="True"
@@ -65,7 +70,7 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="1.3*"
+                                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="1.6*"
                                                     ElementStyle="{StaticResource DataGrid.TextCell}"/>
                                 <!-- Only Enforce is coloured: it is the mode that touches live mail. -->
                                 <DataGridTemplateColumn Header="Mode" Width="96" CanUserResize="False">
@@ -77,23 +82,22 @@
                                 </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="When" Binding="{Binding MatchSummary}" Width="110"
                                                     ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                <DataGridTextColumn Header="Actions" Binding="{Binding ActionSummary}" Width="2*"
-                                                    ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                <DataGridTemplateColumn Header="Hits (30 days)" Width="110" CanUserResize="False">
+                                <!-- Same cell as in the rule dialog: a warning icon in front of an action
+                                     that may not have the effect it sounds like. -->
+                                <DataGridTemplateColumn Header="Actions" Width="2*">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <StackPanel Orientation="Horizontal" Margin="8,0,0,0">
-                                                <Path Style="{StaticResource List.CellIcon.Warning}" Data="{StaticResource Icon.Warning}"
+                                            <DockPanel Margin="8,0,0,0">
+                                                <Path DockPanel.Dock="Left" Style="{StaticResource List.CellIcon.Warning}" Data="{StaticResource Icon.Warning}"
                                                       Visibility="{Binding WarningVisibility}"
                                                       ToolTip="An action may not have the effect it sounds like. Open the rule to see why."/>
-                                                <Path Style="{StaticResource List.CellIcon}" Data="{StaticResource Icon.Prohibited}"
-                                                      Visibility="{Binding StopVisibility}"
-                                                      ToolTip="No rule below this one runs for a matching message."/>
-                                                <TextBlock Text="{Binding HitsDisplay}" Style="{StaticResource DataGrid.TextCell}" Margin="0"/>
-                                            </StackPanel>
+                                                <TextBlock Text="{Binding ActionSummary}" Style="{StaticResource DataGrid.TextCell}" Margin="0"/>
+                                            </DockPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="Hits (30 days)" Binding="{Binding HitsDisplay}" Width="110" CanUserResize="False"
+                                                    ElementStyle="{StaticResource DataGrid.TextCell}"/>
                                 <DataGridTemplateColumn Width="76" CanUserResize="False">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>

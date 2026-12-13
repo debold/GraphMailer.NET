@@ -1,3 +1,4 @@
+using GraphMailer.ConfigTool.Controls;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -32,7 +33,7 @@ public sealed class SenderDirectoryRow
 /// a separate process and talks to the service through files, never through Graph directly, so
 /// this shows the service's real state rather than a second opinion.
 /// </summary>
-public partial class SenderDirectoryWindow : Window
+public partial class SenderDirectoryWindow : ContentDialogWindow
 {
     private readonly List<SenderDirectoryRow> _rows = [];
     private readonly ICollectionView _view;
@@ -86,7 +87,7 @@ public partial class SenderDirectoryWindow : Window
         return text;
     }
 
-    private void FilterBox_TextChanged(object sender, TextChangedEventArgs e)
+    private void FilterBox_TextChanged(object sender, RoutedEventArgs e)
     {
         _view.Refresh();
         UpdateCount();

@@ -127,7 +127,27 @@ public partial class RuleActionDialog : ContentDialogWindow
         MultilineValueBox.Visibility = usesValue && UsesMultilineValue ? Visibility.Visible : Visibility.Collapsed;
 
         DescriptionText.Text = Describe(type);
+
+        Placeholder.SetText(ValueBox, Example(type));
+        Placeholder.SetText(MultilineValueBox, "This message was sent by the scanner on floor 2.");
+        Placeholder.SetText(HtmlBox, "<p>This message was sent by the scanner on floor 2.</p>");
     }
+
+    /// <summary>An example value for the empty field.</summary>
+    private static string Example(RuleActionType type) => type switch
+    {
+        RuleActionType.Reject => "Executable attachments are not accepted",
+        RuleActionType.AddRecipient or RuleActionType.ReplaceRecipient => "archive@contoso.com",
+        RuleActionType.SetSubject => "Scanned document",
+        RuleActionType.PrefixSubject => "[EXTERNAL] ",
+        RuleActionType.SuffixSubject => " (scanned)",
+        RuleActionType.SetHeader or RuleActionType.AddHeader => "erp",
+        RuleActionType.RemoveAttachments => "*.exe",
+        RuleActionType.SetImportance => "High",
+        RuleActionType.SetFrom => "noreply@contoso.com",
+        RuleActionType.SetReplyTo => "service@contoso.com",
+        _ => string.Empty,
+    };
 
     private static void Show(UIElement field, bool visible)
         => field.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;

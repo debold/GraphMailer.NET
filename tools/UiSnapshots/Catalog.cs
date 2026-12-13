@@ -117,7 +117,7 @@ internal static class Catalog
         yield return Dialog("sender-directory", "Absender-Verzeichnis", (ctx, s) =>
             ctx.CaptureDialog(s, new SenderDirectoryWindow(), settleMs: 1000));
         yield return Dialog("entra-setup", "Entra-Einrichtung (Assistent)", (ctx, s) =>
-            ctx.CaptureDetached(s, new EntraSetupProgressWindow("GraphMailer Relay"),
+            ctx.CaptureDialog(s, new EntraSetupProgressWindow("GraphMailer Relay") { StartOnLoad = false },
                 note: "Ausgangszustand vor der Anmeldung; der Assistent selbst läuft hier nicht."));
         yield return Dialog("migration-info", "Konfiguration migriert", (ctx, s) =>
             ctx.CaptureDialog(s, new MigrationInfoDialog(4, 5, @"C:\ProgramData\GraphMailer\config\graphmailer.json.v4.bak")));

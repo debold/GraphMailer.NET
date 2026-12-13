@@ -33,4 +33,9 @@ window.ROUNDS = [
   { key: "r6", label: "Runde 6", title: "Malware Scan, Message Rules, Recommendations, Regel-Dialoge", items: [
     "seiten/malware-scan/", "seiten/message-rules/", "seiten/recommendations/",
     "dialoge/rule/", "dialoge/rule-condition/", "dialoge/rule-action/", "dialoge/rule-tester/" ] },
+  { key: "r6b", label: "Runde 6b", title: "Platzhalter, Schalter mit Erklärung, Regeln aktivieren/deaktivieren", items: [
+    "seiten/metrics/", "seiten/message-rules/", "seiten/malware-scan/",
+    "dialoge/rule/", "dialoge/rule-condition/", "dialoge/rule-action/", "dialoge/rule-tester/" ] },
+  { key: "r7", label: "Runde 7", title: "Absender-Verzeichnis und Entra-Einrichtung", items: [
+    "dialoge/sender-directory/", "dialoge/entra-setup/" ] },
 ];

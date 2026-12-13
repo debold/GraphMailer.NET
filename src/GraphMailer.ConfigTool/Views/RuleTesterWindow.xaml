@@ -57,27 +57,27 @@
                         <UniformGrid Style="{StaticResource Dialog.FieldPair}">
                             <StackPanel>
                                 <TextBlock Text="From" Style="{StaticResource Text.FieldLabel}"/>
-                                <TextBox x:Name="TestFrom" Text="sender@example.com"/>
+                                <TextBox x:Name="TestFrom" Text="sender@example.com" h:Placeholder.Text="sender@contoso.com"/>
                             </StackPanel>
                             <StackPanel>
                                 <TextBlock Text="Subject" Style="{StaticResource Text.FieldLabel}"/>
-                                <TextBox x:Name="TestSubject" Text="Test message"/>
+                                <TextBox x:Name="TestSubject" Text="Test message" h:Placeholder.Text="Invoice 4711"/>
                             </StackPanel>
                         </UniformGrid>
                         <UniformGrid Style="{StaticResource Dialog.FieldPair}" Columns="3">
                             <StackPanel>
                                 <TextBlock Text="To (one per line)" Style="{StaticResource Text.FieldLabel}"/>
-                                <TextBox x:Name="TestRecipients" Style="{StaticResource TextBox.TwoLines}" Text="recipient@example.com"
+                                <TextBox x:Name="TestRecipients" Style="{StaticResource TextBox.TwoLines}" Text="recipient@example.com" h:Placeholder.Text="user@contoso.com"
                                          ToolTip="Goes into the To header and the envelope."/>
                             </StackPanel>
                             <StackPanel>
                                 <TextBlock Text="Cc (one per line)" Style="{StaticResource Text.FieldLabel}"/>
-                                <TextBox x:Name="TestCc" Style="{StaticResource TextBox.TwoLines}"
+                                <TextBox x:Name="TestCc" Style="{StaticResource TextBox.TwoLines}" h:Placeholder.Text="copy@contoso.com"
                                          ToolTip="Goes into the Cc header and the envelope."/>
                             </StackPanel>
                             <StackPanel>
                                 <TextBlock Text="Bcc (one per line)" Style="{StaticResource Text.FieldLabel}"/>
-                                <TextBox x:Name="TestBcc" Style="{StaticResource TextBox.TwoLines}"
+                                <TextBox x:Name="TestBcc" Style="{StaticResource TextBox.TwoLines}" h:Placeholder.Text="archive@contoso.com"
                                          ToolTip="Envelope only: a blind copy appears in no header."/>
                             </StackPanel>
                         </UniformGrid>
@@ -115,7 +115,7 @@
                                        Text="How the message reached the relay."/>
                             <StackPanel Style="{StaticResource Dialog.Field}">
                                 <TextBlock Text="Client IP" Style="{StaticResource Text.FieldLabel}"/>
-                                <TextBox x:Name="TestClientIp" Text="192.168.1.50"/>
+                                <TextBox x:Name="TestClientIp" Text="192.168.1.50" h:Placeholder.Text="192.168.1.50"/>
                             </StackPanel>
                             <StackPanel Style="{StaticResource Dialog.Field}">
                                 <TextBlock Text="Port" Style="{StaticResource Text.FieldLabel}"/>
@@ -140,16 +140,16 @@
             <!-- Views of the same test message, and the result: tabs (docs/design/configtool-ui.md). -->
             <TabControl Grid.Row="2" x:Name="ContentTabs" Style="{StaticResource TabControl.Flat}">
                 <TabItem Header="Text body" Style="{StaticResource FlatTabItem}">
-                    <TextBox x:Name="TestBodyText" Style="{StaticResource TextBox.Editor}" Text="Message body"/>
+                    <TextBox x:Name="TestBodyText" Style="{StaticResource TextBox.Editor}" Text="Message body" h:Placeholder.Text="Message body"/>
                 </TabItem>
                 <TabItem Header="HTML body" Style="{StaticResource FlatTabItem}">
-                    <TextBox x:Name="TestBodyHtml" Style="{StaticResource TextBox.Editor.Mono}"/>
+                    <TextBox x:Name="TestBodyHtml" Style="{StaticResource TextBox.Editor.Mono}" h:Placeholder.Text="&lt;p&gt;Message body&lt;/p&gt;"/>
                 </TabItem>
                 <TabItem Header="Headers" Style="{StaticResource FlatTabItem}">
                     <DockPanel Margin="0,8,0,0">
                         <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Text.FieldHint}"
                                    Text="One header per line, as &quot;X-Origin: erp&quot;. Only x-… headers reach the recipient."/>
-                        <TextBox x:Name="TestHeaders" Style="{StaticResource TextBox.Editor.Mono}" TextWrapping="NoWrap"
+                        <TextBox x:Name="TestHeaders" Style="{StaticResource TextBox.Editor.Mono}" h:Placeholder.Text="X-Origin: erp" TextWrapping="NoWrap"
                                  HorizontalScrollBarVisibility="Auto" Margin="0"/>
                     </DockPanel>
                 </TabItem>

@@ -505,6 +505,33 @@
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Padding" Value="0"/>
     </Style>
+    <!-- One step of a running wizard (Entra setup): card, state icon left, details below. -->
+    <Style x:Key="Card.Step" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="Padding" Value="12,10"/>
+        <Setter Property="Margin" Value="0,0,0,6"/>
+    </Style>
+    <Style x:Key="Step.Icon" TargetType="Path" BasedOn="{StaticResource IconPath}">
+        <Setter Property="Width" Value="16"/>
+        <Setter Property="Height" Value="16"/>
+        <Setter Property="Margin" Value="0,2,12,0"/>
+        <Setter Property="VerticalAlignment" Value="Top"/>
+    </Style>
+    <Style x:Key="Step.Details" TargetType="StackPanel">
+        <Setter Property="Margin" Value="28,10,0,4"/>
+    </Style>
+    <Style x:Key="Step.Buttons" TargetType="StackPanel">
+        <Setter Property="Orientation" Value="Horizontal"/>
+        <Setter Property="Margin" Value="0,8,0,0"/>
+        <Style.Resources>
+            <Style TargetType="Button" BasedOn="{StaticResource Button.Secondary}">
+                <Setter Property="Margin" Value="0,0,8,0"/>
+            </Style>
+        </Style.Resources>
+    </Style>
+    <Style x:Key="Text.Step.Countdown" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+        <Setter Property="Margin" Value="0,6,0,0"/>
+    </Style>
     <!-- Script or code to read and copy: read-only, monospace, scrolls both ways. -->
     <Style x:Key="TextBox.Code" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
         <Setter Property="IsReadOnly" Value="True"/>
