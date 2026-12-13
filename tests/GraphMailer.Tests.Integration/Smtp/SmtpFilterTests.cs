@@ -33,7 +33,7 @@ public class SmtpFilterTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().NotThrowAsync(
             "127.0.0.1 is in the IP whitelist and should be accepted");
 
@@ -50,7 +50,7 @@ public class SmtpFilterTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().ThrowAsync<SmtpCommandException>(
             "127.0.0.1 is not in the IP whitelist; MAIL FROM must be rejected");
     }
@@ -65,7 +65,7 @@ public class SmtpFilterTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().NotThrowAsync(
             "127.0.0.1 falls inside the whitelisted CIDR 127.0.0.0/8");
 
@@ -86,7 +86,7 @@ public class SmtpFilterTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().ThrowAsync<SmtpCommandException>(
             "127.0.0.1 is explicitly blacklisted; MAIL FROM must be rejected");
     }
@@ -101,7 +101,7 @@ public class SmtpFilterTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().ThrowAsync<SmtpCommandException>(
             "127.0.0.1 falls inside the blacklisted CIDR 127.0.0.0/8");
     }
@@ -116,7 +116,7 @@ public class SmtpFilterTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().NotThrowAsync(
             "127.0.0.1 is not in the blacklist and should be accepted");
 
@@ -136,7 +136,7 @@ public class SmtpFilterTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage(from: "sender@example.com"));
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage(from: "sender@example.com")));
         await act.Should().NotThrowAsync(
             "sender@example.com is on the allowed-senders list");
 
@@ -152,7 +152,7 @@ public class SmtpFilterTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage(from: "sender@example.com"));
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage(from: "sender@example.com")));
         await act.Should().ThrowAsync<SmtpCommandException>(
             "sender@example.com is not on the allowed-senders list; MAIL FROM must be rejected");
     }
@@ -166,7 +166,7 @@ public class SmtpFilterTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage(from: "sender@example.com"));
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage(from: "sender@example.com")));
         await act.Should().ThrowAsync<SmtpCommandException>(
             "sender@example.com is on the blocked-senders list; MAIL FROM must be rejected");
     }
@@ -181,7 +181,7 @@ public class SmtpFilterTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage(from: "sender@example.com"));
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage(from: "sender@example.com")));
         await act.Should().NotThrowAsync(
             "sender@example.com matches the @example.com domain wildcard in allowed-senders");
 
@@ -198,7 +198,7 @@ public class SmtpFilterTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage(from: "other@other.com"));
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage(from: "other@other.com")));
         await act.Should().ThrowAsync<SmtpCommandException>(
             "other@other.com does not match the @example.com domain wildcard; must be rejected");
     }
@@ -216,7 +216,7 @@ public class SmtpFilterTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage(to: "recipient@example.com"));
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage(to: "recipient@example.com")));
         await act.Should().NotThrowAsync(
             "recipient@example.com is on the allowed-recipients list");
 
@@ -232,7 +232,7 @@ public class SmtpFilterTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage(to: "recipient@example.com"));
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage(to: "recipient@example.com")));
         await act.Should().ThrowAsync<SmtpCommandException>(
             "recipient@example.com is not on the allowed-recipients list; RCPT TO must be rejected");
     }
@@ -246,7 +246,7 @@ public class SmtpFilterTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage(to: "recipient@example.com"));
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage(to: "recipient@example.com")));
         await act.Should().ThrowAsync<SmtpCommandException>(
             "recipient@example.com is on the blocked-recipients list; RCPT TO must be rejected");
     }
@@ -271,7 +271,7 @@ public class SmtpFilterTests
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
         await client.AuthenticateAsync("carol", "pass");
 
-        var act = () => client.SendAsync(BuildMessage(from: "carol@example.com"));
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage(from: "carol@example.com")));
         await act.Should().NotThrowAsync(
             "carol@example.com is in carol's FromRestrictions and should be accepted");
 
@@ -295,7 +295,7 @@ public class SmtpFilterTests
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
         await client.AuthenticateAsync("carol", "pass");
 
-        var act = () => client.SendAsync(BuildMessage(from: "other@example.com"));
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage(from: "other@example.com")));
         await act.Should().ThrowAsync<SmtpCommandException>(
             "other@example.com is not in carol's FromRestrictions; MAIL FROM must be rejected");
     }
@@ -316,7 +316,7 @@ public class SmtpFilterTests
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
         await client.AuthenticateAsync("alice", "pass");
 
-        var act = () => client.SendAsync(BuildMessage(from: "alice@example.com"));
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage(from: "alice@example.com")));
         await act.Should().NotThrowAsync(
             "alice@example.com matches the @example.com domain wildcard in FromRestrictions");
 

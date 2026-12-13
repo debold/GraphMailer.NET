@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Major dependency updates (December 2026).** Packages: Serilog.Sinks.File 7.0.0 → 8.0.0,
+  MimeKit 4.18.2 → 5.1.0, MailKit 4.18.2 → 5.1.0.
+
 ## 1.7.0.1209 — 2026-12-13
 
 ### Changed

@@ -61,7 +61,7 @@ public class SmtpCertificateFallbackTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().NotThrowAsync(
             "the endpoint falls back to plain SMTP when no certificate is available; " +
             "plain clients must still be able to send");
@@ -86,7 +86,7 @@ public class SmtpCertificateFallbackTests
         client.IsSecure.Should().BeFalse(
             "no STARTTLS was advertised; the connection is unencrypted");
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().NotThrowAsync();
 
         await client.DisconnectAsync(quit: true);
@@ -127,7 +127,7 @@ public class SmtpCertificateFallbackTests
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().NotThrowAsync(
             "the endpoint falls back to plain SMTP when no certificate is available");
 
@@ -175,7 +175,7 @@ public class SmtpCertificateFallbackTests
 
         client.IsSecure.Should().BeTrue();
 
-        var act = () => client.SendAsync(BuildMessage());
+        var act = () => client.SendAsync(new SmtpSendRequest(BuildMessage()));
         await act.Should().NotThrowAsync();
 
         await client.DisconnectAsync(quit: true);

@@ -11,7 +11,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # deps/*: branches of the monthly dependency update (dependency-update.yml). Its own pushes
+    # start nothing (GITHUB_TOKEN), so this only runs for fixes pushed onto a failing update.
+    branches: [main, 'deps/**']
   workflow_dispatch:
   schedule:
     - cron: '17 5 * * 1'   # Mondays 05:17 UTC

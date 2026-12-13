@@ -36,9 +36,9 @@ public class SmtpFidelityTests
             await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
 
             if (envelopeRecipients is null)
-                await client.SendAsync(message);
+                await client.SendAsync(new SmtpSendRequest(message));
             else
-                await client.SendAsync(message, message.From.Mailboxes.First(), envelopeRecipients);
+                await client.SendAsync(new SmtpSendRequest(message, message.From.Mailboxes.First(), envelopeRecipients));
 
             await client.DisconnectAsync(quit: true);
         }
