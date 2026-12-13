@@ -75,7 +75,7 @@ public partial class RuleTesterWindow : ContentDialogWindow
 
         if (ports.Count == 0)
             TransportHint.Text = "No listener is configured, so the test assumes port 25. "
-                                 + "Add one on the Servers & TLS page to pick a real port.";
+                                 + "Add one under Mail reception › Listeners to pick a real port.";
     }
 
     /// <summary>

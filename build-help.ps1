@@ -70,29 +70,33 @@ if ($PSVersionTable.PSEdition -ne 'Core') {
 # ── Site map: the authoritative page order + grouping ────────────────────────
 # Path is relative to docs/help and uses .md; output mirrors it with .html.
 $SiteMap = @(
-    @{ Group = '';                Path = 'index.md';                          Title = 'Home' }
-    @{ Group = 'Getting Started'; Path = 'getting-started/installation.md';   Title = 'Installation' }
-    @{ Group = 'Getting Started'; Path = 'getting-started/quickstart.md';     Title = 'Quickstart' }
-    @{ Group = 'Getting Started'; Path = 'getting-started/entra-setup.md';    Title = 'Entra / Graph Setup' }
-    @{ Group = 'Configuration';   Path = 'configuration/servers-tls.md';      Title = 'Servers & TLS' }
-    @{ Group = 'Configuration';   Path = 'configuration/access-control.md';   Title = 'Access Control' }
-    @{ Group = 'Configuration';   Path = 'configuration/ip-filtering.md';     Title = 'IP Filtering' }
-    @{ Group = 'Configuration';   Path = 'configuration/malware-scan.md';     Title = 'Malware Scan' }
-    @{ Group = 'Configuration';   Path = 'configuration/message-rules.md';   Title = 'Message Rules' }
-    @{ Group = 'Configuration';   Path = 'configuration/graph-api.md';        Title = 'Graph API' }
-    @{ Group = 'Configuration';   Path = 'configuration/mail-queue.md';       Title = 'Mail Queue' }
-    @{ Group = 'Configuration';   Path = 'configuration/monitoring.md';       Title = 'Monitoring' }
-    @{ Group = 'Configuration';   Path = 'configuration/notifications.md';    Title = 'Notifications' }
-    @{ Group = 'Configuration';   Path = 'configuration/backup-restore.md';   Title = 'Backup & Restore' }
-    @{ Group = 'Monitoring';      Path = 'monitoring/status.md';              Title = 'Status' }
-    @{ Group = 'Monitoring';      Path = 'monitoring/recommendations.md';     Title = 'Recommendations' }
-    @{ Group = 'Monitoring';      Path = 'monitoring/metrics.md';             Title = 'Metrics' }
-    @{ Group = 'Monitoring';      Path = 'monitoring/messages.md';            Title = 'Messages' }
-    @{ Group = 'Monitoring';      Path = 'monitoring/logs.md';                Title = 'Logs' }
-    @{ Group = 'Reference';       Path = 'reference/troubleshooting.md';      Title = 'Troubleshooting' }
-    @{ Group = 'Reference';       Path = 'reference/faq.md';                  Title = 'FAQ' }
-    @{ Group = 'Reference';       Path = 'reference/about.md';                Title = 'About' }
-    @{ Group = 'Reference';       Path = 'reference/glossary.md';             Title = 'Glossary' }
+    @{ Group = '';                    Path = 'index.md';                           Title = 'Home' }
+    @{ Group = 'Getting Started';     Path = 'getting-started/installation.md';    Title = 'Installation' }
+    @{ Group = 'Getting Started';     Path = 'getting-started/quickstart.md';      Title = 'Quickstart' }
+    @{ Group = 'Getting Started';     Path = 'getting-started/entra-setup.md';     Title = 'Entra / Graph Setup' }
+    @{ Group = 'Overview';            Path = 'monitoring/status.md';               Title = 'Status' }
+    @{ Group = 'Overview';            Path = 'monitoring/recommendations.md';      Title = 'Recommendations' }
+    @{ Group = 'Mail reception';      Path = 'configuration/listeners.md';         Title = 'Listeners' }
+    @{ Group = 'Mail reception';      Path = 'configuration/certificate.md';       Title = 'Certificate' }
+    @{ Group = 'Mail reception';      Path = 'configuration/smtp-users.md';        Title = 'SMTP users' }
+    @{ Group = 'Mail reception';      Path = 'configuration/ip-filtering.md';      Title = 'IP Filtering' }
+    @{ Group = 'Senders and content'; Path = 'configuration/sender-lists.md';      Title = 'Sender and recipient lists' }
+    @{ Group = 'Senders and content'; Path = 'configuration/sender-validation.md'; Title = 'Sender validation' }
+    @{ Group = 'Senders and content'; Path = 'configuration/malware-scan.md';      Title = 'Malware Scan' }
+    @{ Group = 'Senders and content'; Path = 'configuration/message-rules.md';     Title = 'Message Rules' }
+    @{ Group = 'Delivery';            Path = 'configuration/graph-api.md';         Title = 'Graph API' }
+    @{ Group = 'Delivery';            Path = 'configuration/sender-routing.md';    Title = 'Sender routing' }
+    @{ Group = 'Delivery';            Path = 'configuration/mail-queue.md';        Title = 'Mail Queue' }
+    @{ Group = 'Operations';          Path = 'configuration/monitoring.md';        Title = 'Monitoring' }
+    @{ Group = 'Operations';          Path = 'configuration/notifications.md';     Title = 'Notifications' }
+    @{ Group = 'Operations';          Path = 'configuration/backup-restore.md';    Title = 'Backup & Restore' }
+    @{ Group = 'Activity';            Path = 'monitoring/messages.md';             Title = 'Messages' }
+    @{ Group = 'Activity';            Path = 'monitoring/logs.md';                 Title = 'Logs' }
+    @{ Group = 'Activity';            Path = 'monitoring/metrics.md';              Title = 'Metrics' }
+    @{ Group = 'Reference';           Path = 'reference/troubleshooting.md';       Title = 'Troubleshooting' }
+    @{ Group = 'Reference';           Path = 'reference/faq.md';                   Title = 'FAQ' }
+    @{ Group = 'Reference';           Path = 'reference/about.md';                 Title = 'About' }
+    @{ Group = 'Reference';           Path = 'reference/glossary.md';              Title = 'Glossary' }
 )
 
 # ── Resolve Markdig (download + cache the dependency-free DLL) ────────────────

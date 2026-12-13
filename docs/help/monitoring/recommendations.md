@@ -25,19 +25,22 @@ to act on.
 ## Badges throughout the tool
 
 You do not have to open this page to see where a suggestion applies. Each **configuration page**
-that has an open suggestion shows its own count badge in the sidebar, and on the page itself the
+that has an open suggestion shows its own count badge in the sidebar (a closed group adds up the
+counts of its pages), and on the page itself the
 affected card carries a clickable **Recommendation** badge next to its title — click it to jump
 straight back here:
 
 ```
-CONFIGURATION
-  📨 Servers & TLS
-  🔐 Access Control
-  ☁ Graph API        [Required]   ← red: Graph is not configured yet
-  📥 Mail Queue
-  🔍 Monitoring       ②           ← two open suggestions on this page
-  🔔 Notifications    ①
-  💾 Backup & Restore ①
+  📨 Mail reception      ①     ← group closed: the count of its pages
+  🛡 Senders and content
+  ☁ Delivery             ●     ← red dot: Graph is not configured yet
+     Graph API   [Required]
+     Sender routing
+     Mail Queue
+  🔍 Operations
+     Monitoring          ②     ← two open suggestions on this page
+     Notifications       ①
+     Backup & Restore    ①
 ```
 
 A page badge is coloured by the **most-severe** open suggestion on that page (High in the warning colour,
@@ -75,10 +78,10 @@ A section with nothing in it is not shown at all.
 
 | Priority | Suggestion | Appears when | Fix it on |
 |---|---|---|---|
-| High | Enable TLS on the listeners that accept authentication | An enabled listener runs in plain mode **and** its auth mode is Optional or Required | [Servers & TLS](../configuration/servers-tls.md) |
+| High | Enable TLS on the listeners that accept authentication | An enabled listener runs in plain mode **and** its auth mode is Optional or Required | [Listeners](../configuration/listeners.md) |
 | High | Authenticate to Graph with a certificate instead of a client secret | The Entra app uses a client secret and no certificate | [Graph API](../configuration/graph-api.md) |
 | High | Switch on the alerts that warn you before mail stops | An early-warning alert is off while admin notifications are otherwise working | [Notifications](../configuration/notifications.md) |
-| Medium | Turn on sender validation | Sender validation is off (and Graph is configured) | [Access Control](../configuration/access-control.md) |
+| Medium | Turn on sender validation | Sender validation is off (and Graph is configured) | [Sender validation](../configuration/sender-validation.md) |
 | Medium | Enable automatic configuration backups | Scheduled backups are off | [Backup & Restore](../configuration/backup-restore.md) |
 | Medium | Send non-delivery reports | NDRs are off | [Notifications](../configuration/notifications.md) |
 | Medium | Add a recipient for admin notifications | No admin notification recipient is configured | [Notifications](../configuration/notifications.md) |

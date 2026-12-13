@@ -173,6 +173,34 @@
         <Setter Property="Margin" Value="16,4,16,4"/>
         <Setter Property="Background" Value="{DynamicResource DividerStrokeColorDefaultBrush}"/>
     </Style>
+    <!-- MD>_ logo of the author (Icons.xaml Logo.MD.Geometry), sized by Height, in the text colour. -->
+    <Style x:Key="Logo.MD" TargetType="Path">
+        <Setter Property="Data" Value="{StaticResource Logo.MD.Geometry}"/>
+        <Setter Property="Fill" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+        <Setter Property="Stretch" Value="Uniform"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
+    </Style>
+    <Style x:Key="Logo.MD.Large" TargetType="Path" BasedOn="{StaticResource Logo.MD}">
+        <Setter Property="Height" Value="36"/>
+    </Style>
+    <!-- Link to the author's website at the very bottom of the navigation pane: small logo plus
+         the domain, quiet like the service status above it. Hidden while the pane is collapsed. -->
+    <Style x:Key="Nav.Brand" TargetType="Button" BasedOn="{StaticResource Button.Subtle}">
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="Margin" Value="8,0,8,8"/>
+        <Setter Property="Padding" Value="8,6"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+    </Style>
+    <Style x:Key="Nav.BrandLogo" TargetType="Path" BasedOn="{StaticResource Logo.MD}">
+        <Setter Property="Height" Value="11"/>
+        <Setter Property="Fill" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="Nav.BrandText" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Margin" Value="10,0,0,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+    </Style>
     <!-- Sub-page entry under a NavGroupItem: indented by one icon width plus the gap. -->
     <Style x:Key="NavItem.Child" TargetType="RadioButton" BasedOn="{StaticResource NavItem}">
         <Setter Property="Padding" Value="44,7,12,7"/>

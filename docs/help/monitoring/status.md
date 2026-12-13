@@ -79,7 +79,7 @@ is not evidence of a gap.
 If a stored secret cannot be decrypted (for example after restoring config to a different machine,
 where the encryption key differs), the **Configuration** area reports a problem, the Tool says so
 once when it starts, and the affected page gets a red badge in the sidebar. Re-enter the secret on
-its page — [Graph API](../configuration/graph-api.md) or [Access Control](../configuration/access-control.md) — and save to clear it.
+its page — [Graph API](../configuration/graph-api.md) or [SMTP users](../configuration/smtp-users.md) — and save to clear it.
 
 ## Related
 

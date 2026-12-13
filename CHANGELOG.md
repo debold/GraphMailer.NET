@@ -6,15 +6,18 @@
 
 - **New look for the Configuration Tool.** Every page, dialog and message now follows the Windows
   Settings app: Fluent controls, settings in cards with a short description, longer explanations
-  behind an (i), and status shown in info bars. Access Control and Servers & TLS open into
-  sub-pages in the sidebar. Lists have check boxes for selecting several rows, with Add, Edit,
+  behind an (i), and status shown in info bars. The sidebar is sorted along the mail flow into
+  the groups Mail reception, Senders and content, Delivery, Operations and Activity. Lists have check boxes for selecting several rows, with Add, Edit,
   Remove, Enable and Disable in a bar above them. Dialogs open inside the window. The software
   update check moved from Status to the new **About** page.
+- **Help in the same look and order.** The help uses the Configuration Tool's colours and layout
+  and the same groups as the sidebar, with one page for each sidebar entry.
 
 ### Added
 
 - **Search in the title bar.** Finds individual settings while you type; choosing one opens the
   page, unfolds the setting and highlights it briefly.
+- **Link to the author's website** on About and at the bottom of the sidebar.
 
 ## 1.6.1.1151 — 2026-12-11
 

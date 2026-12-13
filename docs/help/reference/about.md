@@ -3,6 +3,13 @@
 The **About** page sits at the bottom of the sidebar. It shows which GraphMailer version is
 installed, whether a newer one is available, and where GraphMailer keeps its files.
 
+## Author
+
+The card at the top shows the MD>_ logo of the author, Marc Debold. **Visit team-debold.de**
+opens his blog with more free tools and articles in your browser. The same link sits at the very
+bottom of the sidebar. The address carries only `utm_` parameters that tell the website's
+statistics the visit came from GraphMailer; nothing about your installation is sent.
+
 ## Version and software update
 
 | Element | Meaning |

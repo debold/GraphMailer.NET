@@ -131,7 +131,7 @@ internal static class HealthSummary
                     "Listeners are closed");
             case "SMTP Ports":
                 return Item(HealthArea.Reception, "Listeners", Ports(detail),
-                    "Check the listener ports under Servers & TLS.", "NavSmtpListeners",
+                    "Check the ports under Mail reception › Listeners.", "NavSmtpListeners",
                     detail.Contains("occupied by", StringComparison.Ordinal)
                         ? "A listener port is used by another program"
                         : "A listener is not open");
@@ -154,7 +154,7 @@ internal static class HealthSummary
                     headline = expired ? "Certificate has expired" : "Certificate expires soon";
                 }
                 return Item(HealthArea.Reception, "TLS certificate", text,
-                    "Select or create a certificate under Servers & TLS.", "NavSmtpCertificate", headline);
+                    "Select or create a certificate under Mail reception › Certificate.", "NavSmtpCertificate", headline);
             }
 
             case "Graph Permissions":

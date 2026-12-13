@@ -1,32 +1,39 @@
 /*
  * GraphMailer user help — shared stylesheet.
- * Palette and typography mirror the HTML email report (GitHub Primer):
- * see src/GraphMailer.Service/Services/Reporting/HtmlReportRenderer.cs.
+ * Look follows the Configuration Tool (WPF Fluent, light): light layers, Windows accent blue,
+ * notes styled like InfoBars, cards with rounded corners. The values mirror the Fluent light
+ * system brushes, see docs/design/configtool-ui.md. The email report keeps its own palette.
  */
 
 :root {
-  /* Primer palette (kept in sync with HtmlReportRenderer) */
-  --border: #d0d7de;
-  --hair: #eaeef2;
-  --text: #1f2328;
-  --muted: #656d76;
-  --faint: #8c959f;
-  --accent: #0969da;
-  --page-bg: #f6f8fa;
-  --dark: #1f2328;
-  --dark-sub: #9da7b3;
-  --link-blue: #6cb6ff;
+  /* Fluent light system colours (as in the ConfigTool) */
+  --layer-base: #f3f3f3;          /* nav / window base (SolidBackgroundFillColorBase) */
+  --layer: #f9f9f9;               /* content layer (LayerFillColorDefault on base) */
+  --card: #ffffff;                /* CardBackgroundFillColorDefault */
+  --card-alt: #fbfbfb;
+  --stroke: #e5e5e5;              /* CardStrokeColorDefault */
+  --divider: #ebebeb;             /* DividerStrokeColorDefault */
+  --subtle-hover: rgba(0, 0, 0, 0.037);
+  --subtle-pressed: rgba(0, 0, 0, 0.024);
+  --text: #1a1a1a;                /* TextFillColorPrimary */
+  --muted: #5d5d5d;               /* TextFillColorSecondary */
+  --faint: #8a8a8a;               /* TextFillColorTertiary */
+  --accent: #005fb8;              /* AccentFillColorDefault (Windows default blue) */
+  --accent-text: #003e92;         /* AccentTextFillColorPrimary */
 
-  --ok-fg: #1a7f37;  --ok-bg: #dafbe1;  --ok-border: #aceebb;
-  --warn-fg: #9a6700; --warn-bg: #fff8c5; --warn-border: #eac54f;
-  --danger-fg: #cf222e; --danger-bg: #ffebe9; --danger-border: #ffcecb; --danger-dark: #86181d;
-  --important-fg: #8250df; --important-bg: #fbefff; --important-border: #e0c5ff;
+  --info-bg: #f6f6f6;  --info-fg: #005fb8;
+  --ok-bg: #dff6dd;    --ok-fg: #0f7b0f;
+  --warn-bg: #fff4ce;  --warn-fg: #9d5d00;
+  --danger-bg: #fde7e9; --danger-fg: #c42b1c;
 
-  --sans: 'Segoe UI', Arial, sans-serif;
-  --mono: Consolas, 'Courier New', monospace;
+  --sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'Cascadia Mono', Consolas, 'Courier New', monospace;
 
-  --sidebar-w: 248px;
-  --header-h: 60px;
+  --radius-control: 4px;
+  --radius-card: 8px;
+  --sidebar-w: 280px;
+  --header-h: 48px;
 }
 
 * { box-sizing: border-box; }
@@ -36,13 +43,13 @@ html { scroll-behavior: smooth; }
 body {
   margin: 0;
   font-family: var(--sans);
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.6;
   color: var(--text);
-  background: var(--page-bg);
+  background: var(--layer-base);
 }
 
-/* ── Top header (dark, full width) ───────────────────────────── */
+/* ── Title bar (light, like the ConfigTool window) ───────────── */
 .site-header {
   position: sticky;
   top: 0;
@@ -51,28 +58,15 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 24px;
-  background: var(--dark);
-  border-bottom: 1px solid #30363d;
+  padding: 0 16px;
+  background: var(--layer-base);
 }
-.site-header img { width: 28px; height: 28px; }
-.site-header .wordmark {
-  font-family: var(--mono);
-  font-size: 17px;
-  font-weight: 700;
-  color: #fff;
-  letter-spacing: -0.2px;
-}
-.site-header .wordmark span { color: var(--link-blue); }
-.site-header .subtitle {
-  font-size: 12px;
-  color: var(--dark-sub);
-  border-left: 1px solid #30363d;
-  padding-left: 12px;
-  margin-left: 4px;
-}
+.site-header img { width: 20px; height: 20px; }
+.site-header .wordmark { font-size: 13px; color: var(--text); }
+.site-header .wordmark span { color: inherit; }
+.site-header .subtitle { font-size: 13px; color: var(--muted); }
 
-/* ── Layout: sidebar + content ───────────────────────────────── */
+/* ── Layout: navigation on the base layer, content on a raised layer ── */
 .layout { display: flex; align-items: flex-start; }
 
 .sidebar {
@@ -82,94 +76,106 @@ body {
   flex-shrink: 0;
   height: calc(100vh - var(--header-h));
   overflow-y: auto;
-  padding: 20px 12px 40px;
-  background: #fff;
-  border-right: 1px solid var(--border);
+  padding: 4px 8px 40px;
 }
 .sidebar .group-label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
-  color: var(--faint);
-  margin: 18px 12px 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 16px 12px 4px;
 }
-.sidebar .group-label:first-child { margin-top: 0; }
+.sidebar .group-label:first-child { margin-top: 4px; }
 .sidebar a {
+  position: relative;
   display: block;
-  padding: 6px 12px;
-  border-radius: 6px;
+  padding: 7px 12px 7px 16px;
+  margin: 2px 0;
+  border-radius: var(--radius-control);
   color: var(--text);
   text-decoration: none;
   font-size: 14px;
 }
-.sidebar a:hover { background: var(--hair); }
-.sidebar a.active {
-  background: #ddf4ff;
-  color: var(--accent);
-  font-weight: 600;
+.sidebar .group-label ~ a { padding-left: 28px; }
+.sidebar a:hover { background: var(--subtle-hover); }
+.sidebar a.active { background: var(--subtle-hover); }
+/* Selection pill on the left, like the NavigationView */
+.sidebar a.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 16px;
+  margin-top: -8px;
+  border-radius: 2px;
+  background: var(--accent);
 }
 
 .content {
   flex: 1 1 auto;
   min-width: 0;
-  max-width: 880px;
-  padding: 24px 40px 64px;
+  min-height: calc(100vh - var(--header-h));
+  padding: 28px 40px 64px;
+  background: var(--layer);
+  border: 1px solid var(--stroke);
+  border-right: none;
+  border-bottom: none;
+  border-top-left-radius: var(--radius-card);
 }
+.content > * { max-width: 1000px; }
 
 /* ── Breadcrumb + prev/next ──────────────────────────────────── */
 .breadcrumb {
   font-size: 13px;
   color: var(--muted);
-  margin-bottom: 18px;
+  margin-bottom: 12px;
 }
-.breadcrumb a { color: var(--accent); text-decoration: none; }
+.breadcrumb a { color: var(--accent-text); text-decoration: none; }
 .breadcrumb a:hover { text-decoration: underline; }
 
 .prevnext {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
+  gap: 8px;
   margin-top: 48px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
 }
 .prevnext a {
   flex: 1 1 0;
   text-decoration: none;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  background: var(--card);
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-card);
   padding: 12px 16px;
   color: var(--text);
 }
-.prevnext a:hover { border-color: var(--accent); background: var(--page-bg); }
+.prevnext a:hover { background: var(--card-alt); }
 .prevnext .dir { display: block; font-size: 12px; color: var(--muted); }
-.prevnext .ttl { font-weight: 600; color: var(--accent); }
+.prevnext .ttl { font-weight: 600; }
 .prevnext .next { text-align: right; }
 
-/* ── Typography ──────────────────────────────────────────────── */
-.content h1 { font-size: 28px; font-weight: 600; margin: 0 0 16px; padding-bottom: 10px; border-bottom: 1px solid var(--hair); }
-.content h2 { font-size: 21px; font-weight: 600; margin: 32px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--hair); }
-.content h3 { font-size: 17px; font-weight: 600; margin: 24px 0 8px; }
-.content p { margin: 12px 0; }
-.content a { color: var(--accent); text-decoration: none; }
+/* ── Typography (Fluent type ramp) ───────────────────────────── */
+.content h1 { font-family: var(--display); font-size: 28px; line-height: 36px; font-weight: 600; margin: 0 0 12px; }
+.content h2 { font-size: 20px; line-height: 28px; font-weight: 600; margin: 36px 0 8px; }
+.content h3 { font-size: 14px; line-height: 20px; font-weight: 600; margin: 24px 0 6px; }
+.content p { margin: 10px 0; }
+.content a { color: var(--accent-text); text-decoration: none; }
 .content a:hover { text-decoration: underline; }
-.content ul, .content ol { padding-left: 26px; }
+.content ul, .content ol { padding-left: 24px; }
 .content li { margin: 4px 0; }
-.content hr { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
+.content hr { border: none; border-top: 1px solid var(--divider); margin: 32px 0; }
 
 /* Code */
 .content code {
   font-family: var(--mono);
-  font-size: 0.88em;
-  background: var(--hair);
-  padding: 0.15em 0.4em;
-  border-radius: 4px;
+  font-size: 0.9em;
+  background: var(--subtle-hover);
+  padding: 0.1em 0.35em;
+  border-radius: var(--radius-control);
 }
 .content pre {
-  background: var(--page-bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  background: var(--card);
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-card);
   padding: 14px 16px;
   overflow-x: auto;
   font-size: 13px;
@@ -177,37 +183,42 @@ body {
 }
 .content pre code { background: none; padding: 0; }
 
-/* Tables */
+/* Tables: a card with rows split by dividers, like the ConfigTool lists */
 .content table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   width: 100%;
   margin: 16px 0;
   font-size: 14px;
+  background: var(--card);
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-card);
+  overflow: hidden;
 }
 .content th, .content td {
-  border: 1px solid var(--border);
-  padding: 8px 12px;
+  padding: 10px 16px;
   text-align: left;
   vertical-align: top;
+  border-bottom: 1px solid var(--divider);
 }
-.content th { background: var(--page-bg); font-weight: 600; }
-.content tr:nth-child(even) td { background: #fbfcfd; }
+.content tr:last-child td { border-bottom: none; }
+.content th { font-weight: 600; color: var(--muted); font-size: 12px; background: var(--card-alt); }
 
 /* Screenshots / figures */
 .content img {
   max-width: 100%;
   height: auto;
   display: block;
-  margin: 18px 0;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  margin: 16px 0;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-card);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04), 0 8px 16px rgba(0, 0, 0, 0.06);
 }
-.content figure { margin: 18px 0; }
+.content figure { margin: 16px 0; }
 .content figure img { margin: 0; }
 .content figcaption {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--muted);
   text-align: center;
 }
@@ -216,56 +227,58 @@ body {
 .content blockquote {
   margin: 16px 0;
   padding: 4px 16px;
-  border-left: 4px solid var(--border);
+  border-left: 3px solid var(--stroke);
   color: var(--muted);
 }
 
-/* ── GitHub-style callouts (Markdig alert blocks) ────────────── */
+/* ── Callouts styled like the ConfigTool InfoBar ─────────────── */
 .markdown-alert {
-  margin: 18px 0;
-  padding: 10px 18px;
-  border-left: 4px solid var(--border);
-  border-radius: 0 6px 6px 0;
-  background: var(--page-bg);
+  margin: 16px 0;
+  padding: 12px 16px 12px 44px;
+  position: relative;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-card);
+  background: var(--info-bg);
 }
 .markdown-alert > :first-child { margin-top: 0; }
 .markdown-alert > :last-child { margin-bottom: 0; }
 .markdown-alert .markdown-alert-title {
-  display: flex;
-  align-items: center;
   font-weight: 600;
-  line-height: 1;
-  margin-bottom: 6px;
+  line-height: 20px;
+  margin-bottom: 2px;
   text-transform: capitalize;
+  color: var(--text);
 }
-/* Markdig renders an inline SVG icon inside the title; it inherits the title colour
-   via currentColor, so we only size it and space it from the label text. */
+/* Markdig renders an inline SVG icon inside the title; it is placed like the InfoBar's
+   severity icon in the left gutter and takes the severity colour via currentColor. */
 .markdown-alert .markdown-alert-title svg {
+  position: absolute;
+  left: 16px;
+  top: 14px;
   width: 16px;
   height: 16px;
-  margin-right: 8px;
   fill: currentColor;
 }
-.markdown-alert-note        { border-left-color: var(--accent);       background: #ddf4ff55; }
-.markdown-alert-note .markdown-alert-title        { color: var(--accent); }
-.markdown-alert-tip         { border-left-color: var(--ok-fg);        background: var(--ok-bg); }
-.markdown-alert-tip .markdown-alert-title         { color: var(--ok-fg); }
-.markdown-alert-important   { border-left-color: var(--important-fg); background: var(--important-bg); }
-.markdown-alert-important .markdown-alert-title   { color: var(--important-fg); }
-.markdown-alert-warning     { border-left-color: var(--warn-border);  background: var(--warn-bg); }
-.markdown-alert-warning .markdown-alert-title     { color: var(--warn-fg); }
-.markdown-alert-caution     { border-left-color: var(--danger-fg);    background: var(--danger-bg); }
-.markdown-alert-caution .markdown-alert-title     { color: var(--danger-fg); }
+.markdown-alert-note                          { background: var(--info-bg); }
+.markdown-alert-note .markdown-alert-title svg      { color: var(--info-fg); }
+.markdown-alert-important                     { background: var(--info-bg); }
+.markdown-alert-important .markdown-alert-title svg { color: var(--info-fg); }
+.markdown-alert-tip                           { background: var(--ok-bg); }
+.markdown-alert-tip .markdown-alert-title svg       { color: var(--ok-fg); }
+.markdown-alert-warning                       { background: var(--warn-bg); }
+.markdown-alert-warning .markdown-alert-title svg   { color: var(--warn-fg); }
+.markdown-alert-caution                       { background: var(--danger-bg); }
+.markdown-alert-caution .markdown-alert-title svg   { color: var(--danger-fg); }
 
 /* ── Footer ──────────────────────────────────────────────────── */
 .site-footer {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--stroke);
   padding: 16px 40px;
   font-size: 12px;
-  color: var(--faint);
-  background: #fff;
+  color: var(--muted);
+  background: var(--layer);
 }
-.site-footer .mono { font-family: var(--mono); color: var(--muted); }
+.site-footer .mono { font-family: var(--mono); }
 
 /* ── Responsive ──────────────────────────────────────────────── */
 @media (max-width: 860px) {
@@ -273,16 +286,14 @@ body {
     position: static;
     width: 100%;
     height: auto;
-    border-right: none;
-    border-bottom: 1px solid var(--border);
   }
   .layout { flex-direction: column; }
-  .content { padding: 20px; max-width: none; }
+  .content { padding: 20px; border-radius: 0; border-left: none; }
 }
 
 /* ── Print ───────────────────────────────────────────────────── */
 @media print {
   .sidebar, .prevnext, .breadcrumb, .site-header { display: none; }
-  body { background: #fff; }
-  .content { max-width: none; padding: 0; }
+  body, .content { background: #fff; border: none; }
+  .content { padding: 0; }
 }

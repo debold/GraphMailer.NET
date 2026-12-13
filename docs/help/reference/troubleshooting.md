@@ -90,8 +90,8 @@ The sender passes validation but delivery fails with this error.
 > GraphMailer defect. Use a sender address that has an Exchange Online mailbox.
 
 If the sender is a **distribution list, a mail-enabled public folder or a mail user**, this is
-expected — none of them owns a mailbox. Turn on **Sender Routing** on
-[Access Control](../configuration/access-control.md) to send their mail through a relay mailbox
+expected — none of them owns a mailbox. Turn on **Sender routing** under
+[Delivery › Sender routing](../configuration/sender-routing.md) to send their mail through a relay mailbox
 while keeping the original From.
 
 ## A sender validation option seems to do nothing
@@ -107,7 +107,7 @@ Otherwise: the option needs two Graph permissions that an app registration creat
 have.
 Run the **Entra ID setup** again on the [Graph API page](../configuration/graph-api.md) — it keeps
 the existing registration and certificate and only adds what is missing. The sync status line on
-[Access Control](../configuration/access-control.md) names the missing permission, and the service
+[Sender validation](../configuration/sender-validation.md) names the missing permission, and the service
 log records it as an error.
 
 Nothing else is affected while the permission is missing: users and aliases keep validating, and
@@ -119,7 +119,7 @@ Depending on where it fails:
 
 - **Rejected at `MAIL FROM` with `550`** — sender validation does not recognise the address. Enable
   *Accept groups, public folders and mail users as senders*, or add a **route** naming the address;
-  both are on [Access Control](../configuration/access-control.md). Use **Show synchronised senders**
+  both are under [Sender routing](../configuration/sender-routing.md). Use **Show synchronised senders**
   there to see what the last sync actually recognised.
 - **Accepted, then stuck in the queue with `ErrorSendAsDenied`** — the relay mailbox is not allowed
   to send as that object. The log names the exact `Add-RecipientPermission` command; the **Generate
@@ -133,8 +133,8 @@ Depending on where it fails:
 
 The client gets a rejection during the SMTP conversation.
 
-- **Sender not allowed.** Check the **Allowed/Blocked Senders** lists on
-  [Access Control](../configuration/access-control.md).
+- **Sender not allowed.** Check the **Allowed/Blocked Senders** lists under
+  [Sender lists](../configuration/sender-lists.md).
 - **Sender not in the tenant.** If Microsoft 365 sender validation is on, an unknown From address is
   rejected with `550`. Confirm the address exists (a mailbox or alias) in your tenant.
 - **From address the tenant doesn't own.** The From must resolve to a real mailbox/alias in your
@@ -147,7 +147,7 @@ The client gets a rejection during the SMTP conversation.
 - **Automatically blocked.** Repeated failures (e.g. a wrong password) get an IP temporarily blocked.
   Check **Currently Blocked IPs** and **Unblock** it after fixing the cause.
 - **Wrong port / TLS mode.** Confirm the client uses a configured listener port and the matching
-  encryption (plain 25, STARTTLS 587, implicit TLS 465). See [Servers & TLS](../configuration/servers-tls.md).
+  encryption (plain 25, STARTTLS 587, implicit TLS 465). See [Listeners](../configuration/listeners.md).
 - **Service stopped.** Check the service state on the [Status](../monitoring/status.md) page.
 
 ## Authentication keeps failing
@@ -157,22 +157,22 @@ The client gets a rejection during the SMTP conversation.
 > the username, password, or account state was the problem. The **real reason is in the
 > [Logs](../monitoring/logs.md)** (unknown user / wrong password / disabled). Look there.
 
-Also check the user is **Enabled** and the password is correct on
-[Access Control](../configuration/access-control.md).
+Also check the user is **Enabled** and the password is correct under
+[SMTP users](../configuration/smtp-users.md).
 
 ## Connections are not encrypted even though TLS is configured
 
 > [!WARNING]
 > If a TLS listener has no usable certificate, GraphMailer logs an **error** and falls back to
 > **plain** SMTP on that port to keep mail flowing. Fix the certificate on
-> [Servers & TLS](../configuration/servers-tls.md) (select one, or create a self-signed one) and
+> [Certificate](../configuration/certificate.md) (select one, or create a self-signed one) and
 > restart the service. Watch the [Logs](../monitoring/logs.md) for the certificate error.
 
 ## A stored secret shows as blank / a red warning appears
 
 A secret could not be decrypted with the current machine key — common after restoring config to a
 different machine. Re-enter the affected secret (on [Graph API](../configuration/graph-api.md) or
-[Access Control](../configuration/access-control.md)) and save. The **Configuration** area on
+[SMTP users](../configuration/smtp-users.md)) and save. The **Configuration** area on
 [Status](../monitoring/status.md) names the affected secrets.
 
 ## A setting I changed had no effect

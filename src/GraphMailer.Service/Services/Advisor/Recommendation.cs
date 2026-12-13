@@ -128,8 +128,8 @@ internal sealed record Recommendation(
     /// <summary>Human-readable name of <see cref="Target"/>, as shown in the ConfigTool sidebar.</summary>
     internal string TargetPageName => Target switch
     {
-        RecommendationTarget.ServersAndTls => "Servers & TLS",
-        RecommendationTarget.AccessControl => "Access Control",
+        RecommendationTarget.ServersAndTls => "Mail reception › Listeners",
+        RecommendationTarget.AccessControl => "Senders and content › Sender validation",
         RecommendationTarget.GraphApi => "Graph API",
         RecommendationTarget.MailQueue => "Mail Queue",
         RecommendationTarget.Monitoring => "Monitoring",

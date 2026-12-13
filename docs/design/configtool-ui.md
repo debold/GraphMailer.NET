@@ -58,12 +58,25 @@ Modelled on the WinUI Gallery:
 ### Sub-pages vs. tabs
 
 - **Sub-page in the navigation**: its own settings topic that one opens on purpose, and that may
-  have its own help page or recommendations. Example: Access Control → SMTP users.
+  have its own help page or recommendations. Example: Mail reception → SMTP users.
 - **Tabs inside a page**: different views of the *same* data or object. Examples: Metrics views,
   Rule tester, message details. Tabs are slim with icon and text and have no close button.
 
-Splits: Access Control → SMTP users, Sender lists, Recipient lists, Sender validation, Sender
-routing (done, round 2). Planned: Servers & TLS → Listeners, Certificate. Metrics keeps its tabs.
+Navigation (round 10): Status and Recommendations at the top, then five groups, About at the
+bottom. Each group is one stage of the mail flow:
+
+| Group | Sub-pages |
+|---|---|
+| Mail reception | Listeners, Certificate, SMTP users, IP Filtering |
+| Senders and content | Sender lists, Recipient lists, Sender validation, Malware Scan, Message Rules |
+| Delivery | Graph API, Sender routing, Mail Queue |
+| Operations | Monitoring, Notifications, Backup & Restore |
+| Activity | Messages, Logs, Metrics |
+
+The help (docs/help, `build-help.ps1` SiteMap) uses the same groups, one help page per sub-page
+(Sender lists and Recipient lists share one). A closed group shows the summed recommendation
+count of its pages and a red dot when a child has a critical marker (`UpdateNavGroupBadges`).
+Metrics keeps its tabs.
 
 How a group is built (`Controls/NavGroupItem`): the group entry opens and closes its sub-pages
 (chevron right) and carries the badges of all its sub-pages. Sub-page entries use
@@ -109,7 +122,8 @@ Allow-lists show an Informational InfoBar once they have an entry ("only these �
 Other shared pieces: `NumberBox` style (TextBox + spin buttons, `NumericField.StepUp/StepDown`,
 arrow keys, wheel while focused), `SettingsExpander` (Expander style; header like a SettingsCard,
 nested rows use `SettingsCard.Nested`), `c:InfoTip` ((i) toggle with a popup card; the TeachingTip
-stand-in), `Nav.Separator` (line above About).
+stand-in), `Nav.Separator` (line above About), `Logo.MD` (the author's MD>_ logo, one colour in
+the text brush; `Nav.Brand` at the very bottom of the pane, hidden when collapsed).
 
 Status messages: a problem card has a short headline (under ~45 characters) and the compact
 detail plus the fix as its description; the "checks passed" list groups rows by area with aligned
@@ -124,8 +138,7 @@ title = `Window.Title`, content scrolls when too tall, footer = `UniformGrid` wi
 on/off options as `Dialog.ToggleRow` (text left, switch right). Large tool windows (rule tester,
 sender directory, Entra setup) stay real windows.
 
-Nav groups: Servers & TLS (Listeners, Certificate) and Access Control (five sub-pages). A group
-is a `c:NavGroupItem` followed by a panel of `NavItem.Child` entries, listed in
+Nav groups: see the table above. A group is a `c:NavGroupItem` followed by a panel of `NavItem.Child` entries, listed in
 `MainWindow.NavGroups`.
 
 CommandBar placements: above every editable list (SMTP users, sender lists, IP lists,
@@ -173,12 +186,22 @@ backs it, and a unit test checks that every anchor exists.
 
 At the bottom of the navigation. It shows:
 
+- the author card: MD>_ logo, one line and "Visit team-debold.de" (`Helpers/HomepageLink`; the
+  link carries `utm_source=graphmailer&utm_medium=app&utm_campaign=configtool&utm_content=nav|about`
+  because a desktop app sends no referrer)
 - version and build
 - software update (moved here from Status)
 - links to repository, issues, changelog and help
 - data and log folders
 - third-party notices, including the Fluent UI System Icons (MIT)
 - copyright and disclaimer
+
+## Help pages
+
+The HTML help (docs/help/assets/help.css, _template.html) follows the same look: light title
+bar, navigation on the base layer with the accent selection pill, content on a raised layer,
+tables and code as cards with 8 px corners, callouts styled like InfoBars. The email report
+keeps its own palette.
 
 ## Order of work
 

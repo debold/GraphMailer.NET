@@ -25,8 +25,8 @@ internal static class Catalog
         // ── Pages (sidebar order) ─────────────────────────────────────────────
         yield return Page("Status", "status", "Status", 2500, StatusExtras);
         yield return Page("Recommendations", "recommendations", "Recommendations");
-        yield return Page("SmtpListeners", "servers-tls", "Servers & TLS", 900, SmtpSubPages);
-        yield return Page("AccessUsers", "access-control", "Access Control", 900, AccessSubPages);
+        yield return Page("SmtpListeners", "servers-tls", "Mail reception: Listeners, Certificate", 900, SmtpSubPages);
+        yield return Page("AccessUsers", "access-control", "SMTP users, sender lists, validation, routing", 900, AccessSubPages);
         yield return Page("IpFiltering", "ip-filtering", "IP Filtering");
         yield return Page("MalwareScan", "malware-scan", "Malware Scan");
         yield return Page("MessageRules", "message-rules", "Message Rules");

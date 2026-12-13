@@ -69,6 +69,11 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        foreach (var (group, _) in NavGroups)
+        {
+            group.Checked += (_, _) => UpdateNavGroupBadges();
+            group.Unchecked += (_, _) => UpdateNavGroupBadges();
+        }
         ClampToWorkArea();
         RestorePlacement();
 
@@ -259,6 +264,7 @@ public partial class MainWindow : Window
             ? Visibility.Visible : Visibility.Collapsed;
         NavAccessBadge.Visibility = _accessPage.HasUndecryptablePassword
             ? Visibility.Visible : Visibility.Collapsed;
+        UpdateNavGroupBadges();
     }
 
     // ── Recommendations ─────────────────────────────────────────────────────────
@@ -278,6 +284,7 @@ public partial class MainWindow : Window
 
         var summary = LoadRecommendations();
         var byTarget = summary.OpenByTarget();
+        _openByTarget = byTarget;
 
         // Aggregate badge on the Recommendations entry: open count, coloured by the most-severe
         // open hint anywhere (High wins). "done" and "hidden" are not something to act on.
@@ -302,6 +309,7 @@ public partial class MainWindow : Window
         var graphConfigured = !string.IsNullOrWhiteSpace(_currentDoc.GraphApi.TenantId)
                            && !string.IsNullOrWhiteSpace(_currentDoc.GraphApi.ClientId);
         NavGraphApiSetupBadge.Visibility = graphConfigured ? Visibility.Collapsed : Visibility.Visible;
+        UpdateNavGroupBadges();
 
         // Hand every config page the open hints that target it so it can badge the owning card;
         // each card badge links back to the Recommendations page.
@@ -537,52 +545,44 @@ public partial class MainWindow : Window
             () => _recommendationsPage ??= new RecommendationsPage(
                 LoadRecommendations, SetRecommendationDismissed, NavigateToRecommendationTarget));
 
-    /// <summary>The Servers &amp; TLS group entry; see <see cref="NavAccess_Click"/>.</summary>
-    private void NavSmtp_Click(object s, RoutedEventArgs e)
+    /// <summary>
+    /// A group entry: the click has already opened or closed the group. With the pane collapsed
+    /// to icons there is no room for the sub-pages, so the pane opens first and the group's open
+    /// sub-page (or its first one) is shown.
+    /// </summary>
+    private void NavGroup_Click(object s, RoutedEventArgs e)
     {
+        if (s is not NavGroupItem group) return;
         if (!_navCollapsed) return;
         SetNavCollapsed(false);
-        NavSmtp.IsChecked = true;
-        if (!NavSmtp.IsChildSelected) NavSmtpListeners_Click(s, e);
+        group.IsChecked = true;
+        if (!group.IsChildSelected
+            && NavGroups.First(g => g.Group == group).Children.Children.OfType<RadioButton>().FirstOrDefault() is { } first)
+            first.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, first));
     }
-
-    private const string SmtpHelp = "configuration/servers-tls.html";
 
     private void NavSmtpListeners_Click(object s, RoutedEventArgs e)
-        => NavigateTo(NavSmtpListeners, "Listeners", SmtpHelp, () => _smtpPage.Show(SmtpSection.Listeners));
+        => NavigateTo(NavSmtpListeners, "Listeners", "configuration/listeners.html", () => _smtpPage.Show(SmtpSection.Listeners));
 
     private void NavSmtpCertificate_Click(object s, RoutedEventArgs e)
-        => NavigateTo(NavSmtpCertificate, "Certificate", SmtpHelp, () => _smtpPage.Show(SmtpSection.Certificate));
-
-    /// <summary>
-    /// The Access Control group entry: the click has already opened or closed the group. With the
-    /// pane collapsed to icons there is no room for the sub-pages, so the pane opens first and the
-    /// last Access Control sub-page (or the first one) is shown.
-    /// </summary>
-    private void NavAccess_Click(object s, RoutedEventArgs e)
-    {
-        if (!_navCollapsed) return;
-        SetNavCollapsed(false);
-        NavAccess.IsChecked = true;
-        if (!NavAccess.IsChildSelected) NavAccessUsers_Click(s, e);
-    }
-
-    private const string AccessHelp = "configuration/access-control.html";
+        => NavigateTo(NavSmtpCertificate, "Certificate", "configuration/certificate.html", () => _smtpPage.Show(SmtpSection.Certificate));
 
     private void NavAccessUsers_Click(object s, RoutedEventArgs e)
-        => NavigateTo(NavAccessUsers, "SMTP users", AccessHelp, () => _accessPage.Show(AccessSection.Users));
+        => NavigateTo(NavAccessUsers, "SMTP users", "configuration/smtp-users.html", () => _accessPage.Show(AccessSection.Users));
 
     private void NavAccessSenders_Click(object s, RoutedEventArgs e)
-        => NavigateTo(NavAccessSenders, "Sender lists", AccessHelp, () => _accessPage.Show(AccessSection.Senders));
+        => NavigateTo(NavAccessSenders, "Sender lists", "configuration/sender-lists.html", () => _accessPage.Show(AccessSection.Senders));
 
     private void NavAccessRecipients_Click(object s, RoutedEventArgs e)
-        => NavigateTo(NavAccessRecipients, "Recipient lists", AccessHelp, () => _accessPage.Show(AccessSection.Recipients));
+        => NavigateTo(NavAccessRecipients, "Recipient lists", "configuration/sender-lists.html", () => _accessPage.Show(AccessSection.Recipients));
 
     private void NavAccessValidation_Click(object s, RoutedEventArgs e)
-        => NavigateTo(NavAccessValidation, "Sender validation", AccessHelp, () => _accessPage.Show(AccessSection.Validation));
+        => NavigateTo(NavAccessValidation, "Sender validation", "configuration/sender-validation.html", () => _accessPage.Show(AccessSection.Validation));
 
     private void NavAccessRouting_Click(object s, RoutedEventArgs e)
-        => NavigateTo(NavAccessRouting, "Sender routing", AccessHelp, () => _accessPage.Show(AccessSection.Routing));
+        => NavigateTo(NavAccessRouting, "Sender routing", "configuration/sender-routing.html", () => _accessPage.Show(AccessSection.Routing));
+
+    private void NavBrand_Click(object s, RoutedEventArgs e) => HomepageLink.Open(HomepageLink.Placement.Nav);
 
     private void NavAbout_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavAbout, "About", "reference/about.html", () => _aboutPage ??= new AboutPage());
@@ -853,7 +853,50 @@ public partial class MainWindow : Window
 
     /// <summary>The sidebar groups with sub-pages and the panels that hold their entries.</summary>
     private (NavGroupItem Group, Panel Children)[] NavGroups =>
-        [(NavSmtp, NavSmtpChildren), (NavAccess, NavAccessChildren)];
+    [
+        (NavReception, NavReceptionChildren),
+        (NavPolicy, NavPolicyChildren),
+        (NavDelivery, NavDeliveryChildren),
+        (NavOperations, NavOperationsChildren),
+        (NavActivity, NavActivityChildren),
+    ];
+
+    /// <summary>Which group sums up the recommendations of which pages.</summary>
+    private (NavGroupItem Group, Border Badge, TextBlock Text, RecommendationTarget[] Targets)[] NavGroupRecommendationBadges =>
+    [
+        (NavReception, NavReceptionRecBadge, NavReceptionRecBadgeText, [RecommendationTarget.ServersAndTls]),
+        (NavPolicy, NavPolicyRecBadge, NavPolicyRecBadgeText, [RecommendationTarget.AccessControl, RecommendationTarget.MalwareScan]),
+        (NavDelivery, NavDeliveryRecBadge, NavDeliveryRecBadgeText, [RecommendationTarget.GraphApi, RecommendationTarget.MailQueue]),
+        (NavOperations, NavOperationsRecBadge, NavOperationsRecBadgeText,
+            [RecommendationTarget.Monitoring, RecommendationTarget.Notifications, RecommendationTarget.BackupAndRestore]),
+        (NavActivity, NavActivityRecBadge, NavActivityRecBadgeText, []),
+    ];
+
+    private IReadOnlyDictionary<RecommendationTarget, (int Count, RecommendationSeverity MaxSeverity)> _openByTarget =
+        new Dictionary<RecommendationTarget, (int, RecommendationSeverity)>();
+
+    /// <summary>
+    /// While a group is closed, its entry stands in for its pages: it shows their recommendation
+    /// count and a red dot when one of them has a critical marker (an undecryptable secret, Graph
+    /// not set up). An open group shows nothing itself; its pages show their own badges.
+    /// </summary>
+    private void UpdateNavGroupBadges()
+    {
+        if (!_pagesInitialized) return;
+        foreach (var (group, badge, text, targets) in NavGroupRecommendationBadges)
+        {
+            var open = group.IsChecked == true;
+            var hits = targets.Where(_openByTarget.ContainsKey).Select(t => _openByTarget[t]).ToList();
+            if (open || hits.Count == 0) badge.Visibility = Visibility.Collapsed;
+            else RecommendationBadgeStyle.Apply(badge, text, hits.Sum(h => h.Count), hits.Min(h => h.MaxSeverity));
+
+            var children = NavGroups.First(g => g.Group == group).Children;
+            var critical = VisualTreeWalk.Descendants<System.Windows.Shapes.Ellipse>(children).Any(d => d.Visibility == Visibility.Visible)
+                           || (children.Children.Contains(NavGraphApi) && NavGraphApiSetupBadge.Visibility == Visibility.Visible);
+            if (FindName(group.Name + "Alert") is UIElement alert)
+                alert.Visibility = !open && critical ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
 
     private void NavigateTo(RadioButton navItem, string title, string helpPage, Func<UserControl> pageFactory)
     {
@@ -930,6 +973,7 @@ public partial class MainWindow : Window
         foreach (var label in VisualTreeWalk.Descendants<TextBlock>(NavPane).Where(t => t.Style == FindResource("Nav.GroupLabel")))
             label.Visibility = hidden;
         ServiceStatusTexts.Visibility = hidden;
+        NavBrand.Visibility = hidden;
     }
 
     /// <summary>Opens the page behind the sidebar entry named <paramref name="navName"/> (e.g. "NavSmtp").</summary>

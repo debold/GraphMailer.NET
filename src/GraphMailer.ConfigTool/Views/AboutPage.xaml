@@ -9,6 +9,21 @@
         <c:PageColumn>
             <StackPanel>
 
+                <!-- ── Author: MD>_ logo with a link to the website ─────────── -->
+                <Border Style="{StaticResource Card.Padded}">
+                    <DockPanel>
+                        <Path DockPanel.Dock="Left" Style="{StaticResource Logo.MD.Large}"
+                              VerticalAlignment="Center" Margin="4,0,28,0"/>
+                        <Button DockPanel.Dock="Right" Content="Visit team-debold.de" Style="{StaticResource Button.Primary}"
+                                VerticalAlignment="Center" Margin="16,0,0,0" Click="Homepage_Click"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Made by Marc Debold" Style="{StaticResource Text.CardTitle}"/>
+                            <TextBlock Style="{StaticResource Text.Secondary}" TextWrapping="Wrap"
+                                       Text="GraphMailer is freeware. My blog has more free tools and articles on Exchange, Microsoft 365, Intune and PowerShell."/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
                 <!-- ── Version and update ────────────────────────────────── -->
                 <TextBlock Text="Version" Style="{StaticResource Text.SectionHeader}"/>
                 <c:SettingsCard Icon="{StaticResource Icon.Messages}"

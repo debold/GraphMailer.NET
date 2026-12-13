@@ -1,111 +1,10 @@
-# Access Control
+# Sender routing
 
-This is the **Access Control** page of the Configuration Tool. It decides **who** may submit mail
-through GraphMailer and **which addresses** they may use — SMTP user accounts, allow/block lists
-for senders and recipients, and optional validation of senders against your Microsoft 365 tenant.
-
-In the sidebar, **Access Control** opens into five pages: **SMTP users**, **Sender lists**,
-**Recipient lists**, **Sender validation** and **Sender routing**. The sections below follow them.
+This is **Delivery › Sender routing** in the Configuration Tool.
 
 > [!NOTE]
 > Changes on this page apply to the running service **without a restart**. They affect mail
 > accepted after you save.
-
-## SMTP Users
-
-Accounts that clients use to authenticate (SMTP AUTH). Whether authentication is offered or
-demanded is set per listener on the [Servers & TLS](servers-tls.md) page (Auth = `None` /
-`Optional` / `Required`).
-
-Select one or more rows with the check boxes on the left. The bar above the list has **Add**, **Edit** (one row, or double-click it) and **Remove** (all selected rows); **Enable** / **Disable** switch all selected accounts. Each user has:
-
-| Field | Meaning |
-|---|---|
-| Enabled | Turn the account on/off without deleting it. |
-| Username | The SMTP login name. |
-| Password | The login password — stored **encrypted** (`ENC[…]`), never in plain text. |
-| Display Name | A free-text label for your reference. |
-| Allowed MAIL FROM | Optional comma-separated addresses or `@domain` patterns this user may send from. Empty = any sender address. |
-
-### Capturing a password instead of typing it
-
-When adding a user you can tick **“Capture password on next SMTP login”** instead of entering a
-password. The service then accepts **any** password on that user's first login, stores it
-encrypted, and uses it from then on. This is handy when the connecting application already has a
-password configured that you do not want to retype.
-
-> [!CAUTION]
-> While capture is armed, the **first** login for that user succeeds with any password. Make sure
-> the intended application connects before anyone else could, and confirm in the
-> [Logs](../monitoring/logs.md) that the expected client authenticated.
-
-> [!NOTE]
-> A red warning icon next to a user means its stored password could not be decrypted with the
-> current key (for example after restoring config to a different machine). Edit the user, re-enter
-> the password, and save to fix it.
-
-## Allowed / Blocked Senders
-
-Control which **MAIL FROM** addresses are accepted:
-
-- **Allowed Senders** — if the list is **empty, all** (authenticated) senders are allowed. If it has
-  entries, only matching addresses/patterns may send.
-- **Blocked Senders** — addresses/patterns that are **always rejected**, evaluated *after* the allow
-  list (a block wins).
-
-Entries can be a full address (`app@corp.com`) or a domain pattern (`@corp.com`).
-
-## Allowed / Blocked Recipients
-
-The same model applied to **RCPT TO** (the destination address):
-
-- **Allowed Recipients** — empty = any recipient domain allowed; otherwise only matching recipients.
-- **Blocked Recipients** — always rejected, evaluated after the allow list.
-
-> [!TIP]
-> A common pattern for an internal relay: leave senders/recipients open and rely on
-> [IP Filtering](ip-filtering.md) plus authenticated users, then add a Blocked list only if you
-> need to stop a specific address.
-
-## Microsoft 365 Sender Validation
-
-Optionally check every **MAIL FROM** against your Microsoft 365 tenant *before* accepting the
-message, so an unknown sender is rejected immediately with a `550` instead of failing later at
-delivery. Aliases are resolved to the owning mailbox for sending.
-
-| Setting | Default | Notes |
-|---|---|---|
-| Validate senders against the tenant | Off | Master switch for this feature. |
-| Reject when validation is unavailable (fail-closed) | Off (fail-open) | See callout below. |
-| Refresh interval (minutes) | `60` | How often the tenant directory is re-synced. Range 1–1440 (24 h). New mailboxes are also found on demand between syncs. |
-
-Only addresses in your tenant's **mail domains** count as senders. This matters in a hybrid setup:
-directory synchronisation copies the on-premises address list into Microsoft 365 unchanged, so a
-mailbox routinely carries an address in the internal AD namespace (`user@ad.corp.com`) next to its
-real ones. Those domains carry no mail — Exchange will not send from them and refuses even a SendAs
-grant over one — so they are left out of the directory rather than accepted and rejected later.
-
-Senders that own no mailbox — distribution lists, public folders, mail users — are handled entirely
-in **Sender Routing** below, including whether validation recognises them.
-
-The **⟲ Sync now** button asks the running service to re-sync the directory immediately (available
-while validation is enabled and the service is running). The status line below it reports what the
-last sync found — and, in red, anything it had to skip.
-
-> [!IMPORTANT]
-> Sender validation requires the **`User.Read.All`** and **`Domain.Read.All`** application
-> permissions on the Entra app registration — the
-> [Entra setup wizard](../getting-started/entra-setup.md) grants both. Without `Domain.Read.All`
-> validation keeps working, but the mail domains stay unknown, so the addresses described above
-> cannot be filtered out and the sync status line says so.
-
-> [!WARNING]
-> **Fail-open vs. fail-closed.** By default (fail-open), if Microsoft 365 is unreachable or the
-> permission is missing, senders are accepted *unvalidated* and an admin notification is sent — mail
-> keeps flowing. Enabling **fail-closed** rejects with `550` instead, which is stricter but means a
-> Microsoft 365 / Entra outage will **stop mail acceptance**. Choose deliberately.
-
-## Sender Routing
 
 Microsoft 365 only accepts a **real mailbox** as the sending account. Three sender types have none
 of their own and are rejected without this feature:
@@ -132,7 +31,7 @@ is remembered so later mail from the same address skips the failing request.
 A sender covered by a route is always accepted at **MAIL FROM**, even when sender validation would
 not recognise it.
 
-### Recognising these senders
+## Recognising these senders
 
 One more option decides whether sender validation lets these senders through in the first place. It
 stays disabled until a relay mailbox is set — **deliberately**: without one it would let a group
@@ -179,7 +78,7 @@ explicitly, leave the option off and give each one a **route** instead.
 > the missing permission. You also get an admin notification, and the service log records it as an
 > error.
 
-### Checking what was recognised
+## Checking what was recognised
 
 **Show synchronised senders** opens a read-only list of every mailbox and group the last sync
 found, with their display name, primary address and all aliases — one address per line, so a
@@ -203,7 +102,7 @@ sender.
 > the mailbox's real addresses — primary and aliases — count as senders and are listed here. If a
 > sender is rejected and you expected the sign-in name to work, use the address shown in this list.
 
-### Granting SendAs
+## Granting SendAs
 
 Microsoft 365's API can neither grant nor read this permission, so it is set once in Exchange Online
 PowerShell. The **Generate SendAs script** button builds the script for you — choose *all
@@ -251,6 +150,6 @@ of 3 MB or more take a different delivery path where Microsoft 365 always keeps 
 
 ## Related
 
-- [Servers & TLS](servers-tls.md) — where per-listener authentication is enabled
-- [IP Filtering](ip-filtering.md) — network-level access control
+- [Sender validation](sender-validation.md) — how senders are recognised in your tenant
+- [Graph API](graph-api.md) — the connection that sends through these mailboxes
 - [Entra / Graph Setup](../getting-started/entra-setup.md) — the `User.Read.All` permission

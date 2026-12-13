@@ -141,6 +141,8 @@ public partial class AboutPage : UserControl
     private void OpenHelp_Click(object sender, RoutedEventArgs e) => MainWindow.OpenHelp("index.html");
 
     /// <summary>The fixed project links: the URL is the button's Tag, set in the XAML.</summary>
+    private void Homepage_Click(object sender, RoutedEventArgs e) => HomepageLink.Open(HomepageLink.Placement.About);
+
     private void OpenLink_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { Tag: string url } && url.StartsWith("https://", StringComparison.Ordinal))

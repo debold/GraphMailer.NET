@@ -300,7 +300,7 @@ without one gets a small default. Leave the box empty to test a message with no 
 Client IP, port, TLS and authentication sit in their own box beside the message fields, because
 **none of them is part of the message** — they describe how it reached the relay.
 
-**Port** offers the listeners configured on the [Servers & TLS](servers-tls.md) page, including
+**Port** offers the listeners configured under [Listeners](listeners.md), including
 ones you have added but not yet saved. A port no listener uses cannot occur in practice, so it is
 not offered.
 
@@ -422,7 +422,7 @@ The rule engine never takes mail down for a policy problem:
 - A rule that removes every recipient **discards** the message instead of queueing it. Queueing a
   message with nobody to deliver to would only produce a delivery failure and a delivery report to
   a sender who did nothing wrong.
-- If a rule pushes a message over the recipient limit set on the [Servers & TLS](servers-tls.md)
+- If a rule pushes a message over the recipient limit set under [Listeners](listeners.md)
   page, it is refused during the SMTP session rather than failing at delivery hours later.
 
 ## Where rule activity shows up

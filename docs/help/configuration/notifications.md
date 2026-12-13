@@ -126,7 +126,7 @@ reported when one of them lapses:
 
 | Certificate | Configured on | What it does | Alerts |
 |---|---|---|---|
-| TLS listener | [Servers & TLS](servers-tls.md) | Secures the SMTP ports | *expiring* **and** *expired* |
+| TLS listener | [Certificate](certificate.md) | Secures the SMTP ports | *expiring* **and** *expired* |
 | Graph client | [Graph API](graph-api.md) | Authenticates against Entra (certificate auth only) | *expiring* only |
 
 If the **TLS listener certificate** expires, Graph still works, so both alerts go out normally.

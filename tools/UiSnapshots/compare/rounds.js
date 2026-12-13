@@ -42,4 +42,7 @@ window.ROUNDS = [
     "seiten/search/", "dialoge/entra-setup/" ] },
   { key: "r9", label: "Runde 9", title: "Regeln einheitlich: Routing-Listen, Diagrammfarben, Passwort-Platzhalter", items: [
     "seiten/search/", "seiten/metrics/", "seiten/access-control/routing", "dialoge/password-prompt/" ] },
+  { key: "r10", label: "Runde 10", title: "Navigation in zwei Ebenen, MD>_-Logo, About", items: [
+    "seiten/status/window", "seiten/status/nav-collapsed", "seiten/about/", "seiten/access-control/",
+    "seiten/servers-tls/" ] },
 ];
