@@ -528,10 +528,10 @@
     <!-- Two short fields side by side in a dialog (Mode | Apply when). -->
     <Style x:Key="Dialog.FieldPair" TargetType="UniformGrid">
         <Setter Property="Rows" Value="1"/>
-        <Setter Property="Margin" Value="-8,0"/>
+        <Setter Property="Margin" Value="0,0,-12,0"/>
         <Style.Resources>
             <Style TargetType="StackPanel" BasedOn="{StaticResource Dialog.Field}">
-                <Setter Property="Margin" Value="8,0,8,16"/>
+                <Setter Property="Margin" Value="0,0,12,16"/>
             </Style>
         </Style.Resources>
     </Style>

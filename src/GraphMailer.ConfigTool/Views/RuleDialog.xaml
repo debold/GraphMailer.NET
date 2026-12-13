@@ -67,7 +67,7 @@
                         <TextBlock Text="None: the rule applies to every message." Style="{StaticResource Text.CommandBarInfo}"/>
                     </StackPanel>
                 </Border>
-                <DataGrid x:Name="ConditionsGrid" Style="{StaticResource DataGrid.InCard}" MaxHeight="180">
+                <DataGrid x:Name="ConditionsGrid" Style="{StaticResource DataGrid.InCard}" MaxHeight="140">
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Width="56" CanUserResize="False"
                                                 HeaderTemplate="{StaticResource List.SelectHeader}"
@@ -112,7 +112,7 @@
                                         SelectionTarget="{Binding ElementName=ActionsGrid}" Click="MoveActionDown_Click"/>
                     </StackPanel>
                 </Border>
-                <DataGrid x:Name="ActionsGrid" Style="{StaticResource DataGrid.InCard}" MaxHeight="200">
+                <DataGrid x:Name="ActionsGrid" Style="{StaticResource DataGrid.InCard}" MaxHeight="160">
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Width="56" CanUserResize="False"
                                                 HeaderTemplate="{StaticResource List.SelectHeader}"
