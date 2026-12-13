@@ -172,13 +172,13 @@ Also check the user is **Enabled** and the password is correct on
 
 A secret could not be decrypted with the current machine key — common after restoring config to a
 different machine. Re-enter the affected secret (on [Graph API](../configuration/graph-api.md) or
-[Access Control](../configuration/access-control.md)) and save. See the banner on
-[Status](../monitoring/status.md).
+[Access Control](../configuration/access-control.md)) and save. The **Configuration** area on
+[Status](../monitoring/status.md) names the affected secrets.
 
 ## A setting I changed had no effect
 
 Some settings need a restart: **SMTP listeners, the SMTP banner, max message size, the TLS
-certificate, the mail directory, and the polling interval.** The toolbar shows a *“Restart
+certificate, the mail directory, and the polling interval.** The save bar at the bottom of the window shows a *“Restart
 required”* badge — restart from the [Status](../monitoring/status.md) page. Everything else applies
 immediately.
 

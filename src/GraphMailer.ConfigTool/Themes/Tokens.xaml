@@ -11,7 +11,7 @@
         type        CaptionTextBlockStyle, BodyTextBlockStyle, BodyStrongTextBlockStyle,
                     SubtitleTextBlockStyle, TitleTextBlockStyle
     - This file only adds what Fluent has no key for: the app's surfaces, the navigation
-      pane and the spacing scale.
+      pane and the layout spacing.
     - Views never contain colours, font sizes or paddings of their own. They use these
       tokens, a Fluent key or a component from Components.xaml.
     - Always reference tokens with DynamicResource, so a theme or density switch reaches them.
@@ -26,21 +26,11 @@
          SolidBackgroundFillColorTertiaryBrush (quiet areas, dialog footer), CardStrokeColorDefaultBrush.
          Navigation: SubtleFillColorSecondaryBrush (hover/selected), AccentFillColorDefaultBrush (indicator). -->
 
-    <!-- ── Spacing scale (4 px grid) ─────────────────────────────────────── -->
-    <sys:Double x:Key="Space.XS">4</sys:Double>
-    <sys:Double x:Key="Space.S">8</sys:Double>
-    <sys:Double x:Key="Space.M">12</sys:Double>
-    <sys:Double x:Key="Space.L">16</sys:Double>
-    <sys:Double x:Key="Space.XL">24</sys:Double>
-    <sys:Double x:Key="Space.XXL">32</sys:Double>
-
-    <!-- Layout paddings and gaps built from the scale ("light, compact", chosen 2026-12-12). -->
-    <Thickness x:Key="Layout.PagePadding">24,20,24,24</Thickness>
+    <!-- ── Layout paddings and gaps, on a 4 px grid ("light, compact", chosen 2026-12-12) ── -->
     <Thickness x:Key="Layout.CardPadding">16,12,16,12</Thickness>
     <!-- Vertical gap between cards / sections. -->
     <Thickness x:Key="Layout.SectionGap">0,0,0,12</Thickness>
-    <!-- Gap between a label and its field, or between rows inside a card. -->
-    <Thickness x:Key="Layout.RowGap">0,0,0,8</Thickness>
+    <!-- Page title and intro above the content. -->
     <Thickness x:Key="Layout.PageHeaderPadding">24,20,24,8</Thickness>
     <!-- Content below the page header: same left/right edge as the header. -->
     <Thickness x:Key="Layout.PageContentPadding">24,0,24,24</Thickness>
@@ -52,10 +42,8 @@
     <Thickness x:Key="Layout.DialogFooterPadding">24,16,24,16</Thickness>
     <sys:Double x:Key="Layout.NavWidth">240</sys:Double>
     <sys:Double x:Key="Layout.NavCompactWidth">48</sys:Double>
-    <sys:Double x:Key="Layout.TitleBarHeight">48</sys:Double>
     <!-- Readable line length on wide monitors (Windows app settings guidance: ~1000–1100). -->
     <sys:Double x:Key="Layout.ContentMaxWidth">1100</sys:Double>
-    
 
     <!-- ── Shape ─────────────────────────────────────────────────────────── -->
     <!-- Fluent: 4 for controls, 8 for cards and overlays. -->

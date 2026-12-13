@@ -585,7 +585,7 @@ public partial class MainWindow : Window
         => NavigateTo(NavAccessRouting, "Sender routing", AccessHelp, () => _accessPage.Show(AccessSection.Routing));
 
     private void NavAbout_Click(object s, RoutedEventArgs e)
-        => NavigateTo(NavAbout, "About", "index.html", () => _aboutPage ??= new AboutPage());
+        => NavigateTo(NavAbout, "About", "reference/about.html", () => _aboutPage ??= new AboutPage());
 
     private void NavIpFiltering_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavIpFiltering, "IP Filtering", "configuration/ip-filtering.html", () => _ipFilteringPage!);

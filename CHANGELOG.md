@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **New look for the Configuration Tool.** Every page, dialog and message now follows the Windows
+  Settings app: Fluent controls, settings in cards with a short description, longer explanations
+  behind an (i), and status shown in info bars. Access Control and Servers & TLS open into
+  sub-pages in the sidebar. Lists have check boxes for selecting several rows, with Add, Edit,
+  Remove, Enable and Disable in a bar above them. Dialogs open inside the window. The software
+  update check moved from Status to the new **About** page.
+
+### Added
+
+- **Search in the title bar.** Finds individual settings while you type; choosing one opens the
+  page, unfolds the setting and highlights it briefly.
+
 ## 1.6.1.1151 — 2026-12-11
 
 ### Added

@@ -103,7 +103,7 @@ account, and are **not** removed when you uninstall the program.
 ## Which settings require a service restart?
 
 SMTP listeners, the SMTP banner, max message size, the TLS certificate, the mail directory, and the
-polling interval. The toolbar shows a *“Restart required”* badge; everything else applies
+polling interval. The save bar at the bottom of the window shows a *“Restart required”* badge; everything else applies
 immediately.
 
 ## Should I use a client secret or a certificate for Microsoft 365?

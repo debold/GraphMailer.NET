@@ -91,6 +91,7 @@ $SiteMap = @(
     @{ Group = 'Monitoring';      Path = 'monitoring/logs.md';                Title = 'Logs' }
     @{ Group = 'Reference';       Path = 'reference/troubleshooting.md';      Title = 'Troubleshooting' }
     @{ Group = 'Reference';       Path = 'reference/faq.md';                  Title = 'FAQ' }
+    @{ Group = 'Reference';       Path = 'reference/about.md';                Title = 'About' }
     @{ Group = 'Reference';       Path = 'reference/glossary.md';             Title = 'Glossary' }
 )
 

@@ -38,4 +38,4 @@ One page per screen in the ConfigTool, in the same order as the app's sidebar:
 
 ## Reference
 
-- [Troubleshooting](reference/troubleshooting.md) · [FAQ](reference/faq.md) · [Glossary](reference/glossary.md)
+- [Troubleshooting](reference/troubleshooting.md) · [FAQ](reference/faq.md) · [Glossary](reference/glossary.md) · [About](reference/about.md)

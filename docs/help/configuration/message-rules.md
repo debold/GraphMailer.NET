@@ -48,15 +48,16 @@ further down sees the message as the rules above it left it.
 | Column | Meaning |
 |---|---|
 | **#** | Position, which is the evaluation order |
-| **On** | A disabled rule is skipped entirely |
+| **Enabled** | A disabled rule is skipped entirely |
 | **Name** | Identifies the rule in the log and in the statistics |
 | **Mode** | `Audit` or `Enforce` — see below |
 | **When** | How the conditions are combined, or "every message" when there are none |
-| **Actions** | What the rule does, in order |
-| **Notes** | ⚠ an action may not have the effect it sounds like · ■ no rule below this one runs for a matching message |
-| **Hits (30 d)** | How often the rule has fired in the last 30 days |
+| **Actions** | What the rule does, in order. ⚠ marks an action that may not have the effect it sounds like; *then stop processing rules* means no rule below this one runs for a matching message |
+| **Hits (30 days)** | How often the rule has fired in the last 30 days |
 
-Use **▲** and **▼** to reorder, **✎** to edit, **✕** to delete. **Duplicate** copies the selected
+Select rules with the check boxes on the left and use the bar above the list: **Add rule**,
+**Edit** (or double-click a row), **Duplicate**, **Remove**, **Enable** / **Disable** (all selected
+rules), **Move up** / **Move down**, **Test rules** and **Refresh hits**. **Duplicate** copies the selected
 rule as a disabled Audit-mode variant, which is how you try out a change without touching the
 original.
 

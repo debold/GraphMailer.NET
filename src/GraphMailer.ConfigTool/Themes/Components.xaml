@@ -23,9 +23,6 @@
                     xmlns:h="clr-namespace:GraphMailer.ConfigTool.Helpers">
 
     <!-- ── Text roles ────────────────────────────────────────────────────── -->
-    <Style x:Key="Text.PageTitle" TargetType="TextBlock" BasedOn="{StaticResource SubtitleTextBlockStyle}">
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
-    </Style>
     <Style x:Key="Text.CardTitle" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
@@ -46,10 +43,6 @@
     <Style x:Key="Text.FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
         <Setter Property="Margin" Value="0,0,0,4"/>
-    </Style>
-    <!-- Big number on a summary tile. -->
-    <Style x:Key="Text.Metric" TargetType="TextBlock" BasedOn="{StaticResource SubtitleTextBlockStyle}">
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
     </Style>
 
     <!-- ── Icon ──────────────────────────────────────────────────────────── -->
@@ -73,11 +66,6 @@
     <!-- Card with the standard inner padding and the gap to the next card. -->
     <Style x:Key="Card.Padded" TargetType="Border" BasedOn="{StaticResource Card}">
         <Setter Property="Padding" Value="{DynamicResource Layout.CardPadding}"/>
-        <Setter Property="Margin" Value="{DynamicResource Layout.SectionGap}"/>
-    </Style>
-    <!-- Frame around a DataGrid: the grid draws its own rows edge to edge. -->
-    <Style x:Key="Card.Table" TargetType="Border" BasedOn="{StaticResource Card}">
-        <Setter Property="Padding" Value="0,4,0,4"/>
         <Setter Property="Margin" Value="{DynamicResource Layout.SectionGap}"/>
     </Style>
     <!-- Title strip at the top of a Card (Card without padding, header, then content). -->
@@ -123,25 +111,6 @@
     </Style>
     <Style x:Key="Badge.Critical" TargetType="Border" BasedOn="{StaticResource Badge.Base}">
         <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
-    </Style>
-
-    <!-- ── InfoBar (message inside a page or card) ───────────────────────── -->
-    <Style x:Key="InfoBar.Base" TargetType="Border">
-        <Setter Property="CornerRadius" Value="{DynamicResource Shape.Control}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
-        <Setter Property="Padding" Value="12,10,12,10"/>
-        <Setter Property="Background" Value="{DynamicResource SystemFillColorAttentionBackgroundBrush}"/>
-    </Style>
-    <Style x:Key="InfoBar.Info" TargetType="Border" BasedOn="{StaticResource InfoBar.Base}"/>
-    <Style x:Key="InfoBar.Success" TargetType="Border" BasedOn="{StaticResource InfoBar.Base}">
-        <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBackgroundBrush}"/>
-    </Style>
-    <Style x:Key="InfoBar.Warning" TargetType="Border" BasedOn="{StaticResource InfoBar.Base}">
-        <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}"/>
-    </Style>
-    <Style x:Key="InfoBar.Critical" TargetType="Border" BasedOn="{StaticResource InfoBar.Base}">
-        <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}"/>
     </Style>
 
     <!-- ── Navigation item ───────────────────────────────────────────────── -->
@@ -1636,28 +1605,10 @@
         </Style.Triggers>
     </Style>
 
-    <!-- ══ Metrics: KPI cards, chart cards, time range ══════════════════════ -->
-    <Style x:Key="Card.Kpi" TargetType="Border" BasedOn="{StaticResource Card}">
-        <Setter Property="Padding" Value="16,12,16,12"/>
-    </Style>
+    <!-- ══ Metrics: chart cards, time range ══════════════════════ -->
     <Style x:Key="Text.KpiValue" TargetType="TextBlock" BasedOn="{StaticResource SubtitleTextBlockStyle}">
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
         <Setter Property="Margin" Value="0,4,0,0"/>
-    </Style>
-    <Style x:Key="Text.KpiValue.Accent" TargetType="TextBlock" BasedOn="{StaticResource Text.KpiValue}">
-        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
-    </Style>
-    <Style x:Key="Text.KpiValue.Success" TargetType="TextBlock" BasedOn="{StaticResource Text.KpiValue}">
-        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}"/>
-    </Style>
-    <Style x:Key="Text.KpiValue.Warning" TargetType="TextBlock" BasedOn="{StaticResource Text.KpiValue}">
-        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}"/>
-    </Style>
-    <Style x:Key="Text.KpiValue.Critical" TargetType="TextBlock" BasedOn="{StaticResource Text.KpiValue}">
-        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
-    </Style>
-    <Style x:Key="Text.KpiValue.Secondary" TargetType="TextBlock" BasedOn="{StaticResource Text.KpiValue}">
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
     </Style>
     <Style x:Key="Text.KpiCaption" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
@@ -1734,10 +1685,6 @@
         </Setter>
     </Style>
 
-    <!-- Status badge next to a Text.SectionHeader (same margins, so both centre on one line). -->
-    <Style x:Key="StatusBadge.SectionHeader" TargetType="c:StatusBadge" BasedOn="{StaticResource {x:Type c:StatusBadge}}">
-        <Setter Property="Margin" Value="12,16,0,8"/>
-    </Style>
     <!-- Section description under a Text.SectionHeader. -->
     <Style x:Key="Text.SectionDescription" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>

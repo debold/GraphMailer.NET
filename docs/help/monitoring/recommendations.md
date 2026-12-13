@@ -40,8 +40,8 @@ CONFIGURATION
   💾 Backup & Restore ①
 ```
 
-A page badge is coloured by the **most-severe** open suggestion on that page (High peach, Medium
-yellow, Low blue — the same bordered-pill style as the toolbar's *Unsaved changes* badge), so the
+A page badge is coloured by the **most-severe** open suggestion on that page (High in the warning colour,
+Medium and Low in blue), so the
 worst item is never hidden behind a lower one. Like the count on **Recommendations**, these badges
 reflect what is **saved** on disk, so they clear when you save the setting that resolves the
 suggestion.

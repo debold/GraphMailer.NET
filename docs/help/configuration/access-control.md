@@ -4,6 +4,9 @@ This is the **Access Control** page of the Configuration Tool. It decides **who*
 through GraphMailer and **which addresses** they may use — SMTP user accounts, allow/block lists
 for senders and recipients, and optional validation of senders against your Microsoft 365 tenant.
 
+In the sidebar, **Access Control** opens into five pages: **SMTP users**, **Sender lists**,
+**Recipient lists**, **Sender validation** and **Sender routing**. The sections below follow them.
+
 > [!NOTE]
 > Changes on this page apply to the running service **without a restart**. They affect mail
 > accepted after you save.
@@ -14,7 +17,7 @@ Accounts that clients use to authenticate (SMTP AUTH). Whether authentication is
 demanded is set per listener on the [Servers & TLS](servers-tls.md) page (Auth = `None` /
 `Optional` / `Required`).
 
-Use **+ Add User**, **✎** edit, or **✕** remove. Each user has:
+Select one or more rows with the check boxes on the left. The bar above the list has **Add**, **Edit** (one row, or double-click it) and **Remove** (all selected rows); **Enable** / **Disable** switch all selected accounts. Each user has:
 
 | Field | Meaning |
 |---|---|

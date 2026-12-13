@@ -1,5 +1,8 @@
 # Servers & TLS
 
+In the sidebar, **Servers & TLS** opens into two pages: **Listeners** (ports, encryption and limits)
+and **Certificate** (the TLS certificate the listeners present).
+
 This is the **Servers & TLS** page of the Configuration Tool. It controls how applications connect
 to GraphMailer over SMTP: which ports it listens on, whether those connections are encrypted, the
 TLS certificate it presents, and the maximum message size.
@@ -20,7 +23,7 @@ matching the industry-standard SMTP ports:
 | `465` | SMTPS (Implicit TLS) | Implicit TLS | Optional | Encrypted from the first byte |
 | `587` | Submission (STARTTLS) | STARTTLS | Optional | Upgrades to TLS after connecting |
 
-Use **+ Add Listener**, the **✎** edit button, or the **✕** remove button to manage them. Each
+The listeners are on the **Servers & TLS › Listeners** page. Select one or more rows with the check boxes on the left. The bar above the list has **Add**, **Edit** (one row, or double-click it) and **Remove** (all selected rows). Each
 listener has these fields:
 
 | Field | Meaning |

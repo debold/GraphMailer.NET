@@ -57,7 +57,8 @@ are **not** affected by the admin-notification one below.
 ## Admin Recipients
 
 The email addresses that receive **all** system notification emails (alerts, NDR admin copies, the
-periodic report). Add one or more with **+ Add**. With no recipients configured, GraphMailer has
+periodic report). Open **Admin recipients** and add one or more with **Add**; the bubble in its
+header shows how many there are. With no recipients configured, GraphMailer has
 nowhere to send alerts.
 
 ## Admin Notifications
