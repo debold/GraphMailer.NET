@@ -78,4 +78,34 @@ public sealed partial class StyleLintTests
     [Fact]
     public void The_legacy_dictionary_stays_gone()
         => File.Exists(Path.Combine(ConfigToolDir(), "Themes", "Legacy.xaml")).Should().BeFalse();
+
+    [GeneratedRegex("""x:Key="(?<key>[^"]+)"[^>]*>""")]
+    private static partial Regex ResourceKey();
+
+    [GeneratedRegex("""\{StaticResource (?<key>[^}\s]+)\}""")]
+    private static partial Regex StaticReference();
+
+    /// <summary>
+    /// A StaticResource inside a theme dictionary only sees keys defined above it (and in the
+    /// dictionaries merged before it). A reference to a key further down fails when the style is
+    /// first used, which breaks every window, so it is caught here instead.
+    /// </summary>
+    [Fact]
+    public void Theme_resources_are_defined_before_they_are_used()
+    {
+        var found = new List<string>();
+        foreach (var file in Directory.GetFiles(Path.Combine(ConfigToolDir(), "Themes"), "*.xaml"))
+        {
+            // Comments blanked out (line breaks kept): usage examples in them are not references.
+            var text = Regex.Replace(File.ReadAllText(file), "<!--.*?-->",
+                c => Regex.Replace(c.Value, "[^\n]", " "), RegexOptions.Singleline);
+            var definedAt = new Dictionary<string, int>();
+            foreach (Match k in ResourceKey().Matches(text))
+                definedAt.TryAdd(k.Groups["key"].Value, k.Index);
+            foreach (Match r in StaticReference().Matches(text))
+                if (definedAt.TryGetValue(r.Groups["key"].Value, out var at) && at > r.Index)
+                    found.Add($"{Path.GetFileName(file)}:{LineOf(text, r.Index)} {r.Groups["key"].Value}");
+        }
+        found.Should().BeEmpty("a StaticResource must come after the key it names");
+    }
 }

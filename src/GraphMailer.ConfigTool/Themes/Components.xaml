@@ -183,14 +183,6 @@
     <Style x:Key="Logo.MD.Large" TargetType="Path" BasedOn="{StaticResource Logo.MD}">
         <Setter Property="Height" Value="36"/>
     </Style>
-    <!-- Link to the author's website at the very bottom of the navigation pane: small logo plus
-         the domain, quiet like the service status above it. Hidden while the pane is collapsed. -->
-    <Style x:Key="Nav.Brand" TargetType="Button" BasedOn="{StaticResource Button.Subtle}">
-        <Setter Property="HorizontalAlignment" Value="Left"/>
-        <Setter Property="Margin" Value="8,0,8,8"/>
-        <Setter Property="Padding" Value="8,6"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
-    </Style>
     <Style x:Key="Nav.BrandLogo" TargetType="Path" BasedOn="{StaticResource Logo.MD}">
         <Setter Property="Height" Value="11"/>
         <Setter Property="Fill" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
@@ -342,6 +334,15 @@
         <Setter Property="BorderBrush" Value="Transparent"/>
         <Setter Property="Padding" Value="6"/>
         <Setter Property="MinWidth" Value="0"/>
+    </Style>
+
+    <!-- Link to the author's website at the very bottom of the navigation pane: small logo plus
+         the domain, quiet like the service status above it. Hidden while the pane is collapsed. -->
+    <Style x:Key="Nav.Brand" TargetType="Button" BasedOn="{StaticResource Button.Subtle}">
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="Margin" Value="8,0,8,8"/>
+        <Setter Property="Padding" Value="8,6"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
     </Style>
 
     <!-- ── Dialog layout ─────────────────────────────────────────────────── -->
