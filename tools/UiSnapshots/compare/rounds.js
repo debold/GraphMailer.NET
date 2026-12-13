@@ -38,4 +38,6 @@ window.ROUNDS = [
     "dialoge/rule/", "dialoge/rule-condition/", "dialoge/rule-action/", "dialoge/rule-tester/" ] },
   { key: "r7", label: "Runde 7", title: "Absender-Verzeichnis und Entra-Einrichtung", items: [
     "dialoge/sender-directory/", "dialoge/entra-setup/" ] },
+  { key: "r8", label: "Runde 8", title: "Suche in der Titelleiste, Entra-Einrichtung im Ablauf", items: [
+    "seiten/search/", "dialoge/entra-setup/" ] },
 ];

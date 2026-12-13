@@ -158,6 +158,17 @@ typing. Choosing one opens the page, scrolls to the setting and briefly highligh
 mechanism as the recommendation links). A central settings index (title, keywords, page, anchor)
 backs it, and a unit test checks that every anchor exists.
 
+- Index: `Helpers/SettingsIndex.cs`. One entry per page and per SettingsCard (header, description,
+  page, sidebar entry, page type, `x:Name` of a control in the card). **Add an entry when you add
+  a setting**; `SettingsIndexTests` fails if a sidebar entry or anchor does not exist.
+- Ranking: title starts with the query, then all words in the title, then title + page, then
+  description. Pages come before their settings. At most 8 suggestions.
+- Flyout: `Card.Flyout` + `List.Suggestions` (title, page below; selected row has the accent
+  bar), `Text.SuggestionsEmpty` for "No results found". Up/Down moves, Enter opens, Esc closes the
+  flyout and then clears the box.
+- Reveal: `Helpers/SettingReveal.cs` opens the expanders around the anchor, scrolls the card to
+  the top (12 px gap) and tints it in the accent colour for about two seconds.
+
 ## About page
 
 At the bottom of the navigation. It shows:

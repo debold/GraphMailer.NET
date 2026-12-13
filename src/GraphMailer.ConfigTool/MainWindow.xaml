@@ -94,13 +94,28 @@
                                 <TextBox x:Name="SearchBox"
                                          Style="{StaticResource SearchBox}"
                                          h:Placeholder.Text="Search settings"
-                                         KeyDown="SearchBox_KeyDown"/>
+                                         TextChanged="SearchBox_TextChanged"
+                                         PreviewKeyDown="SearchBox_PreviewKeyDown"
+                                         LostKeyboardFocus="SearchBox_LostKeyboardFocus"/>
                                 <Path Style="{StaticResource IconPath}"
                                       Data="{StaticResource Icon.Search}"
                                       Fill="{DynamicResource TextFillColorSecondaryBrush}"
                                       HorizontalAlignment="Right"
                                       Margin="0,0,10,0"
                                       IsHitTestVisible="False"/>
+                                <Popup x:Name="SearchPopup" PlacementTarget="{Binding ElementName=SearchBox}"
+                                       Placement="Bottom" VerticalOffset="2" HorizontalOffset="-8"
+                                       StaysOpen="True" AllowsTransparency="True" PopupAnimation="Fade"
+                                       Width="376">
+                                        <Border Style="{StaticResource Card.Flyout}">
+                                                <StackPanel>
+                                                        <ListBox x:Name="SearchResults" Style="{StaticResource List.Suggestions}"
+                                                                 PreviewMouseLeftButtonUp="SearchResults_Click"/>
+                                                        <TextBlock x:Name="SearchEmpty" Style="{StaticResource Text.SuggestionsEmpty}"
+                                                                   Text="No results found" Visibility="Collapsed"/>
+                                                </StackPanel>
+                                        </Border>
+                                </Popup>
                         </Grid>
 
                         <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Top"

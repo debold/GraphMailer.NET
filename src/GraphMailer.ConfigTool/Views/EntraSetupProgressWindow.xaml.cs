@@ -361,6 +361,17 @@ public partial class EntraSetupProgressWindow : ContentDialogWindow
             }
     }
 
+    /// <summary>Screenshots only: the steps, to put them into a state without signing in.</summary>
+    internal IReadOnlyList<SetupStepViewModel> Steps => _steps;
+
+    /// <summary>Screenshots only: the end of a run as the user sees it.</summary>
+    internal void ShowFinished(string message, bool isError)
+    {
+        ShowResult(message, isError);
+        CancelButton.Visibility = Visibility.Collapsed;
+        CloseButton.Visibility = Visibility.Visible;
+    }
+
     private void ShowResult(string message, bool isError, bool cancelled = false)
     {
         ResultBar.Severity = isError ? Severity.Critical : cancelled ? Severity.Warning : Severity.Success;

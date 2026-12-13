@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using GraphMailer.ConfigTool;
 using GraphMailer.ConfigTool.Controls;
 using GraphMailer.ConfigTool.Services;
 using GraphMailer.ConfigTool.Views;
@@ -38,6 +39,7 @@ internal static class Catalog
         yield return Page("Messages", "messages", "Messages", 3000, MessageDetails);
         yield return Page("Logs", "logs", "Logs", 2500, LogDetails);
         yield return Page("About", "about", "About");
+        yield return new Scene("seiten/search", Pages, "Suche in der Titelleiste", SearchScene);
 
         // ── Dialogs ───────────────────────────────────────────────────────────
         const string senderHint = "Exact address: user@domain.com\nAll addresses at a domain: @domain.com";
@@ -117,8 +119,46 @@ internal static class Catalog
         yield return Dialog("sender-directory", "Absender-Verzeichnis", (ctx, s) =>
             ctx.CaptureDialog(s, new SenderDirectoryWindow(), settleMs: 1000));
         yield return Dialog("entra-setup", "Entra-Einrichtung (Assistent)", (ctx, s) =>
-            ctx.CaptureDialog(s, new EntraSetupProgressWindow("GraphMailer Relay") { StartOnLoad = false },
-                note: "Ausgangszustand vor der Anmeldung; der Assistent selbst läuft hier nicht."));
+        {
+            // The wizard does not run here: each variant puts the steps into a state by hand.
+            static EntraSetupProgressWindow Wizard(Action<IReadOnlyList<SetupStepViewModel>> set)
+            {
+                var w = new EntraSetupProgressWindow("GraphMailer Relay") { StartOnLoad = false };
+                set(w.Steps);
+                return w;
+            }
+            ctx.CaptureDialog(s, Wizard(_ => { }), note: "Ausgangszustand vor der Anmeldung.");
+            ctx.CaptureDialog(s, Wizard(st =>
+            {
+                st[0].State = SetupStepState.Running;
+                st[0].Detail = "A browser window opened. Sign in there with an administrator account.";
+                st[0].Countdown = "Waiting for sign-in · 4:32 left";
+                st[0].LoginUrl = "https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize?client_id=…";
+            }), "sign-in", "Anmeldung läuft");
+            ctx.CaptureDialog(s, Wizard(st =>
+            {
+                st[0].State = SetupStepState.Done; st[0].Detail = "Signed in as admin@contoso.onmicrosoft.com";
+                st[1].State = SetupStepState.Done; st[1].Detail = "Found \"GraphMailer Relay\", reusing it";
+                st[2].State = SetupStepState.Running;
+                st[2].DecisionText = "An existing certificate is still valid for 312 days:\nCN=GraphMailer Relay\nThumbprint: 3F2A…9C1D\n\nKeep the existing certificate, or generate a new one?";
+                st[2].DecisionPending = true;
+            }), "certificate", "Zertifikat behalten oder ersetzen");
+            ctx.CaptureDialog(s, Wizard(st =>
+            {
+                foreach (var step in st) { step.State = SetupStepState.Done; }
+                st[0].Detail = "Signed in as admin@contoso.onmicrosoft.com";
+                st[2].State = SetupStepState.Skipped; st[2].Detail = "Kept the existing certificate";
+                st[5].Detail = "Mail.Send, Mail.ReadWrite, User.Read.All, Group.Read.All, Domain.Read.All";
+            }), "done", "Fertig", prepare: w => ((EntraSetupProgressWindow)w).ShowFinished("Completed successfully.", isError: false));
+            ctx.CaptureDialog(s, Wizard(st =>
+            {
+                st[0].State = SetupStepState.Done; st[0].Detail = "Signed in as user@contoso.onmicrosoft.com";
+                st[1].State = SetupStepState.Done;
+                st[2].State = SetupStepState.Done;
+                st[3].State = SetupStepState.Error;
+                st[3].Detail = "Insufficient privileges to complete the operation. Sign in with Application Administrator or Global Administrator.";
+            }), "error", "Fehler", prepare: w => ((EntraSetupProgressWindow)w).ShowFinished("Insufficient privileges to complete the operation.", isError: true));
+        });
         yield return Dialog("migration-info", "Konfiguration migriert", (ctx, s) =>
             ctx.CaptureDialog(s, new MigrationInfoDialog(4, 5, @"C:\ProgramData\GraphMailer\config\graphmailer.json.v4.bak")));
 
@@ -193,6 +233,45 @@ internal static class Catalog
         yield return Box("messages/retry-failed", "Zustellung wiederholen: Fehler",
             "Could not send the messages back to the queue:\nAccess to the path 'C:\\ProgramData\\GraphMailer\\mail\\queue' is denied.",
             "Retry delivery", OK, E);
+    }
+
+    /// <summary>Title-bar search: suggestions, no results, and a chosen setting highlighted.</summary>
+    private static void SearchScene(SceneContext ctx, Scene s)
+    {
+        ctx.Navigate("Status");
+        var main = ctx.Main;
+        var box = (TextBox)main.FindName("SearchBox");
+        var popup = (System.Windows.Controls.Primitives.Popup)main.FindName("SearchPopup");
+
+        void Type(string text)
+        {
+            box.Text = text;
+            popup.IsOpen = true;   // the box has no keyboard focus in the renderer
+            ctx.Pump(400);
+        }
+
+        Type("timeout");
+        ctx.CaptureMainWithPopups(s, "suggestions", "Vorschläge beim Tippen (\"timeout\")");
+        Type("retention");
+        ctx.CaptureMainWithPopups(s, "suggestions-2", "Vorschläge (\"retention\")");
+        Type("xyz");
+        ctx.CaptureMainWithPopups(s, "no-results", "Keine Treffer");
+
+        // Choose a setting on a collapsed part of a page: the page opens, the group expands,
+        // the card scrolls to the top and is tinted for a moment.
+        Type("backups to keep");
+        var results = (ListBox)main.FindName("SearchResults");
+        if (results.Items.Count > 0)
+        {
+            typeof(MainWindow).GetMethod("OpenSearchResult",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .Invoke(main, [results.Items[0]]);
+            ctx.Pump(300);
+            ctx.CaptureMain(s, "revealed", "Auswahl: Seite geöffnet, Einstellung hervorgehoben");
+        }
+        box.Text = "";
+        popup.IsOpen = false;
+        ctx.Pump(200);
     }
 
     // ── Builders ──────────────────────────────────────────────────────────────
