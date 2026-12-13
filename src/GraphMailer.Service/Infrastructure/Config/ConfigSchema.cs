@@ -17,7 +17,7 @@ namespace GraphMailer.Service.Infrastructure.Config;
 internal static class ConfigSchema
 {
     /// <summary>Config schema version understood by this build.</summary>
-    internal const int Current = 13;
+    internal const int Current = 14;
 
     internal const string VersionKey = "SchemaVersion";
 
@@ -48,7 +48,8 @@ internal static class ConfigSchema
         if (from < 11) MigrateTo11(root);
         if (from < 12) MigrateTo12(root);
         if (from < 13) MigrateTo13(root);
-        // if (from < 14) MigrateTo14(root);   // future steps go here, in order
+        if (from < 14) MigrateTo14(root);
+        // if (from < 15) MigrateTo15(root);   // future steps go here, in order
 
         root[VersionKey] = Current;
         return true;
@@ -257,6 +258,20 @@ internal static class ConfigSchema
     /// records which shape wrote the file.
     /// </summary>
     private static void MigrateTo13(JsonObject root)
+    {
+        // Intentionally empty: purely additive schema change.
+        _ = root;
+    }
+
+    /// <summary>
+    /// v13 → v14: additive only — <c>Smtp.IdleTimeoutSeconds</c> (default 300) and
+    /// <c>Smtp.SessionTimeoutSeconds</c> (default 600) make the SMTP timeouts configurable.
+    /// Older files without the keys are already valid: the options binder falls back to the
+    /// defaults. The idle default equals the SmtpServer library's built-in five minutes; the
+    /// session default deliberately replaces the library's two minutes, which ended slow clients
+    /// mid-session. Nothing is written; the version bump records which shape wrote the file.
+    /// </summary>
+    private static void MigrateTo14(JsonObject root)
     {
         // Intentionally empty: purely additive schema change.
         _ = root;

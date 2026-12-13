@@ -12,6 +12,9 @@ using GraphMailer.Service.Services.Advisor;
 
 namespace GraphMailer.ConfigTool.Views;
 
+/// <summary>The Servers &amp; TLS sub-pages in the navigation.</summary>
+internal enum SmtpSection { Listeners, Certificate }
+
 public partial class SmtpPage : UserControl
 {
     private readonly Action _markDirty;
@@ -33,7 +36,22 @@ public partial class SmtpPage : UserControl
         _markDirty = markDirty;
         InitializeComponent();
         ListenersGrid.ItemsSource = _listeners;
+        LoadServerCertificates();
+    }
+
+    /// <summary>Shows one sub-page (the sidebar entry under Servers &amp; TLS).</summary>
+    internal SmtpPage Show(SmtpSection section)
+    {
+        SectionListeners.Visibility = section == SmtpSection.Listeners ? Visibility.Visible : Visibility.Collapsed;
+        SectionCertificate.Visibility = section == SmtpSection.Certificate ? Visibility.Visible : Visibility.Collapsed;
+        Scroller.ScrollToTop();
+        return this;
+    }
+
+    private void LoadServerCertificates()
+    {
         LoadCertificates(TlsCertList);
+        TlsCertEmpty.Visibility = TlsCertList.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private Action? _openRecommendations;
@@ -69,6 +87,8 @@ public partial class SmtpPage : UserControl
 
         MaxSizeMb.Text = (doc.Smtp.MaxSizeBytes / 1_048_576).ToString();
         MaxRecipients.Text = doc.Smtp.MaxRecipients.ToString();
+        IdleTimeoutSeconds.Text = doc.Smtp.IdleTimeoutSeconds.ToString();
+        SessionTimeoutSeconds.Text = doc.Smtp.SessionTimeoutSeconds.ToString();
         SmtpBanner.Text = string.IsNullOrWhiteSpace(doc.Smtp.Banner) ? "GraphMailer" : doc.Smtp.Banner;
 
         // Re-select saved TLS certificate by CN
@@ -105,6 +125,8 @@ public partial class SmtpPage : UserControl
         doc.Smtp.MaxRecipients = int.TryParse(MaxRecipients.Text, out var rcpt) && rcpt is >= 1 and <= 1000
             ? rcpt
             : 500;
+        (doc.Smtp.IdleTimeoutSeconds, doc.Smtp.SessionTimeoutSeconds) =
+            SmtpTimeoutInput.Parse(IdleTimeoutSeconds.Text, SessionTimeoutSeconds.Text);
         doc.Smtp.Banner = string.IsNullOrWhiteSpace(SmtpBanner.Text) ? "GraphMailer" : SmtpBanner.Text.Trim();
 
         if (TlsCertList.SelectedItem is CertItem cert)
@@ -157,7 +179,7 @@ public partial class SmtpPage : UserControl
 
     private void EditListener_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button btn || btn.DataContext is not ListenerRow row) return;
+        if (ListSelection.Single<ListenerRow>(sender, ListenersGrid) is not { } row) return;
         var dlg = new ListenerDialog(
             existing: row,
             validatePort: p => _listeners.Any(r => r != row && r.Port == p) ? $"Port {p} is already used by another listener." : null)
@@ -172,8 +194,33 @@ public partial class SmtpPage : UserControl
 
     private void RemoveListener_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.DataContext is ListenerRow row)
-        { _listeners.Remove(row); _markDirty(); }
+        var targets = ListSelection.Targets<ListenerRow>(sender, ListenersGrid);
+        if (targets.Count == 0) return;
+        foreach (var row in targets) _listeners.Remove(row);
+        _markDirty();
+    }
+
+    private void EnableListeners_Click(object sender, RoutedEventArgs e) => SetListenersEnabled(sender, true);
+
+    private void DisableListeners_Click(object sender, RoutedEventArgs e) => SetListenersEnabled(sender, false);
+
+    /// <summary>Enable / Disable in the command bar: every selected listener at once.</summary>
+    private void SetListenersEnabled(object sender, bool enabled)
+    {
+        var changed = false;
+        foreach (var row in ListSelection.Targets<ListenerRow>(sender, ListenersGrid))
+        {
+            changed |= row.Enabled != enabled;
+            row.Enabled = enabled;
+        }
+        if (changed) _markDirty();
+    }
+
+    private void ListenersGrid_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        // Only a click on a row: not on the header, the scroll bar or the empty area below.
+        if (e.OriginalSource is DependencyObject source && VisualTreeWalk.Ancestor<DataGridRow>(source) is { } row)
+            EditListener_Click(row, e);
     }
 
     private void ListenerEnabled_Changed(object sender, RoutedEventArgs e) => _markDirty();
@@ -182,28 +229,22 @@ public partial class SmtpPage : UserControl
 
     private void TlsCertList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (TlsCertList.SelectedItem is CertItem cert)
-        {
-            TlsCertCn.Text = cert.Subject;
-            TlsCertIssuer.Text = cert.Issuer;
-            TlsCertExpiry.Text = cert.ExpiryText;
-            _markDirty();
-        }
+        if (TlsCertList.SelectedItem is CertItem) _markDirty();
     }
 
     private void RefreshTlsCerts_Click(object sender, RoutedEventArgs e)
-        => LoadCertificates(TlsCertList);
+        => LoadServerCertificates();
 
     private async void CreateSmtpCert_Click(object sender, RoutedEventArgs e)
     {
-        var btn = (Button)sender;
+        var btn = (Controls.AppBarButton)sender;
         btn.IsEnabled = false;
-        btn.Content = "Creating\u2026";
+        btn.Label = "Creating\u2026";
         try
         {
             var subject = await Task.Run(SelfSignedSmtpCertificate.CreateAndInstall);
 
-            LoadCertificates(TlsCertList);
+            LoadServerCertificates();
             foreach (var item in TlsCertList.Items.OfType<CertItem>())
             {
                 if (string.Equals(item.Subject, subject, StringComparison.OrdinalIgnoreCase))
@@ -216,17 +257,17 @@ public partial class SmtpPage : UserControl
                       "The GraphMailer service (LocalSystem) can use the private key as is. " +
                       "If you run the service under a different account, open certlm.msc, right-click the certificate \u2192 All Tasks \u2192 Manage Private Keys and grant that account Read access.";
 
-            MessageBox.Show(msg, "Certificate created", MessageBoxButton.OK, MessageBoxImage.Information);
+            AppMessage.Show(msg, "Certificate created", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
             ConfigToolLog.Error("SmtpPage", ex, "Self-signed certificate creation failed");
-            MessageBox.Show($"Failed to create certificate:\n{ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessage.Show($"Failed to create certificate:\n{ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
             btn.IsEnabled = true;
-            btn.Content = "+ Create self-signed certificate";
+            btn.Label = "Create self-signed";
         }
     }
 
@@ -306,8 +347,19 @@ public class ListenerRow : INotifyPropertyChanged
     public bool Enabled { get => _enabled; set { _enabled = value; OnPropChanged(); } }
     public string Description { get => _description; set { _description = value; OnPropChanged(); } }
     public int Port { get => _port; set { _port = value; OnPropChanged(); } }
-    public string TlsMode { get => _tlsMode; set { _tlsMode = value; OnPropChanged(); } }
-    public string AuthMode { get => _authMode; set { _authMode = value; OnPropChanged(); } }
+    public string TlsMode
+    {
+        get => _tlsMode;
+        set { _tlsMode = value; OnPropChanged(); OnPropChanged(nameof(EncryptionText)); OnPropChanged(nameof(EncryptionSeverity)); }
+    }
+    public string AuthMode { get => _authMode; set { _authMode = value; OnPropChanged(); OnPropChanged(nameof(SignInText)); } }
+
+    /// <summary>Encryption pill: only "No encryption" is a deviation (Caution).</summary>
+    public string EncryptionText => _tlsMode == "None" ? "No encryption" : _tlsMode;
+    public Controls.Severity EncryptionSeverity => _tlsMode == "None" ? Controls.Severity.Warning : Controls.Severity.Neutral;
+
+    /// <summary>Sign-in pill text ("Required", "Optional", "No sign-in").</summary>
+    public string SignInText => _authMode == "None" ? "No sign-in" : _authMode;
 
     public event PropertyChangedEventHandler? PropertyChanged;
     private void OnPropChanged([System.Runtime.CompilerServices.CallerMemberName] string? p = null)
@@ -323,7 +375,7 @@ public class CertItem
         Thumbprint = cert.Thumbprint;
         NotAfter = cert.NotAfter;
         ExpiryText = NotAfter < DateTime.Now
-            ? $"EXPIRED {NotAfter:yyyy-MM-dd}"
+            ? $"Expired {NotAfter:yyyy-MM-dd}"
             : $"Expires {NotAfter:yyyy-MM-dd}";
         IsExpired = NotAfter < DateTime.Now;
     }
@@ -335,5 +387,12 @@ public class CertItem
     public string ExpiryText { get; }
     public bool IsExpired { get; }
 
-    public string ExpiryFg => IsExpired ? "#FFC42B1C" : "#FF616161";
+    /// <summary>Second line in the certificate list.</summary>
+    public string IssuerText => $"Issued by {Issuer}";
+
+    /// <summary>Expiry pill: expired = Critical, within 30 days = Caution, else Neutral.</summary>
+    public Controls.Severity ExpirySeverity =>
+        IsExpired ? Controls.Severity.Critical
+        : NotAfter < DateTime.Now.AddDays(30) ? Controls.Severity.Warning
+        : Controls.Severity.Neutral;
 }

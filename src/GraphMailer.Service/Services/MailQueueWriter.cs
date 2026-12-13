@@ -43,6 +43,23 @@ public sealed class MailMetadata
     public int AttachmentCount { get; set; }
     /// <summary>Approximate total size of all attachments (raw encoded bytes).</summary>
     public long AttachmentBytes { get; set; }
+
+    // Manual retry (ConfigTool, Messages page). Absent in older meta files → null/0/false.
+
+    /// <summary>
+    /// UTC time an operator sent this message back from the failed folder for another try. The
+    /// expiration window starts over from here instead of from <see cref="ReceivedAt"/>.
+    /// </summary>
+    public DateTime? RequeuedAt { get; set; }
+    /// <summary>Windows account that sent the message back, for the message history.</summary>
+    public string? RequeuedBy { get; set; }
+    /// <summary>
+    /// <see cref="RetryCount"/> at the moment the message was sent back: the retry schedule starts
+    /// over with its short transient intervals, while the attempt numbers keep counting.
+    /// </summary>
+    public int RetryCountAtRequeue { get; set; }
+    /// <summary>The service has written the manual retry to the message history.</summary>
+    public bool RequeueRecorded { get; set; }
 }
 
 [JsonSerializable(typeof(MailMetadata))]

@@ -466,7 +466,11 @@ public sealed class ConfigSchemaBindingTests : IDisposable
     {
         _sut.Save(new ConfigDocument
         {
-            Smtp = new() { MaxSizeBytes = 52_428_800, MaxRecipients = 800, Banner = "Relay" }
+            Smtp = new()
+            {
+                MaxSizeBytes = 52_428_800, MaxRecipients = 800, Banner = "Relay",
+                IdleTimeoutSeconds = 900, SessionTimeoutSeconds = 1800,
+            }
         });
 
         var opts = Bind<SmtpOptions>(LoadServiceConfig(), SmtpOptions.SectionName);
@@ -475,6 +479,8 @@ public sealed class ConfigSchemaBindingTests : IDisposable
         opts.MaxRecipients.Should().Be(800,
             "a tenant that raised RecipientLimits must reach the service, not just the ConfigTool");
         opts.Banner.Should().Be("Relay");
+        opts.IdleTimeoutSeconds.Should().Be(900);
+        opts.SessionTimeoutSeconds.Should().Be(1800);
     }
 
     // =========================================================================

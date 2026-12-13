@@ -331,6 +331,7 @@ internal sealed class MetricsService : IMetricsService
                 // First write creates the list entry; later writes only move the status and the
                 // attempt count, and fill fields an earlier writer could not know (a message
                 // queued by an older version reaches the trace only at its first delivery attempt).
+                // 'queued' clears finished_at: a failed message sent back for another try is open again.
                 cmd.CommandText = """
                     INSERT INTO message_traces
                         (message_id, received_at, from_addr, to_addrs, subject, client_ip, size_bytes,
@@ -345,7 +346,7 @@ internal sealed class MetricsService : IMetricsService
                         size_bytes  = CASE WHEN size_bytes = 0 THEN excluded.size_bytes ELSE size_bytes END,
                         status      = COALESCE($status, status),
                         attempts    = COALESCE($attempts, attempts),
-                        finished_at = COALESCE($finished, finished_at),
+                        finished_at = CASE WHEN $status = 'queued' THEN NULL ELSE COALESCE($finished, finished_at) END,
                         updated_at  = $now
                     """;
                 var toAddrs = header.To.Count > 0 ? string.Join(", ", header.To) : null;

@@ -1,9 +1,10 @@
+using GraphMailer.ConfigTool.Controls;
 using System.Net;
 using System.Windows;
 
 namespace GraphMailer.ConfigTool.Views;
 
-public partial class IpEntryDialog : Window
+public partial class IpEntryDialog : ContentDialogWindow
 {
     private readonly Func<string, string?> _validate;
 

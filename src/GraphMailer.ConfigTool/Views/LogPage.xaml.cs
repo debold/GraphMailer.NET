@@ -77,7 +77,7 @@ public partial class LogPage : UserControl
     {
         // The filter is applied while reading rather than afterwards: it is the only way a search
         // can reach entries outside the loaded page, which is the whole point of having one.
-        var level = (LevelFilter.SelectedItem as ComboBoxItem)?.Content as string ?? "All";
+        var level = (LevelFilter.SelectedItem as ComboBoxItem)?.Tag as string ?? "All";
         var component = (ComponentFilter.SelectedItem as ComboBoxItem)?.Content as string ?? "All";
         var search = SearchBox.Text.Trim();
         var predicate = BuildPredicate(level, component, search);
@@ -118,7 +118,7 @@ public partial class LogPage : UserControl
     /// </summary>
     private static Func<LogEntry, bool>? BuildPredicate(string level, string component, string search)
     {
-        var minRank = level == "All" ? -1 : LogFileReader.LevelRank(level.TrimEnd('+'));
+        var minRank = level == "All" ? -1 : LogFileReader.LevelRank(level);
         var byComponent = component != "All";
         var bySearch = search.Length > 0;
 
@@ -133,7 +133,7 @@ public partial class LogPage : UserControl
     /// <summary>
     /// Pushes the loaded entries into the grid. Replacing the ItemsSource drops the selection and
     /// re-applies the column widths declared in XAML — restore both so an auto-refresh does not
-    /// disturb the user (same pattern as the Messages page and the Metrics Activity tab).
+    /// disturb the user (same pattern as the Messages page).
     /// </summary>
     private void ShowEntries()
     {
@@ -185,7 +185,7 @@ public partial class LogPage : UserControl
     }
 
     /// <summary>The search reads files, so it must not fire on every keystroke.</summary>
-    private void Search_Changed(object sender, TextChangedEventArgs e)
+    private void Search_Changed(object sender, RoutedEventArgs e)
     {
         _searchDebounce.Stop();
         _searchDebounce.Start();
@@ -199,12 +199,6 @@ public partial class LogPage : UserControl
     {
         _logLimit += LogFileReader.PageSize;
         LoadData();
-    }
-
-    private void SearchClear_Click(object sender, RoutedEventArgs e)
-    {
-        SearchBox.Clear();      // TextChanged re-runs the (now empty) search
-        SearchBox.Focus();
     }
 
     private void AutoScroll_Changed(object sender, RoutedEventArgs e)
@@ -226,13 +220,14 @@ public partial class LogPage : UserControl
     {
         if (LogGrid.SelectedItem is not LogEntry row)
         {
-            LogDetails.Visibility = Visibility.Collapsed;
+            ShowDetailsPane(false);
             return;
         }
 
-        LogDetails.Visibility = Visibility.Visible;
+        ShowDetailsPane(true);
         DetailTimestamp.Text = Show(row.TimeLocal);
         DetailLevel.Text = Show(row.Level);
+        DetailLevel.Severity = row.LevelSeverity;
         DetailComponent.Text = Show(row.Component);
 
         // Body: message + any continuation lines (stack traces)
@@ -243,6 +238,15 @@ public partial class LogPage : UserControl
         DetailText.Text = string.IsNullOrEmpty(continuation)
             ? Show(row.Message)
             : row.Message + "\n\n" + continuation;
+    }
+
+    /// <summary>Shows or hides the details pane under the list.</summary>
+    private void ShowDetailsPane(bool show)
+        => LogDetails.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+
+    private void CopyEntry_Click(object sender, RoutedEventArgs e)
+    {
+        if (LogGrid.SelectedItem is LogEntry row) CopyToClipboard(row.RawLine);
     }
 
     /// <summary>Empty fields become an em dash, so every row keeps its place in the raster.</summary>
@@ -291,8 +295,8 @@ public partial class LogPage : UserControl
         foreach (var ip in addresses)
         {
             menu.Items.Add(new Separator());
-            menu.Items.Add(FilterItem($"Add {ip} to whitelist…", ip, blacklist: false));
-            menu.Items.Add(FilterItem($"Add {ip} to blacklist…", ip, blacklist: true));
+            menu.Items.Add(FilterItem($"Allow {ip} (IP filtering)…", ip, blacklist: false));
+            menu.Items.Add(FilterItem($"Block {ip} (IP filtering)…", ip, blacklist: true));
         }
     }
 

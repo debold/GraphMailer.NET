@@ -1,6 +1,6 @@
 # GraphMailer.NET – Test Documentation
 
-**Total: 2164 tests** (2071 unit · 93 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-11-20
+**Total: 2221 tests** (2122 unit · 99 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-12-11
 
 > **Maintenance rule**: Every new test must be documented in this file before the PR/commit is considered complete.  
 > Add a row to the matching section. If a new section is needed, follow the existing heading pattern.
@@ -205,6 +205,11 @@ password. Every branch decides whether a password is written to disk. The tests 
 | `Validate_DefaultMaxRecipients_Is500` | Untouched `SmtpOptions` | `MaxRecipients == 500` — matches Exchange Online's own default, so making it configurable changed no behaviour |
 | `ExchangeOnlineMaxBytes_Is150Mb` | Constant value check | `SmtpOptionsValidator.ExchangeOnlineMaxBytes == 150 * 1024 * 1024` |
 | `RecipientRange_MatchesMicrosoftLimits` | Constant value check | `MinRecipients == 1`, `MaxRecipients == 1000` |
+| `Defaults_IdleTimeout300_SessionTimeout600` | Untouched `SmtpOptions` | `IdleTimeoutSeconds == 300` (RFC 5321, library default), `SessionTimeoutSeconds == 600`; validation succeeds |
+| `Validate_TimeoutsInRange_Succeed` (Theory, 4 cases) | 30/60, 300/600, 600/600, 3600/7200 | Each succeeds — equal values are allowed |
+| `Validate_IdleTimeoutOutOfRange_Fails` (Theory, 4 cases) | `IdleTimeoutSeconds` = 29, 0, -1, 3601 | Fails; message contains `"IdleTimeoutSeconds"` |
+| `Validate_SessionTimeoutOutOfRange_Fails` (Theory, 2 cases) | `SessionTimeoutSeconds` = 59, 7201 | Fails; message contains `"SessionTimeoutSeconds"` |
+| `Validate_SessionTimeoutBelowIdleTimeout_Fails` | Idle 900, session 600 | Fails — every waiting client would hit the session limit first |
 
 ---
 
@@ -1363,6 +1368,11 @@ synced when it is.
 | `EffectiveSslProtocols_HostWithoutTls13_OffersTls12Only` | Older Windows build (Schannel without TLS 1.3) | `Tls12` — no protocol flag its Schannel does not know |
 | `EffectiveSslProtocols_NeverOffersAnythingBelowTls12` (Theory) | Both host capabilities | No SSL 2/3, TLS 1.0/1.1 bit ever set — the 1.2 floor is why the OS default (`SslProtocols.None`) is not used |
 | `EffectiveSslProtocols_OnThisHost_MatchesItsOsCapability` | Parameterless overload vs. the build-number probe | Both agree — guards the OS check itself |
+| `IsServerClose_IdleTimeoutReply_IsRecognised` | `221 Timeout while waiting for input.` with quit | Recognised as the server's idle-timeout close |
+| `IsServerClose_OrdinaryErrorReply_IsNotATimeout` | Same text without quit; other reply code; other text | Not reported as a timeout |
+| `DescribeIdleTimeout_NamesSecondsAndSetting` | 300 s | Reason names `300 s` and `Smtp.IdleTimeoutSeconds` |
+| `DescribeCancellation_SessionLimit_NamesSecondsAndSetting` | Not stopping, 600 s | Reason names `600 s` and `Smtp.SessionTimeoutSeconds` |
+| `DescribeCancellation_ServiceStopping_SaysSo` | Service stopping | `service stopping` |
 
 ---
 
@@ -1441,6 +1451,27 @@ silently. Windows-only. (3 tests)
 | `BuildConfigProtector_CanProtectAfterReturn_NotOnlyUnprotect` | Build the protector, then `Protect` → `Unprotect` | Round-trips (regression: `Protect` used to throw after the provider was disposed) |
 | `BuildConfigProtector_TwoInstances_ShareTheSameKeyRing` | Two independently built protectors (service + ConfigTool) | A value encrypted by one decrypts with the other |
 | `KeyRingUnavailableException_PreservesMessageAndInnerCause` | Construct the exception with a message + inner cause | Both survive, so the ConfigTool message and the service log stay actionable |
+
+---
+### Sender Routing card — ConfigTool (`ConfigTool/SenderRoutingAdvisorTests.cs`)
+
+`SenderRoutingAdvisor` decides what the Sender Routing card on the Access Control page says:
+the status chips of *Routes* and *Relay mailbox*, the relay mailbox error, whether *Accept groups…*
+is available, and the summary *How a sender is routed with these settings*. It mirrors
+`SenderRouter.Resolve`: a routed sender goes through the route's own mailbox, the relay mailbox
+only catches senders without a route. (9 tests)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `RoutesOnly_RelayMailboxIsNotRequired` | Routing on, one route, no relay mailbox | No error, relay chip "Off — routes only" — **regression**: the card used to call the relay mailbox required |
+| `NoRouteAndNoRelay_AsksForOneOfThem` | Routing on, no route, relay blank | Error asking for a route or a relay mailbox, warn chip |
+| `RoutingOff_RaisesNoError` | Master switch off | No error, single summary line "Routing is off" |
+| `InvalidRelayMailbox_IsAnErrorEvenWithRoutes` | Routes present, relay `not-an-address` | Format error, relay unusable |
+| `AcceptOption_NeedsAUsableRelayMailbox` | Routes without relay / routing off / relay set | Accept option available only with routing on and a valid relay mailbox |
+| `AcceptHint_SaysWhenValidationIsOff` | Relay set, sender validation off | Hint says the option has no effect |
+| `Summary_RoutesAndRelayWithAcceptance_DescribesAllThreeWays` | Route + relay + accept, validation on | Route → its mailbox; other groups → accepted, then relay; everyone else → own mailbox with relay fallback |
+| `Summary_RoutesOnly_GroupsWithoutRouteAreRejectedAtMailFrom` | Route, no relay, validation on | Unrouted groups rejected at MAIL FROM, no fallback mentioned |
+| `Summary_AcceptRequestedWithoutRelay_IsTreatedAsOff` | Accept flag still set, relay empty | Summary never claims groups are accepted |
 
 ---
 ### SendAs script generator — ConfigTool (`ConfigTool/SendAsScriptGeneratorTests.cs`)
@@ -1560,6 +1591,25 @@ paths that need no tenant are covered here; acquiring a real token belongs to th
 
 ---
 
+### MailFolderCache — Messages page refresh (`ConfigTool/MailFolderCacheTests.cs`)
+
+The page refreshes every 5 seconds. With the sent archive on, a busy server keeps thousands of
+sidecars, so only new or changed ones may be read again — without missing a change.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Read_SecondTimeWithoutChanges_ParsesNothing` | 20 sidecars read twice | Second read: 20 rows, 0 parsed from disk |
+| `Read_NewSidecar_IsTheOnlyOneParsed` | One sidecar added after the first read | Both rows, 1 parsed |
+| `Read_ChangedSidecar_IsReadAgain` | A queued message's sidecar is rewritten as failed | New status and subject, 1 parsed |
+| `Read_DeletedSidecar_DropsOut` | One of two sidecars deleted | Only the remaining row; the cache holds 1 entry |
+| `Read_MessageFileRemovedLater_LosesItsPath` | `.eml` deleted, sidecar unchanged | `EmlPath` null although the sidecar came from the cache |
+| `Read_CorruptSidecar_IsSkippedAndTriedAgain` | Invalid JSON, later rewritten | Skipped at first, listed once valid — failures are not cached |
+| `Read_OtherFilesInTheFolder_AreIgnored` | `.eml.tmp` and `.txt` next to a sidecar | 1 row, 1 sidecar counted |
+| `Read_ManySidecars_AllArrive` | 300 sidecars on a cold cache (parallel parse) | 300 unique rows, 300 parsed |
+| `Read_MissingFolder_ReturnsEmpty` | Folder does not exist | Empty, no exception |
+
+---
+
 ### WindowPlacementStore — ConfigTool window position (`ConfigTool/WindowPlacementStoreTests.cs`)
 
 | Test | Scenario | Expected result |
@@ -1609,18 +1659,10 @@ paths that need no tenant are covered here; acquiring a real token belongs to th
 | Test | Scenario | Expected result |
 |---|---|---|
 | `Every_target_maps_to_an_existing_sidebar_entry` | Every `RecommendationTarget` | Maps to an `x:Name` that exists on `MainWindow`, so a link never goes nowhere (the Malware Scan links did) |
+| `Every_recommendation_has_an_anchor_on_its_target_page` | Every recommendation in the catalogue | Has an anchor (`*RecBadge`) that exists on its target page, so the link scrolls to the setting instead of leaving the page wherever it was |
+| `Every_target_has_a_page` | Every `RecommendationTarget` | Maps to a ConfigTool page class |
+| `Unknown_recommendation_has_no_anchor` | An id not in the catalogue | `null` — the page then opens at the top |
 | `Targets_map_to_distinct_sidebar_entries` | All targets | No two targets share a sidebar entry |
-
-### ActivityRow search — ConfigTool Metrics page (`ConfigTool/ActivityRowSearchTests.cs`)
-
-| Test | Scenario | Expected result |
-|---|---|---|
-| `Matches_EmptySearch_MatchesEveryRow` | Empty and whitespace-only search term | `true` — an empty box filters nothing |
-| `Matches_TermInAnyDisplayedColumn_ReturnsTrue` (Theory) | Term found in subject / sender / recipient / event / auth user / listener port / detail | `true` for each column |
-| `Matches_IsCaseInsensitive` | `"NIGHTLY"` against subject `"Nightly Backup Report"` | `true` |
-| `Matches_SurroundingWhitespaceIsIgnored` | `"  backup  "` | `true` — the user's search input is trimmed |
-| `Matches_TermInNoColumn_ReturnsFalse` | Term appearing in no column | `false` |
-| `Matches_ErrorDetail_FindsFailedDeliveries` | Error string in the detail column, searched lowercase | `true` — filtering for an error is the main use of the search box |
 
 ---
 
@@ -2289,6 +2331,12 @@ comes from actual `RCPT TO` commands rather than a literal in the test. No tenan
 | `AbortedSession_LogsSummaryWithOutcomeAndStage` | Authenticated client drops without QUIT | One Information log line `Session ended … outcome=aborted … last stage=auth` (the operator's in-log abort signal) |
 | `Session_LogsSummaryWithClientAnnouncedHeloName` | Client greets with `LocalDomain = legacy-app.example.local` | Summary line contains `helo=legacy-app.example.local` (distinguishes clients behind one IP) |
 | `Session_ClientNeverGreets_LogsSummaryWithHeloNone` | Raw client sends QUIT without HELO/EHLO | Summary line contains `helo=(none)` instead of an empty field |
+| `OneSession_TwoMessagesToDifferentRecipients_BothQueued` | MailKit sends two messages on one connection, the second to two recipients | Two `.eml` in the queue; summary lists `MAIL,RCPT,DATA,MAIL,RCPT,RCPT,DATA,QUIT` |
+| `OneSession_RsetBetweenTransactions_NextMessageQueued` | Raw client: MAIL, RSET, MAIL, RCPT, DATA | One message queued, outcome clean |
+| `IdleClient_IsClosedAfterIdleTimeout_AndLoggedWithReason` | Idle timeout 2 s; client sends HELO + MAIL FROM, then waits | Server answers `221 Timeout while waiting for input.`; Information summary with `commands=HELO,MAIL` and `reason=idle timeout … 2 s` |
+| `LongSession_IsEndedAtSessionTimeout_AndLoggedWithReason` | Session timeout 2 s, idle 30 s; client waits after MAIL FROM | Information summary `outcome=cancelled … reason=session time limit of 2 s` (was a Debug line only before 1.6.1) |
+| `UnparsableRcpt_ThenTimeout_SummaryNamesTheErrorReply` | `RCPT TO:<a@…; b@…>` refused with 5xx, then the client waits (idle 2 s) | Summary contains `reason=idle timeout` and `last error sent: 5…` — the refused line was logged nowhere before |
+| `ActiveSession_WithinSessionTimeout_StaysOpen` | Session timeout 4 s; NOOP after 3 s | Session still answers `250` and quits cleanly |
 
 ---
 
@@ -2545,9 +2593,19 @@ release of its own repository, the filter is an allow-list of exactly that — h
 
 ---
 
+### SMTP timeout fields (`ConfigTool/SmtpTimeoutInputTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Parse_ValidValues_AreKept` | 900 / 1800 | Kept |
+| `Parse_InvalidValues_FallBackToDefaults` (Theory, 4 cases) | Empty, text, below and above range | 300 / 600 — nothing the page saves can fail `SmtpOptionsValidator` |
+| `Parse_SessionBelowIdle_IsRaisedToIdle` | 1200 / 600 | 1200 / 1200 |
+
+---
+
 ### List counter line — shared by the paged ConfigTool lists (`ConfigTool/ListCountLabelTests.cs`)
 
-Metrics → Recent Activity, Logs and Messages all page their rows and cap what they scan, so the
+Logs and Messages both page their rows and cap what they scan, so the
 counter next to their search box must never let a capped list read as a complete one.
 
 | Test | Scenario | Expected result |
@@ -2666,6 +2724,7 @@ Daily opt-in heartbeat scheduler: persists cadence + install id + counter waterm
 | `Migrate_V11_ToV12_IsAdditiveOnly_ContentUnchangedExceptVersion` | v11 doc with `SenderValidation.Enabled` | Version stamped, existing content untouched, `SenderRouting` section not created (binder default = routing off) |
 | `Migrate_V11_ToV12_LeavesTheNewSenderValidationFlagAbsent_SoItDefaultsToOff` | v11 doc with `SenderValidation.Enabled` | `AcceptMailboxlessSenders` stays absent — it needs an extra Graph permission, so an upgrade must never turn it on |
 | `Migrate_V12_ToV13_IsAdditiveOnly_LeavesTheLogFilesSectionAbsent` | v12 doc with `Serilog.MinimumLevel` | Version stamped, existing content untouched, `LogFiles` section not created (binder defaults = 7 / 30 days) |
+| `Migrate_V13_ToV14_IsAdditiveOnly_LeavesTheSmtpTimeoutsAbsent` | v13 doc with `Smtp.MaxRecipients` | Version stamped, content untouched, timeout keys not created (binder defaults = 300 / 600 s) |
 | `Migrate_AlreadyCurrent_IsNoOp` | Doc already at current version | `false` (no change) |
 | `Migrate_Idempotent` | Migrate twice | First `true`, second `false` |
 | `Migrate_NewerThanBuild_LeavesFileAlone` | `SchemaVersion = Current + 1` | `false`; version left untouched |
@@ -2751,6 +2810,8 @@ Verifies that every JSON key written by the service (`graphmailer.json`) is corr
 | `Load_Recommendations_Absent_DefaultsToNothingDismissed` | No `Recommendations` section (pre-v5 config) | `doc.Recommendations.Dismissed` empty — every applicable hint is shown until hidden |
 | `Load_Smtp_MaxRecipients_AppearsInDocSmtpMaxRecipients` | `Smtp.MaxRecipients = 800` | `doc.Smtp.MaxRecipients == 800` |
 | `Load_Smtp_MaxRecipientsAbsent_DefaultsTo500` | `Smtp` section without the key (pre-v8 config) | `doc.Smtp.MaxRecipients == 500` — Exchange Online's own default for `RecipientLimits` |
+| `Load_Smtp_Timeouts_AppearInDocSmtp` | `IdleTimeoutSeconds` 900, `SessionTimeoutSeconds` 1800 | Both on `doc.Smtp` |
+| `Load_Smtp_TimeoutsAbsent_DefaultTo300And600` | `Smtp` section without the keys (pre-v14 config) | 300 and 600 |
 | `Load_MalwareScan_Scalars_AppearInDoc` | Mode, timeout, max scan bytes, retention in JSON | All four surface in `doc.MalwareScan` |
 | `Load_MalwareScan_Absent_DefaultsToAuditMode` | No `MalwareScan` section (pre-v10 config) | `Mode == "Audit"` — an upgrade must not start rejecting mail |
 | `Load_MalwareScan_UnknownMode_FallsBackToAudit` | `Mode: "Enfroce"` (typo) | `"Audit"` — a typo must never resolve to the blocking mode |
@@ -2806,7 +2867,7 @@ Verifies that `ConfigService.Save()` writes the correct JSON keys so that `Micro
 | `Save_RecipientAddressesEmpty_DisablesAdminNotifications` | Empty recipient list | `AdminNotifications:Enabled == false` |
 | `Save_NotifGraphCertExpiring_False_BindsToGraphCertificateExpiringWarningEnabled_False` | `NotifGraphCertExpiring = false` | `GraphCertificateExpiringWarning:Enabled == false` |
 | `Save_Servers_AuthModeBindsToSmtpServerEntry` | Two listeners with AuthMode `None` / `Required` | `SmtpServerEntry.AuthMode` binds, and `AcceptsCredentials`/`IsPlaintext` reflect it |
-| `Save_SmtpLimits_BindToSmtpOptions` | `doc.Smtp` with 50 MB / 800 recipients / banner `Relay` saved | `Smtp:MaxSizeBytes`, `Smtp:MaxRecipients`, `Smtp:Banner` all bind — a raised tenant `RecipientLimits` must reach the service, not just the ConfigTool |
+| `Save_SmtpLimits_BindToSmtpOptions` | `doc.Smtp` with 50 MB / 800 recipients / banner `Relay` / idle 900 s / session 1800 s saved | `Smtp:MaxSizeBytes`, `Smtp:MaxRecipients`, `Smtp:Banner`, `Smtp:IdleTimeoutSeconds`, `Smtp:SessionTimeoutSeconds` all bind — a raised tenant `RecipientLimits` must reach the service, not just the ConfigTool |
 | `Save_SubjectPrefix_BindsToAdminNotificationsSubjectPrefix` | `SubjectPrefix = "[PROD]"` | `AdminNotifications:SubjectPrefix == "[PROD]"` |
 | `Save_ScheduledReport_BindsToAdminNotificationsScheduledReport` | `doc.Notification.Report*` set (Monthly, 08:30, Friday, day 5) saved | `AdminNotifications:ScheduledReport` binds to `ScheduledReportOptions` (Enabled, Frequency, TimeOfDay, DayOfWeek, DayOfMonth) |
 | `Save_NotifIpBlocked_False_BindsToIpBlockedAlertEnabled_False` | `NotifIpBlocked = false` | `IpBlockedAlert:Enabled == false` |

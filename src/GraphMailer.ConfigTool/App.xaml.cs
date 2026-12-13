@@ -61,7 +61,7 @@ public partial class App : Application
             if (ex.Exception is KeyRingUnavailableException keyRing)
             {
                 ConfigToolLog.Fatal("App", keyRing, "Data Protection key ring unavailable");
-                MessageBox.Show(
+                AppMessage.Show(
                     keyRing.Message + "\n\nThe Config Tool cannot read or save encrypted settings " +
                     "without the shared key ring and will now close.",
                     "Data Protection key ring unavailable", MessageBoxButton.OK, MessageBoxImage.Error);
@@ -80,7 +80,7 @@ public partial class App : Application
             // In that case, exit cleanly so OnExit releases the mutex.
             var startedUp = MainWindow is { IsLoaded: true };
 
-            MessageBox.Show(
+            AppMessage.Show(
                 $"Unexpected error:\n{ex.Exception.GetType().Name}: {ex.Exception.Message}\n\nDetails written to:\n{CrashLogPath}" +
                 (startedUp ? "" : "\n\nThe application could not start and will now close."),
                 "Error", MessageBoxButton.OK, MessageBoxImage.Error);
@@ -147,7 +147,7 @@ public partial class App : Application
             // fall through to the message box
         }
 
-        MessageBox.Show(
+        AppMessage.Show(
             "GraphMailer Config Tool is already running.",
             "GraphMailer Config Tool", MessageBoxButton.OK, MessageBoxImage.Information);
     }

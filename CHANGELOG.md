@@ -7,19 +7,112 @@
 - **Major dependency updates (December 2026).** Packages: Serilog.Sinks.File 7.0.0 → 8.0.0,
   MimeKit 4.18.2 → 5.1.0, MailKit 4.18.2 → 5.1.0.
 
-- **Dependency update (December 2026).** Packages: Microsoft.AspNetCore.DataProtection 10.0.15 →
-  10.0.16, Microsoft.Data.Sqlite 10.0.15 → 10.0.16, System.Security.Cryptography.ProtectedData
-  10.0.15 → 10.0.16, Microsoft.Extensions.Hosting.WindowsServices 10.0.15 → 10.0.16,
-  Microsoft.NET.Test.Sdk 18.12.0 → 18.13.0, Microsoft.Extensions.Configuration 10.0.15 → 10.0.16,
-  Microsoft.Extensions.Configuration.Binder 10.0.15 → 10.0.16,
-  Microsoft.Extensions.Configuration.EnvironmentVariables 10.0.15 → 10.0.16,
-  Microsoft.Extensions.Configuration.Json 10.0.15 → 10.0.16,
-  Microsoft.Extensions.Configuration.UserSecrets 10.0.15 → 10.0.16.
+## 1.7.0.1209 — 2026-12-13
+
+### Changed
+
+- **New look for the Configuration Tool.** Every page, dialog and message now follows the Windows
+  Settings app: Fluent controls, settings in cards with a short description, longer explanations
+  behind an (i), and status shown in info bars. The sidebar is sorted along the mail flow into
+  the groups Mail reception, Senders and content, Delivery, Operations and Activity. Lists have check boxes for selecting several rows, with Add, Edit,
+  Remove, Enable and Disable in a bar above them. Dialogs open inside the window. The software
+  update check moved from Status to the new **About** page.
+- **Help in the same look and order.** The help uses the Configuration Tool's colours and layout
+  and the same groups as the sidebar, with one page for each sidebar entry.
+
+### Added
+
+- **Search in the title bar.** Finds individual settings while you type; choosing one opens the
+  page, unfolds the setting and highlights it briefly.
+- **Link to the author's website** on About and at the bottom of the sidebar.
+
+## 1.6.1.1151 — 2026-12-11
+
+### Added
+
+- **Retry delivery for failed messages.** On the **Messages** page, a failed message whose file
+  is still on disk can be sent back to the queue with **Retry delivery**, once the cause is fixed
+  (a missing Send As permission, a full mailbox, an outage). The button sits in the details and,
+  for several messages selected with Ctrl+click or Shift+click, in the list's toolbar. It replaces
+  moving the `.eml` and `.meta.json` from `failed\` to `queue\` by hand. The service tries the
+  message on its next run with the full retry period again, counted from the retry, and the
+  timeline shows the step *Sent back to the queue for another try* with the Windows account that
+  did it. Messages Microsoft 365 already accepted are never sent twice.
+
+- **Configurable SMTP timeouts.** The **SMTP** page has two new fields under **Limits**:
+  *Idle timeout* (`Smtp.IdleTimeoutSeconds`, default 300 s) and *Session timeout*
+  (`Smtp.SessionTimeoutSeconds`, default 600 s). Both take effect after a service restart. Config
+  schema **v14**, additive.
+
+### Changed
 
 - **Dependency update (December 2026).** Packages: Microsoft.Graph 6.10.0 → 6.12.0,
-  Microsoft.Identity.Client 4.92.0 → 4.93.0, Serilog 4.4.0 → 4.4.2, Serilog.Sinks.Console 6.1.1 →
-  6.1.2, SkiaSharp 4.156.1 → 4.159.0, SkiaSharp.NativeAssets.Win32 4.156.1 → 4.159.0,
-  xunit.runner.visualstudio 4.0.1 → 4.0.2.
+  Microsoft.Identity.Client 4.92.0 → 4.93.0, Microsoft.AspNetCore.DataProtection 10.0.15 →
+  10.0.16, Microsoft.Data.Sqlite 10.0.15 → 10.0.16, System.Security.Cryptography.ProtectedData
+  10.0.15 → 10.0.16, Microsoft.Extensions.Hosting.WindowsServices 10.0.15 → 10.0.16,
+  Microsoft.Extensions.Configuration 10.0.15 → 10.0.16, Microsoft.Extensions.Configuration.Binder
+  10.0.15 → 10.0.16, Microsoft.Extensions.Configuration.EnvironmentVariables 10.0.15 → 10.0.16,
+  Microsoft.Extensions.Configuration.Json 10.0.15 → 10.0.16,
+  Microsoft.Extensions.Configuration.UserSecrets 10.0.15 → 10.0.16, Serilog 4.4.0 → 4.4.2,
+  Serilog.Sinks.Console 6.1.1 → 6.1.2, SkiaSharp 4.156.1 → 4.159.0, SkiaSharp.NativeAssets.Win32
+  4.156.1 → 4.159.0, Microsoft.NET.Test.Sdk 18.12.0 → 18.13.0, xunit.runner.visualstudio 4.0.1 →
+  4.0.2.
+
+- **The message timeline now shows how many attachments a message had.** The SMTP step
+  *Accepted and queued* names the count next to the recipients (*1 recipient: … · 2 attachments*),
+  taken after the message rules, so it is what was actually delivered. Messages from before 1.6.0
+  show it in their receipt line, from the statistics. It was the one detail the old **Recent
+  Activity** list had that the timeline did not.
+
+### Fixed
+
+- **SMTP sessions no longer end after two minutes.** The SMTP library ended every session two
+  minutes after the connection was opened, however active the client still was. A client that
+  opens the connection for its next mail early and then waits, or a slow upload of a large
+  message, lost the message, while some clients still reported it as sent. The limit is now
+  10 minutes by default and configurable (see above).
+
+- **Sessions the server ends are visible in the log.** A session ended by the session limit or the
+  idle timeout used to leave only a Debug line, so in a normal log the connection simply had no
+  end. It now gets the usual *Session ended* summary at Information level, with the commands the
+  client sent and a `reason=` that names the limit and its setting. Every summary also names the
+  last error reply the client got (`last error sent: 501 …`) — including a `RCPT TO` the server
+  could not parse, which was refused before any filter saw it and so was logged nowhere.
+
+- **Sender Routing shows which setting depends on which.** On the **Access Control** page the
+  card now hangs two equal ways off the master switch: *Routes*, which send through their own
+  mailbox and need no relay mailbox, and *Relay mailbox for all other senders*, which is optional
+  once a route exists. *Accept groups, public folders and mail users as senders* sits under the
+  relay mailbox, with chips for what it needs (relay mailbox set, sender validation on). Below, a
+  short summary says how a routed sender, other groups and everyone else are handled with the
+  current settings. The relay mailbox was flagged as required as soon as routing was on, although
+  the service never needed it for a routed sender.
+
+- **The Messages page shows its list right away on a busy server.** With the
+  sent archive on, the page read every `.meta.json` in `queue\`, `failed\` and `sent\` one by one,
+  and checked each message's `.eml` with its own file access, every time it refreshed. With about
+  3,000 archived messages, a cold file cache and the virus scanner checking each file, the first
+  display took 10–15 seconds. The list now appears right away from the message history in
+  `metrics.db`; the folder details (envelope icon, live queue state) follow once the folders are
+  read. That first read runs in parallel and takes the `.eml` files from the same directory
+  listing, and the refresh every 5 seconds reads only messages that are new or changed. The
+  ConfigTool log notes how long the first load took, split into history and mail folders.
+
+- **A recommendation's link now goes to the setting, not just to the page.** The ConfigTool keeps
+  each settings page once it has been opened, so a link from **Recommendations** opened the page
+  wherever it had last been scrolled to — on the long Notifications page often far away from the
+  setting. The link now scrolls the card with the setting to the top and briefly highlights its
+  border. The Graph client certificate recommendation also opens the collapsed **Manual
+  Configuration** section, where that setting lives.
+
+### Removed
+
+- **The Activity tab on the Metrics page.** Its per-event list was the predecessor of the message
+  timeline on the **Messages** page, which shows the same facts per message and in context —
+  receipt (client, port, TLS, sign-in, size, attachments), each delivery attempt with its error,
+  and the result — and searches them the same way. The Metrics page keeps its five statistics
+  tabs; the hint that no metrics data is available now sits next to the time range, where every
+  tab shows it.
 
 ## 1.6.0.1133 — 2026-11-20
 

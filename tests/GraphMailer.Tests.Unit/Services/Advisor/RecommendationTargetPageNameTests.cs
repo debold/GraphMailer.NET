@@ -13,8 +13,8 @@ public sealed class RecommendationTargetPageNameTests
 {
     private static readonly Dictionary<RecommendationTarget, string> SidebarLabels = new()
     {
-        [RecommendationTarget.ServersAndTls] = "Servers & TLS",
-        [RecommendationTarget.AccessControl] = "Access Control",
+        [RecommendationTarget.ServersAndTls] = "Mail reception › Listeners",
+        [RecommendationTarget.AccessControl] = "Senders and content › Sender validation",
         [RecommendationTarget.GraphApi] = "Graph API",
         [RecommendationTarget.MailQueue] = "Mail Queue",
         [RecommendationTarget.Monitoring] = "Monitoring",

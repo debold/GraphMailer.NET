@@ -1,3 +1,4 @@
+using GraphMailer.ConfigTool.Controls;
 using System.Windows;
 using System.Windows.Input;
 
@@ -8,7 +9,7 @@ namespace GraphMailer.ConfigTool.Views;
 /// Usage: new PatternDialog(title, description, initialValue, validate) { Owner = ... }
 /// After ShowDialog() == true, read Result.
 /// </summary>
-public partial class PatternDialog : Window
+public partial class PatternDialog : ContentDialogWindow
 {
     private readonly Func<string, string?> _validate;
 
@@ -19,7 +20,9 @@ public partial class PatternDialog : Window
     /// <param name="description">Short helper text shown above the input field.</param>
     /// <param name="initialValue">Pre-filled value for edit mode; use "" for add mode.</param>
     /// <param name="validate">Returns null when valid, or an error message when invalid.</param>
-    public PatternDialog(string title, string description, string initialValue, Func<string, string?> validate)
+    /// <param name="placeholder">Example shown while the field is empty.</param>
+    public PatternDialog(string title, string description, string initialValue, Func<string, string?> validate,
+        string? placeholder = null)
     {
         _validate = validate;
         InitializeComponent();
@@ -27,6 +30,7 @@ public partial class PatternDialog : Window
         Title = title;
         DescriptionText.Text = description;
         InputBox.Text = initialValue;
+        GraphMailer.ConfigTool.Helpers.Placeholder.SetText(InputBox, placeholder);
 
         // Position cursor at end for edit mode
         InputBox.CaretIndex = initialValue.Length;

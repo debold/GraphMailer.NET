@@ -1,8 +1,11 @@
+using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using GraphMailer.ConfigTool.Controls;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.ConfigTool.Services;
 using GraphMailer.Service.Infrastructure;
@@ -14,7 +17,10 @@ namespace GraphMailer.ConfigTool.Views;
 /// the right. The list combines the message history the service records in <c>metrics.db</c>
 /// (every step since 1.6.0, kept for the metrics retention) with the mail folders (queue, failed,
 /// sent), so messages from before the history existed still show up, with a reduced timeline.
-/// Refreshes every 5 seconds while visible. Read-only; not part of the config load/save cycle.
+/// The history is shown as soon as it is read; on the first opening the folder half can follow a
+/// moment later. Refreshes every 5 seconds while visible, re-reading only changed folder entries.
+/// The one write is "Retry delivery": failed messages go back to the queue (see FailedMailRequeue).
+/// Not part of the config load/save cycle.
 /// </summary>
 public partial class MessagesPage : UserControl
 {
@@ -37,7 +43,11 @@ public partial class MessagesPage : UserControl
     private readonly DispatcherTimer _timer;
     private readonly DispatcherTimer _searchDebounce;
     private readonly DispatcherTimer _copyConfirm;
+    // One per page: the 5 s refresh reads only new or changed sidecars (see MailFolderCache).
+    private readonly MailFolderCache _folderCache = new();
     private bool _loadInProgress;
+    // Set while Render puts the extra rows of a multi-selection back: one details read per refresh.
+    private bool _restoringSelection;
     private int _limit = MailFolderReader.PageSize;
     private string _copyText = string.Empty;
 
@@ -84,17 +94,11 @@ public partial class MessagesPage : UserControl
         LoadData();
     }
 
-    private void Search_Changed(object sender, TextChangedEventArgs e)
+    private void Search_Changed(object sender, RoutedEventArgs e)
     {
         // Restart the window: only the last keystroke of a burst re-reads the data
         _searchDebounce.Stop();
         _searchDebounce.Start();
-    }
-
-    private void SearchClear_Click(object sender, RoutedEventArgs e)
-    {
-        SearchBox.Clear();      // TextChanged re-runs the (now empty) search
-        SearchBox.Focus();
     }
 
     /// <summary>
@@ -121,56 +125,128 @@ public partial class MessagesPage : UserControl
             var limit = _limit;
             var dbPath = DbPath;
             var metricsEnabled = _metricsEnabled();
+            var firstLoad = MessagesGrid.ItemsSource is null;
+            var watch = Stopwatch.StartNew();
 
-            var (rows, total, hasMore, readError, dbExists) = await Task.Run(() =>
+            // The history in metrics.db answers in milliseconds; the mail folders can take seconds
+            // the first time (one sidecar per message, see MailFolderCache). Both start at once.
+            var recordedTask = Task.Run(() =>
             {
                 var traced = MessageTraceReader.ReadList(dbPath, filter, search, limit, out var traceError);
                 // Messages from before 1.6.0 have no history, only their receipt/delivery metrics.
                 // Without archived mail those rows are the only trace of them left.
                 var legacy = MessageTraceReader.ReadMetricsList(dbPath, filter, search, limit, out var legacyError);
-                // Folders are read whole anyway (see MailFolderReader); the merge pages the result.
-                var folders = MailFolderReader.ReadFolders(int.MaxValue, null,
-                    Path.Combine(baseDir, "queue"),
-                    Path.Combine(baseDir, "failed"),
-                    Path.Combine(baseDir, "sent")).Rows;
-                var recorded = traced.Rows.Concat(legacy.Rows).ToList();
-                var merged = MessageTimeline.Merge(recorded, traced.Total + legacy.Total, folders, filter, search, limit,
-                    out var mergedTotal, out var mergedHasMore);
-                return (merged, mergedTotal, mergedHasMore || traced.HasMore || legacy.HasMore,
-                        traceError ?? legacyError, File.Exists(dbPath));
+                return new RecordedList(
+                    [.. traced.Rows, .. legacy.Rows], traced.Total + legacy.Total,
+                    traced.HasMore || legacy.HasMore, traceError ?? legacyError, File.Exists(dbPath),
+                    watch.Elapsed);
+            });
+            string[] directories =
+            [
+                Path.Combine(baseDir, "queue"),
+                Path.Combine(baseDir, "failed"),
+                Path.Combine(baseDir, "sent"),
+            ];
+            var folderTask = Task.Run(() =>
+            {
+                var rows = _folderCache.Read(directories, out var stats);
+                return (Rows: rows, Stats: stats);
             });
 
-            // Replacing the ItemsSource must not throw away user-resized column
-            // widths or the current selection (the details panel depends on it).
-            var widths = MessagesGrid.Columns.Select(c => c.Width).ToList();
-            var selectedId = (MessagesGrid.SelectedItem as MessageRow)?.MessageId;
+            var recorded = await recordedTask;
 
-            MessagesGrid.ItemsSource = rows;
+            // First opening with a cold folder cache: show the recorded history right away rather
+            // than an empty grid. The folder half (envelope icons, live queue state) follows.
+            if (firstLoad && !folderTask.IsCompleted)
+                await Show([], folderPending: true);
 
-            for (int i = 0; i < widths.Count; i++)
-                MessagesGrid.Columns[i].Width = widths[i];
+            var folders = await folderTask;
+            await Show(folders.Rows, folderPending: false);
 
-            if (selectedId is not null)
+            // One line per slow load, so a report like "the page takes 15 s" can be checked in the
+            // ConfigTool log. Fast refreshes stay out of it.
+            if (firstLoad || watch.Elapsed > SlowLoad)
             {
-                var restored = rows.FirstOrDefault(r => r.MessageId == selectedId);
-                if (restored is not null)
-                    MessagesGrid.SelectedItem = restored;
+                var (history, folderTime) = (recorded.Elapsed.TotalMilliseconds, folders.Stats.Elapsed.TotalMilliseconds);
+                ConfigToolLog.Info("MessagesPage", string.Create(CultureInfo.InvariantCulture,
+                    $"Messages loaded in {watch.ElapsedMilliseconds} ms: history {history:F0} ms, mail folders {folderTime:F0} ms ({folders.Stats.Files} sidecars, {folders.Stats.Parsed} read from disk)"));
             }
 
-            CountText.Text = ListCountLabel.Build(rows.Count, total, "messages", search.Length > 0, hasMore);
-
-            LoadMoreButton.Content = $"Load {MailFolderReader.PageSize:N0} more";
-            LoadMoreButton.Visibility = hasMore ? Visibility.Visible : Visibility.Collapsed;
-
-            var hint = MessageListHint.Build(rows.Count, search.Length > 0, filter, archiveSent,
-                metricsEnabled, dbExists, readError);
-            EmptyHint.Text = hint ?? string.Empty;
-            EmptyHint.Visibility = hint is null ? Visibility.Collapsed : Visibility.Visible;
+            async Task Show(List<MessageRow> folderRows, bool folderPending)
+            {
+                var (rows, total, hasMore) = await Task.Run(() =>
+                {
+                    var merged = MessageTimeline.Merge(recorded.Rows, recorded.Total, folderRows, filter, search, limit,
+                        out var mergedTotal, out var mergedHasMore);
+                    return (merged, mergedTotal, mergedHasMore || recorded.HasMore);
+                });
+                Render(rows, total, hasMore, search, filter, archiveSent, metricsEnabled, recorded, folderPending);
+            }
         }
         finally
         {
             _loadInProgress = false;
         }
+    }
+
+    // A load slower than this is logged even after the first one.
+    private static readonly TimeSpan SlowLoad = TimeSpan.FromSeconds(2);
+
+    /// <summary>What metrics.db contributed to one load.</summary>
+    private sealed record RecordedList(
+        List<MessageRow> Rows, int Total, bool HasMore, string? ReadError, bool DbExists, TimeSpan Elapsed);
+
+    private void Render(List<MessageRow> rows, int total, bool hasMore, string search, MessageListFilter filter,
+        bool archiveSent, bool metricsEnabled, RecordedList recorded, bool folderPending)
+    {
+        // Replacing the ItemsSource must not throw away user-resized column
+        // widths or the current selection (the details panel depends on it).
+        var widths = MessagesGrid.Columns.Select(c => c.Width).ToList();
+        var selectedId = (MessagesGrid.SelectedItem as MessageRow)?.MessageId;
+        var alsoSelected = MessagesGrid.SelectedItems.OfType<MessageRow>()
+            .Select(r => r.MessageId).Where(id => id != selectedId).ToHashSet(StringComparer.Ordinal);
+
+        MessagesGrid.ItemsSource = rows;
+
+        for (int i = 0; i < widths.Count; i++)
+            MessagesGrid.Columns[i].Width = widths[i];
+
+        if (selectedId is not null)
+        {
+            var restored = rows.FirstOrDefault(r => r.MessageId == selectedId);
+            if (restored is not null)
+                MessagesGrid.SelectedItem = restored;
+        }
+
+        // The rest of a Ctrl/Shift selection, so the 5 s refresh does not undo it before Retry.
+        if (alsoSelected.Count > 0)
+        {
+            _restoringSelection = true;
+            try
+            {
+                foreach (var row in rows.Where(r => alsoSelected.Contains(r.MessageId)))
+                    MessagesGrid.SelectedItems.Add(row);
+            }
+            finally
+            {
+                _restoringSelection = false;
+            }
+        }
+        UpdateRetryButtons();
+
+        CountText.Text = ListCountLabel.Build(rows.Count, total, "messages", search.Length > 0, hasMore)
+            + (folderPending ? " · reading mail folders…" : string.Empty);
+
+        LoadMoreButton.Content = $"Load {MailFolderReader.PageSize:N0} more";
+        LoadMoreButton.Visibility = hasMore && !folderPending ? Visibility.Visible : Visibility.Collapsed;
+
+        // An empty list is not "no mail" while the folders are still being read.
+        var hint = folderPending
+            ? (rows.Count == 0 ? "Reading the mail folders…" : null)
+            : MessageListHint.Build(rows.Count, search.Length > 0, filter, archiveSent,
+                metricsEnabled, recorded.DbExists, recorded.ReadError);
+        EmptyHint.Text = hint ?? string.Empty;
+        EmptyHint.Visibility = hint is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     // ── Details panel ─────────────────────────────────────────────────────────
@@ -183,19 +259,23 @@ public partial class MessagesPage : UserControl
 
     private async void MessagesGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (MessagesGrid.SelectedItem is not MessageRow row)
+        if (_restoringSelection) return;
+        UpdateRetryButtons();
+
+        // Details for exactly one message (list/details pattern); a multi-selection keeps the
+        // full list with its Retry command instead.
+        if (MessagesGrid.SelectedItems.Count != 1 || MessagesGrid.SelectedItem is not MessageRow row)
         {
-            MessageDetails.Visibility = Visibility.Collapsed;
+            ShowDetailsPane(false);
             return;
         }
 
-        MessageDetails.Visibility = Visibility.Visible;
+        ShowDetailsPane(true);
 
         DetailSubjectValue.Text = Show(row.Subject);
         DetailSubjectValue.ToolTip = row.Subject;
         DetailStatus.Text = row.StatusLabel;
-        DetailStatus.Foreground = Brush(row.StatusFg);
-        DetailStatusPill.Background = Brush(row.StatusBg);
+        DetailStatus.Severity = row.StatusSeverity;
         DetailReceived.Text = row.ReceivedAt.ToString("yyyy-MM-dd HH:mm:ss");
         DetailFrom.Text = Show(row.From);
         DetailTo.Text = Show(row.To);
@@ -206,6 +286,7 @@ public partial class MessagesPage : UserControl
         DetailMessageId.Text = Show(row.SmtpMessageId);
         DetailQueueId.Text = Show(row.MessageId);
         DetailFile.Text = row.EmlPath ?? "Not stored (only the recorded facts are kept)";
+        OpenFileButton.Visibility = row.HasFile ? Visibility.Visible : Visibility.Collapsed;
 
         // The history is read on every selection change (also by the 5 s refresh restoring the
         // selection), so a message still being retried shows its newest attempt.
@@ -221,10 +302,92 @@ public partial class MessagesPage : UserControl
         if (!ReferenceEquals(MessagesGrid.SelectedItem, row)) return;
 
         var summary = MessageTimeline.Summarize(row, events);
-        DetailSummary.Text = summary;
+        DetailSummaryBar.Message = summary;
+        DetailSummaryBar.Severity = row.StatusSeverity == Severity.Neutral ? Severity.Success : row.StatusSeverity;
         _copyText = MessageTimeline.BuildCopyText(row, summary);
-        HistoryHint.Visibility = events.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        HistoryHint.IsOpen = events.Count == 0;
         TimelineList.ItemsSource = MessageTimeline.Build(row, events, receipt);
+    }
+
+    // ── Retry delivery ────────────────────────────────────────────────────────
+
+    /// <summary>The selected rows that can go back to the queue.</summary>
+    private List<MessageRow> RetryableSelection()
+        => MessagesGrid.SelectedItems.OfType<MessageRow>().Where(FailedMailRequeue.CanRetry).ToList();
+
+    /// <summary>
+    /// The toolbar button counts the retryable rows of the selection; the details button stands
+    /// for the message shown there.
+    /// </summary>
+    private void UpdateRetryButtons()
+    {
+        var count = RetryableSelection().Count;
+        RetryButton.Label = count == 1 ? "Retry delivery" : $"Retry delivery ({count})";
+        RetryButton.Visibility = count > 0 && MessageDetails.Visibility != Visibility.Visible
+            ? Visibility.Visible : Visibility.Collapsed;
+
+        DetailRetryButton.Visibility = MessagesGrid.SelectedItem is MessageRow shown && FailedMailRequeue.CanRetry(shown)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
+    private void Retry_Click(object sender, RoutedEventArgs e) => RetryAsync(RetryableSelection());
+
+    private void DetailRetry_Click(object sender, RoutedEventArgs e)
+    {
+        if (MessagesGrid.SelectedItem is MessageRow row && FailedMailRequeue.CanRetry(row))
+            RetryAsync([row]);
+    }
+
+    private async void RetryAsync(List<MessageRow> targets)
+    {
+        if (targets.Count == 0) return;
+
+        var what = targets.Count == 1
+            ? (string.IsNullOrWhiteSpace(targets[0].Subject) ? "this failed message" : $"\"{targets[0].Subject}\"")
+            : $"{targets.Count} failed messages";
+        var confirm = AppMessage.Show(
+            $"Send {what} back to the queue?\n\n" +
+            "The service tries to deliver " + (targets.Count == 1 ? "it" : "them") + " again within a few seconds, " +
+            "with the full retry period. Do this once the cause of the failure is fixed.\n\n" +
+            "The sender has already received a non-delivery report. If the delivery works now, the " +
+            "recipients get the message anyway; if it fails again, the sender gets another report.",
+            "Retry delivery", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        RetryButton.IsEnabled = DetailRetryButton.IsEnabled = false;
+        try
+        {
+            var user = Environment.UserName;
+            var result = await Task.Run(() => FailedMailRequeue.Requeue(targets, user, DateTime.UtcNow));
+
+            ConfigToolLog.Info("MessagesPage",
+                $"Retry delivery: {result.Requeued} of {targets.Count} failed message(s) sent back to the queue"
+                + (result.Problems.Count > 0 ? " — " + string.Join(" | ", result.Problems) : string.Empty));
+
+            if (result.Problems.Count > 0)
+            {
+                const int shown = 10;
+                var lines = result.Problems.Take(shown).ToList();
+                if (result.Problems.Count > shown) lines.Add($"… and {result.Problems.Count - shown} more (see the ConfigTool log).");
+                AppMessage.Show(
+                    (result.Requeued > 0 ? $"{result.Requeued} message(s) went back to the queue. " : string.Empty)
+                    + (result.Problems.Count == 1 ? "This one stayed where it was:" : "These stayed where they were:")
+                    + "\n\n" + string.Join("\n", lines),
+                    "Retry delivery", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            ConfigToolLog.Error("MessagesPage", ex, "Retry delivery failed");
+            AppMessage.Show($"Could not send the messages back to the queue:\n{ex.Message}",
+                "Retry delivery", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            RetryButton.IsEnabled = DetailRetryButton.IsEnabled = true;
+            LoadData();   // the rows now read "Queued"
+        }
     }
 
     private void CopySummary_Click(object sender, RoutedEventArgs e)
@@ -244,7 +407,33 @@ public partial class MessagesPage : UserControl
         }
     }
 
-    private static SolidColorBrush Brush(string argb) => new((Color)ColorConverter.ConvertFromString(argb));
+    /// <summary>
+    /// Shows or hides the details pane. While it is open the list drops From, To and Attempts
+    /// (the pane shows them), so status, time and subject stay readable next to it.
+    /// </summary>
+    private void ShowDetailsPane(bool show)
+    {
+        MessageDetails.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        var columns = show ? Visibility.Collapsed : Visibility.Visible;
+        FromColumn.Visibility = ToColumn.Visibility = AttemptsColumn.Visibility = columns;
+        // The pane carries its own Retry; the count would squeeze the search field.
+        CountText.Visibility = columns;
+        UpdateRetryButtons();
+    }
+
+    /// <summary>Shows the stored message file in Explorer, selected.</summary>
+    private void OpenFile_Click(object sender, RoutedEventArgs e)
+    {
+        if (MessagesGrid.SelectedItem is not MessageRow { EmlPath: { } path } || !File.Exists(path)) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            ConfigToolLog.ErrorOnChange("MessagesPage", ex, "Could not open the message file location");
+        }
+    }
 
     /// <summary>Empty fields become an em dash, so every row keeps its place in the raster.</summary>
     private static string Show(string? value) => string.IsNullOrEmpty(value) ? "—" : value;

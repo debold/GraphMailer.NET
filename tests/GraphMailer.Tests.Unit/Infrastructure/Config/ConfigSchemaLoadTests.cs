@@ -785,6 +785,26 @@ public sealed class ConfigSchemaLoadTests : IDisposable
             "500 is Exchange Online's own default for a mailbox's RecipientLimits");
     }
 
+    [Fact]
+    public void Load_Smtp_Timeouts_AppearInDocSmtp()
+    {
+        WriteJson("""{ "Smtp": { "IdleTimeoutSeconds": 900, "SessionTimeoutSeconds": 1800 } }""");
+
+        var smtp = _sut.Load().Smtp;
+        smtp.IdleTimeoutSeconds.Should().Be(900);
+        smtp.SessionTimeoutSeconds.Should().Be(1800);
+    }
+
+    [Fact]
+    public void Load_Smtp_TimeoutsAbsent_DefaultTo300And600()
+    {
+        WriteJson("""{ "Smtp": { "Banner": "test" } }""");
+
+        var smtp = _sut.Load().Smtp;
+        smtp.IdleTimeoutSeconds.Should().Be(300);
+        smtp.SessionTimeoutSeconds.Should().Be(600);
+    }
+
     // =========================================================================
     // MalwareScan  (SectionName = "MalwareScan")
     // Maps to ConfigDocument.MalwareScanSection

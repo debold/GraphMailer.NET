@@ -512,6 +512,99 @@ public sealed class QueueProcessorTests : IDisposable
     }
 
     // =========================================================================
+    // Manual retry (sent back from the failed folder in the ConfigTool)
+    // =========================================================================
+
+    /// <summary>Marks a queued message the way the ConfigTool's "Retry delivery" leaves it.</summary>
+    private static async Task MarkRequeuedAsync(string metaPath, DateTime requeuedAt, string user = "admin")
+    {
+        var meta = JsonSerializer.Deserialize(await File.ReadAllTextAsync(metaPath), MailMetadataJsonContext.Default.MailMetadata)!;
+        meta.RequeuedAt = requeuedAt;
+        meta.RequeuedBy = user;
+        meta.RetryCountAtRequeue = meta.RetryCount;
+        await File.WriteAllTextAsync(metaPath, JsonSerializer.Serialize(meta, MailMetadataJsonContext.Default.MailMetadata));
+    }
+
+    private static IGraphApiClient FailingClient(string error = "still down")
+    {
+        var client = Substitute.For<IGraphApiClient>();
+        client.SendAsync(Arg.Any<byte[]>(), Arg.Any<string>(), Arg.Any<IReadOnlyList<string>>(),
+                Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<string?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException(error));
+        return client;
+    }
+
+    [Fact]
+    public async Task ProcessMessage_RequeuedAfterExpiry_GetsAFreshWindowAndTheTransientInterval()
+    {
+        // Received 3 days ago (far past the 24 h window) with 40 failed attempts, then sent back.
+        var sut = CreateProcessor(
+            queueOpts: new MailQueueOptions
+            {
+                TransientRetryCount = 6, TransientRetryIntervalSeconds = 300,
+                RetryIntervalSeconds = 900, MessageExpirationHours = 24,
+            },
+            graphClient: FailingClient());
+        var metaPath = await EnqueueMessageAsync("msg-requeued", retryCount: 40,
+            receivedAt: DateTime.UtcNow.AddDays(-3));
+        await MarkRequeuedAsync(metaPath, DateTime.UtcNow);
+
+        var before = DateTime.UtcNow;
+        await sut.ProcessBatchAsync();
+
+        // Still queued: the window counts from the retry, not from receipt
+        File.Exists(metaPath).Should().BeTrue();
+        Directory.GetFiles(Path.Combine(_tempDir, "failed"), "*.meta.json").Should().BeEmpty();
+
+        var meta = JsonSerializer.Deserialize(await File.ReadAllTextAsync(metaPath), MailMetadataJsonContext.Default.MailMetadata)!;
+        meta.RetryCount.Should().Be(41, "attempt numbers keep counting");
+        meta.RequeueRecorded.Should().BeTrue();
+        // First failure after the retry → back in the transient phase (300 s, not 900 s)
+        meta.NextRetryAt!.Value.Should().BeCloseTo(before.AddSeconds(300), TimeSpan.FromSeconds(15));
+    }
+
+    [Fact]
+    public async Task ProcessMessage_RequeuedWindowExpired_MovesToFailedAgain()
+    {
+        var sut = CreateProcessor(
+            queueOpts: new MailQueueOptions { MessageExpirationHours = 24 },
+            graphClient: FailingClient());
+        var metaPath = await EnqueueMessageAsync("msg-requeued-old", retryCount: 10,
+            receivedAt: DateTime.UtcNow.AddDays(-3));
+        await MarkRequeuedAsync(metaPath, DateTime.UtcNow.AddHours(-25));
+
+        await sut.ProcessBatchAsync();
+
+        File.Exists(metaPath).Should().BeFalse();
+        Directory.GetFiles(Path.Combine(_tempDir, "failed"), "*.meta.json").Should().HaveCount(1);
+    }
+
+    [Fact]
+    public async Task ProcessMessage_Requeued_RecordsTheRetryInTheHistoryOnce()
+    {
+        var metrics = Substitute.For<IMetricsService>();
+        var sut = CreateProcessor(graphClient: FailingClient(), metrics: metrics,
+            queueOpts: new MailQueueOptions { MessageExpirationHours = 24, TransientRetryIntervalSeconds = 0, TransientRetryCount = 10 });
+        var metaPath = await EnqueueMessageAsync("msg-requeued-trace", retryCount: 3,
+            receivedAt: DateTime.UtcNow.AddDays(-2));
+        var requeuedAt = DateTime.UtcNow.AddSeconds(-5);
+        await MarkRequeuedAsync(metaPath, requeuedAt, user: "marc");
+
+        await sut.ProcessBatchAsync();
+        await sut.ProcessBatchAsync();   // second failed attempt: no second "sent back" step
+
+        var requeueSteps = TraceCalls(metrics)
+            .SelectMany(c => c.Events.Select(e => (c.Status, e)))
+            .Where(x => x.e.Stage == TraceStages.Queue)
+            .ToList();
+        var step = requeueSteps.Should().ContainSingle().Subject;
+        step.Status.Should().Be(TraceStatuses.Queued);
+        step.e.Outcome.Should().Be(TraceOutcomes.Info);
+        step.e.OccurredAtUtc.Should().Be(requeuedAt);
+        step.e.Detail.Should().Contain("marc");
+    }
+
+    // =========================================================================
     // Permanent vs. transient Graph rejections
     // =========================================================================
 

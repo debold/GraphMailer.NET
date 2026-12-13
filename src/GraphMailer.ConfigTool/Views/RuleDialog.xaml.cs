@@ -1,3 +1,4 @@
+using GraphMailer.ConfigTool.Controls;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -13,7 +14,7 @@ namespace GraphMailer.ConfigTool.Views;
 /// Action order is editable because it matters — actions run top to bottom, and Reject or
 /// Discard end the rule. Condition order does not matter, so those rows have no move buttons.
 /// </summary>
-public partial class RuleDialog : Window
+public partial class RuleDialog : ContentDialogWindow
 {
     private readonly ObservableCollection<ConditionRow> _conditions = [];
     private readonly ObservableCollection<ActionRow> _actions = [];
@@ -72,12 +73,12 @@ public partial class RuleDialog : Window
         public ConfigDocument.RuleActionEntry Entry { get; } = entry;
         public string Summary => MessageRuleValidation.Describe(Entry);
 
-        /// <summary>Marks an action that works but may not have the effect it sounds like.</summary>
-        public string WarningGlyph =>
+        /// <summary>Why an action may not have the effect it sounds like; null when it will.</summary>
+        public string? Warning =>
             MessageRuleValidation.DescribeActionWarning(
-                MessageRuleModel.Parse(Entry.Type, RuleActionType.PrefixSubject), Entry) is null
-                ? string.Empty
-                : "⚠";
+                MessageRuleModel.Parse(Entry.Type, RuleActionType.PrefixSubject), Entry);
+
+        public Visibility WarningVisibility => Warning is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private static ConfigDocument.RuleConditionEntry Clone(ConfigDocument.RuleConditionEntry e) => new()
@@ -131,7 +132,7 @@ public partial class RuleDialog : Window
 
     private void EditCondition_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is not ConditionRow row) return;
+        if (ConditionOf(sender) is not ConditionRow row) return;
 
         var dialog = new RuleConditionDialog(row.Entry, _regexTimeoutMs) { Owner = this };
         if (dialog.ShowDialog() != true) return;
@@ -144,11 +145,22 @@ public partial class RuleDialog : Window
 
     private void RemoveCondition_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is not ConditionRow row) return;
+        if (ConditionOf(sender) is not ConditionRow row) return;
 
-        _conditions.Remove(row);
+        // The command bar removes every selected condition; a row button only its own.
+        foreach (var r in sender is AppBarButton
+                     ? ConditionsGrid.SelectedItems.OfType<ConditionRow>().ToList()
+                     : [row])
+            _conditions.Remove(r);
         Validate();
     }
+
+    /// <summary>The row a command acts on: the row of a row button, else the selected row.</summary>
+    private ConditionRow? ConditionOf(object sender)
+        => (sender as FrameworkElement)?.DataContext as ConditionRow ?? ConditionsGrid.SelectedItem as ConditionRow;
+
+    private ActionRow? ActionOf(object sender)
+        => (sender as FrameworkElement)?.DataContext as ActionRow ?? ActionsGrid.SelectedItem as ActionRow;
 
     // ---------------------------------------------------------------- actions
 
@@ -163,7 +175,7 @@ public partial class RuleDialog : Window
 
     private void EditAction_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is not ActionRow row) return;
+        if (ActionOf(sender) is not ActionRow row) return;
 
         var dialog = new RuleActionDialog(row.Entry) { Owner = this };
         if (dialog.ShowDialog() != true) return;
@@ -174,9 +186,12 @@ public partial class RuleDialog : Window
 
     private void RemoveAction_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is not ActionRow row) return;
+        if (ActionOf(sender) is not ActionRow row) return;
 
-        _actions.Remove(row);
+        foreach (var r in sender is AppBarButton
+                     ? ActionsGrid.SelectedItems.OfType<ActionRow>().ToList()
+                     : [row])
+            _actions.Remove(r);
         Validate();
     }
 
@@ -186,7 +201,7 @@ public partial class RuleDialog : Window
 
     private void MoveAction(object sender, bool up)
     {
-        if ((sender as FrameworkElement)?.DataContext is not ActionRow row) return;
+        if (ActionOf(sender) is not ActionRow row) return;
 
         var moved = up ? ListReorder.MoveUp(_actions, row) : ListReorder.MoveDown(_actions, row);
         if (!moved) return;
@@ -208,9 +223,7 @@ public partial class RuleDialog : Window
     private void Match_Changed(object sender, SelectionChangedEventArgs e) => Validate();
 
     private void UpdateEnforceNotice()
-        => EnforceNotice.Visibility = SelectedTag(ModeBox) == nameof(MessageRuleMode.Enforce)
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        => EnforceNotice.IsOpen = SelectedTag(ModeBox) == nameof(MessageRuleMode.Enforce);
 
     private void Validate(object? sender = null, RoutedEventArgs? e = null)
     {

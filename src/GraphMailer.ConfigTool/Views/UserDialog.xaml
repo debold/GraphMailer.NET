@@ -1,157 +1,61 @@
-<Window x:Class="GraphMailer.ConfigTool.Views.UserDialog"
+<c:ContentDialogWindow x:Class="GraphMailer.ConfigTool.Views.UserDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:GraphMailer.ConfigTool.Controls"
+        xmlns:h="clr-namespace:GraphMailer.ConfigTool.Helpers"
         Title="User"
-        Width="400"
-        SizeToContent="Height"
-        ResizeMode="NoResize"
-        WindowStartupLocation="CenterOwner"
-        ShowInTaskbar="False"
-        Icon="/Assets/graphmailer.ico"
-        Loaded="Window_Loaded"
-        Background="{StaticResource BackgroundBrush}">
-    <StackPanel Margin="24">
-
-        <!-- Enabled -->
-        <StackPanel Orientation="Horizontal"
-                    Margin="0,0,0,14">
-            <CheckBox x:Name="EnabledBox"
-                      Style="{StaticResource ToggleSwitch}"
-                      VerticalAlignment="Center"/>
-            <TextBlock VerticalAlignment="Center"
-                       Margin="10,0,0,0"
-                       Foreground="{StaticResource TextBrush}">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Setter Property="Text"
-                                Value="Disabled"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsChecked, ElementName=EnabledBox}"
-                                         Value="True">
-                                <Setter Property="Text"
-                                        Value="Enabled"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
+        CardWidth="460"
+        Loaded="Window_Loaded">
+    <c:ContentDialogWindow.Footer>
+        <UniformGrid Style="{StaticResource Dialog.Buttons}">
+            <Button x:Name="OkButton" Content="OK" Style="{StaticResource Dialog.PrimaryButton}"
+                    IsDefault="True" IsEnabled="False" Click="Ok_Click"/>
+            <Button Content="Cancel" IsCancel="True" Click="Cancel_Click"/>
+        </UniformGrid>
+    </c:ContentDialogWindow.Footer>
+    <StackPanel>
+        <DockPanel Style="{StaticResource Dialog.ToggleRow}">
+            <CheckBox x:Name="EnabledBox" DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}"/>
+            <TextBlock Text="User enabled" Style="{StaticResource Text.Body}" VerticalAlignment="Center"/>
+        </DockPanel>
+        <StackPanel Style="{StaticResource Dialog.Field}">
+            <TextBlock Text="Username" Style="{StaticResource Text.FieldLabel}"/>
+            <TextBox x:Name="UsernameBox" h:Placeholder.Text="scanner01" TextChanged="Validate"/>
+        </StackPanel>
+        <StackPanel Style="{StaticResource Dialog.Field}">
+            <TextBlock Text="Display name" Style="{StaticResource Text.FieldLabel}"/>
+            <TextBox x:Name="DisplayNameBox" h:Placeholder.Text="Scanner 2nd floor" TextChanged="Validate"/>
         </StackPanel>
 
-        <!-- Username -->
-        <TextBlock Text="Username"
-                   Style="{StaticResource LabelText}"
-                   Margin="0,0,0,4"/>
-        <TextBox x:Name="UsernameBox"
-                 TextChanged="Validate"/>
-
-        <!-- Password with inline eye toggle -->
-        <TextBlock Text="Password"
-                   Style="{StaticResource LabelText}"
-                   Margin="0,10,0,4"/>
-
-        <!-- Capture toggle -->
-        <StackPanel Orientation="Horizontal"
-                    Margin="0,0,0,8">
-            <CheckBox x:Name="CaptureBox"
-                      Style="{StaticResource ToggleSwitch}"
-                      VerticalAlignment="Center"
-                      Checked="Capture_Changed"
-                      Unchecked="Capture_Changed"/>
-            <TextBlock Text="Capture password on next SMTP login"
-                       VerticalAlignment="Center"
-                       Margin="10,0,0,0"
-                       Foreground="{StaticResource TextBrush}"/>
-        </StackPanel>
-        <TextBlock Text="The service will accept any password on the first login and store it encrypted. No password entry needed."
-                   x:Name="CaptureHint"
-                   Style="{StaticResource HintText}"
-                   Visibility="Collapsed"
-                   TextWrapping="Wrap"
-                   Margin="0,0,0,6"/>
-
-        <!-- Password fields (hidden when capture active) -->
+        <!-- Password: entered here, or captured from the first SMTP sign-in -->
+        <DockPanel Style="{StaticResource Dialog.ToggleRow}">
+            <CheckBox x:Name="CaptureBox" DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}"
+                      Checked="Capture_Changed" Unchecked="Capture_Changed"/>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Take the password from the first sign-in" Style="{StaticResource Text.Body}"/>
+                <TextBlock x:Name="CaptureHint" Style="{StaticResource Text.FieldHint}" Visibility="Collapsed"
+                           Text="The first SMTP sign-in sets the password; it is stored encrypted."/>
+            </StackPanel>
+        </DockPanel>
         <StackPanel x:Name="PasswordPanel">
-            <Grid>
-                <PasswordBox x:Name="PasswordBox"
-                             Padding="6,4,30,4"
-                             PasswordChanged="PasswordBox_Changed"/>
-                <TextBox x:Name="PasswordReveal"
-                         Padding="6,4,30,4"
-                         Visibility="Collapsed"
-                         TextChanged="PasswordReveal_Changed"/>
-                <Button x:Name="RevealButton"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Center"
-                        Width="26"
-                        Margin="0,0,3,0"
-                        Content="&#x1F441;"
-                        FontSize="13"
-                        Background="Transparent"
-                        BorderThickness="0"
-                        Cursor="Hand"
-                        Focusable="False"
-                        ToolTip="Show / hide password"
-                        Click="Reveal_Click"/>
-            </Grid>
-
-            <!-- Confirm Password -->
-            <TextBlock Text="Confirm Password"
-                       Style="{StaticResource LabelText}"
-                       Margin="0,10,0,4"/>
-            <Grid>
-                <PasswordBox x:Name="ConfirmBox"
-                             Padding="6,4,30,4"
-                             PasswordChanged="PasswordBox_Changed"/>
-                <TextBox x:Name="ConfirmReveal"
-                         Padding="6,4,30,4"
-                         Visibility="Collapsed"
-                         TextChanged="PasswordReveal_Changed"/>
-            </Grid>
+            <StackPanel Style="{StaticResource Dialog.Field}">
+                <TextBlock Text="Password" Style="{StaticResource Text.FieldLabel}"/>
+                <c:PasswordField x:Name="PasswordBox" Placeholder="At least 8 characters"
+                                 PasswordChanged="PasswordBox_Changed"/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Dialog.Field}">
+                <TextBlock Text="Confirm password" Style="{StaticResource Text.FieldLabel}"/>
+                <c:PasswordField x:Name="ConfirmBox" Placeholder="Repeat the password"
+                                 PasswordChanged="PasswordBox_Changed"/>
+            </StackPanel>
         </StackPanel>
 
-        <!-- Display Name -->
-        <TextBlock Text="Display Name"
-                   Style="{StaticResource LabelText}"
-                   Margin="0,10,0,4"/>
-        <TextBox x:Name="DisplayNameBox"
-                 TextChanged="Validate"/>
-
-        <!-- From Restrictions -->
-        <TextBlock Text="Allowed MAIL FROM (optional)"
-                   Style="{StaticResource LabelText}"
-                   Margin="0,10,0,4"/>
-        <TextBox x:Name="FromRestrictionsBox"
-                 TextChanged="Validate"
-                 ToolTip="Comma-separated list of addresses or @domain patterns this user is allowed to send from.&#x0a;Leave empty to allow any MAIL FROM address.&#x0a;Examples: user@corp.com, @corp.com"/>
-        <TextBlock Text="Leave empty to allow any sender address. Separate multiple entries with commas."
-                   Style="{StaticResource HintText}"
-                   Margin="0,3,0,0"
-                   TextWrapping="Wrap"/>
-
-        <!-- Inline error -->
-        <TextBlock x:Name="ErrorText"
-                   Foreground="{StaticResource DangerBrush}"
-                   FontSize="12"
-                   Margin="0,8,0,0"
-                   TextWrapping="Wrap"
-                   Visibility="Collapsed"/>
-
-        <!-- Buttons -->
-        <StackPanel Orientation="Horizontal"
-                    HorizontalAlignment="Right"
-                    Margin="0,18,0,0">
-            <Button Content="Cancel"
-                    Style="{StaticResource SecondaryButton}"
-                    Margin="0,0,8,0"
-                    IsCancel="True"
-                    Click="Cancel_Click"/>
-            <Button x:Name="OkButton"
-                    Content="OK"
-                    Style="{StaticResource PrimaryButton}"
-                    IsDefault="True"
-                    IsEnabled="False"
-                    Click="Ok_Click"/>
+        <StackPanel>
+            <TextBlock Text="May send as (optional)" Style="{StaticResource Text.FieldLabel}"/>
+            <TextBox x:Name="FromRestrictionsBox" h:Placeholder.Text="scanner@contoso.com, @contoso.com" TextChanged="Validate"/>
+            <TextBlock Text="Addresses or domains (@contoso.com), separated by commas. Empty: any address."
+                       Style="{StaticResource Text.FieldHint}"/>
+            <TextBlock x:Name="ErrorText" Style="{StaticResource Text.FieldError}"/>
         </StackPanel>
-
     </StackPanel>
-</Window>
+</c:ContentDialogWindow>

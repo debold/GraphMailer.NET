@@ -14,13 +14,13 @@ public sealed record TimelineItem(
     public bool HasDetail => !string.IsNullOrEmpty(Detail);
     public bool HasGroup => !string.IsNullOrEmpty(Group);
 
-    /// <summary>Dot colour, following the page's status pills.</summary>
-    public string DotBrush => Outcome switch
+    /// <summary>Dot colour, on the app's one severity scale (Themes/Components.xaml).</summary>
+    public Controls.Severity DotSeverity => Outcome switch
     {
-        TraceOutcomes.Ok => "#FF0F7B0F",
-        TraceOutcomes.Retry or TraceOutcomes.Warning => "#FF9D5D00",
-        TraceOutcomes.Failed => "#FFC42B1C",
-        _ => "#FF8A8A8A",
+        TraceOutcomes.Ok => Controls.Severity.Success,
+        TraceOutcomes.Retry or TraceOutcomes.Warning => Controls.Severity.Warning,
+        TraceOutcomes.Failed => Controls.Severity.Critical,
+        _ => Controls.Severity.Neutral,
     };
 }
 
@@ -43,7 +43,14 @@ internal static class MessageTimeline
         MessageListFilter filter, string? search, int limit,
         out int total, out bool hasMore)
     {
-        var byId = folders.ToDictionary(f => f.MessageId, StringComparer.Ordinal);
+        // A message can sit in two folders for a moment while it moves (Retry delivery, the
+        // service archiving it): the queued copy is the live one.
+        var byId = new Dictionary<string, MessageRow>(folders.Count, StringComparer.Ordinal);
+        foreach (var f in folders)
+        {
+            if (!byId.TryAdd(f.MessageId, f) && f.Status == TraceStatuses.Queued)
+                byId[f.MessageId] = f;
+        }
         var merged = new List<MessageRow>(traced.Count + folders.Count);
 
         foreach (var t in traced)
@@ -177,7 +184,13 @@ internal static class MessageTimeline
                     $"port {receipt.ListenerPort}",
                     receipt.Tls ? "TLS" : "no TLS",
                     string.IsNullOrEmpty(receipt.AuthUser) ? "not signed in" : $"signed in as {receipt.AuthUser}",
-                    FormatSize(receipt.SizeBytes)),
+                    FormatSize(receipt.SizeBytes),
+                    receipt.AttachmentCount switch
+                    {
+                        <= 0 => "no attachments",
+                        1 => "1 attachment",
+                        _ => $"{receipt.AttachmentCount} attachments",
+                    }),
                 "SMTP"),
         };
 

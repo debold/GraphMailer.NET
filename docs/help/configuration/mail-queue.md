@@ -69,7 +69,7 @@ mailbox stays held.
 
 All mail lives under one **Mail base directory** (default
 `C:\ProgramData\GraphMailer\mail`). You can point it at another path or drive with the **…** browse
-button, or reset it to the default with **✕**. Three sub-folders are derived from it (shown
+button, or reset it to the default with **Reset**. Three sub-folders are derived from it (shown
 read-only):
 
 | Folder | Contents |

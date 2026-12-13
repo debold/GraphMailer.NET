@@ -1,8 +1,8 @@
-# Servers & TLS
+# Listeners
 
-This is the **Servers & TLS** page of the Configuration Tool. It controls how applications connect
-to GraphMailer over SMTP: which ports it listens on, whether those connections are encrypted, the
-TLS certificate it presents, and the maximum message size.
+This is **Mail reception › Listeners** in the Configuration Tool. It controls how applications connect
+to GraphMailer over SMTP: which ports it listens on, whether those connections are encrypted and
+whether they ask for authentication, plus the size, recipient and time limits of a session.
 
 > [!IMPORTANT]
 > Every setting on this page takes effect only after the service **restarts**. The Configuration
@@ -20,7 +20,7 @@ matching the industry-standard SMTP ports:
 | `465` | SMTPS (Implicit TLS) | Implicit TLS | Optional | Encrypted from the first byte |
 | `587` | Submission (STARTTLS) | STARTTLS | Optional | Upgrades to TLS after connecting |
 
-Use **+ Add Listener**, the **✎** edit button, or the **✕** remove button to manage them. Each
+Select one or more rows with the check boxes on the left. The bar above the list has **Add**, **Edit** (one row, or double-click it) and **Remove** (all selected rows). Each
 listener has these fields:
 
 | Field | Meaning |
@@ -29,7 +29,7 @@ listener has these fields:
 | Description | A free-text label shown in the list — no effect on delivery. |
 | Port | The TCP port to listen on. |
 | TLS Mode | `None` (plaintext), `STARTTLS (optional)`, `STARTTLS (required)`, or `Implicit TLS`. |
-| Authentication | `None`, `Optional`, or `Required` — whether clients may / must sign in. See [Access Control](access-control.md). |
+| Authentication | `None`, `Optional`, or `Required` — whether clients may / must sign in. See [SMTP users](smtp-users.md). |
 
 > [!NOTE]
 > `STARTTLS (optional)` lets a client choose to encrypt; `STARTTLS (required)` refuses to accept
@@ -48,49 +48,6 @@ application, the mail listeners stay at 1.2 as their lowest version regardless.
 > plain on a trusted internal network. For anything reachable more widely, require TLS and
 > authentication.
 
-## TLS Certificate (Server Authentication)
-
-Any listener using STARTTLS or Implicit TLS needs a certificate to present to clients. GraphMailer
-selects it from the Windows certificate store (`LocalMachine\My`) — you pick it from the list on
-this page.
-
-> [!IMPORTANT]
-> Subject name and issuer are matched **exactly**, not as a fragment. A subject of
-> `mail.contoso.com` selects a certificate whose Common Name (or a DNS entry in its Subject
-> Alternative Names) is exactly that — `mail.contoso.com.example.net` and `mail.contoso.community`
-> are not selected. The same applies to the issuer: enter the CA's full name (`My Internal CA`,
-> with or without a leading `CN=`), not a part of it. If nothing matches, no listener certificate
-> is loaded and the log says which selector found nothing.
-
-- Selection is **by subject name** (and optional issuer); when a renewed certificate with the same
-  subject appears, the one with the latest expiry is used automatically. This makes certificate
-  **renewal seamless** — no need to reselect after renewal.
-- The **+ Create self-signed certificate** button generates a new self-signed certificate
-  (`CN=GraphMailer SMTP`, RSA-2048, valid 10 years) and installs it in `LocalMachine\My`, ready to
-  select. On a brand-new install GraphMailer already created one of these for you.
-
-> [!TIP]
-> A self-signed certificate encrypts the connection but clients cannot verify it against a trusted
-> authority, so they may warn or need to “trust” it. For wider trust, install a certificate from
-> your internal CA (or a public CA) into `LocalMachine\My` and select it here.
-
-> [!CAUTION]
-> If a TLS listener is configured but **no certificate can be loaded**, GraphMailer logs an error
-> and falls back to **plain (unencrypted)** SMTP on that port rather than refusing all mail. This
-> keeps mail flowing during a certificate problem, but means traffic is briefly unencrypted —
-> watch the [Logs](../monitoring/logs.md) and [Monitoring](monitoring.md) for this.
-
-### Do not start TLS listeners without a certificate (fail-closed)
-
-Default **off**. When enabled, the plain-SMTP fallback described above is disabled: a TLS or
-STARTTLS listener whose certificate cannot be loaded is **not started at all** — the port stays
-closed until a certificate is available (the service logs an error naming the listener). Plain
-listeners are unaffected.
-
-Choose this when confidentiality matters more than availability: credentials and mail content can
-then never cross the wire unencrypted, but clients cannot deliver on the encrypted ports while the
-certificate is missing. Changing the option requires a **service restart**.
-
 ## Limits
 
 | Setting | Default | Notes |
@@ -98,6 +55,8 @@ certificate is missing. Changing the option requires a **service restart**.
 | Max message size (MB) | `25` | Largest message accepted during SMTP DATA. Range 1–150. |
 | Max recipients per message | `500` | Most envelope recipients accepted for one message. Range 1–1000. |
 | SMTP banner | `GraphMailer` | The name announced in the SMTP greeting (EHLO). Cosmetic — does not affect delivery. |
+| Idle timeout (seconds) | `300` | How long the server waits for the client's next command before it closes the connection. Range 30–3600. |
+| Session timeout (seconds) | `600` | Longest a session may last in total, from connect to QUIT, including the upload of the message. Range 60–7200, not lower than the idle timeout. |
 
 Both limits mirror settings **your tenant owns**, and GraphMailer cannot read them: no Microsoft
 Graph permission the service holds exposes them, and one that did would mean granting the relay
@@ -138,8 +97,29 @@ Different senders can have different limits. If GraphMailer relays for several m
 > service warns about it at startup. Internally, messages up to ~3 MB are sent directly; larger ones
 > are uploaded in a streaming session.
 
+### Timeouts
+
+Both timeouts take effect after a **service restart**. When the server ends a session on one of
+them, the log says so at the *Information* level, with the commands the client sent:
+
+```text
+[SmtpRelay] Session ended for 192.0.2.10 on port 25: outcome=cancelled, helo=app01, last stage=mail, … commands=HELO,MAIL, duration=600000ms, reason=session time limit of 600 s reached (Smtp.SessionTimeoutSeconds)
+```
+
+- **Idle timeout.** Some programs open the connection for their next mail early, send HELO and
+  MAIL FROM, and only continue once that mail is ready. If such sessions end with
+  `reason=idle timeout`, the program waited longer than allowed. Raise the value, and ask the
+  program's vendor to open the connection only when the mail is ready.
+- **Session timeout.** It also bounds the upload of a large message. Raise it when big attachments
+  arrive over slow lines and sessions end with `reason=session time limit`.
+
+> [!IMPORTANT]
+> A client that reports a message as sent although the server ended the session never received
+> `250` for that message. Look for its sender and time in the log: a `Session ended` line with a
+> `reason=` and no `Queued` line before it means the message never reached GraphMailer.
+
 ## Related
 
-- [Access Control](access-control.md) — who may authenticate and which senders are allowed
+- [Certificate](certificate.md) — the TLS certificate the encrypted listeners present
+- [SMTP users](smtp-users.md) — the accounts that authenticate on these listeners
 - [IP Filtering](ip-filtering.md) — which networks may connect at all
-- [Monitoring](monitoring.md) — alerts when a certificate is missing or expiring

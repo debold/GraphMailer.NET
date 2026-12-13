@@ -76,7 +76,7 @@ thumbprint and expiry date.
 
 ## Option B — Manual configuration
 
-Expand **Manual Configuration** on the Graph API page if the app registration is managed for you.
+Under **Manual configuration** on the Graph API page, open **Tenant, app and sign-in** if the app registration is managed for you.
 Fill in:
 
 - **Tenant ID** — your Entra tenant GUID (Azure Portal → Entra ID → Overview).

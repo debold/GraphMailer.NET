@@ -2,302 +2,191 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:h="clr-namespace:GraphMailer.ConfigTool.Helpers"
-             Background="{StaticResource BackgroundBrush}">
-    <ScrollViewer VerticalScrollBarVisibility="Auto"
+             xmlns:c="clr-namespace:GraphMailer.ConfigTool.Controls">
+    <!-- One page instance behind the two Servers & TLS sub-pages (Show(SmtpSection)): listeners
+         with their session limits, and the TLS certificate. Layout rules: docs/design/configtool-ui.md. -->
+    <ScrollViewer x:Name="Scroller"
+                  VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="24,20,24,24"
-                    Width="Auto">
+        <c:PageColumn>
+            <Grid>
 
-            <!-- Listeners card -->
-            <Border Style="{StaticResource Card}"
-                    Margin="0,0,0,16">
-                <StackPanel>
-                    <Border Style="{StaticResource CardHeader}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0"
-                                        Orientation="Horizontal"
-                                        VerticalAlignment="Center">
-                                <TextBlock Text="SMTP Listeners"
-                                           Style="{StaticResource SectionHeader}"
-                                           VerticalAlignment="Center"/>
-                                <Border x:Name="TlsListenerRecBadge"
-                                        Visibility="Collapsed"
-                                        Background="#FFFFF4CE" BorderBrush="#FFEDBE00" BorderThickness="1"
-                                        CornerRadius="12"
-                                        Padding="10,2"
-                                        Margin="8,0,0,0"
-                                        VerticalAlignment="Center"
-                                        Cursor="Hand"
-                                        MouseLeftButtonUp="RecommendationBadge_Click"
-                                        ToolTip="Open the Recommendations page.">
-                                    <TextBlock x:Name="TlsListenerRecBadgeText"
-                                               Text="● Recommendation"
-                                               FontSize="11"
-                                               Foreground="#FF7A5700"/>
-                                </Border>
-                            </StackPanel>
-                            <Button Grid.Column="1"
-                                    Content="+ Add Listener"
-                                    Style="{StaticResource SmallPrimaryButton}"
-                                    Click="AddListener_Click"/>
-                        </Grid>
-                    </Border>
-                    <DataGrid x:Name="ListenersGrid"
-                              Margin="0"
-                              MinHeight="80"
-                              MaxHeight="240"
-                              IsReadOnly="True"
-                              CanUserAddRows="False"
-                              CanUserDeleteRows="False"
-                              AutoGenerateColumns="False"
-                              GridLinesVisibility="Horizontal">
-                        <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="Enabled"
-                                                    Width="70">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <CheckBox Style="{StaticResource ToggleSwitch}"
-                                                  IsChecked="{Binding Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                  HorizontalAlignment="Center"
-                                                  VerticalAlignment="Center"
-                                                  Checked="ListenerEnabled_Changed"
-                                                  Unchecked="ListenerEnabled_Changed"/>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                            <DataGridTextColumn      Header="Description"
-                                                     Binding="{Binding Description}"
-                                                     Width="*"/>
-                            <DataGridTextColumn      Header="Port"
-                                                     Binding="{Binding Port}"
-                                                     Width="70"/>
-                            <DataGridTextColumn      Header="TLS Mode"
-                                                     Binding="{Binding TlsMode}"
-                                                     Width="170"/>
-                            <DataGridTextColumn      Header="Auth"
-                                                     Binding="{Binding AuthMode}"
-                                                     Width="140"/>
-                            <DataGridTemplateColumn Header=""
-                                                    Width="90">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal"
-                                                    HorizontalAlignment="Center">
-                                            <Button Content="✎"
-                                                    Style="{StaticResource SmallButton}"
-                                                    Padding="6,2"
-                                                    Height="22"
-                                                    Margin="0,0,4,0"
-                                                    Click="EditListener_Click"/>
-                                            <Button Content="✕"
-                                                    Style="{StaticResource SmallDangerButton}"
-                                                    Padding="6,2"
-                                                    Height="22"
-                                                    Click="RemoveListener_Click"/>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </StackPanel>
-            </Border>
-
-            <!-- TLS Certificate card -->
-            <Border Style="{StaticResource Card}"
-                    Margin="0,0,0,16">
-                <StackPanel>
-                    <Border Style="{StaticResource CardHeader}">
-                        <TextBlock Text="TLS Certificate (Server Authentication)"
-                                   Style="{StaticResource SectionHeader}"/>
-                    </Border>
-                    <StackPanel Margin="16,12,16,16">
-                        <TextBlock Text="Certificate — Windows Certificate Store (LocalMachine\My)"
-                                   Style="{StaticResource HintText}"
-                                   Margin="0,0,0,10"/>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="16"/>
-                                <ColumnDefinition Width="240"/>
-                            </Grid.ColumnDefinitions>
-
-                            <!-- Cert list -->
-                            <ListBox x:Name="TlsCertList"
-                                     Grid.Column="0"
-                                     Style="{StaticResource CertList}"
-                                     Height="160"
-                                     SelectionChanged="TlsCertList_SelectionChanged">
-                                <ListBox.ItemContainerStyle>
-                                    <Style TargetType="ListBoxItem"
-                                           BasedOn="{StaticResource CertListItem}"/>
-                                </ListBox.ItemContainerStyle>
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding Subject}"
-                                                       FontWeight="SemiBold"
-                                                       FontSize="13"
-                                                       Foreground="{StaticResource TextBrush}"/>
-                                            <TextBlock Text="{Binding ExpiryText}"
-                                                       FontSize="11"
-                                                       Foreground="{Binding ExpiryFg}"/>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-
-                            <!-- Selected cert summary -->
-                            <Border Grid.Column="2"
-                                    x:Name="TlsCertSummary"
-                                    Style="{StaticResource InfoBox}"
-                                    VerticalAlignment="Top">
-                                <StackPanel>
-                                    <TextBlock Text="Selected certificate"
-                                               FontWeight="SemiBold"
-                                               FontSize="12"
-                                               Foreground="{StaticResource AccentBrush}"
-                                               Margin="0,0,0,8"/>
-                                    <TextBlock Text="Subject (CN)"
-                                               Style="{StaticResource LabelText}"
-                                               Margin="0,0,0,2"/>
-                                    <TextBlock x:Name="TlsCertCn"
-                                               Text="—"
-                                               Style="{StaticResource BodyText}"
-                                               Margin="0,0,0,8"/>
-                                    <TextBlock Text="Issuer"
-                                               Style="{StaticResource LabelText}"
-                                               Margin="0,0,0,2"/>
-                                    <TextBlock x:Name="TlsCertIssuer"
-                                               Text="—"
-                                               Style="{StaticResource BodyText}"
-                                               Margin="0,0,0,8"/>
-                                    <TextBlock Text="Expires"
-                                               Style="{StaticResource LabelText}"
-                                               Margin="0,0,0,2"/>
-                                    <TextBlock x:Name="TlsCertExpiry"
-                                               Text="—"
-                                               Style="{StaticResource BodyText}"/>
+                <!-- ══ Listeners ═══════════════════════════════════════════════ -->
+                <StackPanel x:Name="SectionListeners">
+                    <StackPanel Style="{StaticResource SectionHeader.Row}">
+                        <TextBlock Text="Ports" Style="{StaticResource Text.SectionHeader.InRow}"/>
+                        <Border x:Name="TlsListenerRecBadge"
+                                Style="{StaticResource Badge.Info}"
+                                Visibility="Collapsed"
+                                Margin="12,0,0,0"
+                                Cursor="Hand"
+                                MouseLeftButtonUp="RecommendationBadge_Click"
+                                ToolTip="Open the Recommendations page.">
+                            <TextBlock x:Name="TlsListenerRecBadgeText" Text="Recommendation"/>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Text="The ports devices and applications send mail to. Each one decides about encryption and sign-in."
+                               Style="{StaticResource Text.SectionDescription}"/>
+                    <Border Style="{StaticResource Card.List}">
+                        <DockPanel>
+                            <Border Style="{StaticResource CommandBar}">
+                                <StackPanel Orientation="Horizontal">
+                                    <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add listener" Click="AddListener_Click"/>
+                                    <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
+                                                    SelectionTarget="{Binding ElementName=ListenersGrid}" Click="EditListener_Click"/>
+                                    <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
+                                                    SelectionTarget="{Binding ElementName=ListenersGrid}" Click="RemoveListener_Click"/>
+                                    <Border Style="{StaticResource CommandBar.Separator}"/>
+                                    <c:AppBarButton Icon="{StaticResource Icon.Success}" Label="Enable"
+                                                    SelectionTarget="{Binding ElementName=ListenersGrid}" Click="EnableListeners_Click"/>
+                                    <c:AppBarButton Icon="{StaticResource Icon.Error}" Label="Disable"
+                                                    SelectionTarget="{Binding ElementName=ListenersGrid}" Click="DisableListeners_Click"/>
                                 </StackPanel>
                             </Border>
-                        </Grid>
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0,8,0,0">
-                            <Button Content="↺ Refresh list"
-                                    Style="{StaticResource SmallButton}"
-                                    Margin="0,0,8,0"
-                                    Click="RefreshTlsCerts_Click"/>
-                            <Button x:Name="CreateSmtpCertBtn"
-                                    Content="+ Create self-signed certificate"
-                                    Style="{StaticResource SmallButton}"
-                                    Click="CreateSmtpCert_Click"
-                                    ToolTip="Generates a new self-signed RSA-2048 certificate (CN=GraphMailer SMTP, 10 years) and installs it in LocalMachine\My. The certificate will appear in the list above."/>
-                        </StackPanel>
-
-                        <Grid Margin="0,12,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <CheckBox Grid.Column="0"
-                                      Style="{StaticResource ToggleSwitch}"
-                                      x:Name="TlsFailClosed"
-                                      VerticalAlignment="Center"
-                                      Checked="TlsFailClosed_Changed"
-                                      Unchecked="TlsFailClosed_Changed"/>
-                            <TextBlock Grid.Column="1"
-                                       Text="Do not start TLS listeners without a certificate (fail-closed)"
-                                       Style="{StaticResource BodyText}"
-                                       ToolTip="Default off (fail-open): when the certificate is missing (e.g. after rotation), TLS/STARTTLS listeners start as plain SMTP with an error log — clients using opportunistic STARTTLS then transmit unencrypted.&#x0a;Enable to skip such listeners instead: encrypted ports stay closed until a certificate is available. Requires a service restart."
-                                       Margin="10,0,0,0"
-                                       VerticalAlignment="Center"/>
-                        </Grid>
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-
-            <!-- Max message size card -->
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <Border Style="{StaticResource CardHeader}">
-                        <TextBlock Text="Limits"
-                                   Style="{StaticResource SectionHeader}"/>
+                            <DataGrid x:Name="ListenersGrid" Style="{StaticResource DataGrid.InCard}"
+                                      MouseDoubleClick="ListenersGrid_MouseDoubleClick">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Width="56" CanUserResize="False"
+                                                            HeaderTemplate="{StaticResource List.SelectHeader}"
+                                                            HeaderStyle="{StaticResource List.SelectHeaderCell}"
+                                                            CellTemplate="{StaticResource List.SelectCell}"/>
+                                    <DataGridTemplateColumn Header="Enabled" Width="80" CanUserResize="False">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <CheckBox Style="{StaticResource ToggleSwitch}"
+                                                          IsChecked="{Binding Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                          Margin="8,0,0,0"
+                                                          Checked="ListenerEnabled_Changed"
+                                                          Unchecked="ListenerEnabled_Changed"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="*"
+                                                        ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                    <DataGridTextColumn Header="Port" Binding="{Binding Port}" Width="80"
+                                                        ElementStyle="{StaticResource DataGrid.TextCell}"/>
+                                    <DataGridTemplateColumn Header="Encryption" Width="190">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <c:StatusBadge Style="{StaticResource StatusBadge.Cell}"
+                                                               Text="{Binding EncryptionText}" Severity="{Binding EncryptionSeverity}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Sign-in" Width="140">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <c:StatusBadge Style="{StaticResource StatusBadge.Cell}" Text="{Binding SignInText}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Width="76" CanUserResize="False">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0">
+                                                    <Button Style="{StaticResource List.RowAction}" ToolTip="Edit" Click="EditListener_Click">
+                                                        <Path Data="{StaticResource Icon.Edit}"/>
+                                                    </Button>
+                                                    <Button Style="{StaticResource List.RowAction}" ToolTip="Remove" Click="RemoveListener_Click">
+                                                        <Path Data="{StaticResource Icon.Delete}"/>
+                                                    </Button>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
                     </Border>
-                    <Grid Margin="16,12,16,16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="200"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="16"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="16"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-                        <StackPanel Grid.Column="0">
-                            <TextBlock Text="Max message size (MB)"
-                                       Style="{StaticResource LabelText}"
-                                       Margin="0,0,0,4"/>
-                            <TextBox x:Name="MaxSizeMb"
-                                     Text="25"
-                                     Width="120"
-                                     HorizontalAlignment="Left"
-                                     h:NumericField.Min="1"
-                                     h:NumericField.Max="150"
-                                     ToolTip="Maximum message size accepted by the SMTP server (MB).&#x0a;Match your tenant's MaxSendSize (Get-Mailbox); 150 MB is the Exchange Online ceiling.&#x0a;When unsure, set it higher rather than lower."
-                                     TextChanged="AnyField_Changed"/>
-                        </StackPanel>
-                        <TextBlock Grid.Column="1"
-                                   Margin="16,18,0,0"
-                                   Text="Your tenant's MaxSendSize decides — often 35 MB. Read it with Get-Mailbox; when unsure, set it higher rather than lower."
-                                   TextWrapping="Wrap"
-                                   Style="{StaticResource HintText}"/>
-                        <StackPanel Grid.Row="2"
-                                    Grid.Column="0">
-                            <TextBlock Text="Max recipients per message"
-                                       Style="{StaticResource LabelText}"
-                                       Margin="0,0,0,4"/>
-                            <TextBox x:Name="MaxRecipients"
-                                     Text="500"
-                                     Width="120"
-                                     HorizontalAlignment="Left"
-                                     h:NumericField.Min="1"
-                                     h:NumericField.Max="1000"
-                                     ToolTip="Maximum number of envelope recipients accepted for one message.&#x0a;Match your tenant's RecipientLimits (Get-Mailbox); Exchange Online allows 1-1000, default 500.&#x0a;When unsure, set it higher rather than lower."
-                                     TextChanged="AnyField_Changed"/>
-                        </StackPanel>
-                        <TextBlock Grid.Row="2"
-                                   Grid.Column="1"
-                                   Margin="16,18,0,0"
-                                   Text="Your tenant's RecipientLimits decides — default 500. Set too low, GraphMailer rejects mail Exchange would have accepted."
-                                   TextWrapping="Wrap"
-                                   Style="{StaticResource HintText}"/>
-                        <StackPanel Grid.Row="4"
-                                    Grid.Column="0">
-                            <TextBlock Text="SMTP banner"
-                                       Style="{StaticResource LabelText}"
-                                       Margin="0,0,0,4"/>
-                            <TextBox x:Name="SmtpBanner"
-                                     Text="GraphMailer"
-                                     Width="200"
-                                     HorizontalAlignment="Left"
-                                     ToolTip="The server name announced in the SMTP greeting (EHLO response). Clients see this string; it does not affect mail delivery."
-                                     TextChanged="AnyField_Changed"/>
-                        </StackPanel>
-                        <TextBlock Grid.Row="4"
-                                   Grid.Column="1"
-                                   Margin="16,18,0,0"
-                                   Text="Shown in the SMTP greeting (EHLO). Does not affect mail delivery."
-                                   Style="{StaticResource HintText}"/>
-                    </Grid>
-                </StackPanel>
-            </Border>
 
-        </StackPanel>
+                    <TextBlock Text="Limits" Style="{StaticResource Text.SectionHeader}"/>
+                    <c:SettingsCard Icon="{StaticResource Icon.Document}"
+                                    Header="Maximum message size (MB)"
+                                    Description="Match your tenant's MaxSendSize (often 35 MB, at most 150 MB). When unsure, set it higher rather than lower.">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBox x:Name="MaxSizeMb" Style="{StaticResource SettingsCard.NumberBox}"
+                                     h:NumericField.Min="1" h:NumericField.Max="150" TextChanged="AnyField_Changed"/>
+                        </StackPanel>
+                    </c:SettingsCard>
+                    <c:SettingsCard Icon="{StaticResource Icon.People}"
+                                    Header="Maximum recipients per message"
+                                    Description="Match your tenant's RecipientLimits (default 500). Set too low, mail is rejected that Microsoft 365 would accept.">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBox x:Name="MaxRecipients" Style="{StaticResource SettingsCard.NumberBox}"
+                                     h:NumericField.Min="1" h:NumericField.Max="1000" TextChanged="AnyField_Changed"/>
+                        </StackPanel>
+                    </c:SettingsCard>
+                    <c:SettingsCard Icon="{StaticResource Icon.Timer}"
+                                    Header="Idle timeout (seconds)"
+                                    Description="How long a connection may wait for the next command. Raise it if programs that connect early end with an idle timeout.">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBox x:Name="IdleTimeoutSeconds" Style="{StaticResource SettingsCard.NumberBox}"
+                                     h:NumericField.Min="30" h:NumericField.Max="3600" TextChanged="AnyField_Changed"/>
+                        </StackPanel>
+                    </c:SettingsCard>
+                    <c:SettingsCard Icon="{StaticResource Icon.Timer}"
+                                    Header="Session timeout (seconds)"
+                                    Description="Longest a whole session may take, upload included. Raise it for large attachments over slow lines.">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBox x:Name="SessionTimeoutSeconds" Style="{StaticResource SettingsCard.NumberBox}"
+                                     h:NumericField.Min="60" h:NumericField.Max="7200" TextChanged="AnyField_Changed"/>
+                        </StackPanel>
+                    </c:SettingsCard>
+                    <c:SettingsCard Icon="{StaticResource Icon.Chat}"
+                                    Header="Server name in the greeting"
+                                    Description="Shown to clients in the SMTP greeting. Does not affect delivery.">
+                        <TextBox x:Name="SmtpBanner" h:Placeholder.Text="GraphMailer" Style="{StaticResource SettingsCard.TextBox}" TextChanged="AnyField_Changed"/>
+                    </c:SettingsCard>
+                </StackPanel>
+
+                <!-- ══ Certificate ═════════════════════════════════════════════ -->
+                <StackPanel x:Name="SectionCertificate" Visibility="Collapsed">
+                    <TextBlock Text="Certificate" Style="{StaticResource Text.SectionHeader}"/>
+                    <TextBlock Text="The certificate the listeners use for encryption. Shown are certificates for server authentication in the computer store whose private key this tool can read."
+                               Style="{StaticResource Text.SectionDescription}"/>
+                    <Border Style="{StaticResource Card.List}">
+                        <DockPanel>
+                            <Border Style="{StaticResource CommandBar}">
+                                <StackPanel Orientation="Horizontal">
+                                    <c:AppBarButton x:Name="CreateSmtpCertBtn" Icon="{StaticResource Icon.Add}" Label="Create self-signed"
+                                                    Click="CreateSmtpCert_Click"
+                                                    ToolTip="Creates a self-signed certificate (CN=GraphMailer SMTP, RSA 2048, 10 years) in the computer store."/>
+                                    <c:AppBarButton Icon="{StaticResource Icon.Sync}" Label="Refresh" Click="RefreshTlsCerts_Click"/>
+                                </StackPanel>
+                            </Border>
+                            <Grid>
+                                <ListBox x:Name="TlsCertList" Style="{StaticResource List.Choice}"
+                                         SelectionChanged="TlsCertList_SelectionChanged">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel>
+                                                <c:StatusBadge DockPanel.Dock="Right" Text="{Binding ExpiryText}" Severity="{Binding ExpirySeverity}"
+                                                               VerticalAlignment="Center" Margin="16,0,0,0"/>
+                                                <Path Style="{StaticResource IconPath}" Data="{StaticResource Icon.Certificate}" Margin="0,0,16,0"/>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Subject}" Style="{StaticResource Text.Body}"/>
+                                                    <TextBlock Text="{Binding IssuerText}" Style="{StaticResource Text.Caption}"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <TextBlock x:Name="TlsCertEmpty" Style="{StaticResource Text.ListEmpty}" Visibility="Collapsed"
+                                           Text="No usable certificate found. Create a self-signed one, or import one into the computer store and refresh."/>
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+
+                    <TextBlock Text="Without a certificate" Style="{StaticResource Text.SectionHeader}"/>
+                    <c:SettingsCard Icon="{StaticResource Icon.Lock}"
+                                    Header="Keep encrypted listeners closed"
+                                    Description="On: listeners with TLS stay closed until a certificate is available. Off: they start without encryption and log an error. Needs a service restart.">
+                        <CheckBox x:Name="TlsFailClosed" Style="{StaticResource ToggleSwitch}"
+                                  Checked="TlsFailClosed_Changed" Unchecked="TlsFailClosed_Changed"/>
+                    </c:SettingsCard>
+                </StackPanel>
+
+            </Grid>
+        </c:PageColumn>
     </ScrollViewer>
 </UserControl>

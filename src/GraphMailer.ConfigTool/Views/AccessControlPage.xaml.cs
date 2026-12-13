@@ -4,7 +4,10 @@ using System.IO;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Media;
 using System.Windows.Threading;
+using GraphMailer.ConfigTool.Controls;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.ConfigTool.Services;
 using GraphMailer.Service.Infrastructure;
@@ -12,6 +15,9 @@ using GraphMailer.Service.Infrastructure.Config;
 using GraphMailer.Service.Services;
 using GraphMailer.Service.Services.Advisor;
 namespace GraphMailer.ConfigTool.Views;
+
+/// <summary>The Access Control sub-pages, one per navigation entry.</summary>
+internal enum AccessSection { Users, Senders, Recipients, Validation, Routing }
 
 public partial class AccessControlPage : UserControl
 {
@@ -41,6 +47,11 @@ public partial class AccessControlPage : UserControl
         RecipientsGrid.ItemsSource = _recipients;
         BlockedRecipientsGrid.ItemsSource = _blockedRecipients;
         RoutesGrid.ItemsSource = _routes;
+        // A filled allow list changes the rule from "everyone" to "only these": say so above the list.
+        _senders.CollectionChanged += (_, _) => SendersNote.IsOpen = _senders.Count > 0;
+        _recipients.CollectionChanged += (_, _) => RecipientsNote.IsOpen = _recipients.Count > 0;
+        // The route count decides whether the relay mailbox is required — re-evaluate on add/remove.
+        _routes.CollectionChanged += (_, _) => UpdateRoutingAvailability(fromUser: false);
 
         // Directory sync status comes from a file the service maintains —
         // poll it only while the page is visible (pattern of Status/Metrics pages)
@@ -51,6 +62,70 @@ public partial class AccessControlPage : UserControl
             if ((bool)e.NewValue) { UpdateSyncStatus(); _syncStatusTimer.Start(); }
             else _syncStatusTimer.Stop();
         };
+    }
+
+    // ── Sub-pages ─────────────────────────────────────────────────────────
+
+    /// <summary>Shows one section, as the navigation's sub-page entry for it; returns the page.</summary>
+    internal AccessControlPage Show(AccessSection section)
+    {
+        SectionUsers.Visibility = Vis(section == AccessSection.Users);
+        SectionSenders.Visibility = Vis(section == AccessSection.Senders);
+        SectionRecipients.Visibility = Vis(section == AccessSection.Recipients);
+        SectionValidation.Visibility = Vis(section == AccessSection.Validation);
+        SectionRouting.Visibility = Vis(section == AccessSection.Routing);
+        Scroller.ScrollToTop();
+        return this;
+
+        static Visibility Vis(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // ── Lists ─────────────────────────────────────────────────────────────
+
+    /// <summary>Removes the rows a Remove command acts on (one or several).</summary>
+    private void RemoveRows<T>(ObservableCollection<T> rows, IReadOnlyList<T> targets)
+    {
+        if (targets.Count == 0) return;
+        foreach (var row in targets) rows.Remove(row);
+        _markDirty();
+    }
+
+    private void EnableUsers_Click(object sender, RoutedEventArgs e) => SetUsersEnabled(sender, true);
+
+    private void DisableUsers_Click(object sender, RoutedEventArgs e) => SetUsersEnabled(sender, false);
+
+    /// <summary>Enable / Disable in the command bar: every selected user at once.</summary>
+    private void SetUsersEnabled(object sender, bool enabled)
+    {
+        var changed = false;
+        foreach (var user in ListSelection.Targets<UserRow>(sender, UsersGrid))
+        {
+            changed |= user.Enabled != enabled;
+            user.Enabled = enabled;
+        }
+        if (changed) _markDirty();
+    }
+
+    /// <summary>A double-click on a row edits it, like the Edit command of its list.</summary>
+    private void Grid_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        // Only a click on a row: not on the header, the scroll bar or the empty area below.
+        if (e.OriginalSource is not DependencyObject source
+            || VisualTreeWalk.Ancestor<DataGridRow>(source) is not { } clickedRow) return;
+
+        RoutedEventHandler? edit = sender switch
+        {
+            _ when sender == UsersGrid => EditUser_Click,
+            _ when sender == SendersGrid => EditSender_Click,
+            _ when sender == BlockedSendersGrid => EditBlockedSender_Click,
+            _ when sender == RecipientsGrid => EditRecipient_Click,
+            _ when sender == BlockedRecipientsGrid => EditBlockedRecipient_Click,
+            _ when sender == RoutesGrid => EditRoute_Click,
+            _ => null,
+        };
+        // The clicked row, not the selection: with several rows selected the double-click still
+        // edits the one under the pointer.
+        edit?.Invoke(clickedRow, e);
     }
 
     private Action? _openRecommendations;
@@ -101,10 +176,8 @@ public partial class AccessControlPage : UserControl
         // A part of the sync was skipped for lack of a permission — almost always an option that
         // was switched on without re-running the Entra setup. Say so where the option lives.
         var warning = status?.LastWarning;
-        SvSyncWarning.Text = warning ?? "";
-        SvSyncWarning.Visibility = string.IsNullOrWhiteSpace(warning)
-            ? Visibility.Collapsed
-            : Visibility.Visible;
+        SvSyncWarning.Message = warning ?? "";
+        SvSyncWarning.IsOpen = !string.IsNullOrWhiteSpace(warning);
     }
 
     private void SvSyncNow_Click(object sender, RoutedEventArgs e)
@@ -272,11 +345,13 @@ public partial class AccessControlPage : UserControl
     /// <summary>
     /// Keeps the routing card honest about what it can actually do.
     ///
-    /// Routing without a relay mailbox silently does nothing, and the two recognition options are
-    /// worse than useless on their own: they let a group or public folder through MAIL FROM, and
+    /// Routes and the relay mailbox are two independent ways: a routed sender goes through the
+    /// route's own mailbox, the relay mailbox only catches senders without a route. So the relay
+    /// mailbox is required only while there is no route at all. The "accept groups" option is the
+    /// one setting that does depend on it: it lets a group or public folder through MAIL FROM, and
     /// without a relay to deliver it the message is then bounced by Graph with a 404 — an NDR
-    /// where the operator would otherwise have got a clean 550. So both are gated on a usable
-    /// relay mailbox and cleared when that goes away.
+    /// where the operator would otherwise have got a clean 550. So it is gated on a usable relay
+    /// mailbox and cleared when that goes away. The wording lives in SenderRoutingAdvisor.
     /// </summary>
     /// <param name="fromUser">
     /// False while loading a document — clearing a stale flag then must not raise the
@@ -284,41 +359,58 @@ public partial class AccessControlPage : UserControl
     /// </param>
     private void UpdateRoutingAvailability(bool fromUser)
     {
-        if (SrRelayMailboxError is null) return;   // during InitializeComponent
+        if (SrSummary is null) return;             // during InitializeComponent
         if (_loading) return;                      // half-filled page — LoadFrom calls this at the end
 
-        var address = SrRelayMailbox.Text.Trim();
-        var routingOn = SrEnabled.IsChecked == true;
+        var state = SenderRoutingAdvisor.Evaluate(
+            routingOn: SrEnabled.IsChecked == true,
+            relayMailbox: SrRelayMailbox.Text,
+            routeCount: _routes.Count,
+            validationOn: SvEnabled.IsChecked == true,
+            acceptOn: SvAcceptMailboxless.IsChecked == true);
 
-        string? error = null;
-        if (routingOn)
-        {
-            if (address.Length == 0)
-                error = "Required — without a relay mailbox nothing can be sent as a group or public folder.";
-            else if (!EmailValidation.IsValidRecipient(address))
-                error = "Enter a valid mailbox address, e.g. relay@contoso.com.";
-        }
+        SrRelayMailboxError.Message = state.RelayError ?? "";
+        SrRelayMailboxError.IsOpen = state.RelayError is not null;
 
-        SrRelayMailboxError.Text = error ?? "";
-        SrRelayMailboxError.Visibility = error is null ? Visibility.Collapsed : Visibility.Visible;
-
-        var canRelay = routingOn && error is null;
-        SvAcceptMailboxless.IsEnabled = canRelay;
-
-        if (!canRelay)
+        SvAcceptMailboxless.IsEnabled = state.CanRelay;
+        if (!state.CanRelay)
         {
             var cleared = SvAcceptMailboxless.IsChecked == true;
             SvAcceptMailboxless.IsChecked = false;
             if (cleared && fromUser) _markDirty();
         }
 
-        // It only takes effect through sender validation; without it every sender is accepted
-        // anyway and the option does nothing.
-        var validationOff = canRelay && SvEnabled.IsChecked != true;
-        SrValidationHint.Text = validationOff
-            ? "Microsoft 365 sender validation is off, so this option has no effect — every sender is accepted regardless. Routing itself works either way."
-            : "";
-        SrValidationHint.Visibility = validationOff ? Visibility.Visible : Visibility.Collapsed;
+        SetChip(SrRelayChip, state.RelayStatus, state.RelayTone);
+        SrAcceptHint.Text = state.AcceptHint;
+
+        SrSummary.Children.Clear();
+        var n = 0;
+        foreach (var line in state.Summary)
+        {
+            var text = new TextBlock
+            {
+                Style = (Style)FindResource("Text.Body"),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 3),
+            };
+            text.Inlines.Add(new Run($"{++n}. "));
+            text.Inlines.Add(new Run(line.Lead) { FontWeight = FontWeights.SemiBold });
+            text.Inlines.Add(new Run(line.Outcome));
+            SrSummary.Children.Add(text);
+        }
+    }
+
+    private static void SetChip(StatusBadge chip, string label, RoutingTone tone)
+    {
+        chip.Severity = tone switch
+        {
+            // Design rule: only what needs attention is coloured; a working state stays grey.
+            RoutingTone.Ok => Severity.Neutral,
+            RoutingTone.Warn => Severity.Warning,
+            RoutingTone.Error => Severity.Critical,
+            _ => Severity.Neutral,
+        };
+        chip.Text = label;
     }
 
     private void AddRoute_Click(object sender, RoutedEventArgs e)
@@ -335,7 +427,7 @@ public partial class AccessControlPage : UserControl
 
     private void EditRoute_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button btn || btn.DataContext is not RouteRow row) return;
+        if (ListSelection.Single<RouteRow>(sender, RoutesGrid) is not { } row) return;
 
         var dlg = new SenderRouteDialog(
             "Edit Route", row.Sender, row.Mailbox,
@@ -352,9 +444,7 @@ public partial class AccessControlPage : UserControl
 
     private void RemoveRoute_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button btn || btn.DataContext is not RouteRow row) return;
-        _routes.Remove(row);
-        _markDirty();
+        RemoveRows(_routes, ListSelection.Targets<RouteRow>(sender, RoutesGrid));
     }
 
     private string? ValidateRoute(string senderPattern, string mailbox) => ValidateRoute(senderPattern, mailbox, null);
@@ -382,9 +472,11 @@ public partial class AccessControlPage : UserControl
         var relay = SrRelayMailbox.Text.Trim();
         if (relay.Length == 0)
         {
-            MessageBox.Show(
+            AppMessage.Show(
                 Window.GetWindow(this),
-                "Enter the relay mailbox first — the script grants SendAs to that mailbox.",
+                "Enter the relay mailbox first — the script grants SendAs to that mailbox.\n\n" +
+                "Using routes only? Then grant each route's mailbox SendAs on its sender yourself:\n" +
+                "Add-RecipientPermission -Identity <sender> -Trustee <route mailbox> -AccessRights SendAs",
                 "Relay mailbox missing",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
@@ -446,7 +538,7 @@ public partial class AccessControlPage : UserControl
 
     private void EditUser_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button btn || btn.DataContext is not UserRow row) return;
+        if (ListSelection.Single<UserRow>(sender, UsersGrid) is not { } row) return;
 
         // If capture is still pending, do a sync read before opening the dialog
         // so the user sees the captured password rather than the stale capture-mode state.
@@ -473,8 +565,7 @@ public partial class AccessControlPage : UserControl
 
     private void RemoveUser_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.DataContext is UserRow row)
-        { _users.Remove(row); _markDirty(); }
+        RemoveRows(_users, ListSelection.Targets<UserRow>(sender, UsersGrid));
     }
 
     private void UserEnabled_Changed(object sender, RoutedEventArgs e) => _markDirty();
@@ -487,7 +578,8 @@ public partial class AccessControlPage : UserControl
             title: "Add Sender",
             description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
             initialValue: "",
-            validate: v => ValidatePattern(v, _senders, _blockedSenders, isAllowList: true))
+            validate: v => ValidatePattern(v, _senders, _blockedSenders, isAllowList: true),
+            placeholder: "user@contoso.com or @contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -499,13 +591,14 @@ public partial class AccessControlPage : UserControl
 
     private void EditSender_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button btn || btn.DataContext is not PatternRow row) return;
+        if (ListSelection.Single<PatternRow>(sender, SendersGrid) is not { } row) return;
 
         var dlg = new PatternDialog(
             title: "Edit Sender",
             description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
             initialValue: row.Pattern,
-            validate: v => ValidatePattern(v, _senders.Where(x => x != row), _blockedSenders, isAllowList: true))
+            validate: v => ValidatePattern(v, _senders.Where(x => x != row), _blockedSenders, isAllowList: true),
+            placeholder: "user@contoso.com or @contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -517,8 +610,7 @@ public partial class AccessControlPage : UserControl
 
     private void RemoveSender_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.DataContext is PatternRow row)
-        { _senders.Remove(row); _markDirty(); }
+        RemoveRows(_senders, ListSelection.Targets<PatternRow>(sender, SendersGrid));
     }
 
     // ── Recipients ────────────────────────────────────────────────────────
@@ -529,7 +621,8 @@ public partial class AccessControlPage : UserControl
             title: "Add Recipient",
             description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
             initialValue: "",
-            validate: v => ValidatePattern(v, _recipients, _blockedRecipients, isAllowList: true))
+            validate: v => ValidatePattern(v, _recipients, _blockedRecipients, isAllowList: true),
+            placeholder: "user@contoso.com or @contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -541,13 +634,14 @@ public partial class AccessControlPage : UserControl
 
     private void EditRecipient_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button btn || btn.DataContext is not PatternRow row) return;
+        if (ListSelection.Single<PatternRow>(sender, RecipientsGrid) is not { } row) return;
 
         var dlg = new PatternDialog(
             title: "Edit Recipient",
             description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
             initialValue: row.Pattern,
-            validate: v => ValidatePattern(v, _recipients.Where(x => x != row), _blockedRecipients, isAllowList: true))
+            validate: v => ValidatePattern(v, _recipients.Where(x => x != row), _blockedRecipients, isAllowList: true),
+            placeholder: "user@contoso.com or @contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -559,8 +653,7 @@ public partial class AccessControlPage : UserControl
 
     private void RemoveRecipient_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.DataContext is PatternRow row)
-        { _recipients.Remove(row); _markDirty(); }
+        RemoveRows(_recipients, ListSelection.Targets<PatternRow>(sender, RecipientsGrid));
     }
 
     // ── Blocked Senders ───────────────────────────────────────────────────
@@ -571,7 +664,8 @@ public partial class AccessControlPage : UserControl
             title: "Block Sender",
             description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
             initialValue: "",
-            validate: v => ValidatePattern(v, _blockedSenders, _senders, isAllowList: false))
+            validate: v => ValidatePattern(v, _blockedSenders, _senders, isAllowList: false),
+            placeholder: "user@contoso.com or @contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -583,13 +677,14 @@ public partial class AccessControlPage : UserControl
 
     private void EditBlockedSender_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button btn || btn.DataContext is not PatternRow row) return;
+        if (ListSelection.Single<PatternRow>(sender, BlockedSendersGrid) is not { } row) return;
 
         var dlg = new PatternDialog(
             title: "Edit Blocked Sender",
             description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
             initialValue: row.Pattern,
-            validate: v => ValidatePattern(v, _blockedSenders.Where(x => x != row), _senders, isAllowList: false))
+            validate: v => ValidatePattern(v, _blockedSenders.Where(x => x != row), _senders, isAllowList: false),
+            placeholder: "user@contoso.com or @contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -601,8 +696,7 @@ public partial class AccessControlPage : UserControl
 
     private void RemoveBlockedSender_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.DataContext is PatternRow row)
-        { _blockedSenders.Remove(row); _markDirty(); }
+        RemoveRows(_blockedSenders, ListSelection.Targets<PatternRow>(sender, BlockedSendersGrid));
     }
 
     // ── Blocked Recipients ────────────────────────────────────────────────
@@ -613,7 +707,8 @@ public partial class AccessControlPage : UserControl
             title: "Block Recipient",
             description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
             initialValue: "",
-            validate: v => ValidatePattern(v, _blockedRecipients, _recipients, isAllowList: false))
+            validate: v => ValidatePattern(v, _blockedRecipients, _recipients, isAllowList: false),
+            placeholder: "user@contoso.com or @contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -625,13 +720,14 @@ public partial class AccessControlPage : UserControl
 
     private void EditBlockedRecipient_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button btn || btn.DataContext is not PatternRow row) return;
+        if (ListSelection.Single<PatternRow>(sender, BlockedRecipientsGrid) is not { } row) return;
 
         var dlg = new PatternDialog(
             title: "Edit Blocked Recipient",
             description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
             initialValue: row.Pattern,
-            validate: v => ValidatePattern(v, _blockedRecipients.Where(x => x != row), _recipients, isAllowList: false))
+            validate: v => ValidatePattern(v, _blockedRecipients.Where(x => x != row), _recipients, isAllowList: false),
+            placeholder: "user@contoso.com or @contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -643,8 +739,7 @@ public partial class AccessControlPage : UserControl
 
     private void RemoveBlockedRecipient_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.DataContext is PatternRow row)
-        { _blockedRecipients.Remove(row); _markDirty(); }
+        RemoveRows(_blockedRecipients, ListSelection.Targets<PatternRow>(sender, BlockedRecipientsGrid));
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────
@@ -671,7 +766,19 @@ public class UserRow : INotifyPropertyChanged
     private bool _captureNextPassword;
     private bool _passwordUndecryptable;
     public string? NewPassword { get; set; }
-    public List<string> FromRestrictions { get; set; } = [];
+    private List<string> _fromRestrictions = [];
+
+    public List<string> FromRestrictions
+    {
+        get => _fromRestrictions;
+        set { _fromRestrictions = value; OnPropChanged(); OnPropChanged(nameof(MaySendAs)); OnPropChanged(nameof(MaySendAsAny)); }
+    }
+
+    /// <summary>The From addresses this account may use, for the list; empty when it may use any.</summary>
+    public string MaySendAs => string.Join(", ", _fromRestrictions);
+
+    /// <summary>No From restriction: the list shows an "Any address" pill.</summary>
+    public bool MaySendAsAny => _fromRestrictions.Count == 0;
 
     /// <summary>
     /// True when this user's stored password could not be decrypted on load (shown blank).
@@ -711,8 +818,11 @@ public class PatternRow : INotifyPropertyChanged
     public string Pattern
     {
         get => _pattern;
-        set { _pattern = value; OnPropChanged(); }
+        set { _pattern = value; OnPropChanged(); OnPropChanged(nameof(Kind)); }
     }
+
+    /// <summary>"Domain" for an @domain pattern, otherwise "Address" — a pill in the list.</summary>
+    public string Kind => _pattern.StartsWith('@') ? "Domain" : "Address";
 
     public event PropertyChangedEventHandler? PropertyChanged;
     private void OnPropChanged([System.Runtime.CompilerServices.CallerMemberName] string? p = null)

@@ -67,6 +67,7 @@ public class SmtpMessageTraceTests
         events[0].Detail.Should().Contain("no TLS").And.Contain("not signed in").And.Contain("1 recipient");
         events[1].Summary.Should().Be("Malware scan: clean");
         events[^1].Summary.Should().Be("Accepted and queued (250 OK)");
+        events[^1].Detail.Should().EndWith(" · no attachments");
         events.Should().BeInAscendingOrder(e => e.OccurredAtUtc);
     }
 

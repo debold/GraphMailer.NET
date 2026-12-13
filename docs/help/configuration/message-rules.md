@@ -48,15 +48,16 @@ further down sees the message as the rules above it left it.
 | Column | Meaning |
 |---|---|
 | **#** | Position, which is the evaluation order |
-| **On** | A disabled rule is skipped entirely |
+| **Enabled** | A disabled rule is skipped entirely |
 | **Name** | Identifies the rule in the log and in the statistics |
 | **Mode** | `Audit` or `Enforce` — see below |
 | **When** | How the conditions are combined, or "every message" when there are none |
-| **Actions** | What the rule does, in order |
-| **Notes** | ⚠ an action may not have the effect it sounds like · ■ no rule below this one runs for a matching message |
-| **Hits (30 d)** | How often the rule has fired in the last 30 days |
+| **Actions** | What the rule does, in order. ⚠ marks an action that may not have the effect it sounds like; *then stop processing rules* means no rule below this one runs for a matching message |
+| **Hits (30 days)** | How often the rule has fired in the last 30 days |
 
-Use **▲** and **▼** to reorder, **✎** to edit, **✕** to delete. **Duplicate** copies the selected
+Select rules with the check boxes on the left and use the bar above the list: **Add rule**,
+**Edit** (or double-click a row), **Duplicate**, **Remove**, **Enable** / **Disable** (all selected
+rules), **Move up** / **Move down**, **Test rules** and **Refresh hits**. **Duplicate** copies the selected
 rule as a disabled Audit-mode variant, which is how you try out a change without touching the
 original.
 
@@ -299,7 +300,7 @@ without one gets a small default. Leave the box empty to test a message with no 
 Client IP, port, TLS and authentication sit in their own box beside the message fields, because
 **none of them is part of the message** — they describe how it reached the relay.
 
-**Port** offers the listeners configured on the [Servers & TLS](servers-tls.md) page, including
+**Port** offers the listeners configured under [Listeners](listeners.md), including
 ones you have added but not yet saved. A port no listener uses cannot occur in practice, so it is
 not offered.
 
@@ -421,7 +422,7 @@ The rule engine never takes mail down for a policy problem:
 - A rule that removes every recipient **discards** the message instead of queueing it. Queueing a
   message with nobody to deliver to would only produce a delivery failure and a delivery report to
   a sender who did nothing wrong.
-- If a rule pushes a message over the recipient limit set on the [Servers & TLS](servers-tls.md)
+- If a rule pushes a message over the recipient limit set under [Listeners](listeners.md)
   page, it is refused during the SMTP session rather than failing at delivery hours later.
 
 ## Where rule activity shows up

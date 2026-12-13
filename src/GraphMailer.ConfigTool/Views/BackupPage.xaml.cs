@@ -1,3 +1,4 @@
+using GraphMailer.ConfigTool.Controls;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
@@ -128,7 +129,6 @@ public partial class BackupPage : UserControl
     {
         var on = EnabledToggle.IsChecked == true;
         ScheduleFields.IsEnabled = on;
-        ScheduleFields.Opacity = on ? 1.0 : 0.5;
         UpdateDayEnabled();
     }
 
@@ -136,20 +136,6 @@ public partial class BackupPage : UserControl
     {
         var weekly = ComboText(FrequencyBox).Equals("Weekly", StringComparison.OrdinalIgnoreCase);
         DayOfWeekBox.IsEnabled = weekly;
-        DayOfWeekBox.Opacity = weekly ? 1.0 : 0.5;
-        DayOfWeekLabel.Opacity = weekly ? 1.0 : 0.5;
-    }
-
-    // ── Keep-last stepper ─────────────────────────────────────────────────
-
-    private void MaxUp_Click(object sender, RoutedEventArgs e) => StepMax(+1);
-    private void MaxDown_Click(object sender, RoutedEventArgs e) => StepMax(-1);
-
-    private void StepMax(int delta)
-    {
-        var value = ClampInt(MaxBackupsBox.Text, MinKeep, MaxKeep, 14);
-        MaxBackupsBox.Text = Math.Clamp(value + delta, MinKeep, MaxKeep).ToString();
-        _markDirty();
     }
 
     // ── Directory picker ──────────────────────────────────────────────────
@@ -305,7 +291,7 @@ public partial class BackupPage : UserControl
         if (File.Exists(AppPaths.ConfigFilePath))
         {
             var created = manifest.CreatedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
-            var confirm = MessageBox.Show(
+            var confirm = AppMessage.Show(
                 "This will OVERWRITE the current configuration.\n\n" +
                 $"Backup created: {created}\nSource machine: {manifest.SourceMachine ?? "(unknown)"}\n\n" +
                 "Continue?",
@@ -331,11 +317,9 @@ public partial class BackupPage : UserControl
 
     private void ShowFeedback(string message, bool isError)
     {
-        ActionFeedback.Text = message;
-        ActionFeedback.Foreground = isError
-            ? (Brush)FindResource("DangerBrush")
-            : (Brush)FindResource("OkBrush");
-        ActionFeedback.Visibility = Visibility.Visible;
+        ActionFeedback.Severity = isError ? Severity.Critical : Severity.Success;
+        ActionFeedback.Message = message;
+        ActionFeedback.IsOpen = true;
     }
 
     // ── Email recipients ──────────────────────────────────────────────────
@@ -382,7 +366,8 @@ public partial class BackupPage : UserControl
             title: "Add Backup Recipient",
             description: "Enter a valid email address.",
             initialValue: "",
-            validate: ValidateRecipient(null))
+            validate: ValidateRecipient(null),
+            placeholder: "admin@contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -395,13 +380,14 @@ public partial class BackupPage : UserControl
 
     private void EditRecipient_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button btn || btn.DataContext is not PatternRow row) return;
+        if (ListSelection.Single<PatternRow>(sender, RecipientsGrid) is not { } row) return;
 
         var dlg = new PatternDialog(
             title: "Edit Backup Recipient",
             description: "Enter a valid email address.",
             initialValue: row.Pattern,
-            validate: ValidateRecipient(row))
+            validate: ValidateRecipient(row),
+            placeholder: "admin@contoso.com")
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -413,8 +399,18 @@ public partial class BackupPage : UserControl
 
     private void RemoveRecipient_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.DataContext is PatternRow row)
-        { _recipients.Remove(row); ValidateEmail(); _markDirty(); }
+        var targets = ListSelection.Targets<PatternRow>(sender, RecipientsGrid);
+        if (targets.Count == 0) return;
+        foreach (var row in targets) _recipients.Remove(row);
+        ValidateEmail();
+        _markDirty();
+    }
+
+    private void Grid_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        // Only a click on a row: not on the header, the scroll bar or the empty area below.
+        if (e.OriginalSource is DependencyObject source && VisualTreeWalk.Ancestor<DataGridRow>(source) is { } row)
+            EditRecipient_Click(row, e);
     }
 
     private Func<string, string?> ValidateRecipient(PatternRow? editing) => value =>

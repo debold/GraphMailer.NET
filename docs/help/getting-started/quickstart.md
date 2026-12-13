@@ -60,7 +60,7 @@ Configure your application's SMTP settings to the GraphMailer host:
 |---|---|
 | Server / host | The Windows machine running GraphMailer |
 | Port | `25` (plain), `587` (STARTTLS), or `465` (implicit TLS) |
-| Authentication | Optional — see [Access Control](../configuration/access-control.md) |
+| Authentication | Optional — see [SMTP users](../configuration/smtp-users.md) |
 | From address | A mailbox or alias in your Microsoft 365 tenant |
 
 > [!WARNING]
@@ -79,6 +79,6 @@ queue to *sent*. If something fails, the **Logs** page records the concrete reas
 
 ## What's next
 
-- Lock down who may submit mail with [Access Control](../configuration/access-control.md).
+- Lock down who may submit mail with [SMTP users](../configuration/smtp-users.md) and [sender lists](../configuration/sender-lists.md).
 - Turn on the daily report and admin alerts in [Notifications](../configuration/notifications.md).
 - Review delivery statistics on the [Metrics](../monitoring/metrics.md) page.

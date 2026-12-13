@@ -2,7 +2,7 @@ namespace GraphMailer.ConfigTool.Helpers;
 
 /// <summary>
 /// Builds the counter line shown next to the search box of the paged monitoring lists
-/// (Metrics → Recent Activity, Logs, Messages).
+/// (Logs, Messages).
 ///
 /// Its single job is that a capped list never reads as a complete one: whenever rows were left
 /// out — by the page limit, by a filter, or by a bounded scan — the label says so. The pages

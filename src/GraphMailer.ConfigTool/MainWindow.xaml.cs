@@ -1,10 +1,12 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using GraphMailer.ConfigTool.Controls;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.ConfigTool.Views;
 using GraphMailer.Service.Infrastructure;
@@ -20,10 +22,11 @@ namespace GraphMailer.ConfigTool;
     Justification = "WPF owns the Window lifetime; the config file watcher is disposed when the window closes.")]
 public partial class MainWindow : Window
 {
-    private Border? _activeNavItem;
     // Help page (relative to the bundled help\ folder) for the currently shown screen;
     // opened by the toolbar help icon / F1. Set by NavigateTo.
     private string _currentHelpPage = "index.html";
+    private RadioButton? _currentNavItem;
+    private bool _navCollapsed;
     private bool _isDirty;
     private bool _suppressDirty;
     private bool _pagesInitialized;
@@ -47,6 +50,7 @@ public partial class MainWindow : Window
 
     // Pages — config pages are created eagerly in constructor; others lazily on first navigation
     private StatusPage? _statusPage;
+    private AboutPage? _aboutPage;
     private SmtpPage _smtpPage = null!;
     private AccessControlPage _accessPage = null!;
     private IpFilteringPage _ipFilteringPage = null!;
@@ -65,6 +69,11 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        foreach (var (group, _) in NavGroups)
+        {
+            group.Checked += (_, _) => UpdateNavGroupBadges();
+            group.Unchecked += (_, _) => UpdateNavGroupBadges();
+        }
         ClampToWorkArea();
         RestorePlacement();
 
@@ -77,7 +86,7 @@ public partial class MainWindow : Window
         // Migrate the config schema before loading (backs up the original; no-op when current).
         var migration = ConfigMigrator.MigrateFile(configPath);
         if (migration.Incompatible)
-            MessageBox.Show(
+            AppMessage.Show(
                 $"This configuration was written by a newer version of GraphMailer (schema v{migration.From}; this tool supports v{ConfigSchema.Current}).\n\n" +
                 "It is shown as-is, but settings added by the newer version are not editable here. Please update GraphMailer.",
                 "Newer configuration", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -221,7 +230,7 @@ public partial class MainWindow : Window
         catch (ConfigLoadException ex)
         {
             ConfigToolLog.Error("MainWindow", ex, "Configuration file could not be read");
-            MessageBox.Show(
+            AppMessage.Show(
                 $"The configuration file could not be read:\n{ex.Message}\n\nStarting with defaults.",
                 "Configuration Error", MessageBoxButton.OK, MessageBoxImage.Warning);
             return new ConfigDocument();
@@ -232,7 +241,7 @@ public partial class MainWindow : Window
         if (doc.DecryptionFailures.Count > 0)
         {
             var fields = string.Join("\n", doc.DecryptionFailures.Select(f => $"  • {f}"));
-            MessageBox.Show(
+            AppMessage.Show(
                 "The configuration was loaded, but the following encrypted value(s) could not be " +
                 $"decrypted with the current key and are shown blank:\n\n{fields}\n\n" +
                 "Re-enter them and save to re-encrypt with the current key. " +
@@ -255,6 +264,7 @@ public partial class MainWindow : Window
             ? Visibility.Visible : Visibility.Collapsed;
         NavAccessBadge.Visibility = _accessPage.HasUndecryptablePassword
             ? Visibility.Visible : Visibility.Collapsed;
+        UpdateNavGroupBadges();
     }
 
     // ── Recommendations ─────────────────────────────────────────────────────────
@@ -274,6 +284,7 @@ public partial class MainWindow : Window
 
         var summary = LoadRecommendations();
         var byTarget = summary.OpenByTarget();
+        _openByTarget = byTarget;
 
         // Aggregate badge on the Recommendations entry: open count, coloured by the most-severe
         // open hint anywhere (High wins). "done" and "hidden" are not something to act on.
@@ -298,6 +309,7 @@ public partial class MainWindow : Window
         var graphConfigured = !string.IsNullOrWhiteSpace(_currentDoc.GraphApi.TenantId)
                            && !string.IsNullOrWhiteSpace(_currentDoc.GraphApi.ClientId);
         NavGraphApiSetupBadge.Visibility = graphConfigured ? Visibility.Collapsed : Visibility.Visible;
+        UpdateNavGroupBadges();
 
         // Hand every config page the open hints that target it so it can badge the owning card;
         // each card badge links back to the Recommendations page.
@@ -314,7 +326,7 @@ public partial class MainWindow : Window
 
     /// <summary>Opens the Recommendations page — the target of the per-card badge links.</summary>
     private void OpenRecommendationsPage()
-        => NavRecommendations_Click(this, new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left));
+        => NavRecommendations_Click(this, new RoutedEventArgs());
 
     /// <summary>The open hints that a single ConfigTool page is responsible for fixing.</summary>
     private static IReadOnlyList<Recommendation> OpenFor(RecommendationSummary summary, RecommendationTarget target)
@@ -358,7 +370,7 @@ public partial class MainWindow : Window
         {
             // Keep the in-memory change so the UI stays consistent; the next Save persists it.
             ConfigToolLog.Error("MainWindow", ex, "Could not persist the dismissed recommendations");
-            MessageBox.Show(
+            AppMessage.Show(
                 "The hidden-tip preference could not be written to the configuration file:\n\n" +
                 DescribeException(ex) + "\n\nIt is applied for now and will be stored with the next save.",
                 "Recommendations", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -367,23 +379,30 @@ public partial class MainWindow : Window
         RefreshRecommendations();
     }
 
-    /// <summary>Opens the ConfigTool page that holds the setting behind a recommendation.</summary>
-    private void NavigateToRecommendationTarget(RecommendationTarget target)
+    /// <summary>
+    /// Opens the ConfigTool page that holds the setting behind a recommendation and scrolls to the
+    /// card with that setting.
+    /// </summary>
+    private void NavigateToRecommendationTarget(string recommendationId, RecommendationTarget target)
     {
         // Raise the sidebar entry's own click so the jump runs the same handler as a real click.
         // The target → entry mapping lives in RecommendationNavigation, where a unit test checks
         // that every target resolves to an existing entry.
-        if (FindName(RecommendationNavigation.NavItemName(target)) is not UIElement navItem)
+        if (FindName(RecommendationNavigation.NavItemName(target)) is not ButtonBase navItem)
         {
             ConfigToolLog.Info("Recommendations", $"Recommendation target {target} has no sidebar entry");
             return;
         }
 
-        navItem.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+        navItem.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, navItem));
+
+        // The config pages are created once and reused, so the page keeps its scroll position
+        // from the last visit. Scroll once the page is laid out in the host.
+        if (PageHost.Content is FrameworkElement page)
         {
-            RoutedEvent = UIElement.MouseLeftButtonUpEvent,
-            Source = navItem,
-        });
+            var anchor = RecommendationNavigation.AnchorName(recommendationId);
+            Dispatcher.InvokeAsync(() => SettingReveal.Reveal(page, anchor), DispatcherPriority.Loaded);
+        }
     }
 
     // ── Config file watcher ─────────────────────────────────────────────────────
@@ -438,30 +457,30 @@ public partial class MainWindow : Window
         ApplyServiceState(state);
     }
 
-    private static (string Label, string Sub, Color Dot, uint Pid) QueryServiceState()
+    private static (string Label, string Sub, string DotBrushKey, uint Pid) QueryServiceState()
     {
         try
         {
             var (state, _, pid) = ServiceControl.Query();
             return state switch
             {
-                "RUNNING"          => ("Service running",   "GraphMailer",                  Color.FromRgb(0x6C, 0xCB, 0x5F), pid),
-                "STOPPED"          => ("Service stopped",   "Go to Status page to start",   Color.FromRgb(0xC4, 0x2B, 0x1C), 0u),
-                "START_PENDING"    => ("Service starting…", "",                             Color.FromRgb(0xF9, 0xCB, 0x45), 0u),
-                "STOP_PENDING"     => ("Service stopping…", "",                             Color.FromRgb(0xF9, 0xCB, 0x45), 0u),
-                "Not Installed"    => ("Not installed",     "Go to Status page to install", Color.FromRgb(0x88, 0x88, 0x88), 0u),
-                "Pending Deletion" => ("Pending deletion",  "Removed after next reboot",    Color.FromRgb(0x88, 0x88, 0x88), 0u),
-                _                  => ("Unknown",           "sc.exe queryex failed",        Color.FromRgb(0x88, 0x88, 0x88), 0u),
+                "RUNNING"          => ("Service running",   "GraphMailer",                  "SystemFillColorSuccessBrush", pid),
+                "STOPPED"          => ("Service stopped",   "Go to Status page to start",   "SystemFillColorCriticalBrush", 0u),
+                "START_PENDING"    => ("Service starting…", "",                             "SystemFillColorCautionBrush", 0u),
+                "STOP_PENDING"     => ("Service stopping…", "",                             "SystemFillColorCautionBrush", 0u),
+                "Not Installed"    => ("Not installed",     "Go to Status page to install", "SystemFillColorNeutralBrush", 0u),
+                "Pending Deletion" => ("Pending deletion",  "Removed after next reboot",    "SystemFillColorNeutralBrush", 0u),
+                _                  => ("Unknown",           "sc.exe queryex failed",        "SystemFillColorNeutralBrush", 0u),
             };
         }
         catch (Exception ex)
         {
             ConfigToolLog.ErrorOnChange("MainWindow", ex, "Service status query failed");
-            return ("Error", ex.Message, Color.FromRgb(0x88, 0x88, 0x88), 0);
+            return ("Error", ex.Message, "SystemFillColorNeutralBrush", 0);
         }
     }
 
-    private void ApplyServiceState((string Label, string Sub, Color Dot, uint Pid) state)
+    private void ApplyServiceState((string Label, string Sub, string DotBrushKey, uint Pid) state)
     {
         bool isNowRunning = state.Label == "Service running";
         bool isDefinitive = isNowRunning
@@ -487,7 +506,7 @@ public partial class MainWindow : Window
 
         ServiceStatusText.Text = state.Label;
         ServiceSinceText.Text = state.Sub;
-        ServiceStatusDot.Fill = new SolidColorBrush(state.Dot);
+        ServiceStatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, state.DotBrushKey);
 
         RefreshUpdateBadge();
     }
@@ -505,7 +524,7 @@ public partial class MainWindow : Window
             UpdateBadgeText.Text = $"↑ {status.LatestVersion}";
             UpdateBadge.ToolTip =
                 $"Update available: {status.LatestVersion} (installed: {BuildInfo.FileVersion}).\n" +
-                "Click for details on the Status page.";
+                "Click for details on the About page.";
             UpdateBadge.Visibility = Visibility.Visible;
         }
         else
@@ -516,54 +535,92 @@ public partial class MainWindow : Window
 
     // ── Navigation handlers ──────────────────────────────────────────────────
 
-    private void NavStatus_Click(object s, System.Windows.Input.MouseButtonEventArgs e)
+    private void UpdateBadge_Click(object s, MouseButtonEventArgs e) => NavAbout_Click(s, e);
+
+    private void NavStatus_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavStatus, "Status", "monitoring/status.html", () => _statusPage ??= new StatusPage());
 
-    private void NavRecommendations_Click(object s, System.Windows.Input.MouseButtonEventArgs e)
+    private void NavRecommendations_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavRecommendations, "Recommendations", "monitoring/recommendations.html",
             () => _recommendationsPage ??= new RecommendationsPage(
                 LoadRecommendations, SetRecommendationDismissed, NavigateToRecommendationTarget));
 
-    private void NavSmtp_Click(object s, System.Windows.Input.MouseButtonEventArgs e)
-        => NavigateTo(NavSmtp, "Servers & TLS", "configuration/servers-tls.html", () => _smtpPage!);
+    /// <summary>
+    /// A group entry: the click has already opened or closed the group. With the pane collapsed
+    /// to icons there is no room for the sub-pages, so the pane opens first and the group's open
+    /// sub-page (or its first one) is shown.
+    /// </summary>
+    private void NavGroup_Click(object s, RoutedEventArgs e)
+    {
+        if (s is not NavGroupItem group) return;
+        if (!_navCollapsed) return;
+        SetNavCollapsed(false);
+        group.IsChecked = true;
+        if (!group.IsChildSelected
+            && NavGroups.First(g => g.Group == group).Children.Children.OfType<RadioButton>().FirstOrDefault() is { } first)
+            first.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, first));
+    }
 
-    private void NavAccess_Click(object s, System.Windows.Input.MouseButtonEventArgs e)
-        => NavigateTo(NavAccess, "Access Control", "configuration/access-control.html", () => _accessPage!);
+    private void NavSmtpListeners_Click(object s, RoutedEventArgs e)
+        => NavigateTo(NavSmtpListeners, "Listeners", "configuration/listeners.html", () => _smtpPage.Show(SmtpSection.Listeners));
 
-    private void NavIpFiltering_Click(object s, System.Windows.Input.MouseButtonEventArgs e)
+    private void NavSmtpCertificate_Click(object s, RoutedEventArgs e)
+        => NavigateTo(NavSmtpCertificate, "Certificate", "configuration/certificate.html", () => _smtpPage.Show(SmtpSection.Certificate));
+
+    private void NavAccessUsers_Click(object s, RoutedEventArgs e)
+        => NavigateTo(NavAccessUsers, "SMTP users", "configuration/smtp-users.html", () => _accessPage.Show(AccessSection.Users));
+
+    private void NavAccessSenders_Click(object s, RoutedEventArgs e)
+        => NavigateTo(NavAccessSenders, "Sender lists", "configuration/sender-lists.html", () => _accessPage.Show(AccessSection.Senders));
+
+    private void NavAccessRecipients_Click(object s, RoutedEventArgs e)
+        => NavigateTo(NavAccessRecipients, "Recipient lists", "configuration/sender-lists.html", () => _accessPage.Show(AccessSection.Recipients));
+
+    private void NavAccessValidation_Click(object s, RoutedEventArgs e)
+        => NavigateTo(NavAccessValidation, "Sender validation", "configuration/sender-validation.html", () => _accessPage.Show(AccessSection.Validation));
+
+    private void NavAccessRouting_Click(object s, RoutedEventArgs e)
+        => NavigateTo(NavAccessRouting, "Sender routing", "configuration/sender-routing.html", () => _accessPage.Show(AccessSection.Routing));
+
+    private void NavBrand_Click(object s, RoutedEventArgs e) => HomepageLink.Open(HomepageLink.Placement.Nav);
+
+    private void NavAbout_Click(object s, RoutedEventArgs e)
+        => NavigateTo(NavAbout, "About", "reference/about.html", () => _aboutPage ??= new AboutPage());
+
+    private void NavIpFiltering_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavIpFiltering, "IP Filtering", "configuration/ip-filtering.html", () => _ipFilteringPage!);
 
-    private void NavMalwareScan_Click(object s, System.Windows.Input.MouseButtonEventArgs e)
+    private void NavMalwareScan_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavMalwareScan, "Malware Scan", "configuration/malware-scan.html", () => _malwareScanPage!);
 
-    private void NavMessageRules_Click(object s, MouseButtonEventArgs e)
+    private void NavMessageRules_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavMessageRules, "Message Rules", "configuration/message-rules.html", () => _messageRulesPage!);
 
-    private void NavGraphApi_Click(object s, System.Windows.Input.MouseButtonEventArgs e)
+    private void NavGraphApi_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavGraphApi, "Graph API", "configuration/graph-api.html", () => _graphApiPage!);
 
-    private void NavQueue_Click(object s, System.Windows.Input.MouseButtonEventArgs e)
+    private void NavQueue_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavQueue, "Mail Queue", "configuration/mail-queue.html", () => _queuePage!);
 
-    private void NavMonitoring_Click(object s, System.Windows.Input.MouseButtonEventArgs e)
+    private void NavMonitoring_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavMonitoring, "Monitoring", "configuration/monitoring.html", () => _monitoringPage!);
 
-    private void NavNotifications_Click(object s, System.Windows.Input.MouseButtonEventArgs e)
+    private void NavNotifications_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavNotifications, "Notifications", "configuration/notifications.html", () => _notificationsPage!);
 
-    private void NavBackup_Click(object s, System.Windows.Input.MouseButtonEventArgs e)
+    private void NavBackup_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavBackup, "Backup & Restore", "configuration/backup-restore.html", () => _backupPage!);
 
-    private void NavMetrics_Click(object s, System.Windows.Input.MouseButtonEventArgs e)
+    private void NavMetrics_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavMetrics, "Metrics", "monitoring/metrics.html", () => _metricsPage ??= new MetricsPage());
 
-    private void NavMessages_Click(object s, System.Windows.Input.MouseButtonEventArgs e)
+    private void NavMessages_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavMessages, "Messages", "monitoring/messages.html", () => _messagesPage ??= new MessagesPage(
             () => (_currentDoc.MailQueue.MailDir, _currentDoc.MailQueue.ArchiveSentEmails),
             () => AppPaths.DataDir,
             () => _currentDoc.Metrics.Enabled));
 
-    private void NavLogs_Click(object s, System.Windows.Input.MouseButtonEventArgs e)
+    private void NavLogs_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavLogs, "Logs", "monitoring/logs.html",
             () => _logPage ??= new LogPage(AddIpFromLog));
 
@@ -575,7 +632,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void AddIpFromLog(string ipAddress, bool blacklist)
     {
-        NavIpFiltering_Click(this, new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left));
+        NavIpFiltering_Click(this, new RoutedEventArgs());
         _ipFilteringPage.AddFromLog(ipAddress, blacklist);
     }
 
@@ -589,7 +646,7 @@ public partial class MainWindow : Window
     /// INSTALLFOLDER\help\…). Falls back to the help index, then to a friendly notice when
     /// the help is absent (e.g. a dev build that was not produced by build-installer.ps1).
     /// </summary>
-    private static void OpenHelp(string relativePage)
+    internal static void OpenHelp(string relativePage)
     {
         try
         {
@@ -604,7 +661,7 @@ public partial class MainWindow : Window
 
             if (target is null)
             {
-                MessageBox.Show(
+                AppMessage.Show(
                     "The help files were not found next to the application. The HTML help ships with " +
                     "the installed version of GraphMailer (Start menu → \"GraphMailer Help\").",
                     "Help unavailable", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -616,7 +673,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             ConfigToolLog.Error("MainWindow", ex, "Could not open the help");
-            MessageBox.Show($"Could not open the help:\n{ex.Message}",
+            AppMessage.Show($"Could not open the help:\n{ex.Message}",
                 "Help", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -625,7 +682,7 @@ public partial class MainWindow : Window
     {
         if (NumericField.SubtreeHasErrors(this))
         {
-            MessageBox.Show(
+            AppMessage.Show(
                 "One or more fields contain invalid values (highlighted in red).\nPlease correct them before saving.",
                 "Cannot Save", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
@@ -633,7 +690,7 @@ public partial class MainWindow : Window
 
         if (_backupPage.HasValidationErrors)
         {
-            MessageBox.Show(
+            AppMessage.Show(
                 "The Backup & Restore page has invalid settings (shown in red on that page).\nFix them before saving.",
                 "Cannot Save", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
@@ -643,7 +700,7 @@ public partial class MainWindow : Window
         // a page the user never opened is not in it.
         if (_malwareScanPage.HasValidationErrors)
         {
-            MessageBox.Show(
+            AppMessage.Show(
                 "The Malware Scan page has a limit outside its allowed range (shown in red on that page).\nFix it before saving.",
                 "Cannot Save", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
@@ -651,7 +708,7 @@ public partial class MainWindow : Window
 
         if (_messageRulesPage.HasValidationErrors)
         {
-            MessageBox.Show(
+            AppMessage.Show(
                 "The Message Rules page has a limit outside its allowed range (shown in red on that page).\nFix it before saving.",
                 "Cannot Save", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
@@ -675,7 +732,7 @@ public partial class MainWindow : Window
         // toggle lives outside the Notifications page.
         if (Helpers.SenderAddressRule.Validate(_currentDoc) is { } senderIssue)
         {
-            MessageBox.Show(
+            AppMessage.Show(
                 senderIssue + "\n\nSet the sender email address on the Notifications page (or disable the dependent features).",
                 "Cannot Save", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
@@ -689,7 +746,7 @@ public partial class MainWindow : Window
         {
             ConfigToolLog.Error("MainWindow", ex, "Failed to save configuration");
             var logPath = TryWriteErrorLog("save-error", ex.ToString());
-            MessageBox.Show(
+            AppMessage.Show(
                 "Failed to save configuration:\n\n" + DescribeException(ex) +
                 (logPath is not null ? $"\n\nFull details (with stack trace) written to:\n{logPath}" : ""),
                 "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
@@ -712,17 +769,19 @@ public partial class MainWindow : Window
         UpdateRestartBadge();
 
         ClearDirty();
-        SaveButton.Content = "\u2714 Saved";
-        SaveButton.Background = (SolidColorBrush)FindResource("OkBrush");
+        // Keep the bar up for a moment so the save is visibly confirmed, then let it hide.
+        _savedFlash = true;
+        SaveButton.Content = "Saved";
+        UpdateSaveBar();
         var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-        t.Tick += (_, _) => { SaveButton.Content = "\U0001f4be Save"; SaveButton.ClearValue(BackgroundProperty); t.Stop(); };
+        t.Tick += (_, _) => { _savedFlash = false; SaveButton.Content = "Save"; UpdateSaveBar(); t.Stop(); };
         t.Start();
     }
 
     private void Discard_Click(object sender, RoutedEventArgs e)
     {
         if (!_isDirty) return;
-        if (MessageBox.Show("Discard all unsaved changes?", "Discard",
+        if (AppMessage.Show("Discard all unsaved changes?", "Discard",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
@@ -764,28 +823,104 @@ public partial class MainWindow : Window
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
-    private void NavigateTo(Border navItem, string title, string helpPage, Func<UserControl> pageFactory)
+    /// <summary>Intro line under each page title (design rule: one or two short sentences).</summary>
+    private static readonly Dictionary<string, string> PageIntros = new()
     {
-        // Deactivate previous — monitoring-group icons (Tag="monitor") get their
-        // green tint back, everything else the default nav gray.
-        if (_activeNavItem is not null)
+        ["Status"] = "Service state, today's mail traffic and the health of every component.",
+        ["Recommendations"] = "Suggestions that make this installation safer or easier to run.",
+        ["Listeners"] = "The SMTP ports devices and applications connect to, and the limits of a session.",
+        ["Certificate"] = "The TLS certificate the listeners use to encrypt mail traffic.",
+        ["SMTP users"] = "Accounts that devices and applications sign in with to send mail over SMTP.",
+        ["Sender lists"] = "Which MAIL FROM addresses may send, and which are always rejected.",
+        ["Recipient lists"] = "Which recipients mail may go to, and which are always rejected.",
+        ["Sender validation"] = "Check senders against the Microsoft 365 tenant while the SMTP session is still open.",
+        ["Sender routing"] = "Send as distribution groups, public folders and mail users, which have no mailbox of their own.",
+        ["IP Filtering"] = "Allow or block client addresses before an SMTP session starts.",
+        ["Malware Scan"] = "Scan attachments with Microsoft Defender before a message is delivered.",
+        ["Message Rules"] = "Change, redirect or reject messages that match conditions.",
+        ["Graph API"] = "The Entra app registration GraphMailer uses to deliver mail through Microsoft 365.",
+        ["Mail Queue"] = "Where messages wait for delivery and how often delivery is retried.",
+        ["Monitoring"] = "Logging, health checks, update check and telemetry.",
+        ["Notifications"] = "Who is told about failures, and the delivery reports senders receive.",
+        ["Backup & Restore"] = "Scheduled backups of the configuration and restoring an earlier one.",
+        ["Metrics"] = "Mail volume, delivery times and errors over time.",
+        ["Messages"] = "Every message received, with the full path from SMTP to Microsoft 365.",
+        ["Logs"] = "The service log, filterable by level and text.",
+        ["About"] = "Version and updates, help, the folders GraphMailer works in and the software it builds on.",
+    };
+
+    private readonly Stack<RadioButton> _history = new();
+
+    /// <summary>The sidebar groups with sub-pages and the panels that hold their entries.</summary>
+    private (NavGroupItem Group, Panel Children)[] NavGroups =>
+    [
+        (NavReception, NavReceptionChildren),
+        (NavPolicy, NavPolicyChildren),
+        (NavDelivery, NavDeliveryChildren),
+        (NavOperations, NavOperationsChildren),
+        (NavActivity, NavActivityChildren),
+    ];
+
+    /// <summary>Which group sums up the recommendations of which pages.</summary>
+    private (NavGroupItem Group, Border Badge, TextBlock Text, RecommendationTarget[] Targets)[] NavGroupRecommendationBadges =>
+    [
+        (NavReception, NavReceptionRecBadge, NavReceptionRecBadgeText, [RecommendationTarget.ServersAndTls]),
+        (NavPolicy, NavPolicyRecBadge, NavPolicyRecBadgeText, [RecommendationTarget.AccessControl, RecommendationTarget.MalwareScan]),
+        (NavDelivery, NavDeliveryRecBadge, NavDeliveryRecBadgeText, [RecommendationTarget.GraphApi, RecommendationTarget.MailQueue]),
+        (NavOperations, NavOperationsRecBadge, NavOperationsRecBadgeText,
+            [RecommendationTarget.Monitoring, RecommendationTarget.Notifications, RecommendationTarget.BackupAndRestore]),
+        (NavActivity, NavActivityRecBadge, NavActivityRecBadgeText, []),
+    ];
+
+    private IReadOnlyDictionary<RecommendationTarget, (int Count, RecommendationSeverity MaxSeverity)> _openByTarget =
+        new Dictionary<RecommendationTarget, (int, RecommendationSeverity)>();
+
+    /// <summary>
+    /// While a group is closed, its entry stands in for its pages: it shows their recommendation
+    /// count and a red dot when one of them has a critical marker (an undecryptable secret, Graph
+    /// not set up). An open group shows nothing itself; its pages show their own badges.
+    /// </summary>
+    private void UpdateNavGroupBadges()
+    {
+        if (!_pagesInitialized) return;
+        foreach (var (group, badge, text, targets) in NavGroupRecommendationBadges)
         {
-            _activeNavItem.Background = Brushes.Transparent;
-            if (_activeNavItem.Child is StackPanel sp)
-                foreach (TextBlock tb in sp.Children.OfType<TextBlock>())
-                    tb.Foreground = tb.Tag is "monitor"
-                        ? (SolidColorBrush)FindResource("NavMonitorIconBrush")
-                        : new SolidColorBrush(Color.FromRgb(0xCC, 0xCC, 0xCC));
+            var open = group.IsChecked == true;
+            var hits = targets.Where(_openByTarget.ContainsKey).Select(t => _openByTarget[t]).ToList();
+            if (open || hits.Count == 0) badge.Visibility = Visibility.Collapsed;
+            else RecommendationBadgeStyle.Apply(badge, text, hits.Sum(h => h.Count), hits.Min(h => h.MaxSeverity));
+
+            var children = NavGroups.First(g => g.Group == group).Children;
+            var critical = VisualTreeWalk.Descendants<System.Windows.Shapes.Ellipse>(children).Any(d => d.Visibility == Visibility.Visible)
+                           || (children.Children.Contains(NavGraphApi) && NavGraphApiSetupBadge.Visibility == Visibility.Visible);
+            if (FindName(group.Name + "Alert") is UIElement alert)
+                alert.Visibility = !open && critical ? Visibility.Visible : Visibility.Collapsed;
         }
+    }
 
-        // Activate new
-        navItem.Background = (SolidColorBrush)FindResource("NavActiveBrush");
-        if (navItem.Child is StackPanel panel)
-            foreach (TextBlock tb in panel.Children.OfType<TextBlock>())
-                tb.Foreground = Brushes.White;
+    private void NavigateTo(RadioButton navItem, string title, string helpPage, Func<UserControl> pageFactory)
+    {
+        // Remember where we came from for the title-bar back button.
+        if (_currentNavItem is not null && _currentNavItem != navItem)
+            _history.Push(_currentNavItem);
+        _currentNavItem = navItem;
+        BackButton.IsEnabled = _history.Count > 0;
 
-        _activeNavItem = navItem;
+        // The nav items form one RadioButton group: checking this one unchecks the previous.
+        navItem.IsChecked = true;
+        // A sub-page keeps its group open and, while the group is closed, marks the group.
+        foreach (var (group, children) in NavGroups)
+        {
+            var inGroup = children.Children.Contains(navItem);
+            group.IsChildSelected = inGroup;
+            if (inGroup && !_navCollapsed) group.IsChecked = true;
+        }
         PageTitleText.Text = title;
+        var parent = NavGroups.FirstOrDefault(g => g.Children.Children.Contains(navItem)).Group;
+        PageParentText.Text = parent is null ? "" : NavTitle(parent);
+        PageParentPanel.Visibility = parent is null ? Visibility.Collapsed : Visibility.Visible;
+        PageIntroText.Text = PageIntros.GetValueOrDefault(title, "");
+        PageIntroText.Visibility = PageIntroText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         _currentHelpPage = helpPage;
         _suppressDirty = true;
         try { PageHost.Content = pageFactory(); }
@@ -796,11 +931,170 @@ public partial class MainWindow : Window
         Dispatcher.InvokeAsync(() => _suppressDirty = false, DispatcherPriority.Loaded);
     }
 
+    private bool _savedFlash;
+
+    /// <summary>The save bar is shown while something is unsaved, a restart is pending, or right after a save.</summary>
+    private void UpdateSaveBar()
+    {
+        var show = _isDirty || _restartRequired || _savedFlash;
+        SaveBar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        SaveButton.IsEnabled = _isDirty || _savedFlash;
+        DiscardButton.IsEnabled = _isDirty;
+    }
+
+    // ── Title bar ────────────────────────────────────────────────────────────
+
+    private void Back_Click(object sender, RoutedEventArgs e)
+    {
+        if (_history.Count == 0) return;
+        var target = _history.Pop();
+        _currentNavItem = null;   // the jump back must not push the page we leave
+        target.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, target));
+        BackButton.IsEnabled = _history.Count > 0;
+    }
+
+    /// <summary>Collapses the navigation pane to its icons (and back), like the NavigationView hamburger.</summary>
+    private void PaneToggle_Click(object sender, RoutedEventArgs e) => SetNavCollapsed(!_navCollapsed);
+
+    internal void SetNavCollapsed(bool collapsed)
+    {
+        _navCollapsed = collapsed;
+        NavColumn.Width = new GridLength((double)FindResource(collapsed ? "Layout.NavCompactWidth" : "Layout.NavWidth"));
+        PaneToggleButton.ToolTip = collapsed ? "Expand navigation" : "Collapse navigation";
+        var hidden = collapsed ? Visibility.Collapsed : Visibility.Visible;
+        // Sub-pages need the labels to be told apart: the collapsed pane folds the groups.
+        if (collapsed)
+            foreach (var (group, _) in NavGroups) group.IsChecked = false;
+        foreach (var item in VisualTreeWalk.Descendants<ToggleButton>(NavPane))
+        {
+            // Label and badges of an entry sit in one inner panel, so hiding it never touches
+            // the badges' own Visibility (set by the recommendation and setup updaters).
+            if (NavLabel(item) is not { } label) continue;
+            label.Visibility = hidden;
+            item.ToolTip = collapsed ? NavTitle(item) : null;
+        }
+        foreach (var label in VisualTreeWalk.Descendants<TextBlock>(NavPane).Where(t => t.Style == FindResource("Nav.GroupLabel")))
+            label.Visibility = hidden;
+        ServiceStatusTexts.Visibility = hidden;
+        NavBrand.Visibility = hidden;
+    }
+
+    /// <summary>Opens the page behind the sidebar entry named <paramref name="navName"/> (e.g. "NavSmtp").</summary>
+    internal void OpenNavItem(string navName)
+    {
+        if (FindName(navName) is ButtonBase item)
+            item.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, item));
+    }
+
+    /// <summary>The inner panel of a nav entry that holds its label and badges.</summary>
+    private static Panel? NavLabel(ContentControl item) =>
+        (item.Content as Panel)?.Children.OfType<Panel>().FirstOrDefault(p => Equals(p.Tag, "NavLabel"));
+
+    /// <summary>The page title shown by a nav entry.</summary>
+    private static string? NavTitle(ContentControl item) =>
+        NavLabel(item)?.Children.OfType<TextBlock>().LastOrDefault()?.Text;
+
+    // ── Title-bar search ────────────────────────────────────────────────────
+    // Suggestions come from SettingsIndex while typing; choosing one opens its page and, for a
+    // setting, scrolls to its card and highlights it (SettingReveal).
+
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        var q = SearchBox.Text.Trim();
+        if (q.Length == 0)
+        {
+            SearchPopup.IsOpen = false;
+            return;
+        }
+        var hits = SettingsIndex.Search(q);
+        SearchResults.ItemsSource = hits;
+        SearchResults.SelectedIndex = hits.Count > 0 ? 0 : -1;
+        SearchResults.Visibility = hits.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        SearchEmpty.Visibility = hits.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
+        SearchPopup.IsOpen = SearchBox.IsKeyboardFocusWithin;
+    }
+
+    private void SearchBox_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        var count = SearchResults.Items.Count;
+        switch (e.Key)
+        {
+            case Key.Down when SearchPopup.IsOpen && count > 0:
+                SearchResults.SelectedIndex = (SearchResults.SelectedIndex + 1) % count;
+                e.Handled = true;
+                break;
+            case Key.Up when SearchPopup.IsOpen && count > 0:
+                SearchResults.SelectedIndex = (SearchResults.SelectedIndex - 1 + count) % count;
+                e.Handled = true;
+                break;
+            case Key.Enter:
+                if (SearchResults.SelectedItem is SettingEntry entry) OpenSearchResult(entry);
+                e.Handled = true;
+                break;
+            case Key.Escape when SearchPopup.IsOpen:
+                SearchPopup.IsOpen = false;
+                e.Handled = true;
+                break;
+            case Key.Escape:
+                SearchBox.Clear();
+                e.Handled = true;
+                break;
+        }
+    }
+
+    private void SearchBox_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        // A click on a suggestion does not take the focus (the list is not focusable), so this
+        // only closes the flyout when the user moves on to something else.
+        SearchPopup.IsOpen = false;
+    }
+
+    private void SearchResults_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject source
+            && ItemsControl.ContainerFromElement(SearchResults, source) is ListBoxItem { DataContext: SettingEntry entry })
+            OpenSearchResult(entry);
+    }
+
+    private void OpenSearchResult(SettingEntry entry)
+    {
+        SearchPopup.IsOpen = false;
+        if (FindName(entry.NavItem) is not ButtonBase navItem)
+        {
+            ConfigToolLog.Info("Search", $"Search entry {entry.Title} has no sidebar entry {entry.NavItem}");
+            return;
+        }
+        navItem.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, navItem));
+
+        if (entry.Anchor is { } anchor && PageHost.Content is FrameworkElement page)
+            Dispatcher.InvokeAsync(() => SettingReveal.Reveal(page, anchor), DispatcherPriority.Loaded);
+    }
+
+    private void Minimize_Click(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
+
+    private void Maximize_Click(object sender, RoutedEventArgs e)
+    {
+        if (WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this);
+        else SystemCommands.MaximizeWindow(this);
+    }
+
+    private void Close_Click(object sender, RoutedEventArgs e) => SystemCommands.CloseWindow(this);
+
+    private void Window_StateChanged(object? sender, EventArgs e)
+    {
+        // A maximized chrome-less window extends past the screen by its resize border.
+        WindowRoot.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
+        MaximizeGlyph.SetResourceReference(System.Windows.Shapes.Path.DataProperty,
+            WindowState == WindowState.Maximized ? "Icon.Restore" : "Icon.Maximize");
+        MaximizeButton.ToolTip = WindowState == WindowState.Maximized ? "Restore" : "Maximize";
+    }
+
     public void MarkDirty()
     {
         if (_suppressDirty) return;
         _isDirty = true;
         UnsavedBadge.Visibility = Visibility.Visible;
+        UpdateSaveBar();
         // An edit may have cleared an undecryptable marker (re-entered secret/password).
         UpdateNavBadges();
     }
@@ -809,12 +1103,14 @@ public partial class MainWindow : Window
     {
         _isDirty = false;
         UnsavedBadge.Visibility = Visibility.Collapsed;
+        UpdateSaveBar();
     }
 
     private void UpdateRestartBadge()
     {
         _restartRequired = _restartForced || _diskSnapshot != _serviceSnapshot;
         RestartBadge.Visibility = _restartRequired ? Visibility.Visible : Visibility.Collapsed;
+        UpdateSaveBar();
     }
 
     private void OnServiceRestartDetected()
@@ -879,6 +1175,9 @@ public partial class MainWindow : Window
         {
             doc.Smtp.Banner,
             doc.Smtp.MaxSizeBytes,
+            // The SMTP timeouts are applied when the listeners are built at service startup.
+            doc.Smtp.IdleTimeoutSeconds,
+            doc.Smtp.SessionTimeoutSeconds,
             doc.Certificate.StoreLocation,
             doc.Certificate.StoreName,
             doc.Certificate.SubjectName,
@@ -899,7 +1198,7 @@ public partial class MainWindow : Window
     {
         if (_isDirty)
         {
-            var result = MessageBox.Show(
+            var result = AppMessage.Show(
                 "There are unsaved changes. Save before closing?",
                 "Unsaved Changes",
                 MessageBoxButton.YesNoCancel,

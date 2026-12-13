@@ -1,103 +1,49 @@
-<Window x:Class="GraphMailer.ConfigTool.Views.ListenerDialog"
+<c:ContentDialogWindow x:Class="GraphMailer.ConfigTool.Views.ListenerDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:GraphMailer.ConfigTool.Controls"
+        xmlns:h="clr-namespace:GraphMailer.ConfigTool.Helpers"
         Title="Listener"
-        Width="440"
-        SizeToContent="Height"
-        ResizeMode="NoResize"
-        WindowStartupLocation="CenterOwner"
-        ShowInTaskbar="False"
-        Icon="/Assets/graphmailer.ico"
-        Loaded="Window_Loaded"
-        Background="{StaticResource BackgroundBrush}">
-    <StackPanel Margin="24">
-
-        <!-- Enabled -->
-        <StackPanel Orientation="Horizontal"
-                Margin="0,0,0,14">
-            <CheckBox x:Name="EnabledBox"
-                    Style="{StaticResource ToggleSwitch}"
-                    VerticalAlignment="Center"/>
-            <TextBlock VerticalAlignment="Center"
-                    Margin="10,0,0,0"
-                    Foreground="{StaticResource TextBrush}">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Setter Property="Text"
-                                Value="Disabled"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsChecked, ElementName=EnabledBox}"
-                                    Value="True">
-                                <Setter Property="Text"
-                                        Value="Enabled"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
+        CardWidth="460"
+        Loaded="Window_Loaded">
+    <c:ContentDialogWindow.Footer>
+        <UniformGrid Style="{StaticResource Dialog.Buttons}">
+            <Button x:Name="OkButton" Content="OK" Style="{StaticResource Dialog.PrimaryButton}"
+                    IsDefault="True" IsEnabled="False" Click="Ok_Click"/>
+            <Button Content="Cancel" IsCancel="True" Click="Cancel_Click"/>
+        </UniformGrid>
+    </c:ContentDialogWindow.Footer>
+    <StackPanel>
+        <DockPanel Style="{StaticResource Dialog.ToggleRow}">
+            <CheckBox x:Name="EnabledBox" DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}"/>
+            <TextBlock Text="Listener enabled" Style="{StaticResource Text.Body}" VerticalAlignment="Center"/>
+        </DockPanel>
+        <StackPanel Style="{StaticResource Dialog.Field}">
+            <TextBlock Text="Description" Style="{StaticResource Text.FieldLabel}"/>
+            <TextBox x:Name="DescriptionBox" h:Placeholder.Text="Scanners and printers" TextChanged="Validate"/>
         </StackPanel>
-
-        <!-- Description -->
-        <TextBlock Text="Description"
-                Style="{StaticResource LabelText}"
-                Margin="0,0,0,4"/>
-        <TextBox x:Name="DescriptionBox"
-                TextChanged="Validate"/>
-
-        <!-- Port -->
-        <TextBlock Text="Port"
-                Style="{StaticResource LabelText}"
-                Margin="0,12,0,4"/>
-        <TextBox x:Name="PortBox"
-                TextChanged="Validate"
-                Width="120"
-                HorizontalAlignment="Left"/>
-
-        <!-- Inline error -->
-        <TextBlock x:Name="ErrorText"
-                   Foreground="{StaticResource DangerBrush}"
-                   FontSize="12"
-                Margin="0,6,0,0"
-                   TextWrapping="Wrap"
-                   Visibility="Collapsed"/>
-
-        <!-- TLS Mode -->
-        <TextBlock Text="TLS Mode"
-                Style="{StaticResource LabelText}"
-                Margin="0,12,0,4"/>
-        <ComboBox x:Name="TlsModeBox">
-            <ComboBoxItem>None</ComboBoxItem>
-            <ComboBoxItem>STARTTLS (optional)</ComboBoxItem>
-            <ComboBoxItem>STARTTLS (required)</ComboBoxItem>
-            <ComboBoxItem>Implicit TLS</ComboBoxItem>
-        </ComboBox>
-
-        <!-- Auth -->
-        <TextBlock Text="Authentication"
-                Style="{StaticResource LabelText}"
-                Margin="0,12,0,4"/>
-        <ComboBox x:Name="AuthModeBox">
-            <ComboBoxItem>None</ComboBoxItem>
-            <ComboBoxItem>Optional</ComboBoxItem>
-            <ComboBoxItem>Required</ComboBoxItem>
-        </ComboBox>
-
-        <!-- Buttons -->
-        <StackPanel Orientation="Horizontal"
-                HorizontalAlignment="Right"
-                Margin="0,18,0,0">
-            <Button Content="Cancel"
-                    Style="{StaticResource SecondaryButton}"
-                    Margin="0,0,8,0"
-                    IsCancel="True"
-                    Click="Cancel_Click"/>
-            <Button x:Name="OkButton"
-                    Content="OK"
-                    Style="{StaticResource PrimaryButton}"
-                    IsDefault="True"
-                    IsEnabled="False"
-                    Click="Ok_Click"/>
+        <StackPanel Style="{StaticResource Dialog.Field}">
+            <TextBlock Text="Port" Style="{StaticResource Text.FieldLabel}"/>
+            <TextBox x:Name="PortBox" Style="{StaticResource NumberBox}" Width="140" HorizontalAlignment="Left"
+                     h:NumericField.Min="1" h:NumericField.Max="65535" TextChanged="Validate"/>
+            <TextBlock x:Name="ErrorText" Style="{StaticResource Text.FieldError}"/>
         </StackPanel>
-
+        <StackPanel Style="{StaticResource Dialog.Field}">
+            <TextBlock Text="Encryption (TLS)" Style="{StaticResource Text.FieldLabel}"/>
+            <ComboBox x:Name="TlsModeBox" HorizontalAlignment="Stretch">
+                <ComboBoxItem>None</ComboBoxItem>
+                <ComboBoxItem>STARTTLS (optional)</ComboBoxItem>
+                <ComboBoxItem>STARTTLS (required)</ComboBoxItem>
+                <ComboBoxItem>Implicit TLS</ComboBoxItem>
+            </ComboBox>
+        </StackPanel>
+        <StackPanel>
+            <TextBlock Text="Sign-in (authentication)" Style="{StaticResource Text.FieldLabel}"/>
+            <ComboBox x:Name="AuthModeBox" HorizontalAlignment="Stretch">
+                <ComboBoxItem>None</ComboBoxItem>
+                <ComboBoxItem>Optional</ComboBoxItem>
+                <ComboBoxItem>Required</ComboBoxItem>
+            </ComboBox>
+        </StackPanel>
     </StackPanel>
-</Window>
+</c:ContentDialogWindow>

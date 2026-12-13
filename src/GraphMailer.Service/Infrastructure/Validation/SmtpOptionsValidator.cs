@@ -20,6 +20,8 @@ namespace GraphMailer.Service.Infrastructure.Validation;
 ///   • MaxSizeBytes ≤ 0 → startup failure (misconfiguration)
 ///   • MaxSizeBytes > 150 MB → startup warning (messages will be undeliverable)
 ///   • MaxRecipients outside 1–1000 → startup failure (outside Microsoft's range)
+///   • IdleTimeoutSeconds outside 30–3600 → startup failure
+///   • SessionTimeoutSeconds outside 60–7200, or below IdleTimeoutSeconds → startup failure
 /// </summary>
 internal sealed class SmtpOptionsValidator : IValidateOptions<SmtpOptions>
 {
@@ -31,6 +33,12 @@ internal sealed class SmtpOptionsValidator : IValidateOptions<SmtpOptions>
 
     /// <summary>Largest recipient limit Exchange Online accepts for a mailbox.</summary>
     internal const int MaxRecipients = 1000;
+
+    /// <summary>Allowed range of <see cref="SmtpOptions.IdleTimeoutSeconds"/>.</summary>
+    internal const int MinIdleTimeoutSeconds = 30, MaxIdleTimeoutSeconds = 3600;
+
+    /// <summary>Allowed range of <see cref="SmtpOptions.SessionTimeoutSeconds"/>.</summary>
+    internal const int MinSessionTimeoutSeconds = 60, MaxSessionTimeoutSeconds = 7200;
 
     private readonly ILogger<SmtpOptionsValidator> _logger;
 
@@ -61,6 +69,23 @@ internal sealed class SmtpOptionsValidator : IValidateOptions<SmtpOptions>
                 $"Smtp.MaxRecipients must be between {MinRecipients} and {MaxRecipients} " +
                 $"(configured: {options.MaxRecipients}). Exchange Online allows a mailbox's " +
                 "RecipientLimits only within that range; the default is 500.");
+
+        if (options.IdleTimeoutSeconds is < MinIdleTimeoutSeconds or > MaxIdleTimeoutSeconds)
+            return ValidateOptionsResult.Fail(
+                $"Smtp.IdleTimeoutSeconds must be between {MinIdleTimeoutSeconds} and {MaxIdleTimeoutSeconds} " +
+                $"(configured: {options.IdleTimeoutSeconds}). The default is 300, the five minutes RFC 5321 asks for.");
+
+        if (options.SessionTimeoutSeconds is < MinSessionTimeoutSeconds or > MaxSessionTimeoutSeconds)
+            return ValidateOptionsResult.Fail(
+                $"Smtp.SessionTimeoutSeconds must be between {MinSessionTimeoutSeconds} and {MaxSessionTimeoutSeconds} " +
+                $"(configured: {options.SessionTimeoutSeconds}). The default is 600.");
+
+        // A session limit below the idle limit would make the idle setting meaningless: every
+        // waiting client would hit the session limit first.
+        if (options.SessionTimeoutSeconds < options.IdleTimeoutSeconds)
+            return ValidateOptionsResult.Fail(
+                $"Smtp.SessionTimeoutSeconds ({options.SessionTimeoutSeconds}) must not be lower than " +
+                $"Smtp.IdleTimeoutSeconds ({options.IdleTimeoutSeconds}).");
 
         return ValidateOptionsResult.Success;
     }

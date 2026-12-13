@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Data.Sqlite;
+using GraphMailer.ConfigTool.Controls;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.Service.Infrastructure;
 using GraphMailer.Service.Infrastructure.Metrics;
@@ -13,24 +14,13 @@ using WpfShapes = System.Windows.Shapes;
 namespace GraphMailer.ConfigTool.Views;
 
 /// <summary>
-/// Statistics page: six tabs (Overview, Activity, Reception, Delivery, End-to-End, Server)
+/// Statistics page: five tabs (Overview, Reception, Delivery, End-to-End, Server)
 /// over the read-only metrics.db (schema v2). All queries are best-effort — a
 /// missing database, table or column degrades the affected section to "—".
 /// </summary>
 public partial class MetricsPage : UserControl
 {
     private readonly DispatcherTimer _timer;
-    private readonly DispatcherTimer _searchDebounce;
-
-    /// <summary>Rows added per page — matches <c>MailFolderReader.MaxEntries</c> on the Messages page.</summary>
-    private const int ActivityPageSize = 500;
-
-    /// <summary>
-    /// Upper bound on the rows a *search* walks through. Without a match the scan would
-    /// otherwise materialize every event in the retention window (90 days by default) on
-    /// every 5 s refresh. Hitting the cap is surfaced in the count line, never silently.
-    /// </summary>
-    private const int ActivityMaxScan = 25_000;
 
     /// <summary>
     /// Length of the "top" rankings (busiest hosts, most frequent failure causes). One number for
@@ -43,42 +33,35 @@ public partial class MetricsPage : UserControl
     private List<double> _cpuSamples = [];
     private List<double> _diskSamples = [];
     private List<DailyBar> _dailyBars = [];
-    private List<ActivityRow> _activityRows = [];
-    private readonly string _noActivityText;
-    private bool _metricsDbAvailable;
+    private readonly string _noDataText;
     private int _rangeDays = 7;
-
-    private int _activityLimit = ActivityPageSize;
-    private long _activityTotalInRange;
-    private bool _activityHasMore;
-    private bool _activityScanCapped;
 
     private static string DbPath => Path.Combine(AppPaths.DataDir, "metrics.db");
 
-    private static readonly Color DeliveredColor = Color.FromRgb(0x00, 0x78, 0xD4);   // accent
-    private static readonly Color FailedColor = Color.FromRgb(0xC4, 0x2B, 0x1C);      // danger
-    private static readonly Color AbortColor = Color.FromRgb(0x9D, 0x5D, 0x00);       // warn
+    // Chart colours come from the Fluent theme (docs/design/configtool-ui.md: no own colours).
+    private static Color ThemeColor(string key)
+        => (Application.Current?.TryFindResource(key) as SolidColorBrush)?.Color ?? Colors.Transparent;
+    private static Brush ThemeBrush(string key)
+        => Application.Current?.TryFindResource(key) as Brush ?? Brushes.Transparent;
+    private static Color DeliveredColor => ThemeColor("AccentFillColorDefaultBrush");
+    private static Color FailedColor => ThemeColor("SystemFillColorCriticalBrush");
+    private static Color AbortColor => ThemeColor("SystemFillColorCautionBrush");
+    private static Brush GridBrush => ThemeBrush("DividerStrokeColorDefaultBrush");
+    private static Brush AxisBrush => ThemeBrush("ControlStrongStrokeColorDefaultBrush");
+
+    /// <summary>Small axis/bar label (Text.ChartLabel).</summary>
+    private static TextBlock ChartLabel(string text)
+        => new() { Text = text, Style = Application.Current?.TryFindResource("Text.ChartLabel") as Style };
 
     public MetricsPage()
     {
-        // Built before InitializeComponent(): the search box raises TextChanged while the
-        // XAML is being parsed, and the handler must not find a null timer.
-        // The search runs against the database, so it must not fire on every keystroke.
-        _searchDebounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
-        _searchDebounce.Tick += (_, _) =>
-        {
-            _searchDebounce.Stop();
-            _activityLimit = ActivityPageSize;   // a new search starts at the first page
-            ReloadActivity();
-        };
-
         InitializeComponent();
         // No LoadData() here: IsVisibleChanged below loads the data when the
         // page is first shown.
 
-        // The "no data" hint doubles as the "no search match" hint — keep the
-        // XAML wording as the single source for the empty-database case.
-        _noActivityText = NoDataText.Text;
+        // The XAML wording is the single source for the empty-database hint; a read error
+        // replaces it for as long as the error lasts.
+        _noDataText = NoDataText.Message;
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         _timer.Tick += (_, _) => LoadData();
@@ -89,85 +72,11 @@ public partial class MetricsPage : UserControl
         };
     }
 
-    private void ActivitySearch_Changed(object sender, TextChangedEventArgs e)
+    private void Range_Changed(object sender, SelectionChangedEventArgs e)
     {
-        // Restart the window: only the last keystroke of a burst reaches the database
-        _searchDebounce.Stop();
-        _searchDebounce.Start();
-    }
-
-    private void ActivitySearchClear_Click(object sender, RoutedEventArgs e)
-    {
-        ActivitySearchBox.Clear();      // TextChanged re-runs the (now empty) search
-        ActivitySearchBox.Focus();
-    }
-
-    /// <summary>
-    /// Pages in another <see cref="ActivityPageSize"/> events. The raised limit survives the
-    /// 5 s auto-refresh — it is only reset by a range change or a new search term.
-    /// </summary>
-    private void ActivityLoadMore_Click(object sender, RoutedEventArgs e)
-    {
-        _activityLimit += ActivityPageSize;
-        ReloadActivity();
-    }
-
-    /// <summary>
-    /// Closes the details panel. Dropping the selection is what hides it — keeping the
-    /// row selected while the panel is gone would re-open it on the next refresh.
-    /// </summary>
-    private void ActivityDetailsClose_Click(object sender, RoutedEventArgs e) => ActivityGrid.UnselectAll();
-
-    /// <summary>Fills the details panel below the grid from the selected event.</summary>
-    private void ActivityGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (ActivityGrid.SelectedItem is not ActivityRow row)
-        {
-            ActivityDetails.Visibility = Visibility.Collapsed;
-            return;
-        }
-
-        DetailSubject.Text = string.IsNullOrEmpty(row.Subject) ? "—" : row.Subject;
-        DetailFrom.Text = row.From;
-        DetailTo.Text = row.To;
-        DetailSize.Text = row.Size;
-        DetailAttachments.Text = row.Attachments;
-        DetailListener.Text = row.Listener;
-        DetailTls.Text = row.Tls;
-        DetailAuth.Text = row.Auth;
-        DetailDuration.Text = row.Duration;
-
-        // The detail column carries either the failure reason or the message id
-        DetailDetailLabel.Text = row.IsError ? "Error" : "Message ID";
-        DetailDetail.Text = row.Detail;
-
-        ActivityDetails.Visibility = Visibility.Visible;
-    }
-
-    /// <summary>Context-menu copy for the message id / error text of the selected event.</summary>
-    private void DetailDetail_Copy(object sender, RoutedEventArgs e)
-    {
-        if (string.IsNullOrEmpty(DetailDetail.Text)) return;
-
-        try { Clipboard.SetText(DetailDetail.Text); }
-        catch (Exception ex)
-        {
-            // The clipboard can be locked by another process — never take down the page for it
-            ConfigToolLog.ErrorOnChange("MetricsPage", ex, "Could not copy the event detail to the clipboard");
-        }
-    }
-
-    private void Range_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Button btn || !int.TryParse(btn.Tag?.ToString(), out var days)) return;
+        if (RangeBox?.SelectedItem is not ComboBoxItem { Tag: string tag } || !int.TryParse(tag, out var days)) return;
         _rangeDays = days;
-        _activityLimit = ActivityPageSize;   // a different range starts at the first page again
-
-        foreach (var b in new[] { Range24h, Range7d, Range30d, Range90d })
-            b.Style = (Style)FindResource("SmallButton");
-        btn.Style = (Style)FindResource("SmallPrimaryButton");
-
-        LoadData();
+        if (IsLoaded) LoadData();
     }
 
     private void PerfCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawPerfCharts();
@@ -185,8 +94,6 @@ public partial class MetricsPage : UserControl
             return;
         }
 
-        _metricsDbAvailable = true;
-
         try
         {
             var cutoff = DateTime.UtcNow.AddDays(-_rangeDays).ToString("O");
@@ -200,37 +107,16 @@ public partial class MetricsPage : UserControl
             TrySection(() => LoadDelivery(conn, cutoff));
             TrySection(() => LoadEndToEnd(conn, cutoff));
             LoadServer(conn);
-            LoadActivity(conn, cutoff);
+
+            NoDataText.Message = _noDataText;
+            NoDataText.IsOpen = false;
         }
         catch (Exception ex)
         {
             ConfigToolLog.ErrorOnChange("MetricsPage", ex, "Could not read metrics database");
-            NoDataText.Text = $"Could not read metrics database: {ex.Message}";
-            NoDataText.Visibility = Visibility.Visible;
-        }
-    }
-
-    /// <summary>
-    /// Reloads only the activity list. Searching and paging change nothing the other
-    /// sections show, so they must not pay for a full page refresh.
-    /// </summary>
-    private void ReloadActivity()
-    {
-        if (!File.Exists(DbPath))
-        {
-            ClearAll();
-            return;
-        }
-
-        try
-        {
-            using var conn = new SqliteConnection(MetricsDatabase.ConnectionString(DbPath, readOnly: true));
-            conn.Open();
-            LoadActivity(conn, DateTime.UtcNow.AddDays(-_rangeDays).ToString("O"));
-        }
-        catch (Exception ex)
-        {
-            ConfigToolLog.ErrorOnChange("MetricsPage", ex, "Could not read metrics database");
+            NoDataText.Message = $"Could not read metrics database: {ex.Message}";
+            NoDataText.Severity = Severity.Critical;
+            NoDataText.IsOpen = true;
         }
     }
 
@@ -251,18 +137,12 @@ public partial class MetricsPage : UserControl
             E2AvgLatency, E2P95Latency, E2MaxLatency, E2FirstTry,
             PerfMemory, PerfCpu, PerfDisk, SrvDbSize,
         })
-            t.Text = "—";
+            t.Value = "—";
 
         _memSamples = [];
         _cpuSamples = [];
         _diskSamples = [];
         _dailyBars = [];
-        _metricsDbAvailable = false;
-        _activityRows = [];
-        _activityTotalInRange = 0;
-        _activityHasMore = false;
-        _activityScanCapped = false;
-        UpdateActivityGrid();
         RcAbortStages.ItemsSource = null;
         RcRejectionsGrid.ItemsSource = null;
         RcTopHostsGrid.ItemsSource = null;
@@ -274,7 +154,9 @@ public partial class MetricsPage : UserControl
         DlErrorsGrid.ItemsSource = null;
         E2Funnel.ItemsSource = null;
         E2Failures.ItemsSource = null;
-        NoDataText.Visibility = Visibility.Visible;
+        NoDataText.Message = _noDataText;
+        NoDataText.Severity = Severity.Informational;
+        NoDataText.IsOpen = true;
         NoPerfText.Visibility = Visibility.Visible;
         DrawPerfCharts();
         DrawDailyChart();
@@ -288,30 +170,31 @@ public partial class MetricsPage : UserControl
         var sent = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
         var failed = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='failed' AND occurred_at >= $c", cutoff);
 
-        OvReceived.Text = Num(received);
-        OvDelivered.Text = Num(sent);
-        OvFailed.Text = Num(failed);
-        OvSuccessRate.Text = sent + failed > 0 ? $"{sent * 100.0 / (sent + failed):F1} %" : "—";
+        OvReceived.Value = Num(received);
+        OvDelivered.Value = Num(sent);
+        OvFailed.Value = Num(failed);
+        OvFailed.Severity = failed > 0 ? Severity.Critical : Severity.Neutral;
+        OvSuccessRate.Value = sent + failed > 0 ? $"{sent * 100.0 / (sent + failed):F1} %" : "—";
 
         var volume = QueryLong(conn, "SELECT COALESCE(SUM(size_bytes),0) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
-        OvVolume.Text = volume > 0 ? FormatBytes(volume) : "—";
-        OvVolumeSub.Text = sent > 0 ? $"Ø {FormatBytes(volume / sent)} per mail" : "Ø per mail";
+        OvVolume.Value = volume > 0 ? FormatBytes(volume) : "—";
+        OvVolume.Caption = sent > 0 ? $"Ø {FormatBytes(volume / sent)} per mail" : "Ø per mail";
 
         var avgMs = QueryDouble(conn, "SELECT AVG(duration_ms) FROM email_events WHERE event_type='sent' AND duration_ms > 0 AND occurred_at >= $c", cutoff);
         var maxMs = QueryDouble(conn, "SELECT MAX(duration_ms) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
-        OvAvgDelivery.Text = avgMs.HasValue ? FormatMs(avgMs.Value) : "—";
-        OvAvgDeliverySub.Text = maxMs.HasValue ? $"max {FormatMs(maxMs.Value)}" : "max —";
+        OvAvgDelivery.Value = avgMs.HasValue ? FormatMs(avgMs.Value) : "—";
+        OvAvgDelivery.Caption = maxMs.HasValue ? $"max {FormatMs(maxMs.Value)}" : "max —";
 
-        OvSenders.Text = Num(QueryLong(conn, "SELECT COUNT(DISTINCT from_addr) FROM email_events WHERE event_type='sent' AND from_addr<>'' AND occurred_at >= $c", cutoff));
+        OvSenders.Value = Num(QueryLong(conn, "SELECT COUNT(DISTINCT from_addr) FROM email_events WHERE event_type='sent' AND from_addr<>'' AND occurred_at >= $c", cutoff));
         var topSender = QueryString(conn, "SELECT from_addr FROM email_events WHERE event_type='sent' AND from_addr<>'' AND occurred_at >= $c GROUP BY from_addr ORDER BY COUNT(*) DESC LIMIT 1", cutoff);
-        OvSendersSub.Text = topSender is not null ? $"top: {topSender}" : "";
+        OvSenders.Caption = topSender is not null ? $"top: {topSender}" : "";
 
-        OvQueuedNow.Text = Num(CountQueueFiles());
+        OvQueuedNow.Value = Num(CountQueueFiles());
 
         // Same figures as the Reception card and the Status tile, from the same query.
         var malware = MalwareStatsReader.Read(conn, DateTime.UtcNow.AddDays(-_rangeDays));
-        OvMalware.Text = Num(malware.Total);
-        OvMalwareSub.Text = malware switch
+        OvMalware.Value = Num(malware.Total);
+        OvMalware.Caption = malware switch
         {
             { Any: false } => "none found",
             { Audited: 0 } => "blocked before queueing",
@@ -319,10 +202,11 @@ public partial class MetricsPage : UserControl
             _ => $"{malware.Blocked} blocked, {malware.Audited} delivered",
         };
         // Red only when something got through — a blocked finding means the filter worked.
-        OvMalware.Foreground = (Brush)FindResource(malware.Audited > 0 ? "DangerBrush" : "TextBrush");
+        // Only malware that got through (audit mode) needs a look; blocked malware is the scanner working.
+        OvMalware.Severity = malware.Audited > 0 ? Severity.Critical : Severity.Neutral;
 
         var permanentFailed = TryQueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='failed' AND permanent=1 AND occurred_at >= $c", cutoff);
-        OvFailedSub.Text = permanentFailed.HasValue ? $"{permanentFailed.Value} rejected permanently" : "permanently failed";
+        OvFailed.Caption = permanentFailed.HasValue ? $"{permanentFailed.Value} rejected permanently" : "permanently failed";
 
         // Daily chart: hourly buckets for the 24 h range, daily buckets otherwise.
         _dailyBars = ReadFlowBars(conn, cutoff);
@@ -400,16 +284,17 @@ public partial class MetricsPage : UserControl
             }
         }
 
-        RcSessions.Text = Num(sessions);
-        RcAborted.Text = Num(aborted);
-        RcAbortedSub.Text = sessions > 0 ? $"{aborted * 100.0 / sessions:F1} % of sessions" : "";
-        RcTlsShare.Text = sessions > 0 ? $"{tls * 100.0 / sessions:F0} %" : "—";
-        RcTlsShareSub.Text = sessions > 0 ? $"{Num(tls)} encrypted sessions" : "";
-        RcAuthShare.Text = sessions > 0 ? $"{auth * 100.0 / sessions:F0} %" : "—";
-        RcAuthShareSub.Text = sessions > 0 ? $"{Num(auth)} authenticated" : "";
+        RcSessions.Value = Num(sessions);
+        RcAborted.Value = Num(aborted);
+        RcAborted.Caption = sessions > 0 ? $"{aborted * 100.0 / sessions:F1} % of sessions" : "";
+        RcTlsShare.Value = sessions > 0 ? $"{tls * 100.0 / sessions:F0} %" : "—";
+        RcTlsShare.Caption = sessions > 0 ? $"{Num(tls)} encrypted sessions" : "";
+        RcAuthShare.Value = sessions > 0 ? $"{auth * 100.0 / sessions:F0} %" : "—";
+        RcAuthShare.Caption = sessions > 0 ? $"{Num(auth)} authenticated" : "";
 
         var rejectedTotal = QueryLong(conn, "SELECT COALESCE(SUM(count),0) FROM smtp_rejection_stats WHERE bucket_hour >= $c", cutoffBucket);
-        RcRejected.Text = Num(rejectedTotal);
+        RcRejected.Value = Num(rejectedTotal);
+        RcRejected.Severity = rejectedTotal > 0 ? Severity.Warning : Severity.Neutral;
 
         // Aborted sessions by last stage
         var stages = ReadNameCounts(conn, """
@@ -590,19 +475,19 @@ public partial class MetricsPage : UserControl
     private void LoadDelivery(SqliteConnection conn, string cutoff)
     {
         var sent = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
-        DlDelivered.Text = Num(sent);
+        DlDelivered.Value = Num(sent);
 
         var avgMs = QueryDouble(conn, "SELECT AVG(duration_ms) FROM email_events WHERE event_type='sent' AND duration_ms > 0 AND occurred_at >= $c", cutoff);
         var maxMs = QueryDouble(conn, "SELECT MAX(duration_ms) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
-        DlAvgTime.Text = avgMs.HasValue ? FormatMs(avgMs.Value) : "—";
-        DlAvgTimeSub.Text = maxMs.HasValue ? $"max {FormatMs(maxMs.Value)}" : "max —";
+        DlAvgTime.Value = avgMs.HasValue ? FormatMs(avgMs.Value) : "—";
+        DlAvgTime.Caption = maxMs.HasValue ? $"max {FormatMs(maxMs.Value)}" : "max —";
 
         var firstTry = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND retry_count=0 AND occurred_at >= $c", cutoff);
-        DlFirstTry.Text = sent > 0 ? $"{firstTry * 100.0 / sent:F1} %" : "—";
-        DlFirstTrySub.Text = sent > 0 ? $"{Num(firstTry)} without retry" : "";
+        DlFirstTry.Value = sent > 0 ? $"{firstTry * 100.0 / sent:F1} %" : "—";
+        DlFirstTry.Caption = sent > 0 ? $"{Num(firstTry)} without retry" : "";
 
         var totalRetries = QueryLong(conn, "SELECT COALESCE(SUM(retry_count),0) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
-        DlRetriesPerMail.Text = sent > 0 ? $"{(double)totalRetries / sent:F2}" : "—";
+        DlRetriesPerMail.Value = sent > 0 ? $"{(double)totalRetries / sent:F2}" : "—";
 
         // Retry histogram (attempts until success = retry_count + 1)
         var histogram = new List<(string Name, long Count)>
@@ -669,8 +554,8 @@ public partial class MetricsPage : UserControl
     {
         var avg = QueryDouble(conn, "SELECT AVG(queue_latency_ms) FROM email_events WHERE event_type='sent' AND queue_latency_ms > 0 AND occurred_at >= $c", cutoff);
         var max = QueryDouble(conn, "SELECT MAX(queue_latency_ms) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
-        E2AvgLatency.Text = avg.HasValue ? FormatMs(avg.Value) : "—";
-        E2MaxLatency.Text = max is > 0 ? FormatMs(max.Value) : "—";
+        E2AvgLatency.Value = avg.HasValue ? FormatMs(avg.Value) : "—";
+        E2MaxLatency.Value = max is > 0 ? FormatMs(max.Value) : "—";
 
         var count = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND queue_latency_ms > 0 AND occurred_at >= $c", cutoff);
         if (count > 0)
@@ -683,18 +568,18 @@ public partial class MetricsPage : UserControl
                 """;
             cmd.Parameters.AddWithValue("$c", cutoff);
             cmd.Parameters.AddWithValue("$o", Math.Max(0, (long)Math.Ceiling(count * 0.95) - 1));
-            E2P95Latency.Text = cmd.ExecuteScalar() is long p95 ? FormatMs(p95) : "—";
+            E2P95Latency.Value = cmd.ExecuteScalar() is long p95 ? FormatMs(p95) : "—";
         }
         else
         {
-            E2P95Latency.Text = "—";
+            E2P95Latency.Value = "—";
         }
 
         var received = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='received' AND occurred_at >= $c", cutoff);
         var sent = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
         var failed = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='failed' AND occurred_at >= $c", cutoff);
         var firstTry = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND retry_count=0 AND occurred_at >= $c", cutoff);
-        E2FirstTry.Text = sent > 0 ? $"{firstTry * 100.0 / sent:F1} %" : "—";
+        E2FirstTry.Value = sent > 0 ? $"{firstTry * 100.0 / sent:F1} %" : "—";
 
         E2Funnel.ItemsSource = new List<HBarRow>
         {
@@ -723,21 +608,21 @@ public partial class MetricsPage : UserControl
         _cpuSamples = QueryPerfSamples(conn, "cpu_percent", perfCutoff);
         _diskSamples = QueryPerfSamples(conn, "disk_free_percent", perfCutoff);
 
-        PerfMemory.Text = _memSamples.Count > 0 ? $"{_memSamples.Last():F0} MB" : "—";
-        PerfMemorySub.Text = _memSamples.Count > 0 ? $"peak {_memSamples.Max():F0} MB" : "";
-        PerfCpu.Text = _cpuSamples.Count > 0 ? $"{_cpuSamples.Last():F1} %" : "—";
-        PerfCpuSub.Text = _cpuSamples.Count > 0 ? $"peak {_cpuSamples.Max():F1} %" : "";
-        PerfDisk.Text = _diskSamples.Count > 0 ? $"{_diskSamples.Last():F1} %" : "—";
+        PerfMemory.Value = _memSamples.Count > 0 ? $"{_memSamples.Last():F0} MB" : "—";
+        PerfMemory.Caption = _memSamples.Count > 0 ? $"peak {_memSamples.Max():F0} MB" : "";
+        PerfCpu.Value = _cpuSamples.Count > 0 ? $"{_cpuSamples.Last():F1} %" : "—";
+        PerfCpu.Caption = _cpuSamples.Count > 0 ? $"peak {_cpuSamples.Max():F1} %" : "";
+        PerfDisk.Value = _diskSamples.Count > 0 ? $"{_diskSamples.Last():F1} %" : "—";
 
         try
         {
             var info = new FileInfo(DbPath);
-            SrvDbSize.Text = info.Exists ? FormatBytes(info.Length) : "—";
-            SrvDbSizeSub.Text = "on-disk size";
+            SrvDbSize.Value = info.Exists ? FormatBytes(info.Length) : "—";
+            SrvDbSize.Caption = "on-disk size";
         }
         catch
         {
-            SrvDbSize.Text = "—";
+            SrvDbSize.Value = "—";
         }
 
         NoPerfText.Visibility = (_memSamples.Count < 2 && _cpuSamples.Count < 2 && _diskSamples.Count < 2)
@@ -748,163 +633,15 @@ public partial class MetricsPage : UserControl
 
     // ── Recent activity ──────────────────────────────────────────────────────
 
-    /// <summary>
-    /// Loads the newest <see cref="_activityLimit"/> events within the page's time range.
-    /// </summary>
-    /// <remarks>
-    /// With a search term the rows are streamed in newest-first order and matched in C# via
-    /// <see cref="ActivityRow.Matches"/> until the limit is full. Mirroring that predicate in SQL
-    /// was the alternative, but half the searchable columns are *formatted* values (size "1.2 MB",
-    /// TLS "Yes", local timestamps) whose SQL twin would silently drift from the C# formatter.
-    /// Streaming keeps one predicate and still searches the whole range instead of the loaded page.
-    /// </remarks>
-    private void LoadActivity(SqliteConnection conn, string cutoff)
-    {
-        var search = ActivitySearchBox.Text.Trim();
-        _activityTotalInRange = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE occurred_at >= $c", cutoff);
-        _activityScanCapped = false;
-
-        var rows = new List<ActivityRow>();
-        var scanned = 0;
-        var stoppedAtLimit = false;
-
-        using var cmd = conn.CreateCommand();
-        // Honours the page's time range like every other section. Without a search the row
-        // limit belongs in SQL; with one it cannot, because the match runs in C# — there the
-        // scan cap bounds the work instead.
-        cmd.CommandText = """
-            SELECT occurred_at, event_type, from_addr, to_addrs, message_id, subject, size_bytes, duration_ms, error_detail,
-                   attachment_count, listener_port, tls, authenticated, auth_user
-            FROM email_events
-            WHERE occurred_at >= $c
-            ORDER BY occurred_at DESC
-            """ + (search.Length == 0 ? "\nLIMIT $limit" : "");
-        cmd.Parameters.AddWithValue("$c", cutoff);
-        if (search.Length == 0) cmd.Parameters.AddWithValue("$limit", _activityLimit);
-
-        using var reader = cmd.ExecuteReader();
-        while (reader.Read())
-        {
-            var ts = reader.GetString(0);
-            var evt = reader.GetString(1);
-            var from = reader.GetString(2);
-            var toAddrs = reader.IsDBNull(3) ? "" : reader.GetString(3);
-            var msgId = reader.GetString(4);
-            var subject = reader.IsDBNull(5) ? "" : reader.GetString(5);
-            var sizeB = reader.GetInt64(6);
-            var durMs = reader.GetInt32(7);
-            var error = reader.IsDBNull(8) ? "" : reader.GetString(8);
-            var attCount = reader.IsDBNull(9) ? 0 : reader.GetInt32(9);
-            var port = reader.IsDBNull(10) ? 0 : reader.GetInt32(10);
-            var tls = !reader.IsDBNull(11) && reader.GetInt32(11) == 1;
-            var authed = !reader.IsDBNull(12) && reader.GetInt32(12) == 1;
-            var authUser = reader.IsDBNull(13) ? "" : reader.GetString(13);
-
-            var displayTs = DateTime.TryParse(ts, null,
-                System.Globalization.DateTimeStyles.RoundtripKind, out var dt)
-                ? dt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")
-                : ts;
-
-            var isReceived = evt == "received";
-            var row = new ActivityRow(
-                Timestamp: displayTs,
-                Event: evt,
-                From: from,
-                To: !string.IsNullOrEmpty(toAddrs) ? toAddrs : "—",
-                Subject: subject,
-                Attachments: isReceived || evt == "sent" ? attCount.ToString() : "—",
-                Listener: isReceived && port > 0 ? port.ToString() : "—",
-                // Plain words rather than a ✔ glyph: the details panel lines these values
-                // up in fixed-height rows, and a glyph from a fallback font changes the
-                // line height. They are searchable this way, too.
-                Tls: isReceived ? (tls ? "Yes" : "No") : "—",
-                Auth: isReceived ? (authed ? authUser : "—") : "—",
-                Size: sizeB > 0 ? FormatBytes(sizeB) : "—",
-                Duration: durMs > 0 ? $"{durMs} ms" : "—",
-                Detail: !string.IsNullOrEmpty(error) ? error : msgId,
-                IsError: !string.IsNullOrEmpty(error));
-
-            if (search.Length == 0 || row.Matches(search))
-                rows.Add(row);
-
-            if (rows.Count >= _activityLimit)
-            {
-                stoppedAtLimit = true;
-                break;
-            }
-
-            if (search.Length > 0 && ++scanned >= ActivityMaxScan)
-            {
-                _activityScanCapped = true;
-                break;
-            }
-        }
-
-        // Without a search the total is known, so "more" is exact. A search stops as soon as
-        // the page is full and cannot know whether older matches follow — offer another page.
-        _activityHasMore = search.Length == 0
-            ? rows.Count < _activityTotalInRange
-            : stoppedAtLimit;
-
-        _activityRows = rows;
-        UpdateActivityGrid();
-    }
-
-    /// <summary>
-    /// Pushes the loaded rows into the grid. Replacing the ItemsSource makes the DataGrid
-    /// re-apply the column widths declared in XAML and drops the selection — both are
-    /// captured and written back around the assignment so the 5 s auto-refresh does not
-    /// disturb the user (same pattern as the Logs and Messages pages).
-    /// </summary>
-    private void UpdateActivityGrid()
-    {
-        // Guard: the search debounce can fire before the grid exists
-        if (ActivityGrid is null) return;
-
-        var rows = _activityRows;
-        var searching = ActivitySearchBox.Text.Trim().Length > 0;
-
-        var widths = ActivityGrid.Columns.Select(c => c.Width).ToList();
-        var selected = ActivityGrid.SelectedItem as ActivityRow;
-
-        ActivityGrid.ItemsSource = rows;
-
-        for (int i = 0; i < widths.Count; i++)
-            ActivityGrid.Columns[i].Width = widths[i];
-
-        // Rows are records, so the reloaded instance of the same event compares equal
-        if (selected is not null)
-        {
-            var restored = rows.FirstOrDefault(r => r == selected);
-            if (restored is not null)
-                ActivityGrid.SelectedItem = restored;
-        }
-
-        ActivityCountText.Text = ListCountLabel.Build(
-            rows.Count, _activityTotalInRange, "events", searching, _activityHasMore,
-            _activityScanCapped ? $"stopped after {Num(ActivityMaxScan)} events" : null);
-
-        ActivityLoadMore.Content = $"Load {Num(ActivityPageSize)} more";
-        ActivityLoadMore.Visibility = _activityHasMore ? Visibility.Visible : Visibility.Collapsed;
-
-        NoDataText.Text = (_activityTotalInRange, rows.Count, _metricsDbAvailable) switch
-        {
-            ( > 0, 0, _) => "No events match the search.",
-            (0, _, true) => "No events in the selected time range.",
-            _ => _noActivityText,
-        };
-        NoDataText.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-    }
-
     // ═════════════════════════════════════════════════════════════════════════
     // Chart drawing
     // ═════════════════════════════════════════════════════════════════════════
 
     private void DrawPerfCharts()
     {
-        DrawSparkline(MemoryCanvas, _memSamples, Color.FromRgb(0x42, 0x90, 0xF5), " MB");
-        DrawSparkline(CpuCanvas, _cpuSamples, Color.FromRgb(0xFF, 0x98, 0x00), "%");
-        DrawSparkline(DiskCanvas, _diskSamples, Color.FromRgb(0x4C, 0xAF, 0x50), "%");
+        DrawSparkline(MemoryCanvas, _memSamples, ThemeColor("AccentFillColorDefaultBrush"), " MB");
+        DrawSparkline(CpuCanvas, _cpuSamples, ThemeColor("SystemFillColorCautionBrush"), "%");
+        DrawSparkline(DiskCanvas, _diskSamples, ThemeColor("SystemFillColorSuccessBrush"), "%");
     }
 
     /// <summary>Grouped bars per bucket: delivered (wide, blue) + failed (narrow, red).</summary>
@@ -925,13 +662,12 @@ public partial class MetricsPage : UserControl
         var maxVal = Math.Max(_dailyBars.Max(b => Math.Max(b.Sent, b.Failed)), 1);
 
         // Grid lines + labels at 0/50/100 %
-        var gridBrush = new SolidColorBrush(Color.FromArgb(35, 128, 128, 128));
-        var lblBrush = new SolidColorBrush(Color.FromArgb(170, 110, 110, 110));
+        var gridBrush = GridBrush;
         for (int pct = 0; pct <= 100; pct += 50)
         {
             var y = padT + h * (1 - pct / 100.0);
             canvas.Children.Add(new WpfShapes.Line { X1 = padL, Y1 = y, X2 = padL + w, Y2 = y, Stroke = gridBrush, StrokeThickness = 1 });
-            var lbl = new TextBlock { Text = Num((long)Math.Round(maxVal * pct / 100.0)), FontSize = 9, Foreground = lblBrush };
+            var lbl = ChartLabel(Num((long)Math.Round(maxVal * pct / 100.0)));
             Canvas.SetLeft(lbl, 2);
             Canvas.SetTop(lbl, y - 6);
             canvas.Children.Add(lbl);
@@ -981,7 +717,7 @@ public partial class MetricsPage : UserControl
 
             if (i % labelEvery == 0)
             {
-                var lbl = new TextBlock { Text = bar.Label, FontSize = 9.5, Foreground = lblBrush };
+                var lbl = ChartLabel(bar.Label);
                 Canvas.SetLeft(lbl, xCenter - 14);
                 Canvas.SetTop(lbl, padT + h + 4);
                 canvas.Children.Add(lbl);
@@ -989,7 +725,7 @@ public partial class MetricsPage : UserControl
         }
 
         // Baseline
-        var axisBrush = new SolidColorBrush(Color.FromArgb(90, 128, 128, 128));
+        var axisBrush = AxisBrush;
         canvas.Children.Add(new WpfShapes.Line { X1 = padL, Y1 = padT + h, X2 = padL + w, Y2 = padT + h, Stroke = axisBrush, StrokeThickness = 1 });
     }
 
@@ -1014,7 +750,7 @@ public partial class MetricsPage : UserControl
         double ToY(double v) => padT + (1.0 - (v - min) / (max - min)) * h;
 
         // Subtle grid lines at 0 %, 25 %, 50 %, 75 %, 100 % of range
-        var gridBrush = new SolidColorBrush(Color.FromArgb(35, 128, 128, 128));
+        var gridBrush = GridBrush;
         for (int pct = 0; pct <= 100; pct += 25)
         {
             var y = ToY(min + (max - min) * pct / 100.0);
@@ -1044,17 +780,16 @@ public partial class MetricsPage : UserControl
         });
 
         // Axes
-        var axisBrush = new SolidColorBrush(Color.FromArgb(70, 128, 128, 128));
+        var axisBrush = AxisBrush;
         canvas.Children.Add(new WpfShapes.Line { X1 = padL, Y1 = padT, X2 = padL, Y2 = padT + h, Stroke = axisBrush, StrokeThickness = 1 });
         canvas.Children.Add(new WpfShapes.Line { X1 = padL, Y1 = padT + h, X2 = padL + w, Y2 = padT + h, Stroke = axisBrush, StrokeThickness = 1 });
 
         // Y-axis labels
-        var lblBrush = new SolidColorBrush(Color.FromArgb(170, 110, 110, 110));
-        var maxLbl = new TextBlock { Text = FormatLabel(max, unit), FontSize = 9, Foreground = lblBrush };
+        var maxLbl = ChartLabel(FormatLabel(max, unit));
         Canvas.SetLeft(maxLbl, 0); Canvas.SetTop(maxLbl, padT - 1);
         canvas.Children.Add(maxLbl);
 
-        var minLbl = new TextBlock { Text = FormatLabel(min, unit), FontSize = 9, Foreground = lblBrush };
+        var minLbl = ChartLabel(FormatLabel(min, unit));
         Canvas.SetLeft(minLbl, 0); Canvas.SetTop(minLbl, padT + h - 10);
         canvas.Children.Add(minLbl);
     }
@@ -1193,39 +928,6 @@ public partial class MetricsPage : UserControl
 
     private sealed record DailyBar(string Label, long Sent, long Failed);
     private sealed record NameCountRaw(string Name, long Count);
-}
-
-public record ActivityRow(
-    string Timestamp,
-    string Event,
-    string From,
-    string To,
-    string Subject,
-    string Attachments,
-    string Listener,
-    string Tls,
-    string Auth,
-    string Size,
-    string Duration,
-    string Detail,
-    bool IsError = false)
-{
-    /// <summary>
-    /// Live-search predicate for the Recent Activity grid: case-insensitive substring
-    /// match across every displayed field. Blank search matches everything.
-    /// </summary>
-    public bool Matches(string search)
-    {
-        if (string.IsNullOrWhiteSpace(search)) return true;
-
-        var term = search.Trim();
-        return Contains(Timestamp) || Contains(Event) || Contains(From) || Contains(To)
-            || Contains(Subject) || Contains(Attachments) || Contains(Listener)
-            || Contains(Tls) || Contains(Auth) || Contains(Size) || Contains(Duration)
-            || Contains(Detail);
-
-        bool Contains(string value) => value.Contains(term, StringComparison.OrdinalIgnoreCase);
-    }
 }
 
 public record NameCount(string Name, long Count);

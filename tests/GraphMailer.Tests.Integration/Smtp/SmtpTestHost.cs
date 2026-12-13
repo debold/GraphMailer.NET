@@ -91,7 +91,9 @@ internal sealed class SmtpTestHost : IAsyncDisposable
         IMailContentScanner? malwareScanner = null,
         string malwareScanMode = "Off",
         IEnumerable<MessageRule>? messageRules = null,
-        ILoggerProvider? loggerProvider = null)
+        ILoggerProvider? loggerProvider = null,
+        int? idleTimeoutSeconds = null,
+        int? sessionTimeoutSeconds = null)
     {
         var port = GetFreePort();
         var workDir = Path.Combine(Path.GetTempPath(), $"gm-test-{Guid.NewGuid():N}");
@@ -111,6 +113,10 @@ internal sealed class SmtpTestHost : IAsyncDisposable
             ["Servers:0:AuthRequired"] = authRequired ? "true" : "false",
             ["Smtp:Banner"] = "test.local",
             ["Smtp:MaxSizeBytes"] = (maxSizeBytes ?? 10_485_760).ToString(),
+            // The validator (30 s / 60 s minimum) is not registered here, so the timeout tests
+            // can run with a few seconds instead of minutes.
+            ["Smtp:IdleTimeoutSeconds"] = (idleTimeoutSeconds ?? 300).ToString(),
+            ["Smtp:SessionTimeoutSeconds"] = (sessionTimeoutSeconds ?? 600).ToString(),
             ["Certificate:FailClosed"] = tlsFailClosed ? "true" : "false",
             ["IpBlockingProtection:Enabled"] = ipBlockingEnabled ? "true" : "false",
             ["IpBlockingProtection:FailureThreshold"] = ipBlockingThreshold.ToString(),

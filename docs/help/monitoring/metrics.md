@@ -6,8 +6,8 @@ logs, such as clients that connect and disconnect without sending mail. The data
 statistics database (SQLite) and is the same data the scheduled
 [report](../configuration/notifications.md) is built from.
 
-The page is split into six tabs — **Overview**, **Activity**, **Reception**, **Delivery**,
-**End-to-End** and **Server** — with a global **time range** selector (**24h / 7d / 30d / 90d**) that
+The page is split into five tabs — **Overview**, **Reception**, **Delivery**, **End-to-End** and
+**Server** — with a global **time range** selector (**24h / 7d / 30d / 90d**) that
 applies to all tabs. The page reloads itself every few seconds while it is open, so there is nothing
 to refresh by hand.
 
@@ -34,34 +34,9 @@ The combined picture of the selected time range:
 
 **Mail Flow per Day** charts delivered and failed messages per day (per hour in the 24h range).
 
-## Activity
-
-**Recent Activity** lists the newest per-message events in the selected time range (500 at a time)
-with timestamp, event type, From, To and subject. **Click an event** to open a details panel below the list showing the rest: size, attachment
-count, receiving listener, TLS, authenticated user, duration, and the message id — or the failure
-reason for a failed event. Right-click that last line to copy it, for example to paste an error into
-a search or a ticket. The **✕** in the top right corner of the panel closes it again.
-
-The counter next to the search box always says what you are looking at — for example
-`newest 500 of 3,421` when more events exist than are currently loaded. In that case a
-**Load 500 more** button appears below the list; each click pages in another block. The loaded
-amount is kept while the list refreshes itself and is only reset when you change the time range or
-type a new search term.
-
-The **Search** box in the card header searches **every event in the selected time range**, not just
-the ones already loaded, and matches all of the values above rather than only the visible columns —
-so you can narrow the list down to one sender, one subject or one error message. Results appear
-shortly after you stop typing. The counter then reads `47 matches of 3,421`; a `+` after the number
-(`500+ matches`) means the page limit was reached and further matches follow. On a very large
-statistics database a search stops after 25,000 events, which the counter spells out — narrow the
-time range to search the rest.
-
-Column widths you drag and the selected event are kept when the list refreshes itself.
-
 > [!TIP]
-> Recent Activity is the fastest way to confirm a specific message went through and how long it took.
-> For the actual message file (headers, body, attachments) use the [Messages](messages.md) page;
-> for the underlying service events use the [Logs](logs.md) page.
+> To follow a single message — when it arrived, how it was received, each delivery attempt and the
+> result — open it on the [Messages](messages.md) page.
 
 ## Reception
 

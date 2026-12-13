@@ -939,7 +939,7 @@
       "graphmailer.configtool": {
         "type": "Project",
         "dependencies": {
-          "GraphMailer": "[1.6.1, )",
+          "GraphMailer": "[1.7.1, )",
           "Microsoft.AspNetCore.DataProtection": "[10.0.16, )",
           "Microsoft.Data.Sqlite": "[10.0.16, )",
           "Microsoft.Graph": "[6.12.0, )",

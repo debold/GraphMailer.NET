@@ -8,24 +8,12 @@ public record LogEntry(string TimeLocal, string Level, string Component, string 
 {
     public string LevelShort => LogFileReader.ShortLevel(Level);
 
-    public string LevelBg => Level switch
+    /// <summary>Colour of the level pill: only warnings and errors stand out.</summary>
+    public GraphMailer.ConfigTool.Controls.Severity LevelSeverity => Level switch
     {
-        "Fatal" => "#FFC42B1C",
-        "Error" => "#FFFDE7E9",
-        "Warning" => "#FFFFF4CE",
-        "Information" => "#FFDFF6DD",
-        "Debug" => "#FFF0F0F0",
-        _ => "#FFF0F0F0",
-    };
-
-    public string LevelFg => Level switch
-    {
-        "Fatal" => "#FFFFFFFF",
-        "Error" => "#FFC42B1C",
-        "Warning" => "#FF7A5700",
-        "Information" => "#FF0F7B0F",
-        "Debug" => "#FF616161",
-        _ => "#FF616161",
+        "Fatal" or "Error" => GraphMailer.ConfigTool.Controls.Severity.Critical,
+        "Warning" => GraphMailer.ConfigTool.Controls.Severity.Warning,
+        _ => GraphMailer.ConfigTool.Controls.Severity.Neutral,
     };
 
     /// <summary>

@@ -385,6 +385,7 @@ public sealed class RecommendationEngineTests
         all.Select(r => r.Id).Distinct().Should().HaveCount(12, "the catalog has twelve rules");
         all.Should().OnlyContain(r => !string.IsNullOrWhiteSpace(r.TargetPageName));
         all.Should().OnlyContain(r => r.HelpPage.EndsWith(".html"));
+        all.Should().OnlyContain(r => File.Exists(HelpSource(r.HelpPage)), "every help link must name a page in docs/help");
         all.Should().OnlyContain(r => !string.IsNullOrWhiteSpace(r.DoneSummary));
         unconfigured.Select(r => r.Id).Should().OnlyHaveUniqueItems();
     }
@@ -548,4 +549,9 @@ public sealed class RecommendationEngineTests
 
         RecommendationInput.FromConfigDocument(doc).PlaintextAuthListeners.Should().BeEmpty();
     }
+
+    /// <summary>The Markdown source in docs/help that a help link (".html") is built from.</summary>
+    private static string HelpSource(string htmlPage, [System.Runtime.CompilerServices.CallerFilePath] string here = "")
+        => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "..", "..", "docs", "help",
+            Path.ChangeExtension(htmlPage, ".md")));
 }

@@ -82,6 +82,22 @@ public sealed class MessageTimelineTests
         hasMore.Should().BeTrue();
     }
 
+    [Fact]
+    public void Merge_message_in_two_folders_while_it_moves_shows_the_queued_copy()
+    {
+        // Retry delivery: for a moment the sidecar exists in failed\ and in queue\
+        var traced = new[] { Row("moving", "failed", 12) };
+        var folders = new[]
+        {
+            Row("moving", "failed", 12, traced: false),
+            Row("moving", "queued", 12, traced: false),
+        };
+
+        var rows = MessageTimeline.Merge(traced, 1, folders, MessageListFilter.All, null, 50, out _, out _);
+
+        rows.Should().ContainSingle().Which.Status.Should().Be("queued");
+    }
+
     // ── Timeline ─────────────────────────────────────────────────────────────
 
     [Fact]
@@ -135,13 +151,13 @@ public sealed class MessageTimelineTests
                 SentAt = Received.AddMinutes(36), ClientIp = "10.0.4.31", LastError = "504 GatewayTimeout",
                 LastAttemptAt = Received.AddMinutes(6),
             },
-            [], new ReceiptFacts(587, true, "scanner", 2_400_000));
+            [], new ReceiptFacts(587, true, "scanner", 2_400_000, 2));
 
         items.Select(i => i.Summary).Should().Equal(
             "Received from 10.0.4.31 and queued",
             "3 delivery attempts failed, the last one at 10:20",
             "Delivered to Exchange Online");
-        items[0].Detail.Should().Be($"port 587 · TLS · signed in as scanner · {2.3:0.#} MB");
+        items[0].Detail.Should().Be($"port 587 · TLS · signed in as scanner · {2.3:0.#} MB · 2 attachments");
         items[1].Detail.Should().Be("504 GatewayTimeout");
     }
 

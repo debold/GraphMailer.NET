@@ -189,9 +189,13 @@ internal sealed class SmtpMessageStore : MessageStore
                 meta.MessageId, ex.Message);
         }
 
+        // The attachment count is taken from the queued message, after the rules: a rule may
+        // have stripped attachments, and the timeline should tell what was actually delivered.
         trace.Add(new(DateTime.UtcNow, TraceStages.Smtp, TraceOutcomes.Ok,
             "Accepted and queued (250 OK)",
-            meta.To.Count == 1 ? $"1 recipient: {meta.To[0]}" : $"{meta.To.Count} recipients: {string.Join(", ", meta.To)}"));
+            string.Join(" · ",
+                meta.To.Count == 1 ? $"1 recipient: {meta.To[0]}" : $"{meta.To.Count} recipients: {string.Join(", ", meta.To)}",
+                FormatAttachments(meta.AttachmentCount))));
         await RecordTraceSafeAsync(meta.MessageId, receivedAt, meta.From, meta.To, remoteIp, emlBytes,
             meta.Subject, TraceStatuses.Queued, trace);
 
@@ -209,6 +213,14 @@ internal sealed class SmtpMessageStore : MessageStore
             FormatSize(sizeBytes),
             recipientCount == 1 ? "1 recipient" : $"{recipientCount} recipients");
     }
+
+    /// <summary>Attachment count as the timeline shows it, e.g. <c>2 attachments</c>.</summary>
+    internal static string FormatAttachments(int count) => count switch
+    {
+        <= 0 => "no attachments",
+        1 => "1 attachment",
+        _ => $"{count} attachments",
+    };
 
     internal static string FormatSize(long bytes) => bytes switch
     {

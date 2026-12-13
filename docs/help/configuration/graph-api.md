@@ -125,5 +125,5 @@ validation is complete with the first two.
 ## Related
 
 - [Entra / Graph Setup](../getting-started/entra-setup.md) — full setup and renewal walkthrough
-- [Access Control](access-control.md) — Microsoft 365 sender validation (`User.Read.All`)
+- [Sender validation](sender-validation.md) — Microsoft 365 sender validation (`User.Read.All`)
 - [Monitoring](monitoring.md) — alerts for permission gaps and certificate expiry

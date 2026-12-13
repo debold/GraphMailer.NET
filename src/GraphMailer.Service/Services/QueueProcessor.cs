@@ -261,6 +261,23 @@ internal sealed class QueueProcessor : BackgroundService
             return true;
         }
 
+        // Sent back from the failed folder in the ConfigTool: record it once in the history, so the
+        // timeline shows why a given-up message is being delivered again.
+        if (meta.RequeuedAt is { } requeuedAt && !meta.RequeueRecorded)
+        {
+            _logger.LogInformation(
+                "[QueueProcessor] {MessageId} was sent back to the queue by {User} at {RequeuedAt:yyyy-MM-dd HH:mm:ss zzz} — delivering again, expires {Hours}h from then",
+                meta.MessageId, string.IsNullOrEmpty(meta.RequeuedBy) ? "an operator" : meta.RequeuedBy,
+                ToLocal(requeuedAt), opts.MessageExpirationHours);
+            await TraceAsync(meta, TraceStatuses.Queued, meta.RetryCount, sizeBytes: 0,
+                new MessageTraceEvent(requeuedAt, TraceStages.Queue, TraceOutcomes.Info,
+                    "Sent back to the queue for another try",
+                    (string.IsNullOrEmpty(meta.RequeuedBy) ? "In the ConfigTool" : $"By {meta.RequeuedBy} in the ConfigTool")
+                    + $" · gives up again {opts.MessageExpirationHours} hours later"));
+            meta.RequeueRecorded = true;
+            await WriteMetaAtomicAsync(metaPath, meta);
+        }
+
         // Honour exponential back-off window
         if (meta.NextRetryAt.HasValue && meta.NextRetryAt.Value > DateTime.UtcNow)
         {
@@ -280,7 +297,7 @@ internal sealed class QueueProcessor : BackgroundService
         // message still gets its final attempt, so a mailbox that stays saturated for the whole
         // expiration window cannot keep mail from ever reaching the NDR.
         if (IsMailboxHeld(route.GraphUserKey, out var heldUntil)
-            && !RetrySchedule.HasExpired(meta.ReceivedAt, DateTime.UtcNow, opts.MessageExpirationHours))
+            && !RetrySchedule.HasExpired(ExpirationStart(meta), DateTime.UtcNow, opts.MessageExpirationHours))
         {
             _logger.LogDebug(
                 "[QueueProcessor] {MessageId} held back — mailbox {Mailbox} is held until {Until:yyyy-MM-dd HH:mm:ss zzz}",
@@ -449,7 +466,7 @@ internal sealed class QueueProcessor : BackgroundService
             // message and for the mailbox hold alike. Our own schedule is only the fallback.
             var serverRetryAfter = (ex as GraphDeliveryException)?.RetryAfter;
             var nextAttempt = RetrySchedule.NextAttemptUtc(
-                meta.RetryCount, opts, now, meta.ReceivedAt, serverRetryAfter);
+                meta.RetryCount - meta.RetryCountAtRequeue, opts, now, ExpirationStart(meta), serverRetryAfter);
 
             if (!permanentRejection && ex is GraphDeliveryException { IsThrottled: true } throttled)
                 HoldMailbox(route.GraphUserKey, throttled, nextAttempt, now);
@@ -457,7 +474,7 @@ internal sealed class QueueProcessor : BackgroundService
             var attemptEvent = new MessageTraceEvent(now, TraceStages.Graph, TraceOutcomes.Retry,
                 $"Attempt {meta.RetryCount} failed", ex.Message, meta.RetryCount);
 
-            if (permanentRejection || RetrySchedule.HasExpired(meta.ReceivedAt, now, opts.MessageExpirationHours))
+            if (permanentRejection || RetrySchedule.HasExpired(ExpirationStart(meta), now, opts.MessageExpirationHours))
             {
                 await TraceAsync(meta, status: null, meta.RetryCount, emlBytes.Length,
                     attemptEvent with { Outcome = TraceOutcomes.Failed });
@@ -521,6 +538,12 @@ internal sealed class QueueProcessor : BackgroundService
         => route.RelayUnvouched
            && ex is GraphDeliveryException gde
            && GraphApiClient.IsSendAsRejection(gde.ErrorCode);
+
+    /// <summary>
+    /// Where the expiration window starts: at receipt, or when an operator last sent the message
+    /// back from the failed folder (a manual retry gets the full window again).
+    /// </summary>
+    internal static DateTime ExpirationStart(MailMetadata meta) => meta.RequeuedAt ?? meta.ReceivedAt;
 
     /// <summary>True while <paramref name="mailbox"/> is held back after a throttled attempt.</summary>
     private bool IsMailboxHeld(string mailbox, out DateTime heldUntil)
