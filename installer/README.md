@@ -43,11 +43,14 @@ Releases are built by GitHub Actions, not on a workstation:
 
 1. Run `.\tools\coverage.ps1 -IncludeLive` and review the gap list (release rule, see
    `docs/TEST_DOCUMENTATION.md` → *Code coverage*).
-2. `.\tools\New-Release.ps1 -CoverageReviewed [-Summary "…"] [-Push]` turns the `## Unreleased`
+2. Update the announcement at the top of the repository `README.md`
+   (`GraphMailer <x.y.z> is out.` plus a sentence on what is new) to the version being released
+   and commit it. `New-Release.ps1` refuses to run while the README names another version.
+3. `.\tools\New-Release.ps1 -CoverageReviewed [-Summary "…"] [-Push]` turns the `## Unreleased`
    section of `CHANGELOG.md` into `## <version> — <date>`, commits `Release <version>` and tags
    `v<version>`. It works out the release commit's own build number and checks it after the
    commit, so the tag, the changelog and the binaries always agree.
-3. Pushing the tag starts `.github/workflows/release.yml`:
+4. Pushing the tag starts `.github/workflows/release.yml`:
    - checks that the tag matches the version the commit builds and that the changelog has the
      section,
    - builds, runs the unit and integration tests, builds the installer,
@@ -55,10 +58,10 @@ Releases are built by GitHub Actions, not on a workstation:
      from the latest published release,
    - creates a **draft** GitHub release with the setup, the MSI, release notes from the changelog
      section and build-provenance attestations (`gh attestation verify <file> --repo debold/GraphMailer.NET`).
-4. Review the draft on GitHub (title, notes) and publish it.
-5. Bump `<Version>` in `src/Directory.Build.props` for the next development cycle.
+5. Review the draft on GitHub (title, notes) and publish it.
+6. Bump `<Version>` in `src/Directory.Build.props` for the next development cycle.
 
-*Actions → Release → Run workflow* on `main` runs step 3 without creating a release: a dry run
+*Actions → Release → Run workflow* on `main` runs step 4 without creating a release: a dry run
 of the build and the installer tests.
 
 ### What the installer tests check

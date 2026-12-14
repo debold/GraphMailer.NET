@@ -14,6 +14,7 @@
       - on main, working tree clean, not behind origin/main
       - CHANGELOG.md starts with a non-empty "## Unreleased" section
       - the SemVer in src/Directory.Build.props has not been released yet
+      - README.md names that version in its "GraphMailer x.y.z is out." announcement
       - -CoverageReviewed is given (release rule, docs/TEST_DOCUMENTATION.md -> Code coverage)
 
     Steps:
@@ -91,6 +92,13 @@ if ($released) {
     throw "SemVer $($current.SemVer) is already released ($(@($released)[0])). Bump <Version> in src/Directory.Build.props first."
 }
 if (Invoke-Git ls-remote --tags origin "refs/tags/v$version") { throw "Tag v$version already exists on origin." }
+
+# The README's announcement at the top names the current release; it must name this one.
+$readme = [IO.File]::ReadAllText((Join-Path $root 'README.md'))
+if ($readme -notmatch "GraphMailer $([regex]::Escape($current.SemVer))(?!\.?\d)") {
+    throw "README.md does not name GraphMailer $($current.SemVer). Update the '... is out.' " +
+          'announcement at the top (version and a sentence on what is new), commit it, then re-run.'
+}
 
 # -- Release commit ----------------------------------------------------------------------------
 
