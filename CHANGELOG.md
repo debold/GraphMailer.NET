@@ -45,7 +45,8 @@
   the self-signed SMTP certificate and to the certificate of the Entra setup. Existing certificates
   are not touched.
 - **Links open without administrator rights.** The Configuration Tool runs elevated; the browser it
-  opens for the help, the website and the Entra sign-in no longer does.
+  opens for the help and the website no longer does. The Entra sign-in address is longer than the
+  Windows shell passes on (259 characters) and still opens as before.
 - **New installations do not fall back to plain SMTP when the certificate is missing.** A new
   installation that created its SMTP certificate does not start a TLS or STARTTLS listener whose
   certificate cannot be loaded. Existing installations keep their setting.

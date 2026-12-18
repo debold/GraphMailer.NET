@@ -42,8 +42,20 @@ public sealed class ExternalLinkTests
         info.UseShellExecute.Should().BeTrue();
     }
 
+    [Fact]
+    public void BuildStartInfo_TargetLongerThanExplorerPassesOn_IsOpenedDirectly()
+    {
+        var atLimit = "https://example.com/?q=" + new string('a', ExternalLink.MaxShellTargetLength - 23);
+        var tooLong = atLimit + "b";
+
+        atLimit.Length.Should().Be(ExternalLink.MaxShellTargetLength);
+        ExternalLink.CanGoThroughShell(atLimit).Should().BeTrue();
+        ExternalLink.CanGoThroughShell(tooLong).Should().BeFalse();
+        ExternalLink.BuildStartInfo(tooLong, elevated: true, Explorer).FileName.Should().Be(tooLong);
+    }
+
     [Theory]
-    [InlineData("https://example.com/?a=1,2")]                 // comma: explorer would split it
+    [InlineData("https://example.com/?a=1,2")]                // comma: explorer would split it
     [InlineData("https://example.com/\" /select,C:\\Windows")] // quote: would end the argument
     [InlineData("ms-settings:windowsupdate")]                  // other schemes are not passed on
     [InlineData("file.html")]                                  // relative path

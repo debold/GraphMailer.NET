@@ -17,6 +17,9 @@ namespace GraphMailer.ConfigTool.Helpers;
 /// </summary>
 internal static class ExternalLink
 {
+    /// <summary>The longest target explorer.exe passes on unchanged.</summary>
+    internal const int MaxShellTargetLength = 259;
+
     /// <summary>
     /// Opens <paramref name="target"/> (an http/https address, a file or a folder). Throws what
     /// <see cref="Process.Start(ProcessStartInfo)"/> throws; callers already report that.
@@ -51,6 +54,12 @@ internal static class ExternalLink
     internal static bool CanGoThroughShell(string target)
     {
         if (string.IsNullOrWhiteSpace(target) || target.Contains('"') || target.Contains(','))
+            return false;
+
+        // explorer.exe cuts its argument to MAX_PATH - 1 characters (measured on Windows 11: a
+        // 260-character URL arrives with 259). Sign-in addresses are far longer, so a longer target
+        // is opened directly rather than truncated.
+        if (target.Length > MaxShellTargetLength)
             return false;
 
         if (Uri.TryCreate(target, UriKind.Absolute, out var uri))
