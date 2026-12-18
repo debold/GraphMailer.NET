@@ -21,7 +21,7 @@ internal static class HomepageLink
     {
         try
         {
-            Process.Start(new ProcessStartInfo(UrlFor(placement)) { UseShellExecute = true });
+            ExternalLink.Open(UrlFor(placement));
         }
         catch (Exception ex)
         {

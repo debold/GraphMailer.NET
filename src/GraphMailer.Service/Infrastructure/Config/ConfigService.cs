@@ -325,6 +325,8 @@ internal sealed class ConfigService
             MaxRecipients = s["MaxRecipients"]?.GetValue<int>() ?? 500,
             IdleTimeoutSeconds = s["IdleTimeoutSeconds"]?.GetValue<int>() ?? 300,
             SessionTimeoutSeconds = s["SessionTimeoutSeconds"]?.GetValue<int>() ?? 600,
+            MaxConnections = s["MaxConnections"]?.GetValue<int>() ?? 200,
+            MaxConnectionsPerIp = s["MaxConnectionsPerIp"]?.GetValue<int>() ?? 50,
             Banner = Str(s, "Banner") ?? "GraphMailer",
         };
     }
@@ -390,11 +392,19 @@ internal sealed class ConfigService
                 DisplayName = Str(u, "DisplayName") ?? string.Empty,
                 Password = Decrypt(u, "Password", $"Users[{i}].Password"),
                 CaptureNextPassword = u["CaptureNextPassword"]?.GetValue<bool>() ?? false,
+                CaptureExpiresAt = ReadTimestamp(u, "CaptureExpiresAt"),
                 FromRestrictions = ReadStringArray(u, "FromRestrictions"),
             });
         }
         return list;
     }
+
+    private static DateTimeOffset? ReadTimestamp(JsonObject o, string key)
+        => Str(o, key) is { } text
+           && DateTimeOffset.TryParse(text, System.Globalization.CultureInfo.InvariantCulture,
+               System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out var value)
+            ? value
+            : null;
 
     private static List<ConfigDocument.ServerEntry> ReadServers(JsonObject root)
     {
@@ -410,6 +420,7 @@ internal sealed class ConfigService
                 Port = s["Port"]?.GetValue<int>() ?? 2525,
                 Mode = Str(s, "Mode") ?? "Plain",
                 AuthMode = Str(s, "AuthMode") ?? (s["AuthRequired"]?.GetValue<bool>() == true ? "Required" : "Optional"),
+                RequireTls = s["RequireTls"]?.GetValue<bool>() ?? false,
             });
         }
         return list;
@@ -435,6 +446,8 @@ internal sealed class ConfigService
         o["MaxRecipients"] = s.MaxRecipients;
         o["IdleTimeoutSeconds"] = s.IdleTimeoutSeconds;
         o["SessionTimeoutSeconds"] = s.SessionTimeoutSeconds;
+        o["MaxConnections"] = s.MaxConnections;
+        o["MaxConnectionsPerIp"] = s.MaxConnectionsPerIp;
         o["Banner"] = s.Banner;
     }
 
@@ -487,6 +500,10 @@ internal sealed class ConfigService
                 ["DisplayName"] = u.DisplayName,
                 ["Password"] = Encrypt(u.Password),
                 ["CaptureNextPassword"] = u.CaptureNextPassword,
+                // Only meaningful while capture is on; otherwise the key is written as null.
+                ["CaptureExpiresAt"] = u.CaptureNextPassword && u.CaptureExpiresAt is { } expires
+                    ? expires.ToUniversalTime().ToString("O", System.Globalization.CultureInfo.InvariantCulture)
+                    : null,
                 ["FromRestrictions"] = ToJsonArray(u.FromRestrictions),
             });
         }
@@ -506,6 +523,7 @@ internal sealed class ConfigService
                 ["Mode"] = s.Mode,
                 ["AuthMode"] = s.AuthMode,
                 ["AuthRequired"] = s.AuthMode == "Required",
+                ["RequireTls"] = s.RequireTls && s.Mode.Equals("StartTls", StringComparison.OrdinalIgnoreCase),
             });
         }
         root["Servers"] = arr;

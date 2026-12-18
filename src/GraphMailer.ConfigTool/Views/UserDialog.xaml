@@ -34,7 +34,7 @@
             <StackPanel VerticalAlignment="Center">
                 <TextBlock Text="Take the password from the first sign-in" Style="{StaticResource Text.Body}"/>
                 <TextBlock x:Name="CaptureHint" Style="{StaticResource Text.FieldHint}" Visibility="Collapsed"
-                           Text="The first SMTP sign-in sets the password; it is stored encrypted."/>
+                           Text="The first SMTP sign-in within 60 minutes after saving sets the password; it is stored encrypted. Until then any password is accepted for this user."/>
             </StackPanel>
         </DockPanel>
         <StackPanel x:Name="PasswordPanel">

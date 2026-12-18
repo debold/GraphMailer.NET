@@ -615,4 +615,114 @@ public sealed class ConfigMigratorTests : IDisposable
         var section = root["SenderValidation"]!.AsObject();
         section.ContainsKey("AcceptMailboxlessSenders").Should().BeFalse();
     }
+
+    // ── v14 → v15 (1.8.0): RequireTls, capture window ────────────────────────
+
+    [Fact]
+    public void Migrate_V14_StartTlsListenerWithRequiredSignIn_GetsRequireTls()
+    {
+        // The ConfigTool showed this listener as "STARTTLS (required)" before, and a client
+        // there already needed TLS to reach the sign-in. Keeping it strict changes nothing.
+        var root = JsonNode.Parse("""
+            { "SchemaVersion": 14, "Servers": [
+                { "Name": "Submission", "Port": 587, "Mode": "StartTls", "AuthMode": "Required", "AuthRequired": true } ] }
+            """)!.AsObject();
+
+        ConfigSchema.Migrate(root).Should().BeTrue();
+
+        root["Servers"]![0]!["RequireTls"]!.GetValue<bool>().Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("StartTls", "Optional", false)]
+    [InlineData("StartTls", "None", false)]
+    [InlineData("Plain", "Required", true)]
+    [InlineData("Plain", "None", false)]
+    [InlineData("Tls", "Required", true)]
+    [InlineData("Tls", "Optional", false)]
+    public void Migrate_V14_EveryOtherListener_StaysOptional(string mode, string authMode, bool authRequired)
+    {
+        // Anything else took mail without STARTTLS before the upgrade and must keep doing so.
+        var root = new JsonObject
+        {
+            ["SchemaVersion"] = 14,
+            ["Servers"] = new JsonArray(new JsonObject
+            {
+                ["Name"] = "L", ["Port"] = 2525, ["Mode"] = mode, ["AuthMode"] = authMode, ["AuthRequired"] = authRequired,
+            }),
+        };
+
+        ConfigSchema.Migrate(root);
+
+        root["Servers"]![0]!["RequireTls"]!.GetValue<bool>().Should().BeFalse();
+    }
+
+    [Fact]
+    public void Migrate_V14_OldListenerWithoutAuthMode_UsesTheAuthRequiredFlag()
+    {
+        var root = JsonNode.Parse("""
+            { "SchemaVersion": 14, "Servers": [
+                { "Port": 587, "Mode": "starttls", "AuthRequired": true },
+                { "Port": 2587, "Mode": "StartTls", "AuthRequired": false } ] }
+            """)!.AsObject();
+
+        ConfigSchema.Migrate(root);
+
+        root["Servers"]![0]!["RequireTls"]!.GetValue<bool>().Should().BeTrue();
+        root["Servers"]![1]!["RequireTls"]!.GetValue<bool>().Should().BeFalse();
+    }
+
+    [Fact]
+    public void Migrate_V14_ListenerThatAlreadyHasRequireTls_IsLeftAlone()
+    {
+        var root = JsonNode.Parse("""
+            { "SchemaVersion": 14, "Servers": [
+                { "Port": 587, "Mode": "StartTls", "AuthMode": "Required", "RequireTls": false } ] }
+            """)!.AsObject();
+
+        ConfigSchema.Migrate(root);
+
+        root["Servers"]![0]!["RequireTls"]!.GetValue<bool>().Should().BeFalse();
+    }
+
+    [Fact]
+    public void Migrate_V14_CaptureAlreadySwitchedOn_StaysOpenForAnotherDay()
+    {
+        var root = JsonNode.Parse("""
+            { "SchemaVersion": 14, "Users": [
+                { "Username": "scanner", "CaptureNextPassword": true },
+                { "Username": "erp", "CaptureNextPassword": false, "Password": "ENC[abc]" } ] }
+            """)!.AsObject();
+
+        ConfigSchema.Migrate(root);
+
+        var expires = DateTimeOffset.Parse(root["Users"]![0]!["CaptureExpiresAt"]!.GetValue<string>(),
+            System.Globalization.CultureInfo.InvariantCulture);
+        expires.Should().BeCloseTo(DateTimeOffset.UtcNow.AddHours(24), TimeSpan.FromMinutes(5));
+        root["Users"]![1]!.AsObject().ContainsKey("CaptureExpiresAt").Should().BeFalse();
+        root["Users"]![1]!["Password"]!.GetValue<string>().Should().Be("ENC[abc]", "encrypted values are never touched");
+    }
+
+    [Fact]
+    public void Migrate_V14_WithoutServersOrUsers_OnlyStampsTheVersion()
+    {
+        var root = JsonNode.Parse("""{ "SchemaVersion": 14, "Smtp": { "Banner": "x" } }""")!.AsObject();
+
+        ConfigSchema.Migrate(root).Should().BeTrue();
+
+        ConfigSchema.ReadVersion(root).Should().Be(15);
+        root["Smtp"]!.AsObject().ContainsKey("MaxConnections").Should().BeFalse(
+            "the connection limits are additive: the defaults apply without a key");
+    }
+
+    [Fact]
+    public void Migrate_V15_IsNotMigratedAgain()
+    {
+        var root = JsonNode.Parse("""
+            { "SchemaVersion": 15, "Servers": [ { "Port": 587, "Mode": "StartTls", "AuthMode": "Required" } ] }
+            """)!.AsObject();
+
+        ConfigSchema.Migrate(root).Should().BeFalse();
+        root["Servers"]![0]!.AsObject().ContainsKey("RequireTls").Should().BeFalse();
+    }
 }

@@ -32,6 +32,17 @@ public sealed class DefaultConfigurationTests
     }
 
     [Fact]
+    public void Servers_OnlyTheStartTlsListener_RequiresTls()
+    {
+        // A fresh install does not take mail in the clear on its STARTTLS port.
+        var byPort = DefaultConfiguration.Servers().ToDictionary(s => s.Port);
+
+        byPort[587].RequireTls.Should().BeTrue();
+        byPort[25].RequireTls.Should().BeFalse();
+        byPort[465].RequireTls.Should().BeFalse("implicit TLS is always encrypted; the flag is for STARTTLS");
+    }
+
+    [Fact]
     public void IpWhitelist_CoversPrivateRanges()
     {
         DefaultConfiguration.IpWhitelist().Should().BeEquivalentTo(

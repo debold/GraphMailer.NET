@@ -144,6 +144,9 @@ public class SmtpRelayTests
     {
         // Use a very low threshold (3) so the test completes quickly
         await using var host = await SmtpTestHost.StartAsync(
+            // The gate refuses this address at connect (SmtpConnectionGateTests). Here it is
+            // switched off to test the second check, the one at MAIL FROM.
+            connectionGate: false,
             authRequired: false,
             users: [("testuser", "testpass")],
             ipBlockingEnabled: true,

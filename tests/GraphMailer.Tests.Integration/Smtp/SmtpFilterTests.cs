@@ -45,6 +45,9 @@ public class SmtpFilterTests
     {
         // Whitelist only permits 10.0.0.1; test client uses 127.0.0.1 → rejected
         await using var host = await SmtpTestHost.StartAsync(
+            // The gate refuses this address at connect (SmtpConnectionGateTests). Here it is
+            // switched off to test the second check, the one at MAIL FROM.
+            connectionGate: false,
             ipWhitelist: ["10.0.0.1"]);
 
         using var client = new SmtpClient();
@@ -81,6 +84,9 @@ public class SmtpFilterTests
     {
         // Exact IP blacklisted
         await using var host = await SmtpTestHost.StartAsync(
+            // The gate refuses this address at connect (SmtpConnectionGateTests). Here it is
+            // switched off to test the second check, the one at MAIL FROM.
+            connectionGate: false,
             ipBlacklist: ["127.0.0.1"]);
 
         using var client = new SmtpClient();
@@ -96,6 +102,9 @@ public class SmtpFilterTests
     {
         // CIDR 127.0.0.0/8 covers 127.0.0.1
         await using var host = await SmtpTestHost.StartAsync(
+            // The gate refuses this address at connect (SmtpConnectionGateTests). Here it is
+            // switched off to test the second check, the one at MAIL FROM.
+            connectionGate: false,
             ipBlacklist: ["127.0.0.0/8"]);
 
         using var client = new SmtpClient();

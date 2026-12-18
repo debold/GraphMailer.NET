@@ -43,6 +43,14 @@ The wizard then performs these steps and shows the progress of each:
 
 ![The setup wizard running: sign-in done, checking the registration, and deciding on the certificate](../assets/screenshots/entra-setup-2.png)
 
+> [!NOTE]
+> The sign-in itself runs through Microsoft's own public application **Microsoft Azure CLI**
+> (ID `04b07795-8ddb-461a-bbee-02f9e1bf7b46`), because GraphMailer's own registration does not
+> exist yet at that point. You will find that name, not GraphMailer, in your tenant's sign-in log
+> for the setup. If a Conditional Access policy in your tenant blocks the Azure CLI, the wizard
+> cannot sign in; use the manual setup below instead. The token is used for the steps listed here
+> only and is not stored. The private key of the generated certificate cannot be exported.
+
 If a `GraphMailer Entra Auth` certificate already exists (for example when you re-run setup), the
 wizard offers to **keep** or **replace** it rather than generating a new one.
 

@@ -183,6 +183,23 @@ internal static class RecommendationEngine
             // Pointless advice when the operator has deliberately switched scanning off.
             relevant: i => !i.MalwareScanMode.Equals("Off", StringComparison.OrdinalIgnoreCase)),
 
+        new Rule(RecommendationIds.StartTlsRequired,
+            RecommendationSeverity.Medium,
+            RecommendationCategory.Security,
+            RecommendationTarget.ServersAndTls,
+            "configuration/listeners.html",
+            "Require STARTTLS on the listeners that offer it",
+            i => i.OptionalStartTlsListeners.Count > 0,
+            i => $"These listeners offer STARTTLS but also take mail without it: {string.Join(", ", i.OptionalStartTlsListeners)}. "
+               + "Set their encryption to \"STARTTLS (required)\" once every device sending there is known to use TLS — "
+               + "the session list under Statistics shows for each client whether it does.",
+            "With optional STARTTLS the encryption depends on the client asking for it. A device that is "
+            + "configured without TLS, or an attacker who removes the STARTTLS offer on the way, gets a "
+            + "plain-text session: the message and, where a sign-in is used without being required, the "
+            + "password are readable on the network.",
+            "Every STARTTLS listener refuses mail on a connection that was not encrypted.",
+            Relevant: i => i.EnabledListenerCount > 0),
+
         Entry(RecommendationIds.SenderValidation,
             RecommendationSeverity.Medium,
             RecommendationCategory.Reliability,

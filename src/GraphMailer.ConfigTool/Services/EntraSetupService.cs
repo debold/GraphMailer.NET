@@ -145,7 +145,7 @@ internal static class EntraSetupService
                     OpenBrowserAsync = (uri) =>
                     {
                         onLoginUrl?.Invoke(uri);
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+                        Helpers.ExternalLink.Open(uri.AbsoluteUri);
                         return Task.CompletedTask;
                     }
                 })
@@ -366,7 +366,7 @@ internal static class EntraSetupService
                     OpenBrowserAsync = (uri) =>
                     {
                         onLoginUrl?.Invoke(uri);
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+                        Helpers.ExternalLink.Open(uri.AbsoluteUri);
                         return Task.CompletedTask;
                     }
                 })
@@ -522,9 +522,10 @@ internal static class EntraSetupService
         var pfx = temp.Export(X509ContentType.Pfx, (string?)null);
         using var persistent = X509CertificateLoader.LoadPkcs12(
             pfx, (string?)null,
+            // Not exportable: the key authenticates this installation to the tenant and has no
+            // business leaving the machine. A new one is made by running the setup again.
             X509KeyStorageFlags.MachineKeySet |
-            X509KeyStorageFlags.PersistKeySet |
-            X509KeyStorageFlags.Exportable);
+            X509KeyStorageFlags.PersistKeySet);
         persistent.FriendlyName = $"GraphMailer Entra Authentication – {appName}";
 
         using var store = new X509Store(StoreName.My, StoreLocation.LocalMachine);

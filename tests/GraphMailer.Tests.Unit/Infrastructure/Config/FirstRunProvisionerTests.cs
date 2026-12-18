@@ -62,4 +62,44 @@ public sealed class FirstRunProvisionerTests : IDisposable
         doc.Smtp.Banner.Should().Be("UserConfig");
         doc.Servers.Should().BeEmpty();
     }
+
+    // ── 1.8.0: stricter defaults for a fresh install ─────────────────────────
+
+    [Fact]
+    public void EnsureProvisioned_CertificateAvailable_ClosesTlsListenersWithoutItAndRequiresStartTls()
+    {
+        FirstRunProvisioner.EnsureProvisioned(_filePath, _protector, () => "GraphMailer SMTP");
+
+        var doc = new ConfigService(_filePath, _protector).Load();
+
+        doc.Certificate.FailClosed.Should().BeTrue();
+        doc.Servers.Single(s => s.Port == 587).RequireTls.Should().BeTrue();
+    }
+
+    [Fact]
+    public void EnsureProvisioned_CertificateCouldNotBeMade_KeepsThePlainFallback()
+    {
+        // Fail-closed without a certificate would leave a new install with only port 25 and no
+        // hint in the ConfigTool why.
+        FirstRunProvisioner.EnsureProvisioned(_filePath, _protector, () => null);
+
+        var doc = new ConfigService(_filePath, _protector).Load();
+
+        doc.Certificate.SubjectName.Should().BeNull();
+        doc.Certificate.FailClosed.Should().BeFalse();
+    }
+
+    [Fact]
+    public void EnsureProvisioned_ExistingFile_IsNotMadeStricter()
+    {
+        var existing = new ConfigDocument();
+        existing.Servers.Add(new ConfigDocument.ServerEntry { Name = "Old", Port = 587, Mode = "StartTls", AuthMode = "Optional" });
+        new ConfigService(_filePath, _protector).Save(existing);
+
+        FirstRunProvisioner.EnsureProvisioned(_filePath, _protector, () => "GraphMailer SMTP");
+
+        var doc = new ConfigService(_filePath, _protector).Load();
+        doc.Servers.Should().ContainSingle().Which.RequireTls.Should().BeFalse();
+        doc.Certificate.FailClosed.Should().BeFalse();
+    }
 }

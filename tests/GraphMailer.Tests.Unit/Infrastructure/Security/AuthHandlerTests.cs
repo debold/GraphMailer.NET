@@ -313,4 +313,52 @@ public sealed class AuthHandlerTests : IDisposable
             _dp,
             NullLogger<AuthHandler>.Instance);
     }
+
+    // -------------------------------------------------------------------------
+    // Capture window (1.8.0)
+    // -------------------------------------------------------------------------
+
+    private static readonly DateTimeOffset CaptureEnd = new(2026, 12, 18, 12, 0, 0, TimeSpan.Zero);
+
+    private AuthHandler CaptureSut(DateTimeOffset now, string? storedPassword = null)
+    {
+        var access = new SmtpAccessOptions
+        {
+            Users = [new UserEntry { Username = "scanner", Password = storedPassword, CaptureNextPassword = true, CaptureExpiresAt = CaptureEnd }]
+        };
+        return new AuthHandler(new TestOptionsMonitor<SmtpAccessOptions>(access), _dp, NullLogger<AuthHandler>.Instance)
+        {
+            Clock = new FakeTimeProvider(now),
+        };
+    }
+
+    [Fact]
+    public void ValidateUser_CaptureWindowOpen_AcceptsAnyPasswordAndAsksForCapture()
+    {
+        var sut = CaptureSut(CaptureEnd.AddMinutes(-1));
+
+        sut.ValidateUser("scanner", "whatever", out var capture).Should().BeTrue();
+        capture.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ValidateUser_CaptureWindowEnded_NoStoredPassword_Refuses()
+    {
+        // This is the point of the window: a forgotten capture no longer lets anyone in.
+        var sut = CaptureSut(CaptureEnd.AddMinutes(1));
+
+        sut.ValidateUser("scanner", "whatever", out var capture, out var reason).Should().BeFalse();
+        capture.Should().BeFalse();
+        reason.Should().Be("no usable password configured");
+    }
+
+    [Fact]
+    public void ValidateUser_CaptureWindowEnded_StoredPasswordStillDecides()
+    {
+        var sut = CaptureSut(CaptureEnd.AddMinutes(1), storedPassword: "right");
+
+        sut.ValidateUser("scanner", "right", out var capture).Should().BeTrue();
+        capture.Should().BeFalse("the password is checked, not captured");
+        sut.ValidateUser("scanner", "wrong", out _).Should().BeFalse();
+    }
 }

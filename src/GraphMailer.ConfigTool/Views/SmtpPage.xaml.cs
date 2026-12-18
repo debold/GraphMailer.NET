@@ -81,7 +81,7 @@ public partial class SmtpPage : UserControl
                 Enabled = s.Enabled,
                 Description = s.Name,
                 Port = s.Port,
-                TlsMode = ModeToTlsDisplay(s.Mode, s.AuthMode == "Required"),
+                TlsMode = ModeToTlsDisplay(s.Mode, s.RequireTls),
                 AuthMode = s.AuthMode,
             });
 
@@ -89,6 +89,8 @@ public partial class SmtpPage : UserControl
         MaxRecipients.Text = doc.Smtp.MaxRecipients.ToString();
         IdleTimeoutSeconds.Text = doc.Smtp.IdleTimeoutSeconds.ToString();
         SessionTimeoutSeconds.Text = doc.Smtp.SessionTimeoutSeconds.ToString();
+        MaxConnections.Text = doc.Smtp.MaxConnections.ToString();
+        MaxConnectionsPerIp.Text = doc.Smtp.MaxConnectionsPerIp.ToString();
         SmtpBanner.Text = string.IsNullOrWhiteSpace(doc.Smtp.Banner) ? "GraphMailer" : doc.Smtp.Banner;
 
         // Re-select saved TLS certificate by CN
@@ -114,6 +116,7 @@ public partial class SmtpPage : UserControl
                 Name = r.Description,
                 Port = r.Port,
                 Mode = TlsDisplayToMode(r.TlsMode),
+                RequireTls = r.TlsMode == StartTlsRequiredDisplay,
                 AuthMode = r.AuthMode,
             }).ToList();
 
@@ -127,6 +130,8 @@ public partial class SmtpPage : UserControl
             : 500;
         (doc.Smtp.IdleTimeoutSeconds, doc.Smtp.SessionTimeoutSeconds) =
             SmtpTimeoutInput.Parse(IdleTimeoutSeconds.Text, SessionTimeoutSeconds.Text);
+        (doc.Smtp.MaxConnections, doc.Smtp.MaxConnectionsPerIp) =
+            SmtpConnectionLimitInput.Parse(MaxConnections.Text, MaxConnectionsPerIp.Text);
         doc.Smtp.Banner = string.IsNullOrWhiteSpace(SmtpBanner.Text) ? "GraphMailer" : SmtpBanner.Text.Trim();
 
         if (TlsCertList.SelectedItem is CertItem cert)
@@ -143,9 +148,15 @@ public partial class SmtpPage : UserControl
         doc.Certificate.FailClosed = TlsFailClosed.IsChecked == true;
     }
 
-    private static string ModeToTlsDisplay(string mode, bool authRequired)
+    private const string StartTlsRequiredDisplay = "STARTTLS (required)";
+
+    /// <summary>
+    /// "Required" is the listener's own <c>RequireTls</c> setting. Up to 1.7 it was derived from
+    /// the sign-in mode and nothing enforced it; choosing it in the dialog was not even saved.
+    /// </summary>
+    private static string ModeToTlsDisplay(string mode, bool requireTls)
         => mode.Equals("StartTls", StringComparison.OrdinalIgnoreCase)
-               ? (authRequired ? "STARTTLS (required)" : "STARTTLS (optional)")
+               ? (requireTls ? StartTlsRequiredDisplay : "STARTTLS (optional)")
         : mode.Equals("Tls", StringComparison.OrdinalIgnoreCase)
                ? "Implicit TLS"
         : "None";

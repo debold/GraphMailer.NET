@@ -24,8 +24,36 @@
   different message than its own file name is moved to `failed` with an error text and no other
   file is touched.
 
+- **Addresses that may not send are refused when they connect.** The IP whitelist, the IP blacklist
+  and the automatic IP block are now applied the moment a client connects, with
+  `554 5.7.1 Access denied`, instead of at MAIL FROM. A blocked address can therefore no longer
+  keep trying passwords. A monitoring system that only checks for the `220` greeting must be on the
+  whitelist.
+- **Limits for simultaneous connections.** New on **Listeners › Limits**: at most 200 connections in
+  total and 50 per IP address by default, both adjustable from 0 (off) to 10000 and applied without
+  a restart. A connection over the limit gets `421 4.7.0 Too many connections, try again later`.
+  Raise the per-address value if many applications send through one address.
+- **STARTTLS can be required.** A STARTTLS listener can refuse mail until the client has upgraded
+  to TLS (`530 5.7.0 Must issue a STARTTLS command first`). New installations require it on port 587. After an
+  update every listener keeps the behaviour it had: only listeners that already required
+  authentication, and with it TLS, are shown as *required*. The Recommendations page suggests the
+  setting for the others.
+- **Password capture ends by itself.** "Capture password on next SMTP login" stays armed for 60
+  minutes after saving and then switches itself off; the list shows until when. Users that were
+  waiting for capture at the time of the update get 24 hours.
+- **New certificates: private key not exportable, SMTP certificate valid 2 years.** This applies to
+  the self-signed SMTP certificate and to the certificate of the Entra setup. Existing certificates
+  are not touched.
+- **Links open without administrator rights.** The Configuration Tool runs elevated; the browser it
+  opens for the help, the website and the Entra sign-in no longer does.
+- **New installations do not fall back to plain SMTP when the certificate is missing.** A new
+  installation that created its SMTP certificate does not start a TLS or STARTTLS listener whose
+  certificate cannot be loaded. Existing installations keep their setting.
+
 ### Changed
 
+- **Configuration schema 15.** The configuration is migrated at the first start; a backup of the
+  previous file is kept as before.
 - **Major dependency updates (December 2026).** Packages: Serilog.Sinks.File 7.0.0 → 8.0.0,
   MimeKit 4.18.2 → 5.1.0, MailKit 4.18.2 → 5.1.0.
 

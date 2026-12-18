@@ -66,6 +66,10 @@ internal sealed class ConfigDocument
         public int MaxRecipients { get; set; } = 500;
         public int IdleTimeoutSeconds { get; set; } = 300;
         public int SessionTimeoutSeconds { get; set; } = 600;
+        /// <summary>Simultaneous SMTP connections over all listeners; 0 = no limit.</summary>
+        public int MaxConnections { get; set; } = 200;
+        /// <summary>Simultaneous SMTP connections from one client address; 0 = no limit.</summary>
+        public int MaxConnectionsPerIp { get; set; } = 50;
         public string Banner { get; set; } = "GraphMailer";
     }
 
@@ -119,6 +123,11 @@ internal sealed class ConfigDocument
         /// persist the supplied password. Cleared automatically after first capture.
         /// </summary>
         public bool CaptureNextPassword { get; set; }
+        /// <summary>
+        /// End of the capture window (UTC). Set when capture is switched on; the service ignores
+        /// and clears the flag afterwards. Null when capture is off.
+        /// </summary>
+        public DateTimeOffset? CaptureExpiresAt { get; set; }
         public List<string> FromRestrictions { get; set; } = [];
     }
 
@@ -129,6 +138,8 @@ internal sealed class ConfigDocument
         public int Port { get; set; } = 2525;
         public string Mode { get; set; } = "Plain";
         public string AuthMode { get; set; } = "Optional";
+        /// <summary>STARTTLS listeners only: refuse mail on a connection that was not upgraded.</summary>
+        public bool RequireTls { get; set; }
     }
 
     internal sealed class IpBlockingSection

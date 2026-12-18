@@ -24,6 +24,12 @@ public sealed class UserEntry
     /// </summary>
     public bool CaptureNextPassword { get; init; }
 
+    /// <summary>
+    /// End of the capture window (UTC). After it the service ignores
+    /// <see cref="CaptureNextPassword"/> and clears it. See <c>PasswordCapturePolicy</c>.
+    /// </summary>
+    public DateTimeOffset? CaptureExpiresAt { get; init; }
+
     public List<string> FromRestrictions { get; init; } = [];
 }
 

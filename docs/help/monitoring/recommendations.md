@@ -81,6 +81,7 @@ A section with nothing in it is not shown at all.
 | High | Enable TLS on the listeners that accept authentication | An enabled listener runs in plain mode **and** its auth mode is Optional or Required | [Listeners](../configuration/listeners.md) |
 | High | Authenticate to Graph with a certificate instead of a client secret | The Entra app uses a client secret and no certificate | [Graph API](../configuration/graph-api.md) |
 | High | Switch on the alerts that warn you before mail stops | An early-warning alert is off while admin notifications are otherwise working | [Notifications](../configuration/notifications.md) |
+| Medium | Require STARTTLS on the listeners that offer it | An enabled listener runs in *STARTTLS (optional)* mode | [Listeners](../configuration/listeners.md) |
 | Medium | Turn on sender validation | Sender validation is off (and Graph is configured) | [Sender validation](../configuration/sender-validation.md) |
 | Medium | Enable automatic configuration backups | Scheduled backups are off | [Backup & Restore](../configuration/backup-restore.md) |
 | Medium | Send non-delivery reports | NDRs are off | [Notifications](../configuration/notifications.md) |

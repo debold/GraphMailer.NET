@@ -43,6 +43,10 @@ internal sealed class SmtpTestHost : IAsyncDisposable
     /// <summary>The NSubstitute IAdminNotificationService the host runs with.</summary>
     public IAdminNotificationService Notifications => _host.Services.GetRequiredService<IAdminNotificationService>();
 
+    /// <summary>The connection gate, when the host was started with one.</summary>
+    internal ConnectionGate? Gate => _host.Services.GetService<ConnectionGate>();
+    internal IpBlockingService IpBlocking => _host.Services.GetRequiredService<IpBlockingService>();
+
     private readonly IHost _host;
     private readonly string _workDir;
     private readonly string _originalDirectory;
@@ -93,7 +97,11 @@ internal sealed class SmtpTestHost : IAsyncDisposable
         IEnumerable<MessageRule>? messageRules = null,
         ILoggerProvider? loggerProvider = null,
         int? idleTimeoutSeconds = null,
-        int? sessionTimeoutSeconds = null)
+        int? sessionTimeoutSeconds = null,
+        bool connectionGate = true,
+        bool requireTls = false,
+        int? maxConnections = null,
+        int? maxConnectionsPerIp = null)
     {
         var port = GetFreePort();
         var workDir = Path.Combine(Path.GetTempPath(), $"gm-test-{Guid.NewGuid():N}");
@@ -111,6 +119,9 @@ internal sealed class SmtpTestHost : IAsyncDisposable
             ["Servers:0:Port"] = port.ToString(),
             ["Servers:0:Mode"] = mode,
             ["Servers:0:AuthRequired"] = authRequired ? "true" : "false",
+            ["Servers:0:RequireTls"] = requireTls ? "true" : "false",
+            ["Smtp:MaxConnections"] = (maxConnections ?? 200).ToString(),
+            ["Smtp:MaxConnectionsPerIp"] = (maxConnectionsPerIp ?? 50).ToString(),
             ["Smtp:Banner"] = "test.local",
             ["Smtp:MaxSizeBytes"] = (maxSizeBytes ?? 10_485_760).ToString(),
             // The validator (30 s / 60 s minimum) is not registered here, so the timeout tests
@@ -218,6 +229,14 @@ internal sealed class SmtpTestHost : IAsyncDisposable
                 services.AddSingleton<IMessageStore, SmtpMessageStore>();
                 services.AddSingleton<MailQueueWriter>();
                 services.AddSingleton<PortProbeRegistry>();
+
+                // As in Program.cs: lists and limits are applied when a client connects. Tests
+                // of the second line of defence (the same lists at MAIL FROM) switch it off.
+                if (connectionGate)
+                {
+                    services.AddSingleton<ConnectionGate>();
+                    services.AddSingleton<SmtpServer.Net.IEndpointListenerFactory, GuardedEndpointListenerFactory>();
+                }
                 services.AddSingleton<IMetricsService>(_ => Substitute.For<IMetricsService>());
 
                 // SmtpMessageStore dependencies. The scanner defaults to an unavailable stub so

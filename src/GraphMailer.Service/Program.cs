@@ -228,6 +228,7 @@ try
         snapshotPath: BlockedIpSnapshot.FilePath));
     builder.Services.AddSingleton<AuthHandler>();
     builder.Services.AddSingleton<IPasswordCaptureService, PasswordCaptureService>();
+    builder.Services.AddHostedService<PasswordCaptureExpiryService>();
     builder.Services.AddSingleton<ICertificateLoader, CertificateStoreService>();
     builder.Services.AddSingleton<CertificateStoreService>();
 
@@ -248,6 +249,11 @@ try
     // Phase 2 – Queue writer + SMTP relay service
     builder.Services.AddSingleton<MailQueueWriter>();
     builder.Services.AddSingleton<PortProbeRegistry>();
+
+    // Whitelist, blacklist, automatic block and connection limits, applied when a client
+    // connects. SmtpServer picks the listener factory up from the service provider.
+    builder.Services.AddSingleton<ConnectionGate>();
+    builder.Services.AddSingleton<SmtpServer.Net.IEndpointListenerFactory, GuardedEndpointListenerFactory>();
     builder.Services.AddHostedService<SmtpRelayService>();
 
     // Phase 3 – Graph API delivery

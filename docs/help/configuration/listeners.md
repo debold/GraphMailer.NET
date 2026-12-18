@@ -18,7 +18,7 @@ matching the industry-standard SMTP ports:
 |---|---|---|---|---|
 | `25` | SMTP (Plain) | None | None | Plain submission from internal apps/devices |
 | `465` | SMTPS (Implicit TLS) | Implicit TLS | Optional | Encrypted from the first byte |
-| `587` | Submission (STARTTLS) | STARTTLS | Optional | Upgrades to TLS after connecting |
+| `587` | Submission (STARTTLS) | STARTTLS (required) | Optional | Upgrades to TLS after connecting |
 
 Select one or more rows with the check boxes on the left. The bar above the list has **Add**, **Edit** (one row, or double-click it) and **Remove** (all selected rows). Each
 listener has these fields:
@@ -35,6 +35,17 @@ listener has these fields:
 > `STARTTLS (optional)` lets a client choose to encrypt; `STARTTLS (required)` refuses to accept
 > mail until the client upgrades to TLS. `Implicit TLS` expects the connection to be encrypted
 > immediately (the classic port 465 behaviour).
+
+With `STARTTLS (required)` a client that sends `MAIL FROM` without having upgraded gets
+`530 5.7.0 Must issue a STARTTLS command first`, and the log names the address and the port. Nothing
+is accepted in the clear, also not when the listener's certificate is missing.
+
+> [!NOTE]
+> **After an update, listeners keep the behaviour they had.** A STARTTLS listener that requires
+> authentication already refused sign-in without TLS and is shown as *required*. Every other
+> STARTTLS listener stays *optional*, so that no application that sends without TLS stops working.
+> The [Recommendations](../monitoring/recommendations.md) page suggests switching such a listener to *required*; check in the log first that
+> every application on that port connects with TLS.
 
 **TLS versions** are not configurable, and deliberately so: encrypted listeners accept **TLS 1.2 and
 TLS 1.3**, and nothing older. TLS 1.3 needs Windows Server 2022 / Windows 11 or newer; on earlier
@@ -57,6 +68,8 @@ application, the mail listeners stay at 1.2 as their lowest version regardless.
 | SMTP banner | `GraphMailer` | The name announced in the SMTP greeting (EHLO). Cosmetic — does not affect delivery. |
 | Idle timeout (seconds) | `300` | How long the server waits for the client's next command before it closes the connection. Range 30–3600. |
 | Session timeout (seconds) | `600` | Longest a session may last in total, from connect to QUIT, including the upload of the message. Range 60–7200, not lower than the idle timeout. |
+| Simultaneous connections | `200` | Most SMTP connections open at the same time, over all listeners. Range 0–10000, `0` switches the limit off. |
+| Simultaneous connections per address | `50` | Most connections one IP address may hold open at the same time. Range 0–10000, `0` switches the limit off. Not higher than the total. |
 
 Both limits mirror settings **your tenant owns**, and GraphMailer cannot read them: no Microsoft
 Graph permission the service holds exposes them, and one that did would mean granting the relay
@@ -96,6 +109,25 @@ Different senders can have different limits. If GraphMailer relays for several m
 > setting the limit higher cannot help — messages above 150 MB are undeliverable via Graph and the
 > service warns about it at startup. Internally, messages up to ~3 MB are sent directly; larger ones
 > are uploaded in a streaming session.
+
+### Connection limits
+
+The two connection limits keep one misbehaving or hostile client from tying up the service. They
+are checked the moment a client connects, before the greeting. A connection over the limit is
+answered with `421 4.7.0 Too many connections, try again later` and closed; a well-behaved
+application simply tries again. Unlike the other settings on this page, a change to the two limits
+applies **without a restart**.
+
+The log reports a refused connection once per address and minute:
+
+```text
+[SmtpGate] Connection from 192.0.2.10 on port 25 refused: too many simultaneous connections from this address (Smtp.MaxConnectionsPerIp)
+```
+
+Raise the per-address limit when many applications reach GraphMailer through one address (a NAT
+gateway, a load balancer or an application server that sends in parallel) and this line appears
+during normal operation. The [Metrics](../monitoring/metrics.md) page counts these refusals under
+*Rejections by Reason*.
 
 ### Timeouts
 

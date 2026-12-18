@@ -241,7 +241,7 @@ public partial class AccessControlPage : UserControl
     {
         _users.Clear();
         foreach (var u in doc.Access.Users)
-            _users.Add(new UserRow { Enabled = u.Enabled, Username = u.Username, DisplayName = u.DisplayName, NewPassword = u.Password, CaptureNextPassword = u.CaptureNextPassword, FromRestrictions = [.. u.FromRestrictions] });
+            _users.Add(new UserRow { Enabled = u.Enabled, Username = u.Username, DisplayName = u.DisplayName, NewPassword = u.Password, CaptureNextPassword = u.CaptureNextPassword, CaptureExpiresAt = u.CaptureExpiresAt, FromRestrictions = [.. u.FromRestrictions] });
 
         // Flag users whose stored password could not be decrypted on load. The failure
         // paths use the same ordering as doc.Access.Users, so the index maps directly.
@@ -291,6 +291,14 @@ public partial class AccessControlPage : UserControl
 
     internal void CollectTo(ConfigDocument doc)
     {
+        // The capture window starts when the setting is saved: that is when the service sees it.
+        // Stamped once, so saving again for another reason does not extend an open window.
+        var now = DateTimeOffset.UtcNow;
+        foreach (var row in _users)
+            row.CaptureExpiresAt = row.CaptureNextPassword
+                ? row.CaptureExpiresAt ?? now + GraphMailer.Service.Infrastructure.Security.PasswordCapturePolicy.Window
+                : null;
+
         doc.Access.Users = _users
             .Select(r => new ConfigDocument.UserEntry
             {
@@ -299,6 +307,7 @@ public partial class AccessControlPage : UserControl
                 DisplayName = r.DisplayName,
                 Password = r.NewPassword,
                 CaptureNextPassword = r.CaptureNextPassword,
+                CaptureExpiresAt = r.CaptureExpiresAt,
                 FromRestrictions = [.. r.FromRestrictions],
             }).ToList();
 
@@ -512,6 +521,15 @@ public partial class AccessControlPage : UserControl
                 row.CaptureNextPassword = false;
                 anyMerged = true;
             }
+            // Window ended without a sign-in and the service switched capture off again. Only
+            // for a window that was saved and has passed: a capture just switched on here is
+            // not in the file yet and must not be cancelled by it.
+            else if (!fresh.CaptureNextPassword
+                     && row.CaptureExpiresAt is { } end && DateTimeOffset.UtcNow >= end)
+            {
+                row.CaptureNextPassword = false;
+                anyMerged = true;
+            }
         }
         return anyMerged;
     }
@@ -556,6 +574,9 @@ public partial class AccessControlPage : UserControl
             row.DisplayName = dlg.ResultDisplayName;
             row.NewPassword = dlg.ResultPassword;
             row.CaptureNextPassword = dlg.ResultCaptureNextPassword;
+            // Confirming capture for a user whose window has already ended opens a new one.
+            if (row.CaptureNextPassword && row.CaptureExpiresAt is { } ended && DateTimeOffset.UtcNow >= ended)
+                row.CaptureExpiresAt = null;
             row.FromRestrictions = dlg.ResultFromRestrictions;
             // The user reviewed/changed this entry → clear the undecryptable marker.
             row.PasswordUndecryptable = false;
@@ -799,12 +820,27 @@ public class UserRow : INotifyPropertyChanged
     public bool CaptureNextPassword
     {
         get => _captureNextPassword;
-        set { _captureNextPassword = value; OnPropChanged(); OnPropChanged(nameof(CaptureLabel)); OnPropChanged(nameof(CaptureTooltip)); }
+        set
+        {
+            // Switching capture on (again) opens a new window; it is stamped when saved.
+            if (value != _captureNextPassword)
+                _captureExpiresAt = null;
+            _captureNextPassword = value;
+            OnPropChanged(); OnPropChanged(nameof(CaptureLabel)); OnPropChanged(nameof(CaptureTooltip));
+        }
     }
-    public string CaptureLabel => _captureNextPassword ? "Capturing…" : "Capture";
-    public string CaptureTooltip => _captureNextPassword
-        ? "Capture mode active \u2013 the next SMTP AUTH will set this user's password. Click to cancel."
-        : "Activate capture mode: the next SMTP AUTH by this user will capture and store the password.";
+
+    /// <summary>End of the capture window (UTC); null until the setting is saved.</summary>
+    public DateTimeOffset? CaptureExpiresAt
+    {
+        get => _captureExpiresAt;
+        set { _captureExpiresAt = value; OnPropChanged(); OnPropChanged(nameof(CaptureLabel)); OnPropChanged(nameof(CaptureTooltip)); }
+    }
+    private DateTimeOffset? _captureExpiresAt;
+
+    public string CaptureLabel => CaptureWindowText.Label(_captureNextPassword, _captureExpiresAt, DateTimeOffset.UtcNow);
+    public string CaptureTooltip => CaptureWindowText.Tooltip(_captureNextPassword, _captureExpiresAt, DateTimeOffset.UtcNow,
+        GraphMailer.Service.Infrastructure.Security.PasswordCapturePolicy.Window);
 
     public event PropertyChangedEventHandler? PropertyChanged;
     private void OnPropChanged([System.Runtime.CompilerServices.CallerMemberName] string? p = null)

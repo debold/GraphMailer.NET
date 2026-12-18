@@ -41,4 +41,15 @@ public sealed class SelfSignedSmtpCertificateTests
         san.Should().Contain("localhost");
         san.Should().Contain(Environment.MachineName);
     }
+
+    [Fact]
+    public void CreateSelfSigned_IsValidForTwoYears_NotTen()
+    {
+        using var cert = SelfSignedSmtpCertificate.CreateSelfSigned();
+
+        var lifetime = cert.NotAfter.ToUniversalTime() - DateTime.UtcNow;
+        lifetime.Should().BeGreaterThan(TimeSpan.FromDays(700));
+        lifetime.Should().BeLessThan(TimeSpan.FromDays(825), "several TLS clients refuse server certificates valid for longer");
+        SelfSignedSmtpCertificate.ValidityYears.Should().Be(2);
+    }
 }

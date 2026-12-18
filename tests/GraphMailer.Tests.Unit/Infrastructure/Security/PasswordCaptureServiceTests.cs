@@ -167,4 +167,100 @@ public sealed class PasswordCaptureServiceTests : IDisposable
         await act.Should().NotThrowAsync();
         _logger.HasEntry(LogLevel.Error, "Failed to persist").Should().BeTrue();
     }
+
+    // =========================================================================
+    // Capture window (1.8.0)
+    // =========================================================================
+
+    private static readonly DateTimeOffset T0 = new(2026, 12, 18, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void IsCaptureEnabled_WindowHasEnded_ReturnsFalse()
+    {
+        var sut = Sut(new OptionsUser { Username = "relay", CaptureNextPassword = true, CaptureExpiresAt = T0 });
+        sut.Clock = new FakeTimeProvider(T0.AddSeconds(1));
+
+        sut.IsCaptureEnabled("relay").Should().BeFalse();
+    }
+
+    [Fact]
+    public void IsCaptureEnabled_WindowStillOpen_ReturnsTrue()
+    {
+        var sut = Sut(new OptionsUser { Username = "relay", CaptureNextPassword = true, CaptureExpiresAt = T0 });
+        sut.Clock = new FakeTimeProvider(T0.AddMinutes(-1));
+
+        sut.IsCaptureEnabled("relay").Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task CaptureAsync_WindowHasEnded_StoresNothing()
+    {
+        SeedConfig(new ConfigDocument.UserEntry { Username = "relay", CaptureNextPassword = true, CaptureExpiresAt = T0 });
+        var sut = Sut();
+        sut.Clock = new FakeTimeProvider(T0.AddMinutes(5));
+
+        await sut.CaptureAsync("relay", "too-late");
+
+        StoredUser("relay").Password.Should().BeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task CaptureAsync_WithinTheWindow_StoresThePasswordAndClearsFlagAndEndTime()
+    {
+        SeedConfig(new ConfigDocument.UserEntry { Username = "relay", CaptureNextPassword = true, CaptureExpiresAt = T0 });
+        var sut = Sut();
+        sut.Clock = new FakeTimeProvider(T0.AddMinutes(-5));
+
+        await sut.CaptureAsync("relay", "in-time");
+
+        var stored = StoredUser("relay");
+        stored.Password.Should().Be("in-time");
+        stored.CaptureNextPassword.Should().BeFalse();
+        stored.CaptureExpiresAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ExpireStaleAsync_WindowEnded_SwitchesCaptureOffAndSaysSo()
+    {
+        SeedConfig(
+            new ConfigDocument.UserEntry { Username = "old", CaptureNextPassword = true, CaptureExpiresAt = T0 },
+            new ConfigDocument.UserEntry { Username = "fresh", CaptureNextPassword = true, CaptureExpiresAt = T0.AddHours(2) },
+            new ConfigDocument.UserEntry { Username = "plain", Password = "secret" });
+        var sut = Sut(
+            new OptionsUser { Username = "old", CaptureNextPassword = true, CaptureExpiresAt = T0 },
+            new OptionsUser { Username = "fresh", CaptureNextPassword = true, CaptureExpiresAt = T0.AddHours(2) });
+
+        await sut.ExpireStaleAsync(T0.AddMinutes(1));
+
+        StoredUser("old").CaptureNextPassword.Should().BeFalse();
+        StoredUser("old").CaptureExpiresAt.Should().BeNull();
+        StoredUser("fresh").CaptureNextPassword.Should().BeTrue("its window is still open");
+        StoredUser("fresh").CaptureExpiresAt.Should().Be(T0.AddHours(2));
+        StoredUser("plain").Password.Should().Be("secret", "other users are written back unchanged");
+        _logger.HasEntry(LogLevel.Warning, "old").Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ExpireStaleAsync_NothingExpired_DoesNotTouchTheFile()
+    {
+        SeedConfig(new ConfigDocument.UserEntry { Username = "fresh", CaptureNextPassword = true, CaptureExpiresAt = T0.AddHours(2) });
+        var before = File.GetLastWriteTimeUtc(ConfigPath);
+        var content = File.ReadAllText(ConfigPath);
+        var sut = Sut(new OptionsUser { Username = "fresh", CaptureNextPassword = true, CaptureExpiresAt = T0.AddHours(2) });
+
+        await sut.ExpireStaleAsync(T0);
+
+        File.ReadAllText(ConfigPath).Should().Be(content);
+        File.GetLastWriteTimeUtc(ConfigPath).Should().Be(before);
+    }
+
+    [Fact]
+    public async Task ExpireStaleAsync_ConfigFileMissing_DoesNotThrow()
+    {
+        var sut = Sut(new OptionsUser { Username = "old", CaptureNextPassword = true, CaptureExpiresAt = T0 });
+
+        var act = () => sut.ExpireStaleAsync(T0.AddDays(1));
+
+        await act.Should().NotThrowAsync();
+    }
 }

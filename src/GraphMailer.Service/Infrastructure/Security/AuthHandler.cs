@@ -39,6 +39,9 @@ internal sealed class AuthHandler
     /// <c>CaptureNextPassword</c> is set — the caller is responsible for triggering
     /// the capture after returning success to the SMTP client.
     /// </summary>
+    /// <summary>Overridable for unit tests.</summary>
+    internal TimeProvider Clock { get; set; } = TimeProvider.System;
+
     public bool ValidateUser(string username, string password, out bool captureRequired)
         => ValidateUser(username, password, out captureRequired, out _);
 
@@ -70,14 +73,23 @@ internal sealed class AuthHandler
         // Capture mode: accept any password from the correct username, trigger capture.
         // Warning, not Information: while the flag is set, ANYONE who knows the username
         // authenticates — the log is the operator's only signal that the window is open.
-        if (user.CaptureNextPassword)
+        if (PasswordCapturePolicy.IsOpen(user.CaptureNextPassword, user.CaptureExpiresAt, Clock.GetUtcNow()))
         {
             _logger.LogWarning(
-                "[AuthHandler] Capture mode active for {Username} – accepting ANY password for this user until the capture completes",
-                username);
+                "[AuthHandler] Capture mode active for {Username} – accepting ANY password for this user until the capture completes " +
+                "or its window ends ({Expires:u})",
+                username, PasswordCapturePolicy.EndsAt(user.CaptureNextPassword, user.CaptureExpiresAt));
             captureRequired = true;
             return true;
         }
+
+        // The window passed without a sign-in: the flag no longer opens anything, and the
+        // stored password (if there is one) decides as usual.
+        if (user.CaptureNextPassword)
+            _logger.LogWarning(
+                "[AuthHandler] The capture window for {Username} has ended – the sign-in is checked against the stored password. " +
+                "Switch capture on again in the ConfigTool if the device has not signed in yet.",
+                username);
 
         var storedPassword = Decrypt(user.Password);
         if (storedPassword is null)

@@ -88,7 +88,16 @@ internal static class RejectionReasons
     public const string IpBlacklist = "ip_blacklist";
     public const string IpNotWhitelisted = "ip_not_whitelisted";
     public const string IpBlocked = "ip_blocked";
+
+    /// <summary>Refused at connect: <c>Smtp.MaxConnections</c> was reached.</summary>
+    public const string ConnectionLimit = "connection_limit";
+
+    /// <summary>Refused at connect: <c>Smtp.MaxConnectionsPerIp</c> was reached for the address.</summary>
+    public const string ConnectionLimitPerIp = "connection_limit_per_ip";
     public const string AuthRequired = "auth_required";
+
+    /// <summary>MAIL FROM on a "STARTTLS required" listener without an encrypted connection.</summary>
+    public const string TlsRequired = "tls_required";
     public const string AuthFailed = "auth_failed";
     public const string PriorAuthFailed = "prior_auth_failed";
     public const string FromRestriction = "from_restriction";

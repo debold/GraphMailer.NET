@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SmtpServer;
 using SmtpServer.Mail;
+using SmtpServer.Protocol;
 using SmtpServer.Storage;
 
 namespace GraphMailer.Service.Infrastructure.Smtp;
@@ -70,6 +71,15 @@ internal sealed class SmtpMailboxFilter : MailboxFilter
         // validates its own input, but a hand-edited or migrated config never went through it.
         WarnAboutInvalidIpRules("IpBlacklist", opts.IpBlacklist);
         WarnAboutInvalidIpRules("IpWhitelist", opts.IpWhitelist);
+    }
+
+    /// <summary>Session property set on listeners that only accept mail over TLS.</summary>
+    internal const string TlsRequiredKey = "Tls:Required";
+
+    private static bool IsSecure(ISessionContext context)
+    {
+        try { return context.Pipe?.IsSecure ?? false; }
+        catch (ObjectDisposedException) { return false; }
     }
 
     private void WarnAboutInvalidIpRules(string listName, IReadOnlyList<string> entries)
@@ -138,6 +148,19 @@ internal sealed class SmtpMailboxFilter : MailboxFilter
                 remoteIp, blockedUntil);
             await RecordRejectionSafeAsync(RejectionReasons.IpBlocked, remoteIp, listenerPort);
             return false;
+        }
+
+        // "STARTTLS required": the listener offers STARTTLS, and this is where a client that
+        // did not take it is stopped — before its sender, recipients or message are sent in
+        // the clear. 530 with the text clients know from other servers, so they can react.
+        if (context.Properties.ContainsKey(TlsRequiredKey) && !IsSecure(context))
+        {
+            _logger.LogWarning(
+                "[SmtpFilter] MAIL FROM rejected from {Ip}: this listener requires STARTTLS and the connection is not encrypted",
+                remoteIp);
+            await RecordRejectionSafeAsync(RejectionReasons.TlsRequired, remoteIp, listenerPort);
+            throw new SmtpResponseException(new SmtpResponse(
+                SmtpReplyCode.AuthenticationRequired, "5.7.0 Must issue a STARTTLS command first"));
         }
 
         // Enforce authentication requirement: sessions on auth-required endpoints

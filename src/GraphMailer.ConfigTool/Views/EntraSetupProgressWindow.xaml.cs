@@ -283,7 +283,17 @@ public partial class EntraSetupProgressWindow : ContentDialogWindow
     private void OpenBrowser_Click(object sender, RoutedEventArgs e)
     {
         if (sender is System.Windows.Controls.Button btn && btn.Tag is string url && !string.IsNullOrEmpty(url))
-            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        {
+            try
+            {
+                Helpers.ExternalLink.Open(url);
+            }
+            catch (Exception ex)
+            {
+                // The address stays on screen with its Copy button.
+                ConfigToolLog.Error("EntraSetup", ex, "Could not open the browser");
+            }
+        }
     }
 
     private void CopyUrl_Click(object sender, RoutedEventArgs e)

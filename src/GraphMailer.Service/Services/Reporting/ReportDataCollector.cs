@@ -484,6 +484,9 @@ internal sealed class ReportDataCollector
             PlaintextAuthListeners =
                 [.. enabledServers.Where(s => s.IsPlaintext && s.AcceptsCredentials)
                                   .Select(s => $"{s.Name} (port {s.Port})")],
+            OptionalStartTlsListeners =
+                [.. enabledServers.Where(s => s.Mode.Equals("StartTls", StringComparison.OrdinalIgnoreCase) && !s.RequireTls)
+                                  .Select(s => $"{s.Name} (port {s.Port})")],
             SenderValidationEnabled = _senderValidation.CurrentValue.Enabled,
             MalwareScanMode = _malwareScan.CurrentValue.Mode.ToString(),
             MalwareScanProviderPresent = AmsiProviderRegistry.Enumerate().Count > 0,

@@ -178,7 +178,7 @@ public partial class AboutPage : UserControl
     {
         try
         {
-            Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+            ExternalLink.Open(target);
         }
         catch (Exception ex)
         {

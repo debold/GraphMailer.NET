@@ -132,6 +132,22 @@
                                      h:NumericField.Min="60" h:NumericField.Max="7200" TextChanged="AnyField_Changed"/>
                         </StackPanel>
                     </c:SettingsCard>
+                    <c:SettingsCard Icon="{StaticResource Icon.Link}"
+                                    Header="Simultaneous connections"
+                                    Description="Most connections open at the same time, over all listeners. Further ones are asked to try again later. 0 means no limit.">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBox x:Name="MaxConnections" Style="{StaticResource SettingsCard.NumberBox}"
+                                     h:NumericField.Min="0" h:NumericField.Max="10000" TextChanged="AnyField_Changed"/>
+                        </StackPanel>
+                    </c:SettingsCard>
+                    <c:SettingsCard Icon="{StaticResource Icon.Link}"
+                                    Header="Simultaneous connections per address"
+                                    Description="Most connections open at the same time from one IP address. Devices behind the same router count as one. 0 means no limit.">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBox x:Name="MaxConnectionsPerIp" Style="{StaticResource SettingsCard.NumberBox}"
+                                     h:NumericField.Min="0" h:NumericField.Max="10000" TextChanged="AnyField_Changed"/>
+                        </StackPanel>
+                    </c:SettingsCard>
                     <c:SettingsCard Icon="{StaticResource Icon.Chat}"
                                     Header="Server name in the greeting"
                                     Description="Shown to clients in the SMTP greeting. Does not affect delivery.">

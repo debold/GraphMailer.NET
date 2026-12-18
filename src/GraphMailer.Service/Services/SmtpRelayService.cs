@@ -257,8 +257,10 @@ internal sealed class SmtpRelayService : BackgroundService
         var options = builder.Build();
 
         _logger.LogInformation(
-            "[SmtpRelay] Configured listener on port {Port} (mode: {Mode}, auth: {Auth}, idle timeout: {IdleTimeout}s, session timeout: {SessionTimeout}s)",
-            entry.Port, mode, entry.AuthRequired ? "required" : "optional",
+            "[SmtpRelay] Configured listener on port {Port} (mode: {Mode}, TLS: {Tls}, auth: {Auth}, idle timeout: {IdleTimeout}s, session timeout: {SessionTimeout}s)",
+            entry.Port, mode,
+            entry.EnforcesStartTls ? "required" : entry.IsPlaintext ? "none" : mode.Equals("StartTls", StringComparison.OrdinalIgnoreCase) ? "optional" : "always",
+            entry.AuthRequired ? "required" : "optional",
             timeouts.IdleSeconds, timeouts.SessionSeconds);
 
         var server = new SmtpServer.SmtpServer(options, _serviceProvider);
@@ -439,6 +441,11 @@ internal sealed class SmtpRelayService : BackgroundService
     private void FinalizeSession(ISessionContext context, SmtpServerEntry entry, string ip,
         SessionOutcome outcome, bool logSummary, SessionTimeouts timeouts, string? reason = null)
     {
+        // Whatever way the session ended, its connection slot is free again. The pipe releases
+        // it too when SmtpServer disposes it; this is the second path, so none is ever lost.
+        if (context.Properties.TryGetValue(GuardedEndpointListenerFactory.LeaseKey, out var lease))
+            (lease as IDisposable)?.Dispose();
+
         if (!context.Properties.TryGetValue(TrackerKey, out var value) || value is not SessionTracker tracker)
             return;   // probe connection or tracking not attached
         if (tracker.Finalized)
@@ -544,6 +551,11 @@ internal sealed class SmtpRelayService : BackgroundService
             // reject unauthenticated MAIL FROM even when SmtpServer itself does not.
             if (entry.AuthRequired)
                 e.Context.Properties["Auth:Required"] = true;
+
+            // Same idea for "STARTTLS required": SmtpServer only offers STARTTLS, the filter
+            // refuses MAIL FROM on a connection that did not take it.
+            if (entry.EnforcesStartTls)
+                e.Context.Properties[SmtpMailboxFilter.TlsRequiredKey] = true;
         };
 
         server.SessionCompleted += (_, e) =>

@@ -209,4 +209,39 @@ public sealed class SmtpOptionsValidatorTests
 
     private static SmtpOptionsValidator BuildSut() =>
         new(NullLogger<SmtpOptionsValidator>.Instance);
+
+    // ── Connection limits (1.8.0) ────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(200, 50)]
+    [InlineData(10_000, 10_000)]
+    [InlineData(1, 500)]
+    public void Validate_ConnectionLimitsInRange_Succeed(int total, int perIp)
+        => new SmtpOptionsValidator(NullLogger<SmtpOptionsValidator>.Instance)
+            .Validate(null, new SmtpOptions { MaxConnections = total, MaxConnectionsPerIp = perIp })
+            .Succeeded.Should().BeTrue();
+
+    [Theory]
+    [InlineData(-1, 50, "MaxConnections")]
+    [InlineData(10_001, 50, "MaxConnections")]
+    [InlineData(200, -1, "MaxConnectionsPerIp")]
+    [InlineData(200, 10_001, "MaxConnectionsPerIp")]
+    public void Validate_ConnectionLimitOutOfRange_FailsNamingTheSetting(int total, int perIp, string setting)
+    {
+        var result = new SmtpOptionsValidator(NullLogger<SmtpOptionsValidator>.Instance)
+            .Validate(null, new SmtpOptions { MaxConnections = total, MaxConnectionsPerIp = perIp });
+
+        result.Failed.Should().BeTrue();
+        result.FailureMessage.Should().Contain("Smtp." + setting);
+    }
+
+    [Fact]
+    public void Defaults_ConnectionLimits_Are200And50()
+    {
+        var options = new SmtpOptions();
+
+        options.MaxConnections.Should().Be(200);
+        options.MaxConnectionsPerIp.Should().Be(50);
+    }
 }

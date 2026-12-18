@@ -23,6 +23,7 @@ public sealed class RecommendationEngineTests
         EnabledListenerCount = 2,
         HasTlsListener = true,
         PlaintextAuthListeners = [],
+        OptionalStartTlsListeners = [],
         SenderValidationEnabled = true,
         BackupEnabled = true,
         NdrEnabled = true,
@@ -59,6 +60,7 @@ public sealed class RecommendationEngineTests
         [
             RecommendationIds.GraphClientCertificate,
             RecommendationIds.TlsListener,
+            RecommendationIds.StartTlsRequired,
             RecommendationIds.SenderValidation,
             RecommendationIds.ConfigBackup,
             RecommendationIds.Ndr,
@@ -161,6 +163,36 @@ public sealed class RecommendationEngineTests
     public void Evaluate_PlaintextListenerAcceptsAuth_RecommendsTls()
         => IdsFor(Ideal with { PlaintextAuthListeners = ["SMTP (port 25)"] })
             .Should().ContainSingle().Which.Should().Be(RecommendationIds.TlsListener);
+
+    [Fact]
+    public void Evaluate_StartTlsOnlyOffered_RecommendsRequiringIt()
+    {
+        var open = RecommendationEngine.Evaluate(
+            Ideal with { OptionalStartTlsListeners = ["Submission (port 587)"] }).Open;
+
+        var hint = open.Should().ContainSingle().Which;
+        hint.Id.Should().Be(RecommendationIds.StartTlsRequired);
+        hint.Severity.Should().Be(RecommendationSeverity.Medium);
+        hint.Detail.Should().Contain("Submission (port 587)");
+    }
+
+    [Fact]
+    public void Evaluate_EveryStartTlsListenerRequiresIt_ReportsTheRuleAsDone()
+        => DoneIdsFor(Ideal).Should().Contain(RecommendationIds.StartTlsRequired);
+
+    [Fact]
+    public void FromConfigDocument_StartTlsListeners_ListsOnlyTheOptionalEnabledOnes()
+    {
+        var doc = new ConfigDocument();
+        doc.Servers.Add(new ConfigDocument.ServerEntry { Enabled = true, Name = "Optional", Port = 587, Mode = "StartTls", AuthMode = "Optional" });
+        doc.Servers.Add(new ConfigDocument.ServerEntry { Enabled = true, Name = "Strict", Port = 2587, Mode = "StartTls", AuthMode = "Optional", RequireTls = true });
+        doc.Servers.Add(new ConfigDocument.ServerEntry { Enabled = false, Name = "Off", Port = 3587, Mode = "StartTls", AuthMode = "Optional" });
+        doc.Servers.Add(new ConfigDocument.ServerEntry { Enabled = true, Name = "Implicit", Port = 465, Mode = "Tls", AuthMode = "Optional" });
+        doc.Servers.Add(new ConfigDocument.ServerEntry { Enabled = true, Name = "Plain", Port = 25, Mode = "Plain", AuthMode = "None" });
+
+        RecommendationInput.FromConfigDocument(doc, amsiProviderPresent: true)
+            .OptionalStartTlsListeners.Should().Equal("Optional (port 587)");
+    }
 
     [Fact]
     public void Evaluate_PlaintextListenerWithoutAuth_DoesNotRecommendTls()
@@ -368,6 +400,7 @@ public sealed class RecommendationEngineTests
             GraphUsesClientSecret = true,
             EnabledListenerCount = 1,
             PlaintextAuthListeners = ["SMTP (port 25)"],
+            OptionalStartTlsListeners = ["Submission (port 587)"],
             LogLevel = "Debug",
         }).Open;
 
@@ -381,8 +414,8 @@ public sealed class RecommendationEngineTests
 
         var all = unconfigured.Concat(withAlertsOff).Concat(withScanInAudit).ToList();
 
-        unconfigured.Should().HaveCount(10);
-        all.Select(r => r.Id).Distinct().Should().HaveCount(12, "the catalog has twelve rules");
+        unconfigured.Should().HaveCount(11);
+        all.Select(r => r.Id).Distinct().Should().HaveCount(13, "the catalog has thirteen rules");
         all.Should().OnlyContain(r => !string.IsNullOrWhiteSpace(r.TargetPageName));
         all.Should().OnlyContain(r => r.HelpPage.EndsWith(".html"));
         all.Should().OnlyContain(r => File.Exists(HelpSource(r.HelpPage)), "every help link must name a page in docs/help");
@@ -400,7 +433,7 @@ public sealed class RecommendationEngineTests
         summary.All.Select(r => r.Id).Should().OnlyHaveUniqueItems();
         summary.Open.Should().ContainSingle().Which.Id.Should().Be(RecommendationIds.ConfigBackup);
         summary.Dismissed.Should().ContainSingle().Which.Id.Should().Be(RecommendationIds.Telemetry);
-        summary.Done.Should().HaveCount(10);
+        summary.Done.Should().HaveCount(11);
     }
 
     // ── Dismissal ────────────────────────────────────────────────────────────
@@ -477,7 +510,7 @@ public sealed class RecommendationEngineTests
         doc.GraphApi.ClientCertificateThumbprint = "AABB";
         // The plain listener takes no credentials, so it is not a credential-exposure problem.
         doc.Servers.Add(new ConfigDocument.ServerEntry { Enabled = true, Name = "SMTP", Port = 25, Mode = "Plain", AuthMode = "None" });
-        doc.Servers.Add(new ConfigDocument.ServerEntry { Enabled = true, Name = "Submission", Port = 587, Mode = "StartTls", AuthMode = "Required" });
+        doc.Servers.Add(new ConfigDocument.ServerEntry { Enabled = true, Name = "Submission", Port = 587, Mode = "StartTls", AuthMode = "Required", RequireTls = true });
         doc.SenderValidation.SvEnabled = true;
         doc.Backup.BackupEnabled = true;
         doc.Ndr.NdrEnabled = true;
@@ -496,7 +529,7 @@ public sealed class RecommendationEngineTests
         input.EnabledListenerCount.Should().Be(2);
         input.HasTlsListener.Should().BeTrue();
         RecommendationEngine.Evaluate(input).Open.Should().BeEmpty();
-        DoneIdsFor(input).Should().HaveCount(11);
+        DoneIdsFor(input).Should().HaveCount(12);
     }
 
     [Fact]

@@ -39,6 +39,7 @@ internal static class RecommendationIds
 {
     internal const string GraphClientCertificate = "graph-client-certificate";
     internal const string TlsListener = "tls-listener";
+    internal const string StartTlsRequired = "starttls-required";
     internal const string SenderValidation = "sender-validation";
     internal const string ConfigBackup = "config-backup";
     internal const string Ndr = "ndr";

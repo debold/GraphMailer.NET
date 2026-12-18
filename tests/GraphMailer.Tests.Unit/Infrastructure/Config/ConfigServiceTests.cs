@@ -685,6 +685,108 @@ public sealed class ConfigServiceTests : IDisposable
         doc.Access.Users[0].FromRestrictions.Should().ContainSingle("user1@corp.com");
     }
 
+    // ── 1.8.0: RequireTls, connection limits, capture window ─────────────────
+
+    [Fact]
+    public void RoundTrip_RequireTlsConnectionLimitsAndCaptureWindow_AreKept()
+    {
+        var expires = new DateTimeOffset(2026, 12, 18, 13, 30, 0, TimeSpan.Zero);
+        var doc = new ConfigDocument();
+        doc.Servers.Add(new ConfigDocument.ServerEntry { Name = "Strict", Port = 587, Mode = "StartTls", AuthMode = "Optional", RequireTls = true });
+        doc.Servers.Add(new ConfigDocument.ServerEntry { Name = "Loose", Port = 2587, Mode = "StartTls", AuthMode = "Optional" });
+        doc.Smtp.MaxConnections = 321;
+        doc.Smtp.MaxConnectionsPerIp = 12;
+        doc.Access.Users.Add(new ConfigDocument.UserEntry { Username = "scanner", CaptureNextPassword = true, CaptureExpiresAt = expires });
+
+        _sut.Save(doc);
+        var loaded = _sut.Load();
+
+        loaded.Servers[0].RequireTls.Should().BeTrue();
+        loaded.Servers[1].RequireTls.Should().BeFalse();
+        loaded.Smtp.MaxConnections.Should().Be(321);
+        loaded.Smtp.MaxConnectionsPerIp.Should().Be(12);
+        loaded.Access.Users[0].CaptureExpiresAt.Should().Be(expires);
+    }
+
+    [Fact]
+    public void Load_FileWithoutTheNewKeys_UsesTheDefaults()
+    {
+        WriteJson("""
+        {
+            "Servers": [{ "Name": "S1", "Port": 587, "Mode": "StartTls", "AuthMode": "Required", "AuthRequired": true }],
+            "Users": [{ "Username": "u", "CaptureNextPassword": true }]
+        }
+        """);
+
+        var doc = _sut.Load();
+
+        doc.Servers[0].RequireTls.Should().BeFalse("only the migration decides this for an existing file");
+        doc.Smtp.MaxConnections.Should().Be(200);
+        doc.Smtp.MaxConnectionsPerIp.Should().Be(50);
+        doc.Access.Users[0].CaptureExpiresAt.Should().BeNull();
+    }
+
+    [Fact]
+    public void Save_RequireTlsOnAListenerThatIsNotStartTls_IsWrittenAsFalse()
+    {
+        // The flag only means something on a STARTTLS listener; a stale true must not survive a
+        // change of mode and come back to life when the mode is changed again.
+        var doc = new ConfigDocument();
+        doc.Servers.Add(new ConfigDocument.ServerEntry { Name = "Plain", Port = 25, Mode = "Plain", AuthMode = "None", RequireTls = true });
+
+        _sut.Save(doc);
+
+        _sut.Load().Servers[0].RequireTls.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Save_CaptureSwitchedOff_DropsTheEndTime()
+    {
+        var doc = new ConfigDocument();
+        doc.Access.Users.Add(new ConfigDocument.UserEntry
+        {
+            Username = "u", CaptureNextPassword = false, CaptureExpiresAt = DateTimeOffset.UtcNow.AddHours(1),
+        });
+
+        _sut.Save(doc);
+
+        _sut.Load().Access.Users[0].CaptureExpiresAt.Should().BeNull();
+    }
+
+    [Fact]
+    public void SavedFile_BindsToTheServiceOptions()
+    {
+        // The service does not read the file through ConfigDocument but through the options
+        // binder. What the ConfigTool saves has to arrive there.
+        var expires = new DateTimeOffset(2026, 12, 18, 13, 30, 0, TimeSpan.Zero);
+        var doc = new ConfigDocument();
+        doc.Servers.Add(new ConfigDocument.ServerEntry { Name = "Strict", Port = 587, Mode = "StartTls", AuthMode = "Optional", RequireTls = true });
+        doc.Smtp.MaxConnections = 77;
+        doc.Smtp.MaxConnectionsPerIp = 7;
+        doc.Access.Users.Add(new ConfigDocument.UserEntry { Username = "capturing", CaptureNextPassword = true, CaptureExpiresAt = expires });
+        doc.Access.Users.Add(new ConfigDocument.UserEntry { Username = "normal", Password = "pw" });
+        _sut.Save(doc);
+
+        var configuration = Microsoft.Extensions.Configuration.JsonConfigurationExtensions
+            .AddJsonFile(new Microsoft.Extensions.Configuration.ConfigurationBuilder(), _filePath, optional: false, reloadOnChange: false)
+            .Build();
+        var servers = Microsoft.Extensions.Configuration.ConfigurationBinder
+            .Get<List<GraphMailer.Service.Configuration.SmtpServerEntry>>(configuration.GetSection("Servers"))!;
+        var smtp = Microsoft.Extensions.Configuration.ConfigurationBinder
+            .Get<GraphMailer.Service.Configuration.SmtpOptions>(configuration.GetSection("Smtp"))!;
+        var access = Microsoft.Extensions.Configuration.ConfigurationBinder
+            .Get<GraphMailer.Service.Configuration.SmtpAccessOptions>(configuration)!;
+
+        servers[0].RequireTls.Should().BeTrue();
+        servers[0].EnforcesStartTls.Should().BeTrue();
+        smtp.MaxConnections.Should().Be(77);
+        smtp.MaxConnectionsPerIp.Should().Be(7);
+        access.Users[0].CaptureNextPassword.Should().BeTrue();
+        access.Users[0].CaptureExpiresAt.Should().Be(expires);
+        access.Users[1].CaptureNextPassword.Should().BeFalse();
+        access.Users[1].CaptureExpiresAt.Should().BeNull();
+    }
+
     [Fact]
     public void Save_StampsCurrentSchemaVersion()
     {

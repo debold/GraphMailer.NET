@@ -17,7 +17,7 @@ namespace GraphMailer.Service.Infrastructure.Config;
 internal static class ConfigSchema
 {
     /// <summary>Config schema version understood by this build.</summary>
-    internal const int Current = 14;
+    internal const int Current = 15;
 
     internal const string VersionKey = "SchemaVersion";
 
@@ -49,7 +49,8 @@ internal static class ConfigSchema
         if (from < 12) MigrateTo12(root);
         if (from < 13) MigrateTo13(root);
         if (from < 14) MigrateTo14(root);
-        // if (from < 15) MigrateTo15(root);   // future steps go here, in order
+        if (from < 15) MigrateTo15(root);
+        // if (from < 16) MigrateTo16(root);   // future steps go here, in order
 
         root[VersionKey] = Current;
         return true;
@@ -276,6 +277,55 @@ internal static class ConfigSchema
         // Intentionally empty: purely additive schema change.
         _ = root;
     }
+
+    /// <summary>
+    /// v14 → v15 (1.8.0). Three additions, written so that an upgraded installation accepts and
+    /// delivers mail exactly as before:
+    /// <list type="bullet">
+    /// <item><c>Servers[].RequireTls</c> — "STARTTLS required" becomes a setting of its own.
+    /// Before, the ConfigTool showed "STARTTLS (required)" for a STARTTLS listener whose sign-in
+    /// was required, and nothing enforced the encryption itself. Exactly those listeners get
+    /// <c>true</c>: a client there already had to use TLS, because the sign-in it needs is only
+    /// offered on an encrypted connection. Every other listener gets <c>false</c> and behaves as
+    /// it did.</item>
+    /// <item><c>Users[].CaptureExpiresAt</c> — "capture the next password" gets an end. A capture
+    /// that is switched on at the time of the upgrade stays open for another 24 hours.</item>
+    /// <item><c>Smtp.MaxConnections</c> / <c>Smtp.MaxConnectionsPerIp</c> — additive, the defaults
+    /// (200 / 50) apply.</item>
+    /// </list>
+    /// </summary>
+    private static void MigrateTo15(JsonObject root)
+    {
+        if (root["Servers"] is JsonArray servers)
+        {
+            foreach (var item in servers)
+            {
+                if (item is not JsonObject server || server["RequireTls"] is not null)
+                    continue;
+
+                var startTls = string.Equals(ReadString(server, "Mode"), "StartTls", StringComparison.OrdinalIgnoreCase);
+                var authRequired =
+                    string.Equals(ReadString(server, "AuthMode"), "Required", StringComparison.OrdinalIgnoreCase)
+                    || (server["AuthRequired"] is JsonValue flag && flag.TryGetValue<bool>(out var required) && required);
+                server["RequireTls"] = startTls && authRequired;
+            }
+        }
+
+        if (root["Users"] is JsonArray users)
+        {
+            var expires = DateTimeOffset.UtcNow + Security.PasswordCapturePolicy.UpgradeGrace;
+            foreach (var item in users)
+            {
+                if (item is not JsonObject user || user["CaptureExpiresAt"] is not null)
+                    continue;
+                if (user["CaptureNextPassword"] is JsonValue flag && flag.TryGetValue<bool>(out var capture) && capture)
+                    user["CaptureExpiresAt"] = expires.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+            }
+        }
+    }
+
+    private static string? ReadString(JsonObject o, string key)
+        => o[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
 
     private static bool IsExplicitlyDisabled(JsonObject types, string key)
         => (types[key] as JsonObject)?["Enabled"] is JsonValue v

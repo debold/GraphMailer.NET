@@ -18,4 +18,10 @@ internal interface IPasswordCaptureService
     /// Fire-and-forget safe: any I/O error is logged but never propagated to the caller.
     /// </summary>
     Task CaptureAsync(string username, string password);
+
+    /// <summary>
+    /// Switches capture off for every user whose window ended before <paramref name="now"/>
+    /// and logs it. Never throws.
+    /// </summary>
+    Task ExpireStaleAsync(DateTimeOffset now);
 }

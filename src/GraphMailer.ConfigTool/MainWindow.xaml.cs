@@ -668,7 +668,7 @@ public partial class MainWindow : Window
                 return;
             }
 
-            Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+            ExternalLink.Open(target);
         }
         catch (Exception ex)
         {

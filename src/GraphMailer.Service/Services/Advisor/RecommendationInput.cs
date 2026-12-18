@@ -32,6 +32,12 @@ internal sealed record RecommendationInput
     /// </summary>
     public IReadOnlyList<string> PlaintextAuthListeners { get; init; } = [];
 
+    /// <summary>
+    /// Names of enabled STARTTLS listeners that only offer the encryption: a client that does
+    /// not ask for it sends its mail, and any password, in the clear.
+    /// </summary>
+    public IReadOnlyList<string> OptionalStartTlsListeners { get; init; } = [];
+
     // ── Feature toggles ──
     public bool SenderValidationEnabled { get; init; }
 
@@ -118,6 +124,12 @@ internal sealed record RecommendationInput
                 .. enabledServers
                     .Where(s => s.Mode.Equals("Plain", StringComparison.OrdinalIgnoreCase)
                              && !s.AuthMode.Equals("None", StringComparison.OrdinalIgnoreCase))
+                    .Select(s => $"{s.Name} (port {s.Port})")
+            ],
+            OptionalStartTlsListeners =
+            [
+                .. enabledServers
+                    .Where(s => s.Mode.Equals("StartTls", StringComparison.OrdinalIgnoreCase) && !s.RequireTls)
                     .Select(s => $"{s.Name} (port {s.Port})")
             ],
             SenderValidationEnabled = doc.SenderValidation.SvEnabled,

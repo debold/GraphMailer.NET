@@ -13,7 +13,9 @@ authentication.
 A list of allowed IP addresses or CIDR ranges, each with an optional comment.
 
 - When the whitelist is **not empty**, **only** listed addresses may send mail — every other source
-  is rejected at **MAIL FROM**.
+  is refused as soon as it **connects**, with `554 5.7.1 Access denied`, before it can send a
+  command or try a password. On an Implicit TLS listener the connection is closed without a reply,
+  because nothing readable can be sent before the TLS handshake.
 - A fresh install seeds the whitelist with the private/internal address space, so internal apps
   work out of the box and the public internet does not:
 
@@ -37,7 +39,7 @@ your whole internal network.
 
 ## IP Blacklist
 
-IP addresses or CIDR ranges that are **always rejected** at MAIL FROM, regardless of the whitelist.
+IP addresses or CIDR ranges that are **always refused** when they connect, regardless of the whitelist.
 Use it to stop a specific problem source.
 
 ## Adding an address from the log
@@ -64,8 +66,13 @@ temporarily blocks an address that crosses a threshold — basic brute-force / a
 So the default reads: **10 failures within 10 minutes → blocked for 10 minutes.**
 
 > [!NOTE]
-> The block is enforced from **MAIL FROM** onward, and the failure counter is kept per unique IP in
-> memory. Blocks do not survive a service restart.
+> A blocked address is refused as soon as it **connects** (`554 5.7.1 Access denied`), so it cannot
+> keep trying passwords during the block. The failure counter is kept per unique IP in memory.
+> Blocks do not survive a service restart.
+
+> [!IMPORTANT]
+> A monitoring system that only opens the port and expects the `220` greeting must be on the
+> whitelist. From an address that is not allowed it now sees `554` instead of the greeting.
 
 ## Currently Blocked IPs
 

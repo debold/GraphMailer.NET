@@ -28,8 +28,15 @@ password. The service then accepts **any** password on that user's first login, 
 encrypted, and uses it from then on. This is handy when the connecting application already has a
 password configured that you do not want to retype.
 
+Capture stays armed for **60 minutes** after you save. The list shows until when. If the
+application has not signed in by then, capture switches itself off, the user cannot sign in, and
+the log says so; edit the user and tick the box again to open a new 60 minutes. A user that was
+already waiting for capture when GraphMailer was updated gets 24 hours from the first start of the
+new version.
+
 > [!CAUTION]
-> While capture is armed, the **first** login for that user succeeds with any password. Make sure
+> While capture is armed, the **first** login for that user succeeds with any password, from any
+> address that may connect. Make sure
 > the intended application connects before anyone else could, and confirm in the
 > [Logs](../monitoring/logs.md) that the expected client authenticated.
 

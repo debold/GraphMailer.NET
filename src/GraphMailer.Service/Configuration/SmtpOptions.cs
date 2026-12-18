@@ -20,6 +20,17 @@ public sealed class SmtpServerEntry
     /// </summary>
     public string AuthMode { get; init; } = "Optional";
 
+    /// <summary>
+    /// On a STARTTLS listener: refuse mail until the client has switched to TLS (530). Without
+    /// it STARTTLS is only offered, and a client that skips it sends in the clear. Has no effect
+    /// on the other modes — implicit TLS is always encrypted, plain never.
+    /// </summary>
+    public bool RequireTls { get; init; }
+
+    /// <summary>True when this listener only accepts mail over an upgraded connection.</summary>
+    public bool EnforcesStartTls =>
+        RequireTls && Mode.Equals("StartTls", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>True when this listener accepts SMTP credentials at all.</summary>
     public bool AcceptsCredentials =>
         !AuthMode.Equals("None", StringComparison.OrdinalIgnoreCase);
@@ -80,6 +91,22 @@ public sealed class SmtpOptions
     /// (<c>SmtpOptionsValidator</c>). Read when the listeners start.
     /// </summary>
     public int SessionTimeoutSeconds { get; init; } = 600;
+
+    /// <summary>
+    /// Most SMTP connections open at the same time, over all listeners. A further connection is
+    /// answered with "421 4.7.0 Too many connections" and closed, so a well-behaved client
+    /// retries later. Default: 200. 0 switches the limit off. Read for every new connection, so
+    /// a change takes effect without a restart. Range 0–10000 (<c>SmtpOptionsValidator</c>).
+    /// </summary>
+    public int MaxConnections { get; init; } = 200;
+
+    /// <summary>
+    /// Most SMTP connections open at the same time from one client address. Keeps a single
+    /// misbehaving device or scanner from using up <see cref="MaxConnections"/>. Default: 50 —
+    /// generous on purpose, because several devices behind one NAT address count as one.
+    /// 0 switches the limit off. Range 0–10000 (<c>SmtpOptionsValidator</c>).
+    /// </summary>
+    public int MaxConnectionsPerIp { get; init; } = 50;
 
     public string Banner { get; init; } = "GraphMailer";
 }

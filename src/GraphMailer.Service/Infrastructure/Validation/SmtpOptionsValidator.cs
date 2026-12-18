@@ -40,6 +40,9 @@ internal sealed class SmtpOptionsValidator : IValidateOptions<SmtpOptions>
     /// <summary>Allowed range of <see cref="SmtpOptions.SessionTimeoutSeconds"/>.</summary>
     internal const int MinSessionTimeoutSeconds = 60, MaxSessionTimeoutSeconds = 7200;
 
+    /// <summary>Upper bound of <see cref="SmtpOptions.MaxConnections"/> and <see cref="SmtpOptions.MaxConnectionsPerIp"/>.</summary>
+    internal const int MaxConnectionLimit = 10_000;
+
     private readonly ILogger<SmtpOptionsValidator> _logger;
 
     public SmtpOptionsValidator(ILogger<SmtpOptionsValidator> logger)
@@ -86,6 +89,16 @@ internal sealed class SmtpOptionsValidator : IValidateOptions<SmtpOptions>
             return ValidateOptionsResult.Fail(
                 $"Smtp.SessionTimeoutSeconds ({options.SessionTimeoutSeconds}) must not be lower than " +
                 $"Smtp.IdleTimeoutSeconds ({options.IdleTimeoutSeconds}).");
+
+        if (options.MaxConnections is < 0 or > MaxConnectionLimit)
+            return ValidateOptionsResult.Fail(
+                $"Smtp.MaxConnections must be between 0 and {MaxConnectionLimit} (configured: {options.MaxConnections}). " +
+                "The default is 200; 0 switches the limit off.");
+
+        if (options.MaxConnectionsPerIp is < 0 or > MaxConnectionLimit)
+            return ValidateOptionsResult.Fail(
+                $"Smtp.MaxConnectionsPerIp must be between 0 and {MaxConnectionLimit} (configured: {options.MaxConnectionsPerIp}). " +
+                "The default is 50; 0 switches the limit off.");
 
         return ValidateOptionsResult.Success;
     }

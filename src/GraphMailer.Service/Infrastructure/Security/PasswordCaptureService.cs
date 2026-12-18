@@ -42,10 +42,56 @@ internal sealed class PasswordCaptureService : IPasswordCaptureService
         _logger = logger;
     }
 
+    /// <summary>Overridable for unit tests.</summary>
+    internal TimeProvider Clock { get; set; } = TimeProvider.System;
+
     public bool IsCaptureEnabled(string username)
         => _access.CurrentValue.Users
             .Any(u => u.Username.Equals(username, StringComparison.OrdinalIgnoreCase)
-                   && u.CaptureNextPassword);
+                   && PasswordCapturePolicy.IsOpen(u.CaptureNextPassword, u.CaptureExpiresAt, Clock.GetUtcNow()));
+
+    public async Task ExpireStaleAsync(DateTimeOffset now)
+    {
+        // Cheap check on the options snapshot first: the file is only opened when there is
+        // something to clear.
+        if (!_access.CurrentValue.Users.Any(u => PasswordCapturePolicy.IsExpired(u.CaptureNextPassword, u.CaptureExpiresAt, now)))
+            return;
+
+        await _writeLock.WaitAsync();
+        try
+        {
+            var svc = new ConfigService(ConfigPath, _protector);
+            var doc = svc.Load();
+
+            var expired = doc.Access.Users
+                .Where(u => PasswordCapturePolicy.IsExpired(u.CaptureNextPassword, u.CaptureExpiresAt, now))
+                .ToList();
+            if (expired.Count == 0)
+                return;
+
+            foreach (var user in expired)
+            {
+                user.CaptureNextPassword = false;
+                user.CaptureExpiresAt = null;
+            }
+
+            svc.Save(doc);
+
+            foreach (var user in expired)
+                _logger.LogWarning(
+                    "[PasswordCapture] The capture window for user {Username} ended without a sign-in – capture was switched off. " +
+                    "Switch it on again in the ConfigTool when the device is ready to sign in.",
+                    user.Username);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "[PasswordCapture] Failed to switch off expired password captures: {Error}", ex.Message);
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
+    }
 
     public async Task CaptureAsync(string username, string password)
     {
@@ -66,6 +112,12 @@ internal sealed class PasswordCaptureService : IPasswordCaptureService
                 return;
             }
 
+            if (PasswordCapturePolicy.IsExpired(user.CaptureNextPassword, user.CaptureExpiresAt, Clock.GetUtcNow()))
+            {
+                _logger.LogWarning("[PasswordCapture] The capture window for {Username} has ended – password not stored", username);
+                return;
+            }
+
             if (!user.CaptureNextPassword)
             {
                 // Race: another thread already captured and cleared the flag
@@ -75,6 +127,7 @@ internal sealed class PasswordCaptureService : IPasswordCaptureService
 
             user.Password = password;          // ConfigService.Save() encrypts it as ENC[...]
             user.CaptureNextPassword = false;
+            user.CaptureExpiresAt = null;
 
             svc.Save(doc);
 

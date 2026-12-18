@@ -47,9 +47,11 @@ internal static class SelfSignedSmtpCertificate
         var pfx = temp.Export(X509ContentType.Pfx, (string?)null);
         using var persistent = X509CertificateLoader.LoadPkcs12(
             pfx, (string?)null,
+            // Not exportable: this certificate is also added to the machine's trusted roots, so
+            // a copy of its key would let somebody else impersonate servers to this machine.
+            // Certificates created by earlier versions keep the flag they were made with.
             X509KeyStorageFlags.MachineKeySet |
-            X509KeyStorageFlags.PersistKeySet |
-            X509KeyStorageFlags.Exportable);
+            X509KeyStorageFlags.PersistKeySet);
         persistent.FriendlyName = "GraphMailer SMTP (self-signed)";
 
         using var store = new X509Store(StoreName.My, StoreLocation.LocalMachine);
@@ -69,9 +71,16 @@ internal static class SelfSignedSmtpCertificate
 
     /// <summary>
     /// Builds the in-memory self-signed SMTP certificate (RSA-2048, Server-Auth EKU, SAN =
-    /// localhost + machine hostname, 10-year validity). No store writes / key persistence, so
+    /// localhost + machine hostname, <see cref="ValidityYears"/>-year validity). No store writes / key persistence, so
     /// it is unit-testable without elevation. <see cref="CreateAndInstall"/> persists it.
     /// </summary>
+    /// <summary>
+    /// Two years instead of the ten of earlier versions: a key that also sits in the trusted
+    /// roots should not be good for a decade, and several TLS clients refuse server certificates
+    /// valid for longer than 825 days. The certificate monitor warns before it expires.
+    /// </summary>
+    internal const int ValidityYears = 2;
+
     internal static X509Certificate2 CreateSelfSigned()
     {
         using var rsa = RSA.Create(2048);
@@ -101,6 +110,6 @@ internal static class SelfSignedSmtpCertificate
 
         return req.CreateSelfSigned(
             DateTimeOffset.UtcNow.AddMinutes(-5),
-            DateTimeOffset.UtcNow.AddYears(10));
+            DateTimeOffset.UtcNow.AddYears(ValidityYears));
     }
 }

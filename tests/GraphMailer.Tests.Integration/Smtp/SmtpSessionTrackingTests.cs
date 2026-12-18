@@ -82,7 +82,7 @@ public class SmtpSessionTrackingTests
     [Fact]
     public async Task BlacklistedIp_RecordsIpBlacklistRejection()
     {
-        await using var host = await SmtpTestHost.StartAsync(ipBlacklist: ["127.0.0.1"]);
+        await using var host = await SmtpTestHost.StartAsync(ipBlacklist: ["127.0.0.1"], connectionGate: false);
 
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
@@ -96,7 +96,7 @@ public class SmtpSessionTrackingTests
     [Fact]
     public async Task NotWhitelistedIp_RecordsIpNotWhitelistedRejection()
     {
-        await using var host = await SmtpTestHost.StartAsync(ipWhitelist: ["10.99.0.0/16"]);
+        await using var host = await SmtpTestHost.StartAsync(ipWhitelist: ["10.99.0.0/16"], connectionGate: false);
 
         using var client = new SmtpClient();
         await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);

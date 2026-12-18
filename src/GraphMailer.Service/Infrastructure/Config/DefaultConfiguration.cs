@@ -27,12 +27,13 @@ internal static class DefaultConfiguration
     /// Industry-standard SMTP listeners for a fresh install: plaintext submission on 25,
     /// implicit TLS on 465, and STARTTLS on 587. Authentication is optional on the encrypted
     /// connectors and not required on plain 25 (the IP whitelist gates plaintext access).
+    /// The STARTTLS connector only accepts mail once the client has switched to TLS.
     /// </summary>
     internal static List<ConfigDocument.ServerEntry> Servers() =>
     [
         new() { Enabled = true, Name = "SMTP (Plain)",            Port = 25,  Mode = "Plain",    AuthMode = "None" },
         new() { Enabled = true, Name = "SMTPS (Implicit TLS)",    Port = 465, Mode = "Tls",      AuthMode = "Optional" },
-        new() { Enabled = true, Name = "Submission (STARTTLS)",   Port = 587, Mode = "StartTls", AuthMode = "Optional" },
+        new() { Enabled = true, Name = "Submission (STARTTLS)",   Port = 587, Mode = "StartTls", AuthMode = "Optional", RequireTls = true },
     ];
 
     /// <summary>

@@ -53,7 +53,15 @@ internal static class FirstRunProvisioner
                 s.Mode.Equals("StartTls", StringComparison.OrdinalIgnoreCase));
 
             if (needsTls)
+            {
                 doc.Certificate.SubjectName = provisionCert();
+
+                // A fresh install never falls back to unencrypted on its TLS ports. Only when
+                // the certificate is really there: without one the encrypted listeners would
+                // not start at all, and the plain fallback with its error log is the better
+                // first-run experience on a machine where the certificate could not be made.
+                doc.Certificate.FailClosed = doc.Certificate.SubjectName is not null;
+            }
 
             new ConfigService(configFilePath, configProtector).Save(doc);
 

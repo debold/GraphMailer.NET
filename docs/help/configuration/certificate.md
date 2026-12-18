@@ -24,8 +24,10 @@ this page.
   subject appears, the one with the latest expiry is used automatically. This makes certificate
   **renewal seamless** — no need to reselect after renewal.
 - The **+ Create self-signed certificate** button generates a new self-signed certificate
-  (`CN=GraphMailer SMTP`, RSA-2048, valid 10 years) and installs it in `LocalMachine\My`, ready to
-  select. On a brand-new install GraphMailer already created one of these for you.
+  (`CN=GraphMailer SMTP`, RSA-2048, valid 2 years) and installs it in `LocalMachine\My`, ready to
+  select. Its private key cannot be exported. On a brand-new install GraphMailer already created
+  one of these for you. Certificates created by earlier versions stay valid for their 10 years and
+  are not replaced.
 
 > [!TIP]
 > A self-signed certificate encrypts the connection but clients cannot verify it against a trusted
