@@ -27,7 +27,52 @@ internal sealed class EncryptedJsonConfigurationProvider : JsonConfigurationProv
     public override void Load()
     {
         base.Load();
+        DropLoggingPipelineKeys();
         DecryptEncryptedValues();
+    }
+
+    private const string SerilogPrefix = "Serilog:";
+    private const string MinimumLevelKey = "Serilog:MinimumLevel";
+
+    /// <summary>
+    /// Top-level <c>Serilog</c> settings found in the user configuration and ignored on the last
+    /// load (e.g. <c>WriteTo</c>, <c>Using</c>). Empty when there were none. Read by the service
+    /// at startup to warn the operator once.
+    /// </summary>
+    internal IReadOnlyList<string> IgnoredSerilogSettings { get; private set; } = [];
+
+    /// <summary>
+    /// Removes everything under <c>Serilog</c> except the minimum level.
+    ///
+    /// The logging pipeline is assembled from this configuration (<c>ReadFrom.Configuration</c>):
+    /// a <c>WriteTo</c> entry names a sink, a file path and an output format, and <c>Using</c>
+    /// names assemblies to load. Taken from <c>graphmailer.json</c>, that would let whoever can
+    /// write that file make a service running as SYSTEM write chosen text to a chosen path.
+    /// Sinks therefore come from the bundled <c>appsettings.json</c> only; the user file can set
+    /// the log level, which is all the ConfigTool ever writes there.
+    /// </summary>
+    private void DropLoggingPipelineKeys()
+    {
+        var dropped = Data.Keys
+            .Where(IsLoggingPipelineKey)
+            .ToList();
+
+        foreach (var key in dropped)
+            Data.Remove(key);
+
+        IgnoredSerilogSettings = [.. dropped
+            .Select(k => k[SerilogPrefix.Length..].Split(':')[0])
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(k => k, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    internal static bool IsLoggingPipelineKey(string key)
+    {
+        if (!key.StartsWith(SerilogPrefix, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        return !key.Equals(MinimumLevelKey, StringComparison.OrdinalIgnoreCase)
+            && !key.StartsWith(MinimumLevelKey + ":", StringComparison.OrdinalIgnoreCase);
     }
 
     private void DecryptEncryptedValues()

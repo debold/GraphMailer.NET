@@ -69,6 +69,11 @@ try
     //   6. Command-line arguments
     // -----------------------------------------------------------------------
 
+    // Restrict the data directory and the key ring before anything is read from them: both are
+    // created at run time and would otherwise stay readable — and the folders writable — for
+    // every local user. Repairs installations made by earlier versions on their first start.
+    InstallationHardening.Run(LogHardening);
+
     // Build a protector early – config must be decrypted before full DI is ready.
     // Uses the same Registry key ring as the protector registered below in DI.
     var configProtector = DataProtectionExtensions.BuildConfigProtector();
@@ -105,6 +110,19 @@ try
         Log.Debug("[GraphMailer] No user config found at {Path} – using built-in defaults", userConfigPath);
     builder.Configuration.AddEncryptedJsonFile(userConfigPath, configProtector, optional: true, reloadOnChange: true);
     builder.Configuration.AddEnvironmentVariables(prefix: "GRAPHMAILER_");
+
+    // Sinks and assemblies for the logging pipeline are taken from the bundled appsettings.json
+    // only (see EncryptedJsonConfigurationProvider) — say so once if the user file has some.
+    var ignoredLogSettings = ((IConfigurationRoot)builder.Configuration).Providers
+        .OfType<EncryptedJsonConfigurationProvider>()
+        .SelectMany(p => p.IgnoredSerilogSettings)
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToList();
+    if (ignoredLogSettings.Count > 0)
+        Log.Warning(
+            "[GraphMailer] graphmailer.json contains Serilog settings that are no longer read from it and were ignored: {Settings}. " +
+            "Only Serilog:MinimumLevel is taken from that file; log sinks are fixed.",
+            string.Join(", ", ignoredLogSettings));
 
     builder.Services.AddWindowsService(options =>
     {
@@ -302,6 +320,17 @@ try
         _ = host.Services.GetRequiredService<IMailContentScanner>();
     }
 
+    // Folders outside the data directory are the operator's: reported when open to ordinary
+    // users, never changed.
+    InstallationHardening.WarnAboutExternalDirectory(
+        "MailQueue.MailDir",
+        host.Services.GetRequiredService<IOptionsMonitor<MailQueueOptions>>().CurrentValue.MailDir,
+        LogHardening);
+    InstallationHardening.WarnAboutExternalDirectory(
+        "Backup.Directory",
+        host.Services.GetRequiredService<IOptionsMonitor<BackupOptions>>().CurrentValue.Directory,
+        LogHardening);
+
     host.Run();
 
     return 0;
@@ -322,4 +351,14 @@ catch (Exception ex)
 finally
 {
     Log.CloseAndFlush();
+}
+
+static void LogHardening(HardeningSeverity severity, string message)
+{
+    switch (severity)
+    {
+        case HardeningSeverity.Error: Log.Error("{Message:l}", message); break;
+        case HardeningSeverity.Warning: Log.Warning("{Message:l}", message); break;
+        default: Log.Information("{Message:l}", message); break;
+    }
 }

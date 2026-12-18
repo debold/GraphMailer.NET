@@ -580,8 +580,22 @@ public sealed class ConfigServiceTests : IDisposable
     {
         _sut.Save(new ConfigDocument { Smtp = new() { Banner = "Atomic" } });
 
-        File.Exists(_filePath + ".tmp").Should().BeFalse();
+        Directory.GetFiles(Path.GetDirectoryName(_filePath)!, "*.tmp").Should().BeEmpty();
         File.Exists(_filePath).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Save_FileWaitingUnderTheOldTempName_IsNeitherUsedNorRenamed()
+    {
+        // Before 1.7.1 the config was written to "graphmailer.json.tmp" and renamed. Whoever
+        // created that file first stayed its owner — and so became the owner of the config.
+        var planted = _filePath + ".tmp";
+        File.WriteAllText(planted, "planted");
+
+        _sut.Save(new ConfigDocument { Smtp = new() { Banner = "Atomic" } });
+
+        File.ReadAllText(planted).Should().Be("planted");
+        _sut.Load().Smtp.Banner.Should().Be("Atomic");
     }
 
     // =========================================================================

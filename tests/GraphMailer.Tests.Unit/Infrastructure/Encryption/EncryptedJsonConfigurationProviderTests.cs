@@ -121,4 +121,57 @@ public sealed class EncryptedJsonConfigurationProviderTests : IDisposable
         message.Should().NotContain("s3cr3t");
         message.Should().NotContain(encrypted[4..^1], "the message ends up in logs and the event log");
     }
+
+    // =========================================================================
+    // Logging pipeline settings
+    // =========================================================================
+
+    [Fact]
+    public void Load_SerilogSinksInTheUserFile_AreDroppedAndTheLevelIsKept()
+    {
+        // A sink names a file path and an output format: read from the user file, it would let
+        // whoever can write that file make the service write chosen text to a chosen path.
+        var path = WriteConfig("""
+            { "Serilog": {
+                "MinimumLevel": { "Default": "Debug", "Override": { "Microsoft": "Warning" } },
+                "Using": [ "Some.Assembly" ],
+                "WriteTo": [ { "Name": "File", "Args": { "path": "C:\\Windows\\x.bat", "outputTemplate": "{Message}" } } ] },
+              "Smtp": { "Banner": "kept" } }
+            """);
+
+        var config = Load(path, _protector);
+
+        config["Serilog:MinimumLevel:Default"].Should().Be("Debug");
+        config["Serilog:MinimumLevel:Override:Microsoft"].Should().Be("Warning");
+        config["Smtp:Banner"].Should().Be("kept");
+        config.GetSection("Serilog:WriteTo").GetChildren().Should().BeEmpty();
+        config.GetSection("Serilog:Using").GetChildren().Should().BeEmpty();
+
+        config.Providers.OfType<EncryptedJsonConfigurationProvider>().Single()
+            .IgnoredSerilogSettings.Should().Equal("Using", "WriteTo");
+    }
+
+    [Fact]
+    public void Load_PlainMinimumLevel_IsKept()
+    {
+        var path = WriteConfig("""{ "Serilog": { "MinimumLevel": "Verbose" } }""");
+
+        var config = Load(path, _protector);
+
+        config["Serilog:MinimumLevel"].Should().Be("Verbose");
+        config.Providers.OfType<EncryptedJsonConfigurationProvider>().Single()
+            .IgnoredSerilogSettings.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("Serilog:WriteTo:0:Name", true)]
+    [InlineData("serilog:using:0", true)]
+    [InlineData("Serilog:Enrich:0", true)]
+    [InlineData("Serilog:MinimumLevelX", true)]
+    [InlineData("Serilog:MinimumLevel", false)]
+    [InlineData("Serilog:MinimumLevel:Default", false)]
+    [InlineData("Serilog", false)]
+    [InlineData("Smtp:Banner", false)]
+    public void IsLoggingPipelineKey_OnlyTheMinimumLevelSurvives(string key, bool dropped)
+        => EncryptedJsonConfigurationProvider.IsLoggingPipelineKey(key).Should().Be(dropped);
 }

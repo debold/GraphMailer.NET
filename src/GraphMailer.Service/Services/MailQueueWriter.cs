@@ -113,14 +113,13 @@ internal sealed class MailQueueWriter
         messageId ??= Guid.NewGuid().ToString("N");
         var info = ExtractMessageInfo(emlData, recipients);
 
-        var tmpEml = Path.Combine(_queuePath, $"{messageId}.eml.tmp");
-        var tmpMeta = Path.Combine(_queuePath, $"{messageId}.meta.json.tmp");
+        string? tmpEml = null, tmpMeta = null;
         var finalEml = Path.Combine(_queuePath, $"{messageId}.eml");
         var finalMeta = Path.Combine(_queuePath, $"{messageId}.meta.json");
 
         try
         {
-            await File.WriteAllBytesAsync(tmpEml, emlData.ToArray(), ct);
+            tmpEml = await AtomicFile.WriteTempAsync(finalEml, emlData, ct);
 
             var meta = new MailMetadata
             {
@@ -140,7 +139,7 @@ internal sealed class MailQueueWriter
             };
 
             var json = JsonSerializer.Serialize(meta, MailMetadataJsonContext.Default.MailMetadata);
-            await File.WriteAllTextAsync(tmpMeta, json, ct);
+            tmpMeta = await AtomicFile.WriteTempAsync(finalMeta, AtomicFile.Utf8(json), ct);
 
             File.Move(tmpEml, finalEml, overwrite: false);
             File.Move(tmpMeta, finalMeta, overwrite: false);
@@ -156,8 +155,8 @@ internal sealed class MailQueueWriter
         catch
         {
             // Clean up temp files on failure
-            if (File.Exists(tmpEml)) File.Delete(tmpEml);
-            if (File.Exists(tmpMeta)) File.Delete(tmpMeta);
+            if (tmpEml is not null) AtomicFile.TryDelete(tmpEml);
+            if (tmpMeta is not null) AtomicFile.TryDelete(tmpMeta);
             throw;
         }
     }

@@ -51,6 +51,12 @@ public partial class App : Application
 
         base.OnStartup(e);
 
+        // Same repair the service runs at its start: after an upgrade whichever of the two
+        // starts first restricts the data directory and the key ring. The tool is elevated, so
+        // it can; failures only go to the log and never keep the tool from opening.
+        GraphMailer.Service.Infrastructure.Security.InstallationHardening.Run(
+            (severity, message) => ConfigToolLog.Info("Hardening", $"{severity}: {message}"));
+
         // Catch unhandled exceptions on the UI thread
         DispatcherUnhandledException += (_, ex) =>
         {

@@ -122,21 +122,17 @@ internal sealed class BlockedMessageRecorder
         var component = record.Source == BlockedMessageSources.MessageRule ? "MessageRules" : "MalwareScan";
         try
         {
-            var tmp = Path.Combine(_blockedPath, $"{record.MessageId}.meta.json.tmp");
             var final = Path.Combine(_blockedPath, $"{record.MessageId}.meta.json");
 
             var json = JsonSerializer.Serialize(record, BlockedMessageRecordJsonContext.Default.BlockedMessageRecord);
-            await File.WriteAllTextAsync(tmp, json, ct);
-            File.Move(tmp, final, overwrite: true);
+            await GraphMailer.Service.Infrastructure.AtomicFile.WriteAllTextAsync(final, json, ct: ct);
 
             if (emlBytes is not null
                 && record.Source == BlockedMessageSources.MessageRule
                 && _ruleOptions.CurrentValue.StoreDiscardedMessages)
             {
-                var emlTmp = Path.Combine(_blockedPath, $"{record.MessageId}.eml.tmp");
                 var emlFinal = Path.Combine(_blockedPath, $"{record.MessageId}.eml");
-                await File.WriteAllBytesAsync(emlTmp, emlBytes, ct);
-                File.Move(emlTmp, emlFinal, overwrite: true);
+                await GraphMailer.Service.Infrastructure.AtomicFile.WriteAllBytesAsync(emlFinal, emlBytes, ct: ct);
             }
         }
         catch (Exception ex)

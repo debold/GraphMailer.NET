@@ -97,12 +97,13 @@ internal static class FailedMailRequeue
         meta.RetryCountAtRequeue = meta.RetryCount;
         meta.RequeueRecorded = false;
 
-        var tmpMeta = queueMeta + ".tmp";
+        var tmpMeta = GraphMailer.Service.Infrastructure.AtomicFile.TempPathFor(queueMeta);
         var emlMoved = false;
         try
         {
             Directory.CreateDirectory(queueDir);
-            File.WriteAllText(tmpMeta, JsonSerializer.Serialize(meta, MailMetadataJsonContext.Default.MailMetadata));
+            using (var stream = new FileStream(tmpMeta, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                stream.Write(GraphMailer.Service.Infrastructure.AtomicFile.Utf8(JsonSerializer.Serialize(meta, MailMetadataJsonContext.Default.MailMetadata)));
             File.Move(failedEml, queueEml, overwrite: false);
             emlMoved = true;
             TryTouch(queueEml, nowUtc);

@@ -295,17 +295,9 @@ internal sealed class ConfigService
         if (!string.IsNullOrWhiteSpace(dir))
             Directory.CreateDirectory(dir);
 
-        var temp = _filePath + ".tmp";
-        try
-        {
-            File.WriteAllText(temp, root.ToJsonString(WriteOptions), System.Text.Encoding.UTF8);
-            File.Move(temp, _filePath, overwrite: true);
-        }
-        catch
-        {
-            try { if (File.Exists(temp)) File.Delete(temp); } catch { /* best-effort cleanup */ }
-            throw;
-        }
+        // Unpredictable temp name, created exclusively — see AtomicFile for why a fixed
+        // "graphmailer.json.tmp" must not be used for the file that holds the secrets.
+        AtomicFile.WriteAllText(_filePath, root.ToJsonString(WriteOptions), System.Text.Encoding.UTF8);
     }
 
     // ── Section readers ───────────────────────────────────────────────────────

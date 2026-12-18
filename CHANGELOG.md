@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Security
+
+- **Data folder and key store are now restricted to administrators and the service.** Until now
+  `%ProgramData%\GraphMailer` and the registry key holding the encryption keys kept the Windows
+  default permissions, so every local user of the server could read queued mail, logs and the
+  configuration, and could decrypt the protected values in it. The service and the Configuration
+  Tool now set the permissions at every start: SYSTEM, Administrators and the service's own
+  identity only. Existing installations are corrected automatically at the first start after the
+  update; nothing has to be configured, and mail folders or backup folders outside the data folder
+  are left untouched (the log warns if such a folder is readable by ordinary users). Files and
+  folders in the data folder that were created by an ordinary user are listed in the log once.
+- **Logging destinations can no longer be set in `graphmailer.json`.** Only the log level is read
+  from that file; where the service writes its logs is fixed by the installation. Ignored entries
+  are named in the log at start.
+- **Temporary files get unpredictable names.** Configuration, queue and state files are written
+  through a randomly named temporary file that must not exist beforehand, instead of a fixed
+  `.tmp` name next to the target.
+- **The queue no longer trusts the message id inside a meta file.** A meta file that names a
+  different message than its own file name is moved to `failed` with an error text and no other
+  file is touched.
+
 ### Changed
 
 - **Major dependency updates (December 2026).** Packages: Serilog.Sinks.File 7.0.0 → 8.0.0,

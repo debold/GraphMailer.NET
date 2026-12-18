@@ -143,9 +143,7 @@ internal sealed class AlertStateStore : IAlertStateStore
             var dir = Path.GetDirectoryName(_path);
             if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
 
-            var temp = _path + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(_entries, SerializerOptions));
-            File.Move(temp, _path, overwrite: true);
+            GraphMailer.Service.Infrastructure.AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_entries, SerializerOptions));
         }
         catch (Exception ex)
         {

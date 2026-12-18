@@ -381,17 +381,7 @@ internal static class ConfigMigrator
 
         ConfigSchema.Migrate(root);
 
-        var tmp = path + ".migrate.tmp";
-        try
-        {
-            File.WriteAllText(tmp, root.ToJsonString(WriteOptions), Encoding.UTF8);
-            File.Move(tmp, path, overwrite: true);
-        }
-        catch
-        {
-            try { if (File.Exists(tmp)) File.Delete(tmp); } catch { /* best-effort */ }
-            throw;
-        }
+        AtomicFile.WriteAllText(path, root.ToJsonString(WriteOptions), Encoding.UTF8);
 
         logger?.LogInformation(
             "[Config] Migrated graphmailer.json schema v{From} → v{To} (backup: {Backup})",

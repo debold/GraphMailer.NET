@@ -247,6 +247,27 @@ internal sealed class QueueProcessor : BackgroundService
             return true;
         }
 
+        // The file name is the identity of a queued message; the id inside the file only repeats
+        // it. Every path below is built from that id, so one that disagrees with the file name —
+        // or carries path characters — would point the service at a file outside this message
+        // ("..\..\other" reads, sends and deletes somebody else's .eml). The writer always
+        // produces matching names, so a mismatch is a damaged or planted file: quarantine it
+        // under the name it actually has.
+        var fileId = Path.GetFileName(metaPath)[..^".meta.json".Length];
+        if (!string.Equals(meta.MessageId, fileId, StringComparison.OrdinalIgnoreCase))
+        {
+            _logger.LogError(
+                "[QueueProcessor] Meta file {File} names a different message id ({MessageId}) — moving to failed without sending",
+                Path.GetFileName(metaPath), meta.MessageId);
+            var claimedId = meta.MessageId;
+            meta.MessageId = fileId;
+            meta.LastAttemptAt = DateTime.UtcNow;
+            meta.LastError = $"Meta file names a different message id ('{claimedId}') than its file name";
+            var ownEml = Path.Combine(_queuePath, $"{fileId}.eml");
+            await QuarantineAsync(metaPath, File.Exists(ownEml) ? ownEml : null, meta, meta.LastError, ct);
+            return true;
+        }
+
         // Idempotency guard: SentAt set means Graph already accepted this message on an
         // earlier attempt, but the process was interrupted (crash, shutdown) before the
         // queue files were removed. Finish the cleanup — never send again: Graph sendMail
@@ -692,9 +713,7 @@ internal sealed class QueueProcessor : BackgroundService
     private static async Task WriteMetaAtomicAsync(string metaPath, MailMetadata meta)
     {
         var json = JsonSerializer.Serialize(meta, MailMetadataJsonContext.Default.MailMetadata);
-        var tmpPath = metaPath + ".tmp";
-        await File.WriteAllTextAsync(tmpPath, json);
-        File.Move(tmpPath, metaPath, overwrite: true);
+        await AtomicFile.WriteAllTextAsync(metaPath, json);
     }
 
     /// <summary>
@@ -825,6 +844,20 @@ internal sealed class QueueProcessor : BackgroundService
         // an orphan. Anything younger than this is left for the next pass (the cleanup
         // now runs hourly, no longer only at startup).
         var graceCutoff = DateTime.UtcNow.AddMinutes(-5);
+
+        // Temporary files of a write that never finished (crash, power loss). Their names are
+        // random, so nothing would ever overwrite them — remove the ones clearly abandoned.
+        var staleTempCutoff = DateTime.UtcNow.AddDays(-1);
+        foreach (var tempPath in Directory.GetFiles(_queuePath, "*" + AtomicFile.TempSuffix))
+        {
+            try
+            {
+                if (File.GetLastWriteTimeUtc(tempPath) < staleTempCutoff)
+                    File.Delete(tempPath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* next pass */ }
+        }
+
         var emlFiles = Directory.GetFiles(_queuePath, "*.eml");
 
         foreach (var emlPath in emlFiles)

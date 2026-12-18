@@ -730,6 +730,70 @@ public sealed class QueueProcessorTests : IDisposable
     // =========================================================================
 
     [Fact]
+    public async Task ProcessMessage_MetaNamesAnotherMessageId_IsQuarantinedAndTheOtherFileIsNotTouched()
+    {
+        // Every path of a queued message is built from its id. A meta file whose id points
+        // somewhere else ("..\secret") must not make the service read, send or delete that file.
+        var graphClient = SucceedingClient();
+        var sut = CreateProcessor(graphClient: graphClient);
+
+        var queueDir = Path.Combine(_tempDir, "queue");
+        Directory.CreateDirectory(queueDir);
+        var outside = Path.Combine(_tempDir, "secret.eml");
+        await File.WriteAllTextAsync(outside, "Subject: not yours\r\n\r\n");
+
+        foreach (var sentAt in new DateTime?[] { null, DateTime.UtcNow })
+        {
+            var name = sentAt is null ? "planted-a" : "planted-b";
+            var meta = new MailMetadata
+            {
+                MessageId = Path.Combine("..", "secret"),
+                From = "s@example.com",
+                To = ["r@example.com"],
+                Status = "queued",
+                SentAt = sentAt,   // the "already delivered" branch deletes the .eml it is pointed at
+            };
+            await File.WriteAllTextAsync(
+                Path.Combine(queueDir, $"{name}.meta.json"),
+                JsonSerializer.Serialize(meta, MailMetadataJsonContext.Default.MailMetadata));
+        }
+
+        await sut.ProcessBatchAsync();
+
+        File.Exists(outside).Should().BeTrue("a file outside the message must never be touched");
+        await graphClient.DidNotReceiveWithAnyArgs().SendAsync(default!, default!, default!, default!, default);
+        Directory.GetFiles(queueDir, "*").Should().BeEmpty();
+
+        var failedDir = Path.Combine(_tempDir, "failed");
+        var failedMeta = Path.Combine(failedDir, "planted-a.meta.json");
+        File.Exists(failedMeta).Should().BeTrue();
+        File.Exists(Path.Combine(failedDir, "planted-b.meta.json")).Should().BeTrue();
+        var stored = JsonSerializer.Deserialize(
+            await File.ReadAllTextAsync(failedMeta), MailMetadataJsonContext.Default.MailMetadata)!;
+        stored.MessageId.Should().Be("planted-a");
+        stored.LastError.Should().Contain("different message id");
+    }
+
+    [Fact]
+    public async Task CleanupOrphanedEmls_StaleTempFile_IsRemovedAndAFreshOneIsKept()
+    {
+        var sut = CreateProcessor();
+        var queueDir = Path.Combine(_tempDir, "queue");
+        Directory.CreateDirectory(queueDir);
+
+        var stale = Path.Combine(queueDir, "a.eml.x1y2z3.tmp");
+        var fresh = Path.Combine(queueDir, "b.eml.q9w8e7.tmp");
+        await File.WriteAllTextAsync(stale, "partial");
+        await File.WriteAllTextAsync(fresh, "partial");
+        File.SetLastWriteTimeUtc(stale, DateTime.UtcNow.AddDays(-2));
+
+        await sut.CleanupOrphanedEmlsAsync();
+
+        File.Exists(stale).Should().BeFalse();
+        File.Exists(fresh).Should().BeTrue("a write may still be in progress");
+    }
+
+    [Fact]
     public async Task CleanupOrphanedEmls_EmlWithoutMeta_MovesToFailed()
     {
         var sut = CreateProcessor();

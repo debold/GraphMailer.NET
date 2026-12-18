@@ -39,9 +39,7 @@ public sealed class BlockedIpSnapshot
         if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
 
         // Temp + move: the ConfigTool polls this file and must never read a half-written one
-        var temp = path + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(this, WriteOptions));
-        File.Move(temp, path, overwrite: true);
+        GraphMailer.Service.Infrastructure.AtomicFile.WriteAllText(path, JsonSerializer.Serialize(this, WriteOptions));
     }
 
     /// <summary>Returns null when the file is missing, mid-write or corrupt.</summary>
