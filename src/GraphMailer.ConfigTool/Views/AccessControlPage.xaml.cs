@@ -205,6 +205,15 @@ public partial class AccessControlPage : UserControl
     internal bool HasUndecryptablePassword => _users.Any(u => u.PasswordUndecryptable);
 
     /// <summary>Clears all undecryptable markers (e.g. after a save re-encrypts secrets).</summary>
+    /// <summary>Whether sender validation is switched on here, unsaved edits included.</summary>
+    internal bool SenderValidationOn => SvEnabled.IsChecked == true;
+
+    /// <summary>
+    /// Switches sender validation on as if the operator had flipped the switch: the page is
+    /// marked changed and the setting is saved with the next Save. Used by the Entra setup.
+    /// </summary>
+    internal void EnableSenderValidation() => SvEnabled.IsChecked = true;
+
     internal void ClearUndecryptableMarkers()
     {
         foreach (var u in _users) u.PasswordUndecryptable = false;

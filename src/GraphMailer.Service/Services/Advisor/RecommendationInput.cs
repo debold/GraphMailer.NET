@@ -38,6 +38,13 @@ internal sealed record RecommendationInput
     /// </summary>
     public IReadOnlyList<string> OptionalStartTlsListeners { get; init; } = [];
 
+    /// <summary>
+    /// Whether the installer's Windows Firewall rule also applies to networks classified as
+    /// public. Null when there is no such rule or it cannot be read. Describes the machine, not
+    /// the configuration, so the caller supplies it.
+    /// </summary>
+    public bool? FirewallRuleCoversPublic { get; init; }
+
     // ── Feature toggles ──
     public bool SenderValidationEnabled { get; init; }
 
@@ -107,7 +114,12 @@ internal sealed record RecommendationInput
     /// this one describes the machine, so it is the single value a caller cannot derive from the
     /// document — and the only one that would otherwise make the result differ between machines.
     /// </param>
-    internal static RecommendationInput FromConfigDocument(ConfigDocument doc, bool? amsiProviderPresent = null)
+    /// <param name="firewallRuleCoversPublic">
+    /// The reading of the installer's firewall rule (<see cref="Infrastructure.Security.InstallerFirewallRule"/>).
+    /// Not read here: it needs a COM call the caller makes once, and tests stay independent of the machine.
+    /// </param>
+    internal static RecommendationInput FromConfigDocument(
+        ConfigDocument doc, bool? amsiProviderPresent = null, bool? firewallRuleCoversPublic = null)
     {
         var enabledServers = doc.Servers.Where(s => s.Enabled).ToList();
         return new RecommendationInput
@@ -132,6 +144,7 @@ internal sealed record RecommendationInput
                     .Where(s => s.Mode.Equals("StartTls", StringComparison.OrdinalIgnoreCase) && !s.RequireTls)
                     .Select(s => $"{s.Name} (port {s.Port})")
             ],
+            FirewallRuleCoversPublic = firewallRuleCoversPublic,
             SenderValidationEnabled = doc.SenderValidation.SvEnabled,
             MalwareScanMode = doc.MalwareScan.Mode,
             MalwareScanProviderPresent = amsiProviderPresent

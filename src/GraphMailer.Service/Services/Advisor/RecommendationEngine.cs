@@ -166,6 +166,25 @@ internal static class RecommendationEngine
             relevant: i => i.MalwareScanProviderPresent
                         && !i.MalwareScanMode.Equals("Off", StringComparison.OrdinalIgnoreCase)),
 
+        Entry(RecommendationIds.FirewallPublicProfile,
+            RecommendationSeverity.Medium,
+            RecommendationCategory.Security,
+            RecommendationTarget.ServersAndTls,
+            "configuration/listeners.html",
+            "Limit the Windows Firewall rule to domain and private networks",
+            i => i.FirewallRuleCoversPublic == true,
+            "The firewall rule that setup created for GraphMailer also applies while Windows classifies "
+            + "the network as public. On Listeners, under Windows Firewall, the rule can be limited to "
+            + "domain and private networks. Check the server's current network profile first: a server "
+            + "without a domain is often classified as public, and would then no longer be reachable.",
+            "The rule is bound to the program, so it opens every listener port, including a plain port 25. "
+            + "On a network Windows treats as public (an unknown network, a wrongly detected one after a "
+            + "change of switch or router) nothing but the IP filter stands between the listeners and "
+            + "everyone on that network.",
+            "The Windows Firewall rule is limited to domain and private networks.",
+            // No rule from setup (service registered by hand, rule removed): nothing to advise on.
+            relevant: i => i.FirewallRuleCoversPublic is not null),
+
         Entry(RecommendationIds.MalwareScanProvider,
             RecommendationSeverity.Medium,
             RecommendationCategory.Security,

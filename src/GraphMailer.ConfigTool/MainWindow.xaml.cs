@@ -113,6 +113,8 @@ public partial class MainWindow : Window
         try
         {
             _smtpPage = new SmtpPage(MarkDirty); _smtpPage.LoadFrom(_currentDoc);
+            _smtpPage.FirewallRuleChanged += RefreshRecommendations;
+            _smtpPage.LoadFirewallRule();
             _accessPage = new AccessControlPage(
                 MarkDirty,
                 () => { try { return _configService.Load(); } catch { return null; } },
@@ -135,7 +137,8 @@ public partial class MainWindow : Window
             // Notifications page (created further below — the callback null-checks and the
             // page's own LoadFrom value covers the window before that).
             _graphApiPage = new GraphApiPage(
-                MarkDirty, b => _suppressDirty = b, () => _notificationsPage?.CurrentSubjectPrefix);
+                MarkDirty, b => _suppressDirty = b, () => _notificationsPage?.CurrentSubjectPrefix,
+                () => _accessPage.SenderValidationOn, () => _accessPage.EnableSenderValidation());
             _graphApiPage.LoadFrom(_currentDoc);
             _queuePage = new MailQueuePage(MarkDirty); _queuePage.LoadFrom(_currentDoc);
             _monitoringPage = new MonitoringPage(MarkDirty); _monitoringPage.LoadFrom(_currentDoc);
@@ -346,7 +349,8 @@ public partial class MainWindow : Window
 
     private RecommendationSummary LoadRecommendations()
         => RecommendationEngine.Evaluate(
-            RecommendationInput.FromConfigDocument(_currentDoc),
+            RecommendationInput.FromConfigDocument(
+                _currentDoc, firewallRuleCoversPublic: _smtpPage.FirewallRule?.CoversPublic),
             _currentDoc.Recommendations.Dismissed);
 
     /// <summary>

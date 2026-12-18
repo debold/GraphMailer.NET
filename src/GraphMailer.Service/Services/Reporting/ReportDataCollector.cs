@@ -6,6 +6,7 @@ using GraphMailer.Service.Configuration;
 using GraphMailer.Service.Infrastructure;
 using GraphMailer.Service.Infrastructure.Encryption;
 using GraphMailer.Service.Infrastructure.Metrics;
+using GraphMailer.Service.Infrastructure.Security;
 using GraphMailer.Service.Infrastructure.Security.Amsi;
 using GraphMailer.Service.Services.Advisor;
 using GraphMailer.Service.Services.UpdateCheck;
@@ -459,6 +460,9 @@ internal sealed class ReportDataCollector
     /// ConfigTool's page, but in a recurring email they would be a growing block of "nothing to do
     /// here" that trains the reader to skip the box.
     /// </remarks>
+    /// <summary>Reads the installer's firewall rule. Replaceable so tests do not depend on the machine.</summary>
+    internal Func<FirewallRuleState?> FirewallRuleProbe { get; init; } = InstallerFirewallRule.Read;
+
     private IReadOnlyList<Recommendation> BuildRecommendations()
         => RecommendationEngine.Evaluate(BuildRecommendationInput(),
                                          _recommendations.CurrentValue.Dismissed).Open;
@@ -487,6 +491,7 @@ internal sealed class ReportDataCollector
             OptionalStartTlsListeners =
                 [.. enabledServers.Where(s => s.Mode.Equals("StartTls", StringComparison.OrdinalIgnoreCase) && !s.RequireTls)
                                   .Select(s => $"{s.Name} (port {s.Port})")],
+            FirewallRuleCoversPublic = FirewallRuleProbe()?.CoversPublic,
             SenderValidationEnabled = _senderValidation.CurrentValue.Enabled,
             MalwareScanMode = _malwareScan.CurrentValue.Mode.ToString(),
             MalwareScanProviderPresent = AmsiProviderRegistry.Enumerate().Count > 0,

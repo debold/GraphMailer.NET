@@ -61,6 +61,12 @@ wizard offers to **keep** or **replace** it rather than generating a new one.
 > status box on the [Graph API](../configuration/graph-api.md) page and the **Graph Permissions**
 > row on the [Status](../monitoring/status.md) page both name what is absent.
 
+After a successful run the wizard asks whether to switch on
+[sender validation](../configuration/sender-validation.md), unless it is on already. It cannot be on
+before Graph is set up, so this is the first moment it can be. With it on, GraphMailer accepts mail
+only from sender addresses that exist in your tenant; answer **No** if devices send from addresses
+without a mailbox, group or alias. The switch is saved with your next **Save**.
+
 When it finishes, the page shows the result: app name, Tenant ID, Client ID, certificate subject,
 thumbprint and expiry date.
 

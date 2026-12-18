@@ -128,6 +128,42 @@ public sealed class RecommendationEngineTests
         => IdsFor(Ideal with { MalwareScanMode = "Off", MalwareScanProviderPresent = false })
             .Should().BeEmpty();
 
+    // ── Windows Firewall ─────────────────────────────────────────────────────
+
+    [Fact]
+    public void Evaluate_FirewallRuleCoversPublicNetworks_RecommendsLimitingIt()
+        => IdsFor(Ideal with { FirewallRuleCoversPublic = true })
+            .Should().ContainSingle().Which.Should().Be(RecommendationIds.FirewallPublicProfile);
+
+    [Fact]
+    public void Evaluate_FirewallRuleLimited_IsListedAsDone()
+    {
+        var summary = RecommendationEngine.Evaluate(Ideal with { FirewallRuleCoversPublic = false });
+
+        summary.Open.Should().BeEmpty();
+        summary.Done.Select(r => r.Id).Should().Contain(RecommendationIds.FirewallPublicProfile);
+    }
+
+    [Fact]
+    public void Evaluate_NoFirewallRuleFromSetup_SaysNothingAboutIt()
+    {
+        // Service registered by hand, or the rule removed: there is nothing to limit, and
+        // "done" would claim a protection that is not there.
+        var summary = RecommendationEngine.Evaluate(Ideal with { FirewallRuleCoversPublic = null });
+
+        summary.All.Select(r => r.Id).Should().NotContain(RecommendationIds.FirewallPublicProfile);
+    }
+
+    [Fact]
+    public void FromConfigDocument_PassesTheFirewallReadingThrough()
+    {
+        var doc = new ConfigDocument();
+
+        RecommendationInput.FromConfigDocument(doc, amsiProviderPresent: true).FirewallRuleCoversPublic.Should().BeNull();
+        RecommendationInput.FromConfigDocument(doc, amsiProviderPresent: true, firewallRuleCoversPublic: true)
+            .FirewallRuleCoversPublic.Should().BeTrue();
+    }
+
     // ── Security ─────────────────────────────────────────────────────────────
 
     [Fact]
@@ -412,10 +448,13 @@ public sealed class RecommendationEngineTests
         // where none does, so no single installation can have both open.
         var withScanInAudit = RecommendationEngine.Evaluate(Ideal with { MalwareScanMode = "Audit" }).Open;
 
-        var all = unconfigured.Concat(withAlertsOff).Concat(withScanInAudit).ToList();
+        // And a fourth: the firewall rule is machine state the other inputs leave unknown.
+        var withOpenFirewallRule = RecommendationEngine.Evaluate(Ideal with { FirewallRuleCoversPublic = true }).Open;
+
+        var all = unconfigured.Concat(withAlertsOff).Concat(withScanInAudit).Concat(withOpenFirewallRule).ToList();
 
         unconfigured.Should().HaveCount(11);
-        all.Select(r => r.Id).Distinct().Should().HaveCount(13, "the catalog has thirteen rules");
+        all.Select(r => r.Id).Distinct().Should().HaveCount(14, "the catalog has fourteen rules");
         all.Should().OnlyContain(r => !string.IsNullOrWhiteSpace(r.TargetPageName));
         all.Should().OnlyContain(r => r.HelpPage.EndsWith(".html"));
         all.Should().OnlyContain(r => File.Exists(HelpSource(r.HelpPage)), "every help link must name a page in docs/help");

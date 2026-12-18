@@ -56,6 +56,49 @@
     <Launch Condition="Installed OR NET10DESKTOPCHECK = &quot;0&quot;"
             Message="[ProductName] requires the .NET Desktop Runtime 10 (x64), which is not installed on this machine. Install it from https://dotnet.microsoft.com/download/dotnet/10.0 — or run GraphMailerSetup-[ProductVersion].exe, which installs it for you." />
 
+    <!-- Network profiles of the firewall rule (1 = domain, 2 = private, 4 = public, added up).
+         A new installation gets domain + private (3). An installation that existed before keeps
+         every profile: a server without a domain is often classified as "public" and would stop
+         receiving mail after the update. "Existed before" means: an earlier version is installed,
+         or a configuration from one is still in ProgramData.
+         The value is remembered under HKLM\Software\GraphMailer\Install, so later updates
+         re-create the rule the same way; the Configuration Tool writes 3 there when the operator
+         limits the rule (InstallerFirewallRule.cs). FWPROFILES=... on the msiexec command line
+         overrides all of this. -->
+    <Property Id="FWPROFILES" Secure="yes" />
+    <Property Id="FWPROFILES_REMEMBERED">
+      <RegistrySearch Id="FwProfilesRemembered" Root="HKLM" Key="Software\GraphMailer\Install"
+                      Name="FirewallProfiles" Type="raw" Bitness="always64" />
+    </Property>
+    <Property Id="GM_PREVIOUS_INSTALL">
+      <RegistrySearch Id="PreviousInstallMarker" Root="HKLM" Key="Software\GraphMailer\Install"
+                      Name="Shortcut" Type="raw" Bitness="always64" />
+    </Property>
+    <Property Id="GM_EXISTING_CONFIG">
+      <DirectorySearch Id="ExistingConfigDir" Path="[CommonAppDataFolder]GraphMailer\config" Depth="0">
+        <FileSearch Id="ExistingConfigFile" Name="graphmailer.json" />
+      </DirectorySearch>
+    </Property>
+    <SetProperty Id="FWPROFILES" Action="SetFwProfilesRemembered" Value="[FWPROFILES_REMEMBERED]"
+                 After="AppSearch" Sequence="first"
+                 Condition="NOT FWPROFILES AND FWPROFILES_REMEMBERED" />
+    <SetProperty Id="FWPROFILES" Action="SetFwProfilesExisting" Value="2147483647"
+                 After="SetFwProfilesRemembered" Sequence="first"
+                 Condition="NOT FWPROFILES AND (GM_PREVIOUS_INSTALL OR GM_EXISTING_CONFIG OR WIX_UPGRADE_DETECTED)" />
+    <SetProperty Id="FWPROFILES" Action="SetFwProfilesNew" Value="3"
+                 After="SetFwProfilesExisting" Sequence="first"
+                 Condition="NOT FWPROFILES" />
+
+    <!-- Permissions on ProgramData\GraphMailer and on the key store, set by setup itself: as
+         SYSTEM, after the service is registered (its identity is one of the accounts allowed in)
+         and before it starts. Same code as the service runs at every start
+         (the harden switch of GraphMailer.exe, InstallationHardening.RunFromSetup). A failure does not stop
+         setup; the outcome is in ProgramData\GraphMailer\logs\setup.log. -->
+    <SetProperty Id="HardenDataDirectory" Value="&quot;[#GraphMailerExe]&quot; --harden"
+                 Before="HardenDataDirectory" Sequence="execute" />
+    <CustomAction Id="HardenDataDirectory" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+
     <Feature Id="Main" Title="GraphMailer" Level="1">
       <ComponentGroupRef Id="AppFiles" />
       <ComponentRef Id="ServiceExe" />
@@ -81,6 +124,7 @@
          shows its own save prompt and may still be detected — by design, to protect data.) -->
     <InstallExecuteSequence>
       <Custom Action="override Wix4CloseApplications_X64" Before="InstallValidate" />
+      <Custom Action="HardenDataDirectory" After="InstallServices" Condition="NOT REMOVE" />
     </InstallExecuteSequence>
   </Package>
 
@@ -147,8 +191,11 @@
                             Description="Allow inbound SMTP connections to the GraphMailer service on any configured port"
                             Program="[#GraphMailerExe]"
                             Scope="any"
-                            Profile="all"
+                            Profile="[FWPROFILES]"
                             IgnoreFailure="no" />
+      <!-- Remembered for the next update (see FWPROFILES above). -->
+      <RegistryValue Root="HKLM" Key="Software\GraphMailer\Install" Name="FirewallProfiles"
+                     Type="string" Value="[FWPROFILES]" />
     </Component>
   </Fragment>
 

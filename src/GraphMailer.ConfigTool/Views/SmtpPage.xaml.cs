@@ -8,6 +8,7 @@ using System.Windows.Media;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.Service.Infrastructure.Certificates;
 using GraphMailer.Service.Infrastructure.Config;
+using GraphMailer.Service.Infrastructure.Security;
 using GraphMailer.Service.Services.Advisor;
 
 namespace GraphMailer.ConfigTool.Views;
@@ -62,7 +63,79 @@ public partial class SmtpPage : UserControl
     {
         _openRecommendations = openRecommendations;
         RecommendationBadgeStyle.ApplyLabel(TlsListenerRecBadge, TlsListenerRecBadgeText,
-            [.. open.Where(r => r.Id == RecommendationIds.TlsListener)]);
+            [.. open.Where(r => r.Id is RecommendationIds.TlsListener or RecommendationIds.StartTlsRequired)]);
+        RecommendationBadgeStyle.ApplyLabel(FirewallRecBadge, FirewallRecBadgeText,
+            [.. open.Where(r => r.Id == RecommendationIds.FirewallPublicProfile)]);
+    }
+
+    /// <summary>
+    /// The installer's firewall rule as last read; null when there is none. The main window
+    /// feeds it to the recommendations, so the badge and this card always agree.
+    /// </summary>
+    internal FirewallRuleState? FirewallRule { get; private set; }
+
+    /// <summary>Raised after the rule was changed here, so the recommendations are evaluated again.</summary>
+    internal event Action? FirewallRuleChanged;
+
+    /// <summary>
+    /// Reads the rule off the UI thread (Windows Firewall lists every rule of the machine) and
+    /// shows it. Called once at start.
+    /// </summary>
+    internal async void LoadFirewallRule()
+    {
+        try
+        {
+            ShowFirewallRule(await Task.Run(InstallerFirewallRule.Read));
+            FirewallRuleChanged?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            ConfigToolLog.Error("SmtpPage", ex, "Reading the firewall rule failed");
+        }
+    }
+
+    private void ShowFirewallRule(FirewallRuleState? rule)
+    {
+        FirewallRule = rule;
+        FirewallSection.Visibility = rule is null ? Visibility.Collapsed : Visibility.Visible;
+        if (rule is null) return;
+
+        FirewallRuleText.Text = FirewallRuleText_For(rule);
+        FirewallRestrictButton.Visibility = rule.CoversPublic ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>The card's description for a rule state.</summary>
+    internal static string FirewallRuleText_For(FirewallRuleState rule)
+    {
+        const string name = "“" + InstallerFirewallRule.RuleName + "”";
+        if (!rule.Enabled)
+            return $"The rule {name} is switched off. Listeners are reachable only where another rule allows it.";
+        return rule.CoversPublic
+            ? $"The rule {name} lets connections to every listener in on these networks: {rule.Describe()}. "
+              + "Public covers networks Windows does not know."
+            : $"The rule {name} lets connections to every listener in on these networks: {rule.Describe()}.";
+    }
+
+    private void FirewallRestrict_Click(object sender, RoutedEventArgs e)
+    {
+        var answer = AppMessage.Show(
+            "The rule will apply to domain and private networks only.\n\n" +
+            "If Windows classifies this server's network as public, devices can no longer reach the listeners " +
+            "afterwards. Check with Get-NetConnectionProfile in PowerShell which profile is active.\n\n" +
+            "The change takes effect immediately and is kept by later updates.",
+            "Limit the firewall rule?", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+        if (answer != MessageBoxResult.OK) return;
+
+        try
+        {
+            ShowFirewallRule(InstallerFirewallRule.RestrictToDomainAndPrivate());
+            FirewallRuleChanged?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            ConfigToolLog.Error("SmtpPage", ex, "Limiting the firewall rule failed");
+            AppMessage.Show($"The firewall rule could not be changed:\n{ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void RecommendationBadge_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)

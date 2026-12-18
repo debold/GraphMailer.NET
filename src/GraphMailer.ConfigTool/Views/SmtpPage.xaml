@@ -153,6 +153,30 @@
                                     Description="Shown to clients in the SMTP greeting. Does not affect delivery.">
                         <TextBox x:Name="SmtpBanner" h:Placeholder.Text="GraphMailer" Style="{StaticResource SettingsCard.TextBox}" TextChanged="AnyField_Changed"/>
                     </c:SettingsCard>
+
+                    <!-- Shown only when setup's firewall rule exists (LoadFirewallRule). -->
+                    <StackPanel x:Name="FirewallSection" Visibility="Collapsed">
+                        <StackPanel Style="{StaticResource SectionHeader.Row}">
+                            <TextBlock Text="Windows Firewall" Style="{StaticResource Text.SectionHeader.InRow}"/>
+                            <Border x:Name="FirewallRecBadge"
+                                    Style="{StaticResource Badge.Info}"
+                                    Visibility="Collapsed"
+                                    Margin="12,0,0,0"
+                                    Cursor="Hand"
+                                    MouseLeftButtonUp="RecommendationBadge_Click"
+                                    ToolTip="Open the Recommendations page.">
+                                <TextBlock x:Name="FirewallRecBadgeText" Text="Recommendation"/>
+                            </Border>
+                        </StackPanel>
+                        <c:SettingsCard x:Name="FirewallRuleCard" Icon="{StaticResource Icon.Globe}"
+                                        Header="Rule created by setup">
+                            <c:SettingsCard.Description><TextBlock x:Name="FirewallRuleText" TextWrapping="Wrap"/></c:SettingsCard.Description>
+                            <Button x:Name="FirewallRestrictButton" Content="Limit to domain and private"
+                                    Style="{StaticResource Button.Secondary}" Visibility="Collapsed"
+                                    ToolTip="Changes the rule now, without saving. Check the server's network profile first."
+                                    Click="FirewallRestrict_Click"/>
+                        </c:SettingsCard>
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- ══ Certificate ═════════════════════════════════════════════ -->
@@ -166,7 +190,7 @@
                                 <StackPanel Orientation="Horizontal">
                                     <c:AppBarButton x:Name="CreateSmtpCertBtn" Icon="{StaticResource Icon.Add}" Label="Create self-signed"
                                                     Click="CreateSmtpCert_Click"
-                                                    ToolTip="Creates a self-signed certificate (CN=GraphMailer SMTP, RSA 2048, 10 years) in the computer store."/>
+                                                    ToolTip="Creates a self-signed certificate (CN=GraphMailer SMTP, RSA 2048, 2 years) in the computer store."/>
                                     <c:AppBarButton Icon="{StaticResource Icon.Sync}" Label="Refresh" Click="RefreshTlsCerts_Click"/>
                                 </StackPanel>
                             </Border>

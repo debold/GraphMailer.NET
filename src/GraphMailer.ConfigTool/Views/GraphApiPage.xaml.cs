@@ -28,14 +28,22 @@ public partial class GraphApiPage : UserControl
     /// Live notification subject prefix from the Notifications page, so the test mail uses the
     /// prefix currently shown there (including unsaved edits) rather than one of its own.
     /// </param>
-    public GraphApiPage(Action markDirty, Action<bool> setOwnerSuppressDirty, Func<string?>? subjectPrefix = null)
+    /// <param name="senderValidationOn">Whether sender validation is switched on right now (Senders page, unsaved edits included).</param>
+    /// <param name="enableSenderValidation">Switches it on there, as if the operator had; saved with everything else.</param>
+    public GraphApiPage(Action markDirty, Action<bool> setOwnerSuppressDirty, Func<string?>? subjectPrefix = null,
+                        Func<bool>? senderValidationOn = null, Action? enableSenderValidation = null)
     {
+        _senderValidationOn = senderValidationOn;
+        _enableSenderValidation = enableSenderValidation;
         _markDirty = markDirty;
         _setOwnerSuppressDirty = setOwnerSuppressDirty;
         _subjectPrefix = subjectPrefix;
         InitializeComponent();
         SmtpPage.LoadClientAuthCertificates(ManualCertList);
     }
+
+    private readonly Func<bool>? _senderValidationOn;
+    private readonly Action? _enableSenderValidation;
 
     private Action? _openRecommendations;
 
@@ -300,8 +308,33 @@ public partial class GraphApiPage : UserControl
             _suppressDirty = false;
             _setOwnerSuppressDirty(false);
             if (capturedResult is not null)
+            {
                 ApplySetupResult(capturedResult);
+                OfferSenderValidation();
+            }
         }, System.Windows.Threading.DispatcherPriority.ContextIdle);
+    }
+
+    /// <summary>
+    /// Sender validation needs Graph, so a new installation cannot start with it. The moment the
+    /// setup has succeeded is the first one at which it can be switched on, and the one at which
+    /// the operator is looking at this tool anyway.
+    /// </summary>
+    private void OfferSenderValidation()
+    {
+        if (_enableSenderValidation is null || _senderValidationOn?.Invoke() != false)
+            return;
+
+        var answer = AppMessage.Show(
+            "GraphMailer can now check sender addresses against your tenant.\n\n" +
+            "With sender validation on, mail is accepted only from sender addresses that exist in your " +
+            "Microsoft 365 tenant. Every other sender is refused with 550, so a device that sends from an " +
+            "address without a mailbox, group or alias would stop getting mail through.\n\n" +
+            "Switch sender validation on? It takes effect when you save, and you can change it any time " +
+            "on the Sender validation page.",
+            "Turn on sender validation?", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (answer == MessageBoxResult.Yes)
+            _enableSenderValidation();
     }
 
     private void ApplySetupResult(EntraSetupService.Result result)

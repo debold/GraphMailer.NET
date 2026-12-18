@@ -25,6 +25,7 @@ if (args.Length > 0)
         "--install" => ServiceManager.Install(),
         "--uninstall" => ServiceManager.Uninstall(),
         "--status" => ServiceManager.Status(),
+        "--harden" => InstallationHardening.RunFromSetup(),
         _ => 0
     };
 }

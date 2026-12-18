@@ -121,7 +121,16 @@ Upgrades are major upgrades: installing a newer version removes the old one auto
 
 - **Firewall**: the MSI registers an inbound exception bound to `GraphMailer.exe` (program-based,
   no fixed port) so any configured SMTP listener port is reachable without manual rules; it is
-  removed on uninstall.
+  removed on uninstall. A new installation limits it to the Domain and Private profiles; an
+  update of an existing installation (earlier version installed, or its `graphmailer.json` still in
+  ProgramData) keeps all profiles. The choice is remembered in
+  `HKLM\Software\GraphMailer\Install\FirewallProfiles` and can be forced with
+  `msiexec ... FWPROFILES=<1 domain + 2 private + 4 public>`.
+- **Permissions**: after registering the service and before starting it, setup runs
+  `GraphMailer.exe --harden` as SYSTEM. It restricts `C:\ProgramData\GraphMailer` and
+  `HKLM\SOFTWARE\GraphMailer` to SYSTEM, Administrators and the service identity and writes
+  what it did to `logs\setup.log`. A failure does not stop setup; the service checks again at
+  every start.
 - **Launch on finish**: an interactive bootstrapper install shows a "Launch" button that starts
   the ConfigTool (`LaunchTarget`); suppressed under `/quiet` and `/passive`.
 - **Service account**: `LocalSystem`. It can read the registry Data Protection key ring

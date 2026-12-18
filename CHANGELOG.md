@@ -33,6 +33,17 @@
   total and 50 per IP address by default, both adjustable from 0 (off) to 10000 and applied without
   a restart. A connection over the limit gets `421 4.7.0 Too many connections, try again later`.
   Raise the per-address value if many applications send through one address.
+- **Firewall rule of new installations limited to domain and private networks.** Until now setup
+  opened the rule for every network profile, public included. An updated installation keeps its
+  rule as it is, so that no server becomes unreachable; **Listeners** shows which networks the rule
+  covers and offers **Limit to domain and private**, and the Recommendations page suggests it.
+  `FWPROFILES` on the `msiexec` command line sets the profiles for unattended installations.
+- **Setup sets the permissions itself.** The data folder and the key store are restricted during
+  installation, before the service starts for the first time, and no longer only at its first
+  start. The result is written to `logs\setup.log`.
+- **The Entra setup offers sender validation.** After a successful run the wizard asks whether to
+  switch sender validation on, the first moment at which that is possible on a new installation.
+  Nothing changes without a Yes.
 - **STARTTLS can be required.** A STARTTLS listener can refuse mail until the client has upgraded
   to TLS (`530 5.7.0 Must issue a STARTTLS command first`). New installations require it on port 587. After an
   update every listener keeps the behaviour it had: only listeners that already required

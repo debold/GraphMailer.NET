@@ -38,6 +38,50 @@ internal static class InstallationHardening
     }
 
     /// <summary>
+    /// <c>GraphMailer.exe --harden</c>: what setup runs, as SYSTEM, after it registered the
+    /// service and before it starts it. The data directory and the key ring then carry their
+    /// permissions before the service writes its first file, and they are set by an account that
+    /// may set them whatever account the service itself runs under. The outcome goes to
+    /// <c>logs\setup.log</c>. Returns 1 when something could not be set; setup carries on
+    /// regardless, because the service checks again at every start.
+    /// </summary>
+    internal static int RunFromSetup()
+    {
+        var lines = new List<string>();
+        var failed = false;
+        Run((severity, message) =>
+        {
+            failed |= severity == HardeningSeverity.Error;
+            lines.Add($"{DateTime.Now:yyyy-MM-dd HH:mm:ss} [{SetupLevel(severity)}] {message}");
+        });
+
+        if (lines.Count == 0)
+            lines.Add($"{DateTime.Now:yyyy-MM-dd HH:mm:ss} [INF] [Hardening] Permissions checked by setup; nothing had to be changed.");
+
+        foreach (var line in lines)
+            Console.WriteLine(line);
+
+        try
+        {
+            Directory.CreateDirectory(AppPaths.LogsDir);
+            File.AppendAllLines(Path.Combine(AppPaths.LogsDir, "setup.log"), lines);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The console output above is all there is then; setup's own log captures it.
+        }
+
+        return failed ? 1 : 0;
+    }
+
+    private static string SetupLevel(HardeningSeverity severity) => severity switch
+    {
+        HardeningSeverity.Error => "ERR",
+        HardeningSeverity.Warning => "WRN",
+        _ => "INF",
+    };
+
+    /// <summary>
     /// Warns when a folder the service uses outside its data directory is open to ordinary
     /// users. Such a folder is never changed: it may be a share or a volume with permissions
     /// somebody chose on purpose.

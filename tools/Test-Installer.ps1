@@ -270,7 +270,26 @@ function Test-InstalledState([string] $version) {
 
     Check 'Start-menu shortcut: ConfigTool' (Test-Path (Join-Path $ShortcutDir 'GraphMailer Configuration.lnk'))
     Check 'Start-menu shortcut: help' (Test-Path (Join-Path $ShortcutDir 'GraphMailer Help.lnk'))
-    Check 'firewall rule registered' ([bool](Get-NetFirewallRule -DisplayName 'GraphMailer SMTP Relay' -ErrorAction SilentlyContinue))
+    $rule = Get-NetFirewallRule -DisplayName 'GraphMailer SMTP Relay' -ErrorAction SilentlyContinue | Select-Object -First 1
+    Check 'firewall rule registered' ([bool]$rule)
+    if ($rule) {
+        # A new installation is limited to domain and private networks; an update keeps what the
+        # previous version had (every profile), so no existing server becomes unreachable.
+        $profiles = [string]$rule.Profile
+        if ($PreviousSetup) {
+            Check 'firewall rule keeps every profile after an update' ($profiles -eq 'Any' -or $profiles -match 'Public') "profile $profiles"
+        } else {
+            Check 'firewall rule of a new installation excludes public networks' ($profiles -notmatch 'Public' -and $profiles -ne 'Any' -and $profiles -match 'Domain' -and $profiles -match 'Private') "profile $profiles"
+        }
+    }
+
+    # Setup restricts the data folder and the key store itself, before the service starts.
+    Check 'setup wrote logs\setup.log' (Test-Path (Join-Path $DataDir 'logs\setup.log'))
+    $broad = 'S-1-5-32-545', 'S-1-5-11', 'S-1-1-0'   # Users, Authenticated Users, Everyone
+    $dirSids = @((Get-Acl $DataDir).Access | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value })
+    Check 'data folder is not accessible to ordinary users' (-not ($dirSids | Where-Object { $_ -in $broad })) "ACL $($dirSids -join ', ')"
+    $keySids = @((Get-Acl 'HKLM:\SOFTWARE\GraphMailer').Access | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value })
+    Check 'key store is not accessible to ordinary users' (-not ($keySids | Where-Object { $_ -in $broad })) "ACL $($keySids -join ', ')"
 }
 
 function Test-FirstRun {

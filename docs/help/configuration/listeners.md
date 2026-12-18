@@ -150,6 +150,29 @@ them, the log says so at the *Information* level, with the commands the client s
 > `250` for that message. Look for its sender and time in the log: a `Session ended` line with a
 > `reason=` and no `Queued` line before it means the message never reached GraphMailer.
 
+## Windows Firewall
+
+Setup creates one inbound rule, **GraphMailer SMTP Relay**. It is bound to the service program and
+not to a port, so every listener you add is reachable without another rule.
+
+- A **new installation** limits the rule to networks Windows classifies as *Domain* or *Private*.
+- An installation **updated from an earlier version** keeps the rule for all networks, including
+  *Public*, so that a server without a domain, which Windows often classifies as public, stays
+  reachable. The [Recommendations](../monitoring/recommendations.md) page then suggests limiting it.
+
+The card **Rule created by setup** shows the networks the rule applies to. **Limit to domain and
+private** changes it at once, without saving, and later updates keep it that way.
+
+> [!WARNING]
+> Check the active network profile before you limit the rule: `Get-NetConnectionProfile` in
+> PowerShell. If it says *Public*, devices can no longer reach GraphMailer afterwards. Either
+> correct the profile (`Set-NetConnectionProfile -NetworkCategory Private`) or leave the rule as
+> it is.
+
+The section is not shown when the rule does not exist, for example when the service was registered
+without setup. To choose the profiles during an unattended installation, pass `FWPROFILES` to
+`msiexec` (1 = domain, 2 = private, 4 = public, added up; `FWPROFILES=7` for all three).
+
 ## Related
 
 - [Certificate](certificate.md) — the TLS certificate the encrypted listeners present
