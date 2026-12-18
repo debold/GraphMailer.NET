@@ -72,7 +72,13 @@ try
     // Restrict the data directory and the key ring before anything is read from them: both are
     // created at run time and would otherwise stay readable — and the folders writable — for
     // every local user. Repairs installations made by earlier versions on their first start.
-    InstallationHardening.Run(LogHardening);
+    // Reported twice: now, for startup-*.log, and again after Build() for the main log.
+    var startupNotices = new StartupNotices();
+    InstallationHardening.Run((severity, message) =>
+    {
+        LogHardening(severity, message);
+        startupNotices.Add(severity, message);
+    });
 
     // Build a protector early – config must be decrypted before full DI is ready.
     // Uses the same Registry key ring as the protector registered below in DI.
@@ -119,10 +125,13 @@ try
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .ToList();
     if (ignoredLogSettings.Count > 0)
-        Log.Warning(
-            "[GraphMailer] graphmailer.json contains Serilog settings that are no longer read from it and were ignored: {Settings}. " +
-            "Only Serilog:MinimumLevel is taken from that file; log sinks are fixed.",
-            string.Join(", ", ignoredLogSettings));
+    {
+        var notice =
+            "[GraphMailer] graphmailer.json contains Serilog settings that are no longer read from it and were ignored: " +
+            $"{string.Join(", ", ignoredLogSettings)}. Only Serilog:MinimumLevel is taken from that file; log sinks are fixed.";
+        LogHardening(HardeningSeverity.Warning, notice);
+        startupNotices.Add(HardeningSeverity.Warning, notice);
+    }
 
     builder.Services.AddWindowsService(options =>
     {
@@ -307,6 +316,9 @@ try
     // console-only). Version is derived from the assembly — no manual upkeep.
     Log.Information("[GraphMailer] GraphMailer service {Version} ({InformationalVersion}) starting on {Machine}",
         BuildInfo.FileVersion, BuildInfo.InformationalVersion, Environment.MachineName);
+
+    // What was found before the configured logger existed, repeated where an operator reads.
+    startupNotices.Replay(LogHardening);
 
     // The scanner reports its own state from its constructor — the providers it found, or a loud
     // error when none is registered. Resolved here rather than left to the first SMTP session, so

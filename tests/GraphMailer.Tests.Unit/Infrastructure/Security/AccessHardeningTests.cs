@@ -234,6 +234,22 @@ public sealed class AccessHardeningTests : IDisposable
     }
 
     [Fact]
+    public void FindBroadAccess_FolderOpenToAllApplicationPackagesOnly_IsReported()
+    {
+        var packages = new SecurityIdentifier("S-1-15-2-1");
+        var folder = Directory.CreateDirectory(Path.Combine(_scratch, "packages-only"));
+        var security = new DirectorySecurity();
+        security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        security.AddAccessRule(new FileSystemAccessRule(Me, FileSystemRights.FullControl,
+            InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+        security.AddAccessRule(new FileSystemAccessRule(packages, FileSystemRights.ReadAndExecute,
+            InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+        folder.SetAccessControl(security);
+
+        AccessHardening.FindBroadAccess(folder.FullName).Should().ContainSingle();
+    }
+
+    [Fact]
     public void BuildDirectorySecurity_Production_GrantsSystemAndAdministratorsFullAndTheServiceModify()
     {
         var service = new SecurityIdentifier("S-1-5-80-1-2-3-4-5");

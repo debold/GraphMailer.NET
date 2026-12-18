@@ -13,6 +13,7 @@
   update; nothing has to be configured, and mail folders or backup folders outside the data folder
   are left untouched (the log warns if such a folder is readable by ordinary users). Files and
   folders in the data folder that were created by an ordinary user are listed in the log once.
+  What was changed is written to the main log as well as to the startup log.
 - **Logging destinations can no longer be set in `graphmailer.json`.** Only the log level is read
   from that file; where the service writes its logs is fixed by the installation. Ignored entries
   are named in the log at start.

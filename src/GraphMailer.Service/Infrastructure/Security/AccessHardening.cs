@@ -79,6 +79,11 @@ internal static class AccessHardening
         new(WellKnownSidType.AuthenticatedUserSid, null),
         new(WellKnownSidType.WorldSid, null),
         new(WellKnownSidType.InteractiveSid, null),
+        new(WellKnownSidType.AnonymousSid, null),
+        // Every packaged (Store, sandboxed) app of every user; Windows grants these on many
+        // system locations, the registry among them.
+        new("S-1-15-2-1"),  // ALL APPLICATION PACKAGES
+        new("S-1-15-2-2"),  // ALL RESTRICTED APPLICATION PACKAGES
     ];
 
     /// <summary>
