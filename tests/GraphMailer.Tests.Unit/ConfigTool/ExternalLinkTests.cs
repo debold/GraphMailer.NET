@@ -55,7 +55,7 @@ public sealed class ExternalLinkTests
     }
 
     [Theory]
-    [InlineData("https://example.com/?a=1,2")]                // comma: explorer would split it
+    [InlineData("https://example.com/?a=1,2")]                 // comma: explorer would split it
     [InlineData("https://example.com/\" /select,C:\\Windows")] // quote: would end the argument
     [InlineData("ms-settings:windowsupdate")]                  // other schemes are not passed on
     [InlineData("file.html")]                                  // relative path
