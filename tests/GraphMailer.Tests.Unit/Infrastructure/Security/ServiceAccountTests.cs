@@ -27,9 +27,10 @@ public sealed class ServiceAccountTests
         => ServiceAccount.Classify(objectName).ToString().Should().Be(expected);
 
     [Fact]
-    public void ConfigArguments_VirtualAccount_PassesAnEmptyPassword()
+    public void ConfigArguments_VirtualAccount_PassesNoPassword()
+        // An empty password= makes ChangeServiceConfig fail with 1057 for a virtual account.
         => ServiceAccount.ConfigArguments(ServiceAccountKind.Virtual)
-            .Should().Be("config \"GraphMailer\" obj= \"NT SERVICE\\GraphMailer\" password= \"\"");
+            .Should().Be("config \"GraphMailer\" obj= \"NT SERVICE\\GraphMailer\"");
 
     [Fact]
     public void ConfigArguments_LocalSystem_NeedsNoPassword()

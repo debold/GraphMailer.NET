@@ -72,12 +72,13 @@ internal static class ServiceAccount
 
     /// <summary>
     /// Arguments for <c>sc.exe</c> that register the service under <paramref name="kind"/>. A
-    /// virtual account has no password; <c>sc</c> still wants the parameter, empty.
+    /// virtual account has no password, and none may be passed: with <c>password= ""</c> Windows
+    /// refuses the change with error 1057 (seen on Windows 11), without it the change succeeds.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">Only LocalSystem and the virtual account can be set.</exception>
     internal static string ConfigArguments(ServiceAccountKind kind) => kind switch
     {
-        ServiceAccountKind.Virtual => $"config \"{ServiceName}\" obj= \"{VirtualAccountName}\" password= \"\"",
+        ServiceAccountKind.Virtual => $"config \"{ServiceName}\" obj= \"{VirtualAccountName}\"",
         ServiceAccountKind.LocalSystem => $"config \"{ServiceName}\" obj= {LocalSystemName}",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "The service can only be switched to LocalSystem or to its own account."),
     };

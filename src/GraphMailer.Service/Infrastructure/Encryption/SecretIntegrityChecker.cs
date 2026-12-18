@@ -115,7 +115,7 @@ internal static class SecretIntegrityChecker
                         }
                     }
                 }
-                else if (s.Length > 0 && IsSecretKey(key))
+                else if (s.Length > 0 && IsSecretKey(key) && !IsStoredUserPasswordHash(path, s))
                 {
                     // A secret-bearing key holding something that is not ENC[...]. Accepted by
                     // the runtime (plaintext is allowed while a value is first being set up),
@@ -129,4 +129,18 @@ internal static class SecretIntegrityChecker
 
     private static bool IsSecretKey(string key)
         => SecretKeyNames.Contains(key, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// SMTP user passwords are stored as a PBKDF2 hash since config schema 16, not as ENC[...]:
+    /// a hash cannot be read back, so it is not plaintext. Only for <c>Users[n].Password</c> —
+    /// the Graph client secret and the backup password must stay decryptable, and a hash there
+    /// would be a broken value, not a protected one.
+    /// </summary>
+    private static bool IsStoredUserPasswordHash(string path, string value)
+        => UserPasswordPath.IsMatch(path) && Security.PasswordHash.IsHash(value);
+
+    private static readonly System.Text.RegularExpressions.Regex UserPasswordPath =
+        new(@"^Users\[\d+\]\.Password$",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase |
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 }

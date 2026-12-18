@@ -38,6 +38,28 @@ public sealed class PlaintextSecretDetectionTests
     }
 
     [Fact]
+    public void UserPasswordHash_IsNotReported()
+    {
+        // Since schema 16 user passwords are PBKDF2 hashes: not readable, so not plaintext.
+        var hash = GraphMailer.Service.Infrastructure.Security.PasswordHash.Create("hunter2", 1_000);
+        var json = $$"""{ "Users": [ { "Username": "alice", "Password": "{{hash}}" } ] }""";
+
+        SecretIntegrityChecker.FindPlaintextSecrets(json).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void HashShapedValue_OutsideUserPasswords_IsStillReported()
+    {
+        // The backup password and the client secret must stay decryptable; a hash there is a
+        // broken value, and still not an encrypted one.
+        var hash = GraphMailer.Service.Infrastructure.Security.PasswordHash.Create("archive-pw", 1_000);
+        var json = $$"""{ "Backup": { "Password": "{{hash}}" }, "GraphApi": { "ClientSecret": "{{hash}}" } }""";
+
+        SecretIntegrityChecker.FindPlaintextSecrets(json)
+            .Should().Equal("Backup.Password", "GraphApi.ClientSecret");
+    }
+
+    [Fact]
     public void BackupPassword_InPlaintext_IsReported()
         => SecretIntegrityChecker.FindPlaintextSecrets("""{ "Backup": { "Password": "archive-pw" } }""")
             .Should().Equal("Backup.Password");
