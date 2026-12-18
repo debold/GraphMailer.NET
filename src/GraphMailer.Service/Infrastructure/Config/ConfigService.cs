@@ -313,6 +313,8 @@ internal sealed class ConfigService
             ClientCertificateThumbprint = Str(s, "ClientCertificateThumbprint"),
             ClientCertificateSubjectName = Str(s, "ClientCertificateSubjectName"),
             ClientCertificateIssuer = Str(s, "ClientCertificateIssuer"),
+            MailAccessScopedInExchange = s["MailAccessScopedInExchange"] is JsonValue scoped
+                && scoped.TryGetValue<bool>(out var isScoped) && isScoped,
         };
     }
 
@@ -437,6 +439,7 @@ internal sealed class ConfigService
         o["ClientCertificateThumbprint"] = s.ClientCertificateThumbprint;
         o["ClientCertificateSubjectName"] = s.ClientCertificateSubjectName;
         o["ClientCertificateIssuer"] = s.ClientCertificateIssuer;
+        o["MailAccessScopedInExchange"] = s.MailAccessScopedInExchange;
     }
 
     private static void WriteSmtp(JsonObject root, ConfigDocument.SmtpSection s)
@@ -479,7 +482,7 @@ internal sealed class ConfigService
         o["FailedEmailRetentionDays"] = s.FailedEmailRetentionDays;
     }
 
-    private void WriteAccess(JsonObject root, ConfigDocument.AccessSection s)
+    private static void WriteAccess(JsonObject root, ConfigDocument.AccessSection s)
     {
         root["IpWhitelist"] = ToJsonArray(s.IpWhitelist);
         root["IpWhitelistComments"] = ToJsonDict(s.IpWhitelistComments);
@@ -498,7 +501,7 @@ internal sealed class ConfigService
                 ["Enabled"] = u.Enabled,
                 ["Username"] = u.Username,
                 ["DisplayName"] = u.DisplayName,
-                ["Password"] = Encrypt(u.Password),
+                ["Password"] = HashUserPassword(u.Password),
                 ["CaptureNextPassword"] = u.CaptureNextPassword,
                 // Only meaningful while capture is on; otherwise the key is written as null.
                 ["CaptureExpiresAt"] = u.CaptureNextPassword && u.CaptureExpiresAt is { } expires
@@ -1172,6 +1175,17 @@ internal sealed class ConfigService
         }
 
         return raw; // plaintext – acceptable during initial setup; encrypted on next Save
+    }
+
+    /// <summary>
+    /// What is written for an SMTP user's password: its hash. A value that already is one (read
+    /// from the file and not changed since) is written back as it is; anything else is a password
+    /// just entered or captured, or one left over in an older format, and is hashed now.
+    /// </summary>
+    private static JsonNode? HashUserPassword(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return null;
+        return JsonValue.Create(Security.PasswordHash.IsHash(value) ? value : Security.PasswordHash.Create(value));
     }
 
     /// <summary>

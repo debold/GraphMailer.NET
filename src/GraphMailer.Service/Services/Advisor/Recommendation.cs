@@ -27,6 +27,8 @@ internal enum RecommendationTarget
     Notifications,
     BackupAndRestore,
     MalwareScan,
+    /// <summary>The Status page, which holds the controls for the Windows service itself.</summary>
+    ServiceStatus,
 }
 
 /// <summary>
@@ -41,6 +43,7 @@ internal static class RecommendationIds
     internal const string TlsListener = "tls-listener";
     internal const string StartTlsRequired = "starttls-required";
     internal const string FirewallPublicProfile = "firewall-public-profile";
+    internal const string ServiceAccount = "service-account";
     internal const string SenderValidation = "sender-validation";
     internal const string ConfigBackup = "config-backup";
     internal const string Ndr = "ndr";
@@ -138,6 +141,7 @@ internal sealed record Recommendation(
         RecommendationTarget.Notifications => "Notifications",
         RecommendationTarget.BackupAndRestore => "Backup & Restore",
         RecommendationTarget.MalwareScan => "Malware Scan",
+        RecommendationTarget.ServiceStatus => "Status",
         _ => Target.ToString(),
     };
 }

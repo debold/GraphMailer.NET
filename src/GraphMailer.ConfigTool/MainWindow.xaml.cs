@@ -13,6 +13,7 @@ using GraphMailer.Service.Infrastructure;
 using GraphMailer.Service.Infrastructure.Backup;
 using GraphMailer.Service.Infrastructure.Config;
 using GraphMailer.Service.Infrastructure.Encryption;
+using GraphMailer.Service.Infrastructure.Security;
 using GraphMailer.Service.Services.Advisor;
 using GraphMailer.Service.Services.UpdateCheck;
 
@@ -84,7 +85,7 @@ public partial class MainWindow : Window
         _backupService = new ConfigBackupService(configProtector, configPath);
 
         // Migrate the config schema before loading (backs up the original; no-op when current).
-        var migration = ConfigMigrator.MigrateFile(configPath);
+        var migration = ConfigMigrator.MigrateFile(configPath, protector: configProtector);
         if (migration.Incompatible)
             AppMessage.Show(
                 $"This configuration was written by a newer version of GraphMailer (schema v{migration.From}; this tool supports v{ConfigSchema.Current}).\n\n" +
@@ -138,7 +139,8 @@ public partial class MainWindow : Window
             // page's own LoadFrom value covers the window before that).
             _graphApiPage = new GraphApiPage(
                 MarkDirty, b => _suppressDirty = b, () => _notificationsPage?.CurrentSubjectPrefix,
-                () => _accessPage.SenderValidationOn, () => _accessPage.EnableSenderValidation());
+                () => _accessPage.SenderValidationOn, () => _accessPage.EnableSenderValidation(),
+                () => _accessPage.AcceptMailboxlessSendersOn);
             _graphApiPage.LoadFrom(_currentDoc);
             _queuePage = new MailQueuePage(MarkDirty); _queuePage.LoadFrom(_currentDoc);
             _monitoringPage = new MonitoringPage(MarkDirty); _monitoringPage.LoadFrom(_currentDoc);
@@ -174,7 +176,7 @@ public partial class MainWindow : Window
         StartConfigWatcher(AppPaths.ConfigFilePath);
 
         // Start on Status page
-        NavigateTo(NavStatus, "Status", "monitoring/status.html", () => _statusPage ??= new StatusPage());
+        NavigateTo(NavStatus, "Status", "monitoring/status.html", () => _statusPage ??= CreateStatusPage());
     }
 
     // On screens smaller than the designed window size (low-resolution consoles, RDP
@@ -347,10 +349,18 @@ public partial class MainWindow : Window
         (RecommendationTarget.MalwareScan, NavMalwareScanRecBadge, NavMalwareScanRecBadgeText),
     ];
 
+    private StatusPage CreateStatusPage()
+    {
+        var page = new StatusPage(() => _currentDoc);
+        page.ServiceAccountChanged += RefreshRecommendations;
+        return page;
+    }
+
     private RecommendationSummary LoadRecommendations()
         => RecommendationEngine.Evaluate(
             RecommendationInput.FromConfigDocument(
-                _currentDoc, firewallRuleCoversPublic: _smtpPage.FirewallRule?.CoversPublic),
+                _currentDoc, firewallRuleCoversPublic: _smtpPage.FirewallRule?.CoversPublic,
+                serviceAccount: ServiceAccount.Read()),
             _currentDoc.Recommendations.Dismissed);
 
     /// <summary>
@@ -542,7 +552,7 @@ public partial class MainWindow : Window
     private void UpdateBadge_Click(object s, MouseButtonEventArgs e) => NavAbout_Click(s, e);
 
     private void NavStatus_Click(object s, RoutedEventArgs e)
-        => NavigateTo(NavStatus, "Status", "monitoring/status.html", () => _statusPage ??= new StatusPage());
+        => NavigateTo(NavStatus, "Status", "monitoring/status.html", () => _statusPage ??= CreateStatusPage());
 
     private void NavRecommendations_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavRecommendations, "Recommendations", "monitoring/recommendations.html",

@@ -1,3 +1,5 @@
+using GraphMailer.Service.Infrastructure.Security;
+
 namespace GraphMailer.Service.Services.Advisor;
 
 /// <summary>
@@ -184,6 +186,24 @@ internal static class RecommendationEngine
             "The Windows Firewall rule is limited to domain and private networks.",
             // No rule from setup (service registered by hand, rule removed): nothing to advise on.
             relevant: i => i.FirewallRuleCoversPublic is not null),
+
+        Entry(RecommendationIds.ServiceAccount,
+            RecommendationSeverity.Low,
+            RecommendationCategory.Security,
+            RecommendationTarget.ServiceStatus,
+            "configuration/service-account.html",
+            "Run the service under its own account",
+            i => i.ServiceAccount == ServiceAccountKind.LocalSystem,
+            "The service runs as LocalSystem, the account with full control over this server. On Status, "
+            + "under Service account, it can be switched to its own account, which may only reach "
+            + "GraphMailer's data, keys and certificates. The switch checks first what the service needs "
+            + "and goes back by itself when the service does not start.",
+            "A flaw in the handling of a received message would then give an attacker the rights of the "
+            + "service. As LocalSystem that is the whole server; under its own account it is GraphMailer's "
+            + "own data.",
+            "The service runs under its own account.",
+            // Not registered, or an account an administrator chose by hand: nothing to advise on.
+            relevant: i => i.ServiceAccount is ServiceAccountKind.LocalSystem or ServiceAccountKind.Virtual),
 
         Entry(RecommendationIds.MalwareScanProvider,
             RecommendationSeverity.Medium,

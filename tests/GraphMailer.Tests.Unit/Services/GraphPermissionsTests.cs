@@ -151,4 +151,26 @@ public sealed class GraphPermissionsTests
 
         names.Should().Be("Mail.Send, Domain.Read.All");
     }
+
+    // ── Mail permissions assigned in Exchange Online ─────────────────────────
+
+    [Fact]
+    public void Required_MailAccessScopedInExchange_DoesNotAskEntraForTheMailPermissions()
+    {
+        var required = GraphPermissions.Required(
+            new SenderValidationOptions { Enabled = true }, mailAccessScopedInExchange: true);
+
+        required.Should().NotContain(GraphPermissions.MailSend).And.NotContain(GraphPermissions.MailReadWrite);
+        required.Should().Contain(GraphPermissions.UserReadAll).And.Contain(GraphPermissions.DomainReadAll);
+    }
+
+    [Fact]
+    public void Missing_MailAccessScopedInExchange_TokenWithoutMailRoles_IsComplete()
+        => GraphPermissions.Missing([], new SenderValidationOptions { Enabled = false }, mailAccessScopedInExchange: true)
+            .Should().BeEmpty();
+
+    [Fact]
+    public void Missing_NotScoped_TokenWithoutMailRoles_ReportsBoth()
+        => GraphPermissions.Missing([], new SenderValidationOptions { Enabled = false })
+            .Should().Equal(GraphPermissions.MailSend, GraphPermissions.MailReadWrite);
 }

@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.ConfigTool.Services;
+using GraphMailer.Service.Services;
 
 namespace GraphMailer.ConfigTool.Views;
 
@@ -156,9 +157,13 @@ public partial class EntraSetupProgressWindow : ContentDialogWindow
 
     // ── Constructor ───────────────────────────────────────────────────────────
 
-    public EntraSetupProgressWindow(string appName)
+    private readonly IReadOnlyList<GraphAppRole> _roles;
+
+    /// <param name="roles">The Graph permissions to grant; null grants every one GraphMailer can use.</param>
+    internal EntraSetupProgressWindow(string appName, IReadOnlyList<GraphAppRole>? roles = null)
     {
         _appName = appName;
+        _roles = roles ?? GraphPermissions.All;
         InitializeComponent();
         SubtitleText.Text =
             "Sign in with an account that holds Application Administrator " +
@@ -182,7 +187,7 @@ public partial class EntraSetupProgressWindow : ContentDialogWindow
         try
         {
             SetupResult = await EntraSetupService.RunAsync(
-                _appName, Report, OnLoginUrl, OnCertDecision, _cts.Token);
+                _appName, _roles, Report, OnLoginUrl, OnCertDecision, _cts.Token);
 
             ShowResult("Completed successfully.", isError: false);
         }

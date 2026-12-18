@@ -89,6 +89,24 @@
                  After="SetFwProfilesExisting" Sequence="first"
                  Condition="NOT FWPROFILES" />
 
+    <!-- The account of the Windows service. Setup registers it as LocalSystem; the ConfigTool
+         can switch it to the service's own account (NT SERVICE\GraphMailer, Status page). An
+         update registers the service again, so it reads what is registered now and keeps the
+         service's own account when that is what was chosen. Any other account, set by hand in
+         services.msc, cannot be kept (setup does not know its password) and becomes
+         LocalSystem again. SERVICEACCOUNT on the command line overrides this. -->
+    <Property Id="SERVICEACCOUNT" Secure="yes" />
+    <Property Id="GM_SERVICE_OBJECTNAME">
+      <RegistrySearch Id="ServiceObjectName" Root="HKLM" Key="SYSTEM\CurrentControlSet\Services\GraphMailer"
+                      Name="ObjectName" Type="raw" />
+    </Property>
+    <SetProperty Id="SERVICEACCOUNT" Action="SetServiceAccountKept" Value="NT SERVICE\GraphMailer"
+                 After="AppSearch" Sequence="first"
+                 Condition="NOT SERVICEACCOUNT AND GM_SERVICE_OBJECTNAME ~= &quot;NT SERVICE\GraphMailer&quot;" />
+    <SetProperty Id="SERVICEACCOUNT" Action="SetServiceAccountDefault" Value="LocalSystem"
+                 After="SetServiceAccountKept" Sequence="first"
+                 Condition="NOT SERVICEACCOUNT" />
+
     <!-- Permissions on ProgramData\GraphMailer and on the key store, set by setup itself: as
          SYSTEM, after the service is registered (its identity is one of the accounts allowed in)
          and before it starts. Same code as the service runs at every start
@@ -161,7 +179,7 @@
                       Type="ownProcess"
                       Start="auto"
                       ErrorControl="normal"
-                      Account="LocalSystem"
+                      Account="[SERVICEACCOUNT]"
                       Vital="yes" />
 
       <!-- Recovery actions: restart the service 60 s after a crash (up to three

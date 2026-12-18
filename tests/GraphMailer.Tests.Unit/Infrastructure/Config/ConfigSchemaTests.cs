@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using FluentAssertions;
 using GraphMailer.Service.Infrastructure.Config;
+using GraphMailer.Service.Infrastructure.Security;
 
 namespace GraphMailer.Tests.Unit.Infrastructure.Config;
 
@@ -710,19 +711,123 @@ public sealed class ConfigMigratorTests : IDisposable
 
         ConfigSchema.Migrate(root).Should().BeTrue();
 
-        ConfigSchema.ReadVersion(root).Should().Be(15);
+        ConfigSchema.ReadVersion(root).Should().Be(ConfigSchema.Current);
         root["Smtp"]!.AsObject().ContainsKey("MaxConnections").Should().BeFalse(
             "the connection limits are additive: the defaults apply without a key");
     }
 
     [Fact]
-    public void Migrate_V15_IsNotMigratedAgain()
+    public void Migrate_Current_IsNotMigratedAgain()
     {
         var root = JsonNode.Parse("""
-            { "SchemaVersion": 15, "Servers": [ { "Port": 587, "Mode": "StartTls", "AuthMode": "Required" } ] }
+            { "SchemaVersion": 16, "Servers": [ { "Port": 587, "Mode": "StartTls", "AuthMode": "Required" } ] }
             """)!.AsObject();
 
         ConfigSchema.Migrate(root).Should().BeFalse();
         root["Servers"]![0]!.AsObject().ContainsKey("RequireTls").Should().BeFalse();
+    }
+
+    // ── v16: SMTP passwords as hashes ────────────────────────────────────────
+
+    private static readonly Microsoft.AspNetCore.DataProtection.IDataProtector Protector =
+        new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider().CreateProtector("test");
+
+    private static string Enc(string plain)
+        => "ENC[" + Microsoft.AspNetCore.DataProtection.DataProtectionCommonExtensions.Protect(Protector, plain) + "]";
+
+    private static JsonObject V15WithUsers(params string?[] passwords)
+    {
+        var users = new JsonArray();
+        for (var i = 0; i < passwords.Length; i++)
+            users.Add(new JsonObject { ["Username"] = $"user{i}", ["Password"] = passwords[i] });
+        return new JsonObject { ["SchemaVersion"] = 15, ["Users"] = users };
+    }
+
+    private static string? PasswordOf(JsonObject root, int index)
+        => root["Users"]![index]!["Password"]?.GetValue<string>();
+
+    [Fact]
+    public void MigrateTo16_EncryptedPassword_BecomesAHashOfTheSamePassword()
+    {
+        var root = V15WithUsers(Enc("device-pw-1"));
+
+        ConfigSchema.Migrate(root, Protector).Should().BeTrue();
+
+        var stored = PasswordOf(root, 0);
+        stored.Should().StartWith(PasswordHash.Prefix);
+        PasswordHash.Verify("device-pw-1", stored).Should().BeTrue("the device keeps signing in with the password it has");
+        ConfigSchema.ReadVersion(root).Should().Be(16);
+    }
+
+    [Fact]
+    public void MigrateTo16_PasswordTypedIntoTheFile_IsHashedToo()
+    {
+        var root = V15WithUsers("typed-by-hand");
+
+        ConfigSchema.Migrate(root, Protector);
+
+        PasswordHash.Verify("typed-by-hand", PasswordOf(root, 0)).Should().BeTrue();
+    }
+
+    [Fact]
+    public void MigrateTo16_PasswordThatCannotBeDecrypted_IsLeftAsItIs()
+    {
+        // Key ring from another machine: it did not work before, and it must stay visible as
+        // "cannot be decrypted" instead of turning into a hash of nothing.
+        var root = V15WithUsers("ENC[not-a-real-payload]", Enc("fine"));
+
+        ConfigSchema.Migrate(root, Protector);
+
+        PasswordOf(root, 0).Should().Be("ENC[not-a-real-payload]");
+        PasswordHash.Verify("fine", PasswordOf(root, 1)).Should().BeTrue();
+    }
+
+    [Fact]
+    public void MigrateTo16_WithoutAKeyRing_LeavesEncryptedPasswordsForTheNextSave()
+    {
+        var encrypted = Enc("later");
+        var root = V15WithUsers(encrypted);
+
+        ConfigSchema.Migrate(root).Should().BeTrue();
+
+        PasswordOf(root, 0).Should().Be(encrypted);
+        ConfigSchema.ReadVersion(root).Should().Be(16);
+    }
+
+    [Fact]
+    public void MigrateTo16_UserWithoutPassword_AndAlreadyHashedOne_AreUntouched()
+    {
+        var hash = PasswordHash.Create("already", 1000);
+        var root = V15WithUsers(null, "", hash);
+
+        ConfigSchema.Migrate(root, Protector);
+
+        PasswordOf(root, 0).Should().BeNull();
+        PasswordOf(root, 1).Should().Be("");
+        PasswordOf(root, 2).Should().Be(hash);
+    }
+
+    [Fact]
+    public void MigrateFile_V15WithEncryptedPassword_KeepsTheOldValueInTheBackupOnly()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "gm-cfg16-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var file = Path.Combine(dir, "graphmailer.json");
+            var encrypted = Enc("device-pw-2");
+            File.WriteAllText(file, V15WithUsers(encrypted).ToJsonString());
+
+            var result = ConfigMigrator.MigrateFile(file, protector: Protector);
+
+            result.Migrated.Should().BeTrue();
+            result.To.Should().Be(16);
+            File.ReadAllText(file).Should().NotContain("ENC[").And.Contain(PasswordHash.Prefix);
+            File.ReadAllText(result.BackupPath!).Should().Contain(encrypted, "the backup is the way back to an older version");
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
     }
 }

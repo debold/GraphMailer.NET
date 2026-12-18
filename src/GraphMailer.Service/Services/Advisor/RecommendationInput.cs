@@ -45,6 +45,12 @@ internal sealed record RecommendationInput
     /// </summary>
     public bool? FirewallRuleCoversPublic { get; init; }
 
+    /// <summary>
+    /// The account the Windows service is registered under. Unknown when the service is not
+    /// registered. Describes the machine, not the configuration, so the caller supplies it.
+    /// </summary>
+    public Infrastructure.Security.ServiceAccountKind ServiceAccount { get; init; }
+
     // ── Feature toggles ──
     public bool SenderValidationEnabled { get; init; }
 
@@ -119,7 +125,8 @@ internal sealed record RecommendationInput
     /// Not read here: it needs a COM call the caller makes once, and tests stay independent of the machine.
     /// </param>
     internal static RecommendationInput FromConfigDocument(
-        ConfigDocument doc, bool? amsiProviderPresent = null, bool? firewallRuleCoversPublic = null)
+        ConfigDocument doc, bool? amsiProviderPresent = null, bool? firewallRuleCoversPublic = null,
+        Infrastructure.Security.ServiceAccountKind serviceAccount = Infrastructure.Security.ServiceAccountKind.Unknown)
     {
         var enabledServers = doc.Servers.Where(s => s.Enabled).ToList();
         return new RecommendationInput
@@ -145,6 +152,7 @@ internal sealed record RecommendationInput
                     .Select(s => $"{s.Name} (port {s.Port})")
             ],
             FirewallRuleCoversPublic = firewallRuleCoversPublic,
+            ServiceAccount = serviceAccount,
             SenderValidationEnabled = doc.SenderValidation.SvEnabled,
             MalwareScanMode = doc.MalwareScan.Mode,
             MalwareScanProviderPresent = amsiProviderPresent

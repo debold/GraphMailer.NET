@@ -21,6 +21,7 @@ public sealed class RecommendationTargetPageNameTests
         [RecommendationTarget.Notifications] = "Notifications",
         [RecommendationTarget.BackupAndRestore] = "Backup & Restore",
         [RecommendationTarget.MalwareScan] = "Malware Scan",
+        [RecommendationTarget.ServiceStatus] = "Status",
     };
 
     [Fact]

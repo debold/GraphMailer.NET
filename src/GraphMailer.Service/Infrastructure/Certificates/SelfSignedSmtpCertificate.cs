@@ -66,6 +66,11 @@ internal static class SelfSignedSmtpCertificate
         using var publicOnly = X509CertificateLoader.LoadCertificate(persistent.RawData); // strips private key
         rootStore.Add(publicOnly);
 
+        // A service running under its own account may only use keys it was granted by name.
+        // Without this a certificate renewed in the ConfigTool would be one the service cannot use.
+        if (Security.AccessHardening.TryResolveServiceSid() is { } serviceSid)
+            Security.ServiceAccountReadiness.EnsureKeyAccess("TLS certificate", persistent, serviceSid);
+
         return persistent.GetNameInfo(X509NameType.SimpleName, false);
     }
 

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using GraphMailer.Service.Infrastructure.Config;
+using GraphMailer.Service.Infrastructure.Security;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace GraphMailer.Tests.Unit.Infrastructure.Config;
@@ -465,6 +466,18 @@ public sealed class ConfigServiceTests : IDisposable
     }
 
     [Fact]
+    public void Save_MailAccessScopedInExchange_SurvivesARoundTrip_AndDefaultsToOff()
+    {
+        _sut.Save(new ConfigDocument());
+        _sut.Load().GraphApi.MailAccessScopedInExchange.Should().BeFalse();
+
+        _sut.Save(new ConfigDocument { GraphApi = new() { TenantId = "t1", MailAccessScopedInExchange = true } });
+
+        ParseSaved()["GraphApi"]!["MailAccessScopedInExchange"]!.GetValue<bool>().Should().BeTrue();
+        _sut.Load().GraphApi.MailAccessScopedInExchange.Should().BeTrue();
+    }
+
+    [Fact]
     public void Save_AfterSave_FileExistsReturnsTrue()
     {
         _sut.Save(new ConfigDocument());
@@ -513,7 +526,7 @@ public sealed class ConfigServiceTests : IDisposable
     }
 
     [Fact]
-    public void Save_UserPassword_EncryptedAsEncBlob()
+    public void Save_UserPassword_WrittenAsHash()
     {
         var doc = new ConfigDocument
         {
@@ -526,8 +539,38 @@ public sealed class ConfigServiceTests : IDisposable
         _sut.Save(doc);
 
         var saved = ParseSaved()["Users"]![0]!["Password"]!.GetValue<string>();
-        saved.Should().StartWith("ENC[").And.EndWith("]");
-        _protector.Unprotect(saved[4..^1]).Should().Be("pass123");
+        saved.Should().StartWith(PasswordHash.Prefix).And.NotContain("pass123");
+        PasswordHash.Verify("pass123", saved).Should().BeTrue();
+        PasswordHash.Verify("pass124", saved).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Load_HashedUserPassword_IsHandedOnAsItIs()
+    {
+        var hash = PasswordHash.Create("hunter2", 1000);
+        WriteJson($$"""
+        { "Users": [ { "Username": "bob", "Password": "{{hash}}" } ] }
+        """);
+
+        var doc = _sut.Load();
+
+        doc.Access.Users[0].Password.Should().Be(hash);
+        doc.DecryptionFailures.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Save_PasswordStillEncryptedInTheFile_IsHashedOnTheNextSave()
+    {
+        // What the schema migration leaves behind when it ran without the key ring.
+        var cipher = _protector.Protect("old-secret");
+        WriteJson($$"""
+        { "Users": [ { "Username": "bob", "Password": "ENC[{{cipher}}]" } ] }
+        """);
+
+        _sut.Save(_sut.Load());
+
+        var saved = ParseSaved()["Users"]![0]!["Password"]!.GetValue<string>();
+        PasswordHash.Verify("old-secret", saved).Should().BeTrue();
     }
 
     [Fact]
@@ -681,7 +724,7 @@ public sealed class ConfigServiceTests : IDisposable
         doc.Access.IpWhitelist.Should().ContainSingle("10.0.0.1");
         doc.Access.AllowedSenders.Should().ContainSingle("sender@corp.com");
         doc.Access.Users[0].Username.Should().Be("user1");
-        doc.Access.Users[0].Password.Should().Be("pw");
+        PasswordHash.Verify("pw", doc.Access.Users[0].Password).Should().BeTrue();
         doc.Access.Users[0].FromRestrictions.Should().ContainSingle("user1@corp.com");
     }
 
@@ -812,7 +855,7 @@ public sealed class ConfigServiceTests : IDisposable
     }
 
     [Fact]
-    public void RoundTrip_EncryptedUserPassword_StableOverMultipleSaveCycles()
+    public void RoundTrip_UserPassword_HashedOnceAndThenLeftAlone()
     {
         var doc = new ConfigDocument
         {
@@ -824,11 +867,13 @@ public sealed class ConfigServiceTests : IDisposable
         _sut.Save(doc);
 
         var loaded = _sut.Load();
-        loaded.Access.Users[0].Password.Should().Be("safe-pass");
+        var hash = loaded.Access.Users[0].Password;
+        PasswordHash.Verify("safe-pass", hash).Should().BeTrue();
 
+        // A password that was not touched is written back as it is: a new salt at every save
+        // would make each save look like a password change.
         _sut.Save(loaded);
-        var loaded2 = _sut.Load();
-        loaded2.Access.Users[0].Password.Should().Be("safe-pass");
+        _sut.Load().Access.Users[0].Password.Should().Be(hash);
     }
 
     [Fact]

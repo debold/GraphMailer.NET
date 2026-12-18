@@ -98,7 +98,7 @@ try
 
     // Migrate the config schema up to the version this build understands BEFORE it is read.
     // Backs up the original; no-op when already current. Newer-than-build is used as-is.
-    var configMigration = GraphMailer.Service.Infrastructure.Config.ConfigMigrator.MigrateFile(userConfigPath);
+    var configMigration = GraphMailer.Service.Infrastructure.Config.ConfigMigrator.MigrateFile(userConfigPath, protector: configProtector);
     if (configMigration.Incompatible)
         Log.Error("[GraphMailer] graphmailer.json schema v{Found} is newer than this build (v{Supported}) — used as-is; upgrade the service",
             configMigration.From, GraphMailer.Service.Infrastructure.Config.ConfigSchema.Current);

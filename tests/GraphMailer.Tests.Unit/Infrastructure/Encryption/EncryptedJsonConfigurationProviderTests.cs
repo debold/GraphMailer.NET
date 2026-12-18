@@ -39,6 +39,24 @@ public sealed class EncryptedJsonConfigurationProviderTests : IDisposable
     private string Enc(string plaintext) => $"ENC[{_protector.Protect(plaintext)}]";
 
     // =========================================================================
+    // Hashed SMTP passwords
+    // =========================================================================
+
+    [Fact]
+    public void HashedUserPassword_ReachesTheServiceUnchanged()
+    {
+        // A hash is not ENC[...]: the provider must hand it on as it is, for AuthHandler to check.
+        var hash = GraphMailer.Service.Infrastructure.Security.PasswordHash.Create("device-pw", 1000);
+        var path = WriteConfig($$"""
+        { "Users": [ { "Username": "scanner", "Password": "{{hash}}" } ] }
+        """);
+
+        var config = Load(path, _protector);
+
+        config["Users:0:Password"].Should().Be(hash);
+    }
+
+    // =========================================================================
     // Decryption
     // =========================================================================
 

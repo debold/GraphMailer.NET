@@ -60,6 +60,12 @@
                                 Click="BtnUninstall_Click"/>
                     </StackPanel>
                 </c:SettingsCard>
+                <c:SettingsCard x:Name="ServiceAccountCard" Icon="{StaticResource Icon.ShieldCheck}"
+                                Header="Service account" Visibility="Collapsed">
+                    <c:SettingsCard.Description><TextBlock x:Name="ServiceAccountText" TextWrapping="Wrap"/></c:SettingsCard.Description>
+                    <Button x:Name="BtnServiceAccount" Content="Use its own account…" Style="{StaticResource Button.Secondary}"
+                            Click="BtnServiceAccount_Click"/>
+                </c:SettingsCard>
                 <c:InfoBar x:Name="SvcFeedback" IsOpen="False" IsClosable="True" Margin="0,4,0,0"/>
 
                 <!-- ── System health: area tiles, a card per problem, passed checks folded ── -->

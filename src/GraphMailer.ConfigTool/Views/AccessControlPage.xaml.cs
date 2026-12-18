@@ -214,6 +214,9 @@ public partial class AccessControlPage : UserControl
     /// </summary>
     internal void EnableSenderValidation() => SvEnabled.IsChecked = true;
 
+    /// <summary>Whether groups and public folders are accepted as senders, unsaved edits included.</summary>
+    internal bool AcceptMailboxlessSendersOn => SvAcceptMailboxless.IsChecked == true;
+
     internal void ClearUndecryptableMarkers()
     {
         foreach (var u in _users) u.PasswordUndecryptable = false;
@@ -526,7 +529,7 @@ public partial class AccessControlPage : UserControl
             // Capture completed: flag cleared + password present in file
             if (!fresh.CaptureNextPassword && !string.IsNullOrEmpty(fresh.Password))
             {
-                row.NewPassword = fresh.Password;   // already ENC[...] from file
+                row.NewPassword = fresh.Password;   // the stored hash, as read from the file
                 row.CaptureNextPassword = false;
                 anyMerged = true;
             }

@@ -133,8 +133,10 @@ Upgrades are major upgrades: installing a newer version removes the old one auto
   every start.
 - **Launch on finish**: an interactive bootstrapper install shows a "Launch" button that starts
   the ConfigTool (`LaunchTarget`); suppressed under `/quiet` and `/passive`.
-- **Service account**: `LocalSystem`. It can read the registry Data Protection key ring
-  (`HKLM\SOFTWARE\GraphMailer\DataProtection`) and bind the SMTP ports.
+- **Service account**: `LocalSystem` on a new installation (`ServiceInstall/@Account` is
+  `[SERVICEACCOUNT]`). An update reads `ObjectName` of the registered service and keeps
+  `NT SERVICE\GraphMailer` when the ConfigTool switched the service to its own account; any other
+  account becomes `LocalSystem` again. `SERVICEACCOUNT=` on the command line overrides both.
 - **Service recovery**: the MSI configures restart-on-failure (`util:ServiceConfig` — restart
   60 s after a crash, up to three times, failure counter resets daily), matching the sc.exe
   failure actions set by the CLI install (`GraphMailer.exe --install`).

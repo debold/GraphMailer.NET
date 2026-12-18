@@ -20,6 +20,7 @@ using GraphMailer.Service.Infrastructure.Config;
 using GraphMailer.Service.Infrastructure.Encryption;
 using GraphMailer.Service.Infrastructure.Metrics;
 using GraphMailer.Service.Services;
+using GraphMailer.Service.Infrastructure.Security;
 using static GraphMailer.ConfigTool.Helpers.ServiceControl;
 
 namespace GraphMailer.ConfigTool.Views;
@@ -32,8 +33,18 @@ public partial class StatusPage : UserControl
     private readonly DispatcherTimer _timer;
     private bool _loadInProgress;
 
-    public StatusPage()
+    private readonly Func<ConfigDocument>? _currentConfig;
+
+    /// <summary>Raised after the service account was changed, so the recommendations can follow.</summary>
+    internal event Action? ServiceAccountChanged;
+
+    /// <param name="currentConfig">
+    /// The configuration as last loaded or saved; the service account check reads from it which
+    /// certificates and folders the service uses.
+    /// </param>
+    internal StatusPage(Func<ConfigDocument>? currentConfig = null)
     {
+        _currentConfig = currentConfig;
         InitializeComponent();
         LoadData();
 
@@ -260,6 +271,105 @@ public partial class StatusPage : UserControl
         BtnRestart.IsEnabled = running;
         BtnInstall.IsEnabled = !exists;
         BtnUninstall.IsEnabled = exists;
+        UpdateServiceAccount(exists);
+    }
+
+    // ── Service account ──────────────────────────────────────────────────
+
+    private bool _accountSwitchRunning;
+
+    private void UpdateServiceAccount(bool serviceExists)
+    {
+        if (_accountSwitchRunning) return;
+
+        var objectName = ServiceAccount.ReadObjectName();
+        var kind = ServiceAccount.Classify(objectName);
+        ServiceAccountCard.Visibility = serviceExists && kind != ServiceAccountKind.Unknown
+            ? Visibility.Visible : Visibility.Collapsed;
+
+        ServiceAccountText.Text = kind switch
+        {
+            ServiceAccountKind.LocalSystem =>
+                "The service runs as LocalSystem, the account with full control over this server. " +
+                "Under its own account it may only reach GraphMailer's data, keys and certificates.",
+            ServiceAccountKind.Virtual =>
+                $"The service runs under its own account ({ServiceAccount.VirtualAccountName}), which may only reach " +
+                "GraphMailer's data, keys and certificates.",
+            _ => $"The service runs as {objectName}. This account was set outside GraphMailer and is left as it is.",
+        };
+        BtnServiceAccount.Content = kind == ServiceAccountKind.Virtual ? "Back to LocalSystem\u2026" : "Use its own account\u2026";
+        BtnServiceAccount.Visibility = kind is ServiceAccountKind.LocalSystem or ServiceAccountKind.Virtual
+            ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void BtnServiceAccount_Click(object sender, RoutedEventArgs e)
+    {
+        var previous = ServiceAccount.Read();
+        if (previous is not (ServiceAccountKind.LocalSystem or ServiceAccountKind.Virtual)) return;
+        var target = previous == ServiceAccountKind.Virtual ? ServiceAccountKind.LocalSystem : ServiceAccountKind.Virtual;
+
+        try
+        {
+            _accountSwitchRunning = true;
+            SetSvcButtons(false);
+            BtnServiceAccount.IsEnabled = false;
+
+            string question;
+            if (target == ServiceAccountKind.Virtual)
+            {
+                ShowFeedback("Checking what the service needs\u2026");
+                var doc = _currentConfig?.Invoke() ?? new ConfigDocument();
+                var items = await Task.Run(() => ServiceAccountReadiness.Prepare(doc));
+                var report = ServiceAccountReadiness.Format(items);
+                ConfigToolLog.Info("ServiceAccount", "Readiness: " + report.Replace(Environment.NewLine, " | "));
+                ShowFeedback(string.Empty);
+
+                if (!ServiceAccountReadiness.CanSwitch(items))
+                {
+                    AppMessage.Show(
+                        "The service cannot run under its own account yet:\n\n" + report +
+                        "\n\nNothing was changed about the service.",
+                        "Service account", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                question =
+                    "The service will be stopped, set to run as " + ServiceAccount.VirtualAccountName + " and started again. " +
+                    "Mail reception is interrupted for about half a minute.\n\n" + report +
+                    "\n\nIf the service does not start under the new account, it is set back to LocalSystem automatically.";
+            }
+            else
+            {
+                question =
+                    "The service will be stopped, set to run as LocalSystem and started again. " +
+                    "Mail reception is interrupted for about half a minute.\n\n" +
+                    "LocalSystem has full control over this server.";
+            }
+
+            if (AppMessage.Show(question, "Change the service account?", MessageBoxButton.OKCancel, MessageBoxImage.Warning)
+                != MessageBoxResult.OK)
+                return;
+
+            ShowFeedback("Changing the service account\u2026");
+            var result = await Task.Run(() => ServiceAccountSwitch.Run(new ScServiceAccountBackend(), target, previous));
+            ConfigToolLog.Info("ServiceAccount",
+                $"Switch {previous} \u2192 {target}: succeeded={result.Succeeded}, reverted={result.Reverted}, running={result.RunningAgain}");
+            ShowFeedback(
+                result.Succeeded ? result.Message : result.Message + " See logs\\configtool-*.log for the details.",
+                isError: !result.Succeeded);
+        }
+        catch (Exception ex)
+        {
+            ConfigToolLog.Error("StatusPage", ex, "Changing the service account failed");
+            ShowFeedback($"Unexpected error: {ex.Message}", true);
+        }
+        finally
+        {
+            _accountSwitchRunning = false;
+            BtnServiceAccount.IsEnabled = true;
+            UpdateServiceStatus();
+            ServiceAccountChanged?.Invoke();
+        }
     }
 
     private static string PollForState(string successState, string failState, int seconds)
@@ -1044,7 +1154,7 @@ public partial class StatusPage : UserControl
                     Enabled = doc.SenderValidation.SvEnabled,
                     AcceptMailboxlessSenders = doc.SenderValidation.SvAcceptMailboxless,
                 },
-                CancellationToken.None);
+                CancellationToken.None, g.MailAccessScopedInExchange);
 
             return result.State switch
             {

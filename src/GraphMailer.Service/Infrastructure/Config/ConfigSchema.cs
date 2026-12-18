@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging;
 
 namespace GraphMailer.Service.Infrastructure.Config;
@@ -9,7 +10,8 @@ namespace GraphMailer.Service.Infrastructure.Config;
 /// Versioned, forward-only migration of <c>graphmailer.json</c>. The file carries a top-level
 /// <c>"SchemaVersion"</c>; an upgraded binary migrates an older file up to <see cref="Current"/>
 /// (rename / move / drop keys) before it is read. Migrations operate on the raw JSON structure
-/// only, so encrypted <c>ENC[…]</c> values are never touched.
+/// only and leave encrypted <c>ENC[…]</c> values alone, with one exception: v16 replaces the
+/// SMTP users' encrypted passwords by hashes and needs the key ring for that.
 ///
 /// To add a schema change: bump <see cref="Current"/>, add a <c>MigrateToN</c> step + its call
 /// in <see cref="Migrate"/>, and add tests. Never change the config shape silently.
@@ -17,7 +19,7 @@ namespace GraphMailer.Service.Infrastructure.Config;
 internal static class ConfigSchema
 {
     /// <summary>Config schema version understood by this build.</summary>
-    internal const int Current = 15;
+    internal const int Current = 16;
 
     internal const string VersionKey = "SchemaVersion";
 
@@ -30,7 +32,11 @@ internal static class ConfigSchema
     /// Returns <see langword="true"/> when the file content changed. No-op when already at (or above)
     /// the current version — callers detect "newer than this build" via <see cref="ReadVersion"/>.
     /// </summary>
-    internal static bool Migrate(JsonObject root)
+    /// <param name="protector">
+    /// The configuration's data protector. Only v16 uses it; without one, encrypted SMTP
+    /// passwords stay as they are and are converted the next time the configuration is saved.
+    /// </param>
+    internal static bool Migrate(JsonObject root, IDataProtector? protector = null)
     {
         var from = ReadVersion(root);
         if (from >= Current) return false;
@@ -50,7 +56,8 @@ internal static class ConfigSchema
         if (from < 13) MigrateTo13(root);
         if (from < 14) MigrateTo14(root);
         if (from < 15) MigrateTo15(root);
-        // if (from < 16) MigrateTo16(root);   // future steps go here, in order
+        if (from < 16) MigrateTo16(root, protector);
+        // if (from < 17) MigrateTo17(root);   // future steps go here, in order
 
         root[VersionKey] = Current;
         return true;
@@ -327,6 +334,52 @@ internal static class ConfigSchema
     private static string? ReadString(JsonObject o, string key)
         => o[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
 
+    /// <summary>
+    /// v15 → v16: SMTP user passwords are stored as a salted hash
+    /// (<see cref="Security.PasswordHash"/>) instead of <c>ENC[…]</c>. Each stored password is
+    /// decrypted once and replaced by its hash, so every device keeps signing in with the password
+    /// it has and nobody has to enter one again.
+    /// <para>
+    /// A value that cannot be decrypted (key ring from another machine) is left as it is: it did
+    /// not work before either, and the ConfigTool keeps flagging it. A password typed into the
+    /// file by hand is hashed as well. The backup the migrator takes beforehand still holds the
+    /// encrypted values; it is the way back to an older version, which cannot read hashes.
+    /// </para>
+    /// </summary>
+    private static void MigrateTo16(JsonObject root, IDataProtector? protector)
+    {
+        if (root["Users"] is not JsonArray users) return;
+
+        foreach (var item in users)
+        {
+            if (item is not JsonObject user) continue;
+            var stored = ReadString(user, "Password");
+            if (string.IsNullOrEmpty(stored) || Security.PasswordHash.IsHash(stored))
+                continue;
+
+            string? password;
+            if (stored.StartsWith("ENC[", StringComparison.Ordinal) && stored.EndsWith(']'))
+            {
+                if (protector is null) continue;
+                try
+                {
+                    password = protector.Unprotect(stored[4..^1]);
+                }
+                catch (System.Security.Cryptography.CryptographicException)
+                {
+                    continue;
+                }
+            }
+            else
+            {
+                password = stored;
+            }
+
+            if (!string.IsNullOrEmpty(password))
+                user["Password"] = Security.PasswordHash.Create(password);
+        }
+    }
+
     private static bool IsExplicitlyDisabled(JsonObject types, string key)
         => (types[key] as JsonObject)?["Enabled"] is JsonValue v
            && v.TryGetValue<bool>(out var enabled)
@@ -382,7 +435,8 @@ internal static class ConfigMigrator
     }
 
     /// <summary>Migrates the file if its schema version is below <see cref="ConfigSchema.Current"/>.</summary>
-    public static ConfigMigrationResult MigrateFile(string path, ILogger? logger = null)
+    /// <param name="protector">The configuration's data protector, see <see cref="ConfigSchema.Migrate"/>.</param>
+    public static ConfigMigrationResult MigrateFile(string path, ILogger? logger = null, IDataProtector? protector = null)
     {
         if (!File.Exists(path))
             return new(false, ConfigSchema.Current, ConfigSchema.Current, null, false);
@@ -429,7 +483,7 @@ internal static class ConfigMigrator
             return new(false, from, ConfigSchema.Current, null, false);
         }
 
-        ConfigSchema.Migrate(root);
+        ConfigSchema.Migrate(root, protector);
 
         AtomicFile.WriteAllText(path, root.ToJsonString(WriteOptions), Encoding.UTF8);
 

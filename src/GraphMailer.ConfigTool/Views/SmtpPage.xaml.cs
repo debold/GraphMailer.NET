@@ -116,7 +116,7 @@ public partial class SmtpPage : UserControl
             : $"The rule {name} lets connections to every listener in on these networks: {rule.Describe()}.";
     }
 
-    private void FirewallRestrict_Click(object sender, RoutedEventArgs e)
+    private async void FirewallRestrict_Click(object sender, RoutedEventArgs e)
     {
         var answer = AppMessage.Show(
             "The rule will apply to domain and private networks only.\n\n" +
@@ -128,13 +128,19 @@ public partial class SmtpPage : UserControl
 
         try
         {
-            ShowFirewallRule(InstallerFirewallRule.RestrictToDomainAndPrivate());
+            // Off the UI thread: Windows walks every firewall rule of the machine, about a second.
+            FirewallRestrictButton.IsEnabled = false;
+            ShowFirewallRule(await Task.Run(InstallerFirewallRule.RestrictToDomainAndPrivate));
             FirewallRuleChanged?.Invoke();
         }
         catch (Exception ex)
         {
             ConfigToolLog.Error("SmtpPage", ex, "Limiting the firewall rule failed");
             AppMessage.Show($"The firewall rule could not be changed:\n{ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            FirewallRestrictButton.IsEnabled = true;
         }
     }
 

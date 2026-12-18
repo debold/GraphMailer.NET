@@ -69,7 +69,66 @@ public sealed class AuthHandlerTests : IDisposable
     }
 
     // -------------------------------------------------------------------------
-    // ENC[...] encrypted password
+    // Hashed password (what the service and the ConfigTool store)
+    // -------------------------------------------------------------------------
+
+    [Fact]
+    public void ValidateUser_HashedPassword_RightPassword_ReturnsTrue()
+    {
+        var sut = BuildSut([new UserEntry { Username = "bob", Password = PasswordHash.Create("s3cr3t", 1000) }]);
+
+        sut.ValidateUser("bob", "s3cr3t", out var capture, out var reason).Should().BeTrue();
+        capture.Should().BeFalse();
+        reason.Should().BeNull();
+    }
+
+    [Fact]
+    public void ValidateUser_HashedPassword_WrongPassword_ReturnsFalse()
+    {
+        var sut = BuildSut([new UserEntry { Username = "bob", Password = PasswordHash.Create("s3cr3t", 1000) }]);
+
+        sut.ValidateUser("bob", "s3cr3T", out _, out var reason).Should().BeFalse();
+        reason.Should().Be("wrong password");
+    }
+
+    [Fact]
+    public void ValidateUser_HashedPassword_TheHashItselfIsNotAPassword()
+    {
+        // Whoever reads the configuration must not be able to sign in with what is in it.
+        var hash = PasswordHash.Create("s3cr3t", 1000);
+        var sut = BuildSut([new UserEntry { Username = "bob", Password = hash }]);
+
+        sut.ValidateUser("bob", hash, out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public void ValidateUser_HashedPassword_RecognisedAgain_StillRejectsADifferentOne()
+    {
+        // The second sign-in with the same password takes the short way; a different password
+        // must never ride on that.
+        var sut = BuildSut([new UserEntry { Username = "bob", Password = PasswordHash.Create("s3cr3t", 1000) }]);
+
+        sut.ValidateUser("bob", "s3cr3t", out _).Should().BeTrue();
+        sut.ValidateUser("bob", "s3cr3t", out _).Should().BeTrue();
+        sut.ValidateUser("bob", "other", out _).Should().BeFalse();
+        sut.ValidateUser("bob", "s3cr3t", out _).Should().BeTrue();
+    }
+
+    [Fact]
+    public void ValidateUser_PasswordChanged_TheOldOneNoLongerWorks()
+    {
+        var users = new List<UserEntry> { new() { Username = "bob", Password = PasswordHash.Create("old-pw", 1000) } };
+        var sut = BuildSut(users);
+        sut.ValidateUser("bob", "old-pw", out _).Should().BeTrue();
+
+        users[0] = new UserEntry { Username = "bob", Password = PasswordHash.Create("new-pw", 1000) };
+
+        sut.ValidateUser("bob", "old-pw", out _).Should().BeFalse("the remembered sign-in belongs to the old stored value");
+        sut.ValidateUser("bob", "new-pw", out _).Should().BeTrue();
+    }
+
+    // -------------------------------------------------------------------------
+    // ENC[...] encrypted password (format up to 1.7)
     // -------------------------------------------------------------------------
 
     [Fact]

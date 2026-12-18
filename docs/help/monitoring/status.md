@@ -30,6 +30,7 @@ to manage it:
 |---|---|
 | Start / Stop / Restart | Control the running Windows service. |
 | Install / Uninstall | Register or remove the GraphMailer Windows service. |
+| Use its own account… / Back to LocalSystem… | Change the Windows account the service runs under. See [Service account](../configuration/service-account.md). |
 
 > [!TIP]
 > Use **Restart** here after changing any restart-required setting (SMTP listeners, TLS certificate,

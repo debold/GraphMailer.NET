@@ -83,7 +83,7 @@ folders from the [Messages](../monitoring/messages.md) page.
 
 > [!TIP]
 > Moving the mail directory to a dedicated drive can help on a busy relay. Remember it requires a
-> restart, and the service account (LocalSystem) must be able to write to the new location.
+> restart, and the [service account](service-account.md) must be able to write to the new location.
 
 ## Archiving & Cleanup
 

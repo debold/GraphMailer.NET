@@ -49,7 +49,7 @@ internal static class SetupSteps
         "Generate self-signed certificate",
         "Create app registration",
         "Create service principal",
-        "Grant Graph permissions (Mail.Send, Mail.ReadWrite, User/Group/Domain.Read.All)",
+        "Grant the Graph permissions this configuration needs",
         "Apply configuration",
     ];
 }
@@ -89,8 +89,8 @@ internal static class EntraSetupService
 
     // The roles themselves — ids, names and the reason each one is needed — live in
     // GraphPermissions, shared with the Graph monitor that alerts on gaps and the Graph API page
-    // that shows them. The wizard grants the full set regardless of configuration.
-    private static readonly IReadOnlyList<GraphAppRole> RequiredAppRoles = GraphPermissions.All;
+    // that shows them. The wizard grants what the configuration needs (passed to RunAsync) and
+    // never takes anything away from a registration that already has more.
 
     internal const int SignInTimeoutMinutes = 3;
     internal const int CertExpiryWarningDays = 30;
@@ -117,6 +117,7 @@ internal static class EntraSetupService
 
     internal static async Task<Result> RunAsync(
         string appDisplayName,
+        IReadOnlyList<GraphAppRole> requiredAppRoles,
         StepReporter report,
         Action<Uri>? onLoginUrl,
         CertReplaceDecider? certDecider,
@@ -297,7 +298,7 @@ internal static class EntraSetupService
         report(SetupSteps.GrantPermission, SetupStepState.Running);
 
         var grantedRoles = await GetGrantedRoleIdsAsync(http, spId, ct);
-        var missingRoles = RequiredAppRoles.Where(r => !grantedRoles.Contains(r.RoleId)).ToList();
+        var missingRoles = requiredAppRoles.Where(r => !grantedRoles.Contains(r.RoleId)).ToList();
 
         if (missingRoles.Count == 0)
         {

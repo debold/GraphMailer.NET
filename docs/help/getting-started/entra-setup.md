@@ -36,8 +36,11 @@ The wizard then performs these steps and shows the progress of each:
    in the Windows certificate store (`LocalMachine\My`).
 4. **Create the app registration** in your tenant.
 5. **Create the service principal** for that app.
-6. **Grant the Graph permissions** — `Mail.Send`, `Mail.ReadWrite`, `User.Read.All`,
-   `Group.Read.All`, `Domain.Read.All` (with admin consent).
+6. **Grant the Graph permissions this configuration needs** (with admin consent): `Mail.Send` and
+   `Mail.ReadWrite` always; `User.Read.All` and `Domain.Read.All` only with sender validation;
+   `Group.Read.All` only when groups and public folders are accepted as senders. Before signing
+   in, the wizard asks whether to switch sender validation on. A registration that already has
+   more keeps it: the wizard never removes a permission.
 7. **Apply the configuration** — Tenant ID, Client ID and certificate are written to the service
    config for you.
 
@@ -61,9 +64,10 @@ wizard offers to **keep** or **replace** it rather than generating a new one.
 > status box on the [Graph API](../configuration/graph-api.md) page and the **Graph Permissions**
 > row on the [Status](../monitoring/status.md) page both name what is absent.
 
-After a successful run the wizard asks whether to switch on
+Before it signs in, the wizard asks whether to switch on
 [sender validation](../configuration/sender-validation.md), unless it is on already. It cannot be on
-before Graph is set up, so this is the first moment it can be. With it on, GraphMailer accepts mail
+before Graph is set up, so this is the first moment it can be, and the answer decides whether the
+app is given the right to read users and domains of your tenant at all. With it on, GraphMailer accepts mail
 only from sender addresses that exist in your tenant; answer **No** if devices send from addresses
 without a mailbox, group or alias. The switch is saved with your next **Save**.
 
@@ -85,8 +89,9 @@ thumbprint and expiry date.
 > [!CAUTION]
 > By default these permissions apply to **every mailbox in the tenant** — the app could send as
 > any user. This is standard for Graph application permissions. To limit GraphMailer to only the
-> mailboxes it should use, ask your Exchange administrator to apply an **Application Access Policy**
-> in Exchange Online (`New-ApplicationAccessPolicy`). This is strongly recommended for production.
+> mailboxes it sends from, use **Limit the app to the sending mailboxes** on the
+> [Graph API](../configuration/graph-api.md#limit-the-app-to-the-sending-mailboxes) page. This is
+> strongly recommended for production.
 
 ## Option B — Manual configuration
 

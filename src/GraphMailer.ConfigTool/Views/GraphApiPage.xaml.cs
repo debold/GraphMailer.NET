@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.ConfigTool.Services;
 using GraphMailer.Service.Configuration;
+using GraphMailer.Service.Infrastructure;
 using GraphMailer.Service.Infrastructure.Config;
 using GraphMailer.Service.Services;
 using GraphMailer.Service.Services.Advisor;
@@ -31,8 +32,10 @@ public partial class GraphApiPage : UserControl
     /// <param name="senderValidationOn">Whether sender validation is switched on right now (Senders page, unsaved edits included).</param>
     /// <param name="enableSenderValidation">Switches it on there, as if the operator had; saved with everything else.</param>
     public GraphApiPage(Action markDirty, Action<bool> setOwnerSuppressDirty, Func<string?>? subjectPrefix = null,
-                        Func<bool>? senderValidationOn = null, Action? enableSenderValidation = null)
+                        Func<bool>? senderValidationOn = null, Action? enableSenderValidation = null,
+                        Func<bool>? acceptMailboxlessSendersOn = null)
     {
+        _acceptMailboxlessSendersOn = acceptMailboxlessSendersOn;
         _senderValidationOn = senderValidationOn;
         _enableSenderValidation = enableSenderValidation;
         _markDirty = markDirty;
@@ -44,6 +47,7 @@ public partial class GraphApiPage : UserControl
 
     private readonly Func<bool>? _senderValidationOn;
     private readonly Action? _enableSenderValidation;
+    private readonly Func<bool>? _acceptMailboxlessSendersOn;
 
     private Action? _openRecommendations;
 
@@ -65,6 +69,7 @@ public partial class GraphApiPage : UserControl
         var g = doc.GraphApi;
         TenantId.Text = g.TenantId ?? string.Empty;
         ClientId.Text = g.ClientId ?? string.Empty;
+        MailAccessScoped.IsChecked = g.MailAccessScopedInExchange;
 
         bool useCert = !string.IsNullOrWhiteSpace(g.ClientCertificateThumbprint)
                     || !string.IsNullOrWhiteSpace(g.ClientCertificateSubjectName);
@@ -188,7 +193,8 @@ public partial class GraphApiPage : UserControl
         {
             var result = await GraphPermissionCheckService.CheckAsync(
                 graph.TenantId, graph.ClientId, graph.ClientSecret,
-                graph.ClientCertificateThumbprint, senderValidation, cts.Token);
+                graph.ClientCertificateThumbprint, senderValidation, cts.Token,
+                graph.MailAccessScopedInExchange);
 
             if (cts.IsCancellationRequested) return;
             ApplyPermissionResult(result);
@@ -259,6 +265,7 @@ public partial class GraphApiPage : UserControl
         var g = doc.GraphApi;
         g.TenantId = NullIfEmpty(TenantId.Text);
         g.ClientId = NullIfEmpty(ClientId.Text);
+        g.MailAccessScopedInExchange = MailAccessScoped.IsChecked == true;
 
         if (!UseCertificate)
         {
@@ -286,7 +293,15 @@ public partial class GraphApiPage : UserControl
 
     private void RunSetup_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new EntraSetupProgressWindow(AppRegistrationName)
+        // Asked first: the answer decides which permissions the setup grants.
+        OfferSenderValidation();
+        var roles = GraphPermissions.Required(new SenderValidationOptions
+        {
+            Enabled = _senderValidationOn?.Invoke() == true,
+            AcceptMailboxlessSenders = _acceptMailboxlessSendersOn?.Invoke() == true,
+        });
+
+        var dlg = new EntraSetupProgressWindow(AppRegistrationName, roles)
         {
             Owner = Window.GetWindow(this),
         };
@@ -310,15 +325,32 @@ public partial class GraphApiPage : UserControl
             if (capturedResult is not null)
             {
                 ApplySetupResult(capturedResult);
-                OfferSenderValidation();
             }
         }, System.Windows.Threading.DispatcherPriority.ContextIdle);
     }
 
+    private void MailboxScope_Click(object sender, RoutedEventArgs e)
+    {
+        var clientId = ClientId.Text.Trim();
+        if (clientId.Length == 0)
+        {
+            AppMessage.Show("Set up the app registration first: the script needs its client ID.",
+                "Limit the app to the sending mailboxes", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        new MailboxScopeScriptDialog(clientId, BuildInfo.FileVersion) { Owner = Window.GetWindow(this) }.ShowDialog();
+    }
+
+    private void MailAccessScoped_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_suppressDirty) _markDirty();
+    }
+
     /// <summary>
-    /// Sender validation needs Graph, so a new installation cannot start with it. The moment the
-    /// setup has succeeded is the first one at which it can be switched on, and the one at which
-    /// the operator is looking at this tool anyway.
+    /// Sender validation needs Graph, so a new installation cannot start with it. The setup is
+    /// the first moment at which it can be switched on, and the answer decides whether the app
+    /// is given the right to read the tenant's directory at all.
     /// </summary>
     private void OfferSenderValidation()
     {
@@ -326,12 +358,13 @@ public partial class GraphApiPage : UserControl
             return;
 
         var answer = AppMessage.Show(
-            "GraphMailer can now check sender addresses against your tenant.\n\n" +
+            "GraphMailer can check sender addresses against your tenant.\n\n" +
             "With sender validation on, mail is accepted only from sender addresses that exist in your " +
             "Microsoft 365 tenant. Every other sender is refused with 550, so a device that sends from an " +
             "address without a mailbox, group or alias would stop getting mail through.\n\n" +
-            "Switch sender validation on? It takes effect when you save, and you can change it any time " +
-            "on the Sender validation page.",
+            "Switch sender validation on? The setup then also grants the app the right to read users and " +
+            "domains of the tenant; without it, the app gets the mail permissions only. It takes effect " +
+            "when you save, and you can change it any time on the Sender validation page.",
             "Turn on sender validation?", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (answer == MessageBoxResult.Yes)
             _enableSenderValidation();

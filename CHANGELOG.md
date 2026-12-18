@@ -24,6 +24,15 @@
   different message than its own file name is moved to `failed` with an error text and no other
   file is touched.
 
+- **SMTP passwords are stored as hashes.** Until now the passwords of SMTP users were kept
+  encrypted with the machine's key, so whoever could read the configuration and that key had every
+  device's password. Now only a salted hash (PBKDF2-HMAC-SHA256, 600,000 rounds) is stored. The
+  update converts the stored passwords at its first start; devices keep signing in unchanged and
+  nobody has to enter a password again. The Configuration Tool can no longer show a saved
+  password, only replace it: when editing a user, empty password boxes keep the saved one.
+  A password that could not be decrypted before stays flagged as before. Going back to an older
+  version needs the configuration backup the update takes (`config\backups`), because older
+  versions cannot read hashes.
 - **Addresses that may not send are refused when they connect.** The IP whitelist, the IP blacklist
   and the automatic IP block are now applied the moment a client connects, with
   `554 5.7.1 Access denied`, instead of at MAIL FROM. A blocked address can therefore no longer
@@ -38,10 +47,25 @@
   rule as it is, so that no server becomes unreachable; **Listeners** shows which networks the rule
   covers and offers **Limit to domain and private**, and the Recommendations page suggests it.
   `FWPROFILES` on the `msiexec` command line sets the profiles for unattended installations.
+- **The service can run under its own account.** New on **Status › Service account**: the service
+  can be switched from LocalSystem to `NT SERVICE\GraphMailer`, which may only reach GraphMailer's
+  data, key store and certificates. The Configuration Tool checks first what the service needs,
+  grants it access to the private keys of its certificates, and sets the service back to
+  LocalSystem by itself when it does not start. Nothing changes without this step: updates and new
+  installations keep LocalSystem, and an update keeps the service's own account once chosen. A
+  new recommendation points to it.
+- **The Entra setup grants only the permissions the configuration needs.** `User.Read.All`,
+  `Domain.Read.All` and `Group.Read.All` are granted only with sender validation (and accepted
+  groups), no longer always. Existing registrations are not changed; the wizard never removes a
+  permission.
+- **Script to limit the app to the sending mailboxes.** New on **Graph API**: a script for Exchange
+  Online that assigns `Mail.Send` and `Mail.ReadWrite` for the members of one group only, instead
+  of every mailbox of the tenant, with the steps to finish in Entra ID. The new switch **Mail
+  permissions are assigned in Exchange Online** tells the permission check about it.
 - **Setup sets the permissions itself.** The data folder and the key store are restricted during
   installation, before the service starts for the first time, and no longer only at its first
   start. The result is written to `logs\setup.log`.
-- **The Entra setup offers sender validation.** After a successful run the wizard asks whether to
+- **The Entra setup offers sender validation.** Before signing in, the wizard asks whether to
   switch sender validation on, the first moment at which that is possible on a new installation.
   Nothing changes without a Yes.
 - **STARTTLS can be required.** A STARTTLS listener can refuse mail until the client has upgraded
@@ -64,7 +88,7 @@
 
 ### Changed
 
-- **Configuration schema 15.** The configuration is migrated at the first start; a backup of the
+- **Configuration schema 16.** The configuration is migrated at the first start; a backup of the
   previous file is kept as before.
 - **Major dependency updates (December 2026).** Packages: Serilog.Sinks.File 7.0.0 → 8.0.0,
   MimeKit 4.18.2 → 5.1.0, MailKit 4.18.2 → 5.1.0.

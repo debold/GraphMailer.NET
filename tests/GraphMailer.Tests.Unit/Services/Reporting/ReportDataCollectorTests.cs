@@ -85,6 +85,7 @@ public sealed class ReportDataCollectorTests : IDisposable
             // Keep the test hermetic: never read the machine's real %ProgramData% status file.
             UpdateStatusPath = Path.Combine(_temp, "update-status.json"),
             FirewallRuleProbe = () => null,
+            ServiceAccountProbe = () => GraphMailer.Service.Infrastructure.Security.ServiceAccountKind.Unknown,
         };
 
     private void WriteUpdateStatus(UpdateCheckStatus status)
@@ -341,6 +342,7 @@ public sealed class ReportDataCollectorTests : IDisposable
         {
             UpdateStatusPath = Path.Combine(_temp, "update-status.json"),
             FirewallRuleProbe = () => null,
+            ServiceAccountProbe = () => GraphMailer.Service.Infrastructure.Security.ServiceAccountKind.Unknown,
         };
 
     private static HealthItem GraphPermissionRow(ReportData data)

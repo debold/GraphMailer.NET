@@ -11,17 +11,29 @@ namespace GraphMailer.Service.Infrastructure.Security;
 /// Validates SMTP user credentials.
 ///
 /// Passwords in config may be stored as:
-///  - Plaintext: compared directly (initial setup only)
-///  - ENC[...]: decrypted via Data Protection before comparison
-///
-/// No BCrypt hashing is used – all secrets are protected via the same
-/// ENC[...] / Data Protection mechanism as other sensitive config values.
+///  - <c>PBKDF2$…</c>: a salted hash (<see cref="PasswordHash"/>), what the service and the
+///    ConfigTool write
+///  - ENC[...]: the format up to 1.7, decrypted via Data Protection before comparison; converted
+///    to a hash by the schema migration and by the next save
+///  - Plaintext: compared directly (hand-edited file, until the next save)
 /// </summary>
 internal sealed class AuthHandler
 {
     private readonly IOptionsMonitor<SmtpAccessOptions> _access;
     private readonly IDataProtector _protector;
     private readonly ILogger<AuthHandler> _logger;
+
+    // A device that signs in for every message would pay the full key derivation each time.
+    // After a successful check, a keyed digest of that password is remembered per stored hash,
+    // so the same password is recognised again at once. The key lives only in this process, and
+    // a changed password is a different stored hash, so nothing has to be invalidated.
+    private readonly byte[] _recognitionKey = RandomNumberGenerator.GetBytes(32);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte[]> _recognised = new(StringComparer.Ordinal);
+    private const int MaxRecognised = 2048;
+
+    // What an unknown or disabled user's sign-in is checked against, so that it takes as long as
+    // a wrong password for a real user and the response time does not reveal which names exist.
+    private static readonly Lazy<string> DecoyHash = new(() => PasswordHash.Create(Guid.NewGuid().ToString("N")));
 
     public AuthHandler(
         IOptionsMonitor<SmtpAccessOptions> access,
@@ -60,12 +72,14 @@ internal sealed class AuthHandler
 
         if (user is null)
         {
+            PasswordHash.Verify(password, DecoyHash.Value);
             failureReason = "unknown user";
             return false;
         }
 
         if (!user.Enabled)
         {
+            PasswordHash.Verify(password, DecoyHash.Value);
             failureReason = "user is disabled";
             return false;
         }
@@ -91,6 +105,17 @@ internal sealed class AuthHandler
                 "Switch capture on again in the ConfigTool if the device has not signed in yet.",
                 username);
 
+        if (PasswordHash.IsHash(user.Password))
+        {
+            if (MatchesHash(password, user.Password!))
+                return true;
+
+            failureReason = "wrong password";
+            return false;
+        }
+
+        // Formats from before the hash: an ENC[...] value the migration could not convert, or a
+        // password typed into the file by hand.
         var storedPassword = Decrypt(user.Password);
         if (storedPassword is null)
         {
@@ -98,15 +123,8 @@ internal sealed class AuthHandler
             return false;
         }
 
-        // Constant-time comparison so the *content* of the password cannot be recovered from
-        // response times: unlike ==, this does not stop at the first differing byte, so no
-        // prefix-match signal leaks.
-        //
-        // It does not hide the length. FixedTimeEquals returns false immediately when the two
-        // spans differ in size, so an attacker can still learn how long the stored password is.
-        // Closing that would mean comparing fixed-length hashes, which this project deliberately
-        // does not do (SMTP passwords are ENC-encrypted, not hashed, because the plaintext has to
-        // be recoverable). The remaining leak is one number over the LAN and is accepted.
+        // Constant-time comparison: unlike ==, this does not stop at the first differing byte, so
+        // response times do not reveal a matching prefix.
         var storedBytes = System.Text.Encoding.UTF8.GetBytes(storedPassword);
         var inputBytes = System.Text.Encoding.UTF8.GetBytes(password);
         if (CryptographicOperations.FixedTimeEquals(storedBytes, inputBytes))
@@ -132,6 +150,26 @@ internal sealed class AuthHandler
     }
 
     // -------------------------------------------------------------------------
+
+    private bool MatchesHash(string password, string stored)
+    {
+        var digest = HMACSHA256.HashData(_recognitionKey, System.Text.Encoding.UTF8.GetBytes(password));
+        if (_recognised.TryGetValue(stored, out var known))
+        {
+            if (CryptographicOperations.FixedTimeEquals(known, digest))
+                return true;
+            // A different password than the one seen before: fall through to the full check,
+            // which costs an attacker as much as a first attempt.
+        }
+
+        if (!PasswordHash.Verify(password, stored))
+            return false;
+
+        if (_recognised.Count >= MaxRecognised)
+            _recognised.Clear();
+        _recognised[stored] = digest;
+        return true;
+    }
 
     private string? Decrypt(string? stored)
     {

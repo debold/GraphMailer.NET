@@ -92,12 +92,12 @@ public sealed class PasswordCaptureServiceTests : IDisposable
         await Sut().CaptureAsync("relay", "n3w-pa55");
 
         var user = StoredUser("relay");
-        user.Password.Should().Be("n3w-pa55");
+        PasswordHash.Verify("n3w-pa55", user.Password).Should().BeTrue();
         user.CaptureNextPassword.Should().BeFalse("the flag is one-shot — the next login must not overwrite it");
     }
 
     [Fact]
-    public async Task CaptureAsync_Armed_WritesThePasswordEncrypted()
+    public async Task CaptureAsync_Armed_WritesOnlyTheHashOfThePassword()
     {
         SeedConfig(new ConfigDocument.UserEntry { Username = "relay", CaptureNextPassword = true });
 
@@ -105,7 +105,8 @@ public sealed class PasswordCaptureServiceTests : IDisposable
 
         var raw = await File.ReadAllTextAsync(ConfigPath);
         raw.Should().NotContain("n3w-pa55");
-        raw.Should().Contain("ENC[");
+        raw.Should().Contain(PasswordHash.Prefix);
+        raw.Should().NotContain("ENC[", "a captured password is no longer kept in a form it can be read back from");
     }
 
     [Fact]
@@ -115,7 +116,7 @@ public sealed class PasswordCaptureServiceTests : IDisposable
 
         await Sut().CaptureAsync("relay", "n3w-pa55");
 
-        StoredUser("Relay").Password.Should().Be("n3w-pa55");
+        PasswordHash.Verify("n3w-pa55", StoredUser("Relay").Password).Should().BeTrue();
     }
 
     [Fact]
@@ -126,7 +127,7 @@ public sealed class PasswordCaptureServiceTests : IDisposable
 
         await Sut().CaptureAsync("relay", "should-not-be-stored");
 
-        StoredUser("relay").Password.Should().Be("kept");
+        PasswordHash.Verify("kept", StoredUser("relay").Password).Should().BeTrue();
     }
 
     [Fact]
@@ -151,7 +152,7 @@ public sealed class PasswordCaptureServiceTests : IDisposable
         await Sut().CaptureAsync("relay", "n3w-pa55");
 
         var other = StoredUser("other");
-        other.Password.Should().Be("untouched");
+        PasswordHash.Verify("untouched", other.Password).Should().BeTrue();
         other.CaptureNextPassword.Should().BeTrue("the other user's own capture is still pending");
     }
 
@@ -214,7 +215,7 @@ public sealed class PasswordCaptureServiceTests : IDisposable
         await sut.CaptureAsync("relay", "in-time");
 
         var stored = StoredUser("relay");
-        stored.Password.Should().Be("in-time");
+        PasswordHash.Verify("in-time", stored.Password).Should().BeTrue();
         stored.CaptureNextPassword.Should().BeFalse();
         stored.CaptureExpiresAt.Should().BeNull();
     }
@@ -236,7 +237,7 @@ public sealed class PasswordCaptureServiceTests : IDisposable
         StoredUser("old").CaptureExpiresAt.Should().BeNull();
         StoredUser("fresh").CaptureNextPassword.Should().BeTrue("its window is still open");
         StoredUser("fresh").CaptureExpiresAt.Should().Be(T0.AddHours(2));
-        StoredUser("plain").Password.Should().Be("secret", "other users are written back unchanged");
+        PasswordHash.Verify("secret", StoredUser("plain").Password).Should().BeTrue("other users are written back unchanged");
         _logger.HasEntry(LogLevel.Warning, "old").Should().BeTrue();
     }
 

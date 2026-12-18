@@ -58,6 +58,8 @@ internal sealed class ConfigDocument
         public string? ClientCertificateThumbprint { get; set; }
         public string? ClientCertificateSubjectName { get; set; }
         public string? ClientCertificateIssuer { get; set; }
+        /// <summary>Mail permissions are assigned in Exchange Online, limited to some mailboxes.</summary>
+        public bool MailAccessScopedInExchange { get; set; }
     }
 
     internal sealed class SmtpSection

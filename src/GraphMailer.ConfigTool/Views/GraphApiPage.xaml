@@ -17,12 +17,17 @@
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Automatic setup"/>
                             <c:InfoTip Title="What the automatic setup does" Style="{StaticResource InfoTip.Inline}">
-                                <TextBlock>Needs the Application Administrator or Global Administrator role.<LineBreak/><LineBreak/>Creates a certificate, registers the app in Entra ID, grants Mail.Send, Mail.ReadWrite (attachments from 3 MB), User.Read.All (sender validation) and Group.Read.All (groups and public folders as senders) and saves the settings.<LineBreak/><LineBreak/>Safe to run again: an existing app and certificate are kept, only missing permissions are added.<LineBreak/><LineBreak/>Recommended: limit the app to your sender mailboxes with an Exchange Online application access policy.</TextBlock>
+                                <TextBlock>Needs the Application Administrator or Global Administrator role.<LineBreak/><LineBreak/>Creates a certificate, registers the app in Entra ID, grants the permissions this configuration needs and saves the settings: Mail.Send and Mail.ReadWrite (attachments from 3 MB) always; User.Read.All and Domain.Read.All only with sender validation; Group.Read.All only when groups and public folders are accepted as senders.<LineBreak/><LineBreak/>Safe to run again: an existing app and certificate are kept, missing permissions are added and none is removed. Run it again after switching sender validation on.<LineBreak/><LineBreak/>Recommended: limit the app to your sending mailboxes, see below.</TextBlock>
                             </c:InfoTip>
                         </StackPanel>
                     </c:SettingsCard.Header>
                     <Button x:Name="RunSetupButton" Content="Sign in and set up" Style="{StaticResource Button.Primary}"
                             Click="RunSetup_Click"/>
+                </c:SettingsCard>
+                <c:SettingsCard Icon="{StaticResource Icon.Lock}" Header="Limit the app to the sending mailboxes"
+                                Description="As granted in Entra ID, the app may send as every mailbox of the tenant. A script for Exchange Online limits it to the members of one group.">
+                    <Button x:Name="MailboxScopeButton" Content="Create script…" Style="{StaticResource Button.Secondary}"
+                            Click="MailboxScope_Click"/>
                 </c:SettingsCard>
                 <!-- Registration state: shown for every configured registration (also hand-made ones);
                      the permission half is filled in by an app-only token check after loading. -->
@@ -102,6 +107,11 @@
                                         Description="App registrations › your app › Overview.">
                             <TextBox x:Name="ClientId" Style="{StaticResource SettingsCard.IdBox}"
                                      h:Placeholder.Text="00000000-0000-0000-0000-000000000000" TextChanged="AnyField_Changed"/>
+                        </c:SettingsCard>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Mail permissions are assigned in Exchange Online"
+                                        Description="Switch on after limiting the app to the sending mailboxes and removing Mail.Send and Mail.ReadWrite in Entra ID. The permission check then no longer asks for them.">
+                            <CheckBox x:Name="MailAccessScoped" Style="{StaticResource ToggleSwitch.InHeader}"
+                                      Checked="MailAccessScoped_Changed" Unchecked="MailAccessScoped_Changed"/>
                         </c:SettingsCard>
                         <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Sign-in method" Description="A client secret, or a certificate from the computer store.">
                             <ComboBox x:Name="AuthMethodBox" Style="{StaticResource SettingsCard.ComboBox}"

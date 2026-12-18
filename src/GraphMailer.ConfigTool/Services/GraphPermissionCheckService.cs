@@ -43,7 +43,8 @@ internal static class GraphPermissionCheckService
         string? clientSecret,
         string? certThumbprint,
         SenderValidationOptions senderValidation,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool mailAccessScopedInExchange = false)
     {
         if (string.IsNullOrWhiteSpace(tenantId) || string.IsNullOrWhiteSpace(clientId))
             return new GraphPermissionCheckResult(
@@ -59,7 +60,7 @@ internal static class GraphPermissionCheckService
                 tenantId, clientId, clientSecret, certThumbprint, ct);
 
             var granted = GraphConnectivityProbe.ParseRoles(token.AccessToken);
-            var missing = GraphPermissions.Missing(granted, senderValidation);
+            var missing = GraphPermissions.Missing(granted, senderValidation, mailAccessScopedInExchange);
 
             return missing.Count == 0
                 ? new GraphPermissionCheckResult(GraphPermissionState.Complete, [], null)

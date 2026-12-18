@@ -428,7 +428,8 @@ internal sealed class ReportDataCollector
                 return new HealthItem(component, HealthStatus.Unknown, "Graph API not configured");
 
             var probe = await _probe.ProbeAsync(ct);
-            var missing = GraphPermissions.Missing(probe.GrantedRoles, _senderValidation.CurrentValue);
+            var missing = GraphPermissions.Missing(
+                probe.GrantedRoles, _senderValidation.CurrentValue, _graphApi.CurrentValue.MailAccessScopedInExchange);
 
             return missing.Count == 0
                 ? new HealthItem(component, HealthStatus.Ok, "All required permissions granted")
@@ -463,6 +464,9 @@ internal sealed class ReportDataCollector
     /// <summary>Reads the installer's firewall rule. Replaceable so tests do not depend on the machine.</summary>
     internal Func<FirewallRuleState?> FirewallRuleProbe { get; init; } = InstallerFirewallRule.Read;
 
+    /// <summary>Reads the account the service is registered under. Replaceable for the same reason.</summary>
+    internal Func<ServiceAccountKind> ServiceAccountProbe { get; init; } = ServiceAccount.Read;
+
     private IReadOnlyList<Recommendation> BuildRecommendations()
         => RecommendationEngine.Evaluate(BuildRecommendationInput(),
                                          _recommendations.CurrentValue.Dismissed).Open;
@@ -492,6 +496,7 @@ internal sealed class ReportDataCollector
                 [.. enabledServers.Where(s => s.Mode.Equals("StartTls", StringComparison.OrdinalIgnoreCase) && !s.RequireTls)
                                   .Select(s => $"{s.Name} (port {s.Port})")],
             FirewallRuleCoversPublic = FirewallRuleProbe()?.CoversPublic,
+            ServiceAccount = ServiceAccountProbe(),
             SenderValidationEnabled = _senderValidation.CurrentValue.Enabled,
             MalwareScanMode = _malwareScan.CurrentValue.Mode.ToString(),
             MalwareScanProviderPresent = AmsiProviderRegistry.Enumerate().Count > 0,

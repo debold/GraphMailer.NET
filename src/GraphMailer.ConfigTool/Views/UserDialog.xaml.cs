@@ -1,3 +1,4 @@
+using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.ConfigTool.Controls;
 using System.Windows;
 using System.Windows.Controls;
@@ -11,6 +12,9 @@ namespace GraphMailer.ConfigTool.Views;
 public partial class UserDialog : ContentDialogWindow
 {
     private readonly bool _isEdit;
+
+    /// <summary>The user's saved password (a hash), kept when the boxes are left empty; null when there is none.</summary>
+    private readonly string? _storedPassword;
 
     // ── Result ────────────────────────────────────────────────────────────
     public bool ResultEnabled { get; private set; }
@@ -43,8 +47,16 @@ public partial class UserDialog : ContentDialogWindow
                 CaptureBox.IsChecked = true;
                 // PasswordPanel hidden via Capture_Changed
             }
+            else if (UserPasswordInput.IsStored(existing.NewPassword))
+            {
+                // Saved passwords are hashes: there is nothing to show. Empty boxes keep it.
+                _storedPassword = existing.NewPassword;
+                PasswordBox.Placeholder = "Leave empty to keep the current password";
+                ConfirmBox.Placeholder = "Leave empty to keep the current password";
+            }
             else
             {
+                // Entered in this session and not saved yet.
                 PasswordBox.Password = existing.NewPassword ?? "";
                 ConfirmBox.Password = existing.NewPassword ?? "";
             }
@@ -98,14 +110,9 @@ public partial class UserDialog : ContentDialogWindow
 
         if (CaptureBox.IsChecked != true)
         {
-            var pw = PasswordBox.Password;
-            var confirm = ConfirmBox.Password;
-            if (pw.Length == 0)
-            { ShowError("Password is required."); return; }
-            if (pw.Length < 8)
-            { ShowError("Password must be at least 8 characters."); return; }
-            if (pw != confirm)
-            { ShowError("Passwords do not match."); return; }
+            var problem = UserPasswordInput.Validate(PasswordBox.Password, ConfirmBox.Password, _storedPassword is not null);
+            if (problem is not null)
+            { ShowError(problem); return; }
         }
 
         // Validate FromRestrictions — same rules as address/domain patterns
@@ -149,7 +156,7 @@ public partial class UserDialog : ContentDialogWindow
         ResultCaptureNextPassword = CaptureBox.IsChecked == true;
         ResultPassword = ResultCaptureNextPassword
             ? ""
-            : PasswordBox.Password;
+            : UserPasswordInput.Result(PasswordBox.Password, _storedPassword);
         ResultFromRestrictions = FromRestrictionsBox.Text
             .Split(',', System.StringSplitOptions.TrimEntries | System.StringSplitOptions.RemoveEmptyEntries)
             .ToList();

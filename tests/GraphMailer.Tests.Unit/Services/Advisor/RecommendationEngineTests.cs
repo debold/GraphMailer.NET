@@ -1,4 +1,5 @@
 using FluentAssertions;
+using GraphMailer.Service.Infrastructure.Security;
 using GraphMailer.Service.Infrastructure.Config;
 using GraphMailer.Service.Services.Advisor;
 
@@ -153,6 +154,34 @@ public sealed class RecommendationEngineTests
 
         summary.All.Select(r => r.Id).Should().NotContain(RecommendationIds.FirewallPublicProfile);
     }
+
+    // ── Service account ──────────────────────────────────────────────────────
+
+    [Fact]
+    public void Evaluate_ServiceRunsAsLocalSystem_RecommendsItsOwnAccount()
+    {
+        var open = RecommendationEngine.Evaluate(Ideal with { ServiceAccount = ServiceAccountKind.LocalSystem }).Open;
+
+        open.Should().ContainSingle().Which.Id.Should().Be(RecommendationIds.ServiceAccount);
+        open[0].Severity.Should().Be(RecommendationSeverity.Low);
+        open[0].Target.Should().Be(RecommendationTarget.ServiceStatus);
+    }
+
+    [Fact]
+    public void Evaluate_ServiceRunsUnderItsOwnAccount_IsListedAsDone()
+    {
+        var summary = RecommendationEngine.Evaluate(Ideal with { ServiceAccount = ServiceAccountKind.Virtual });
+
+        summary.Open.Should().BeEmpty();
+        summary.Done.Select(r => r.Id).Should().Contain(RecommendationIds.ServiceAccount);
+    }
+
+    [Theory]
+    [InlineData("Unknown")]
+    [InlineData("Other")]
+    public void Evaluate_ServiceNotRegisteredOrAccountChosenByHand_SaysNothingAboutIt(string kind)
+        => RecommendationEngine.Evaluate(Ideal with { ServiceAccount = Enum.Parse<ServiceAccountKind>(kind) })
+            .All.Select(r => r.Id).Should().NotContain(RecommendationIds.ServiceAccount);
 
     [Fact]
     public void FromConfigDocument_PassesTheFirewallReadingThrough()
@@ -451,10 +480,14 @@ public sealed class RecommendationEngineTests
         // And a fourth: the firewall rule is machine state the other inputs leave unknown.
         var withOpenFirewallRule = RecommendationEngine.Evaluate(Ideal with { FirewallRuleCoversPublic = true }).Open;
 
-        var all = unconfigured.Concat(withAlertsOff).Concat(withScanInAudit).Concat(withOpenFirewallRule).ToList();
+        // And a fifth, machine state as well: the account of the service.
+        var asLocalSystem = RecommendationEngine.Evaluate(Ideal with { ServiceAccount = ServiceAccountKind.LocalSystem }).Open;
+
+        var all = unconfigured.Concat(withAlertsOff).Concat(withScanInAudit).Concat(withOpenFirewallRule)
+            .Concat(asLocalSystem).ToList();
 
         unconfigured.Should().HaveCount(11);
-        all.Select(r => r.Id).Distinct().Should().HaveCount(14, "the catalog has fourteen rules");
+        all.Select(r => r.Id).Distinct().Should().HaveCount(15, "the catalog has fifteen rules");
         all.Should().OnlyContain(r => !string.IsNullOrWhiteSpace(r.TargetPageName));
         all.Should().OnlyContain(r => r.HelpPage.EndsWith(".html"));
         all.Should().OnlyContain(r => File.Exists(HelpSource(r.HelpPage)), "every help link must name a page in docs/help");

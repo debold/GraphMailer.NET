@@ -87,7 +87,8 @@ public sealed class ConfigBackupServiceTests : IDisposable
         // …and those secrets decrypt back to the originals via ConfigService
         var doc = new ConfigService(targetPath, _protector).Load();
         doc.GraphApi.ClientSecret.Should().Be("sek-ret");
-        doc.Access.Users[0].Password.Should().Be("pw1");
+        GraphMailer.Service.Infrastructure.Security.PasswordHash.Verify("pw1", doc.Access.Users[0].Password)
+            .Should().BeTrue("a user password travels as its hash, which needs no key");
         doc.GraphApi.TenantId.Should().Be("tenant-1");
     }
 

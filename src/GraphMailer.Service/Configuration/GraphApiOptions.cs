@@ -34,6 +34,13 @@ public sealed class GraphApiOptions
     /// </summary>
     public string? ClientCertificateIssuer { get; init; }
 
+    /// <summary>
+    /// The mail permissions (Mail.Send, Mail.ReadWrite) are assigned in Exchange Online, limited
+    /// to a set of mailboxes (RBAC for Applications), instead of tenant-wide in Entra ID. The
+    /// app's token then does not list them, so the permission check must not ask for them.
+    /// </summary>
+    public bool MailAccessScopedInExchange { get; init; }
+
     public bool HasClientSecret => !string.IsNullOrWhiteSpace(ClientSecret);
     public bool HasClientCertificate =>
         !string.IsNullOrWhiteSpace(ClientCertificateThumbprint) ||

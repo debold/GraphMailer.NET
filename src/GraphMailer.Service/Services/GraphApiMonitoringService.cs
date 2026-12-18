@@ -133,7 +133,8 @@ internal sealed class GraphApiMonitoringService : BackgroundService
     /// </summary>
     private async Task CheckPermissionsAsync(IReadOnlyCollection<string> granted, CancellationToken ct)
     {
-        var missing = GraphPermissions.Missing(granted, _senderValidation.CurrentValue);
+        var missing = GraphPermissions.Missing(
+            granted, _senderValidation.CurrentValue, _graphOptions.CurrentValue.MailAccessScopedInExchange);
         var missingRoles = missing.Select(m => m.Name).ToList();
 
         if (missing.Count == 0)

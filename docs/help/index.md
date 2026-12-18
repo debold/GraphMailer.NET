@@ -24,6 +24,7 @@ The groups below follow the Configuration Tool's sidebar.
 **Overview**
 - [Status](monitoring/status.md) — today's numbers and the health of the service
 - [Recommendations](monitoring/recommendations.md) — suggestions that make the setup safer
+- [Service account](configuration/service-account.md) — the Windows account the service runs under
 
 **Mail reception**
 - [Listeners](configuration/listeners.md) — SMTP ports, encryption, authentication and limits

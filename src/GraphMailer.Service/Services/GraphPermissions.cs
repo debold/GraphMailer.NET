@@ -44,9 +44,9 @@ internal static class GraphPermissions
         new("dbb9058a-0e50-45d7-ae91-66909b5d4664", "Domain.Read.All", "recognising the tenant's mail domains");
 
     /// <summary>
-    /// Every permission the wizard grants, regardless of configuration. Granting the optional
-    /// directory roles up front means switching the matching ConfigTool option on later does not
-    /// need a second trip to the Entra portal; they stay unused until then.
+    /// Every permission GraphMailer can make use of. The wizard used to grant all of them up
+    /// front; it now grants <see cref="Required(SenderValidationOptions, bool)"/>, so a relay
+    /// without sender validation cannot read the tenant's directory.
     /// </summary>
     internal static readonly IReadOnlyList<GraphAppRole> All =
     [
@@ -62,9 +62,19 @@ internal static class GraphPermissions
     /// must not be reported as missing — an installation without sender validation runs
     /// correctly on Mail.Send + Mail.ReadWrite alone.
     /// </summary>
-    internal static IReadOnlyList<GraphAppRole> Required(SenderValidationOptions senderValidation)
+    /// <param name="mailAccessScopedInExchange">
+    /// The mail permissions are assigned in Exchange Online (RBAC for Applications) and are
+    /// therefore neither granted in Entra ID nor listed in the token.
+    /// </param>
+    internal static IReadOnlyList<GraphAppRole> Required(
+        SenderValidationOptions senderValidation, bool mailAccessScopedInExchange = false)
     {
-        var required = new List<GraphAppRole> { MailSend, MailReadWrite };
+        var required = new List<GraphAppRole>();
+        if (!mailAccessScopedInExchange)
+        {
+            required.Add(MailSend);
+            required.Add(MailReadWrite);
+        }
 
         if (senderValidation.Enabled)
         {
@@ -84,8 +94,9 @@ internal static class GraphPermissions
     /// </summary>
     internal static IReadOnlyList<GraphAppRole> Missing(
         IReadOnlyCollection<string> granted,
-        SenderValidationOptions senderValidation)
-        => [.. Required(senderValidation)
+        SenderValidationOptions senderValidation,
+        bool mailAccessScopedInExchange = false)
+        => [.. Required(senderValidation, mailAccessScopedInExchange)
                 .Where(r => !granted.Contains(r.Name, StringComparer.OrdinalIgnoreCase))];
 
     /// <summary>"Mail.ReadWrite, User.Read.All" — the bare role names, for a compact one-liner.</summary>

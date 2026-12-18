@@ -90,9 +90,10 @@ Expand this section if the app registration is managed for you instead of by the
 
 ## Required permissions
 
-GraphMailer needs these Microsoft Graph **application** permissions. The wizard grants all five,
-whether or not your configuration currently uses them, so switching an option on later needs no
-second trip to the Entra portal:
+GraphMailer uses these Microsoft Graph **application** permissions. The wizard grants the ones
+your configuration needs at the time it runs, and never removes one. After switching sender
+validation on later, run the wizard again; the box at the top of this page says when one is
+missing.
 
 | Permission | Used for | Needed when |
 |---|---|---|
@@ -105,10 +106,32 @@ second trip to the Entra portal:
 Only the permissions your configuration actually needs are checked — an installation without sender
 validation is complete with the first two.
 
-> [!CAUTION]
-> These permissions apply tenant-wide by default. Restrict GraphMailer to only the mailboxes it
-> should use with an Exchange Online **Application Access Policy** — see the
-> [Entra / Graph Setup](../getting-started/entra-setup.md) guide.
+## Limit the app to the sending mailboxes
+
+As granted in Entra ID, `Mail.Send` and `Mail.ReadWrite` apply to **every mailbox in the tenant**:
+whoever holds the app's certificate could send as any user and read and change any user's mail.
+Exchange Online can assign the same two permissions for a set of mailboxes only (*RBAC for
+Applications*, the successor of application access policies).
+
+1. Put the mailboxes GraphMailer sends from into one group: with
+   [sender routing](sender-routing.md) the relay mailboxes, otherwise every mailbox that appears
+   as a sender. Only direct members count, not members of nested groups.
+2. Choose **Create script…** on the *Limit the app to the sending mailboxes* card, enter the
+   group and run the script in Exchange Online PowerShell as an Exchange administrator. It needs
+   the object ID of the *enterprise application* (Entra admin center › Enterprise applications).
+3. Wait up to two hours, then send a test mail from a mailbox in the group.
+4. In the Entra admin center, remove `Mail.Send` and `Mail.ReadWrite` from the app registration
+   (API permissions). **Only this step puts the limit into effect**: permissions from Entra ID and
+   from Exchange Online add up.
+5. Under **Manual configuration**, switch on **Mail permissions are assigned in Exchange Online**
+   and save. The permission check then no longer reports the two removed permissions as missing.
+
+> [!WARNING]
+> After step 4, mail from a mailbox outside the group is refused by Microsoft 365 and ends up as
+> failed in GraphMailer. Add new sending mailboxes to the group first.
+
+GraphMailer runs nothing of this itself and does not change an existing registration: it would
+need Exchange administrator rights, which a mail relay should not hold.
 
 ## Troubleshooting
 

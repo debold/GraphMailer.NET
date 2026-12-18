@@ -26,6 +26,7 @@ internal static class RecommendationNavigation
         RecommendationTarget.Notifications => "NavNotifications",
         RecommendationTarget.BackupAndRestore => "NavBackup",
         RecommendationTarget.MalwareScan => "NavMalwareScan",
+        RecommendationTarget.ServiceStatus => "NavStatus",
         _ => throw new ArgumentOutOfRangeException(nameof(target), target, "No sidebar entry for this recommendation target."),
     };
 
@@ -40,6 +41,7 @@ internal static class RecommendationNavigation
         RecommendationTarget.Notifications => typeof(NotificationsPage),
         RecommendationTarget.BackupAndRestore => typeof(BackupPage),
         RecommendationTarget.MalwareScan => typeof(MalwareScanPage),
+        RecommendationTarget.ServiceStatus => typeof(StatusPage),
         _ => throw new ArgumentOutOfRangeException(nameof(target), target, "No page for this recommendation target."),
     };
 
