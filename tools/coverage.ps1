@@ -81,14 +81,16 @@ $branchHits = @{} # same key -> @(covered, total), best result across suites
 foreach ($xmlFile in Get-ChildItem $OutputDir -Recurse -Filter coverage.cobertura.xml) {
     [xml] $xml = Get-Content $xmlFile.FullName -Raw
     $sourceRoot = @($xml.coverage.sources.source)[0]
-    foreach ($package in $xml.coverage.packages.package) {
-        foreach ($class in $package.classes.class) {
+    # SelectNodes instead of dotted access: under StrictMode an element without children (a class
+    # with no executable lines, e.g. a record or an interface) has no 'line' property and throws.
+    foreach ($package in $xml.SelectNodes('/coverage/packages/package')) {
+        foreach ($class in $package.SelectNodes('classes/class')) {
             $path = $class.filename
             if (-not [IO.Path]::IsPathRooted($path)) { $path = Join-Path $sourceRoot $path }
             $file = ($path -replace '/', '\') -replace '^.*\\src\\', ''
             if ($file -match '\\obj\\') { continue }
 
-            foreach ($line in $class.lines.line) {
+            foreach ($line in $class.SelectNodes('lines/line')) {
                 $key = "$($package.name)|$file|$($line.number)"
                 $lineHits[$key] = ($lineHits[$key] -eq $true) -or ([int]$line.hits -gt 0)
                 if ($line.branch -eq 'True' -and $line.'condition-coverage' -match '\((\d+)/(\d+)\)') {
