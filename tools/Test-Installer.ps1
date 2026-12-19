@@ -282,6 +282,11 @@ function Test-InstalledState([string] $version) {
             Check 'firewall rule of a new installation excludes public networks' ($profiles -notmatch 'Public' -and $profiles -ne 'Any' -and $profiles -match 'Domain' -and $profiles -match 'Private') "profile $profiles"
         }
     }
+    # The profiles are remembered for the next update: 3 (domain + private) for a new installation,
+    # 2147483647 (every profile) for one that existed before.
+    $remembered = (Get-ItemProperty 'HKLM:\SOFTWARE\GraphMailer\Install' -Name FirewallProfiles -ErrorAction SilentlyContinue).FirewallProfiles
+    $expectedProfiles = if ($PreviousSetup) { '2147483647' } else { '3' }
+    Check "setup remembers the firewall profiles ($expectedProfiles)" ([string]$remembered -eq $expectedProfiles) "found '$remembered'"
 
     # Setup restricts the data folder and the key store itself, before the service starts.
     Check 'setup wrote logs\setup.log' (Test-Path (Join-Path $DataDir 'logs\setup.log'))
@@ -369,6 +374,10 @@ try {
         $s = Open-Smtp 25
         try { $greeting = $s.Greeting.Text } finally { Close-Smtp $s }
         Check 'configuration kept and read by the new version (banner marker served)' ($greeting -like "*$BannerMarker*") "greeting '$greeting'"
+        # Since config schema 16 the new version replaces the ENC[...] password by a PBKDF2 hash,
+        # which it can only compute after decrypting the old value with the kept key ring.
+        $migrated = Wait-Until { ([string](Get-ConfigUser $CaptureUser)['Password']).StartsWith('PBKDF2$') } 30 'password stored as hash'
+        Check 'captured password migrated from ENC[...] to a PBKDF2 hash' $migrated
         Check 'captured password still authenticates (key ring and decryption survived)' ((Test-SmtpAuth $CaptureUser $CapturePassword) -eq 235)
         Check 'a wrong password is still rejected' ((Test-SmtpAuth $CaptureUser 'definitely-wrong') -eq 535)
         Check 'mail queued before the upgrade is still there' (Find-QueuedMail $previousMarker)

@@ -36,6 +36,33 @@ internal static class ServiceControl
     public static bool IsStartAccepted(int exitCode)
         => exitCode is 0 or ErrorServiceRequestTimeout or ErrorServiceAlreadyRunning;
 
+    private static readonly Lazy<System.Text.Encoding> ScOutputEncoding =
+        new(() => OemEncoding((int)GetOEMCP()));
+
+    /// <summary>The system's OEM code page: what console programs write, independent of the user's culture.</summary>
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    [System.Runtime.InteropServices.DefaultDllImportSearchPaths(
+        System.Runtime.InteropServices.DllImportSearchPath.System32)]
+    private static extern uint GetOEMCP();
+
+    /// <summary>
+    /// The encoding of console programs' redirected output for <paramref name="codePage"/> (the
+    /// system's OEM code page). .NET knows only UTF-8 and a few others until the code-page provider
+    /// is registered. Falls back to UTF-8 when the code page is unknown.
+    /// </summary>
+    internal static System.Text.Encoding OemEncoding(int codePage)
+    {
+        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+        try
+        {
+            return System.Text.Encoding.GetEncoding(codePage);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
+        {
+            return System.Text.Encoding.UTF8;
+        }
+    }
+
     private static readonly Regex StateRegex = new(@"STATE\s*:\s*\d+\s+(\w+)", RegexOptions.Compiled);
     private static readonly Regex PidRegex = new(@"PID\s*:\s*(\d+)", RegexOptions.Compiled);
 
@@ -48,6 +75,10 @@ internal static class ServiceControl
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             CreateNoWindow = true,
+            // sc.exe writes redirected output in the OEM code page (850 on a German system), not
+            // UTF-8: read as UTF-8, "unzulässig" in a Windows error text came out as "unzul\uFFFDssig".
+            StandardOutputEncoding = ScOutputEncoding.Value,
+            StandardErrorEncoding = ScOutputEncoding.Value,
         };
         using var proc = Process.Start(psi)!;
         var output = proc.StandardOutput.ReadToEnd() + proc.StandardError.ReadToEnd();

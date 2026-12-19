@@ -50,6 +50,18 @@ public sealed class ServiceControlExitCodeTests
         => ServiceControl.IsStartAccepted(exitCode).Should().BeFalse();
 
     [Fact]
+    public void OemEncoding_DecodesGermanScOutput()
+    {
+        // sc.exe on a German system, error 1057, as the bytes it writes when redirected (CP 850).
+        byte[] bytes = [0x75, 0x6E, 0x7A, 0x75, 0x6C, 0x84, 0x73, 0x73, 0x69, 0x67, 0x20, 0x66, 0x81, 0x72];
+        ServiceControl.OemEncoding(850).GetString(bytes).Should().Be("unzulässig für");
+    }
+
+    [Fact]
+    public void OemEncoding_UnknownCodePage_FallsBackToUtf8()
+        => ServiceControl.OemEncoding(1).Should().Be(System.Text.Encoding.UTF8);
+
+    [Fact]
     public void StopAndStart_DoNotShareTheirTolerances()
     {
         // "Already running" must never excuse a failed stop, and "not active" must never excuse a
