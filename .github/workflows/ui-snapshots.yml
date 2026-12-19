@@ -56,10 +56,15 @@ jobs:
       - name: Work out names
         id: names
         shell: pwsh
+        # Branch name and input are chosen by whoever starts the run. They reach the script as
+        # environment variables, never as text pasted into it.
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          BASELINE_INPUT: ${{ github.event.inputs.baseline }}
         run: |
-          $branch = '${{ github.ref_name }}'
+          $branch = $env:REF_NAME
           $resultBranch = 'ui-snapshots/' + ($branch -replace '[^A-Za-z0-9._-]+', '-')
-          $baseline = '${{ github.event.inputs.baseline }}'
+          $baseline = $env:BASELINE_INPUT
           if (-not $baseline -and (Test-Path tools/UiSnapshots/baseline.txt)) {
             $baseline = (Get-Content tools/UiSnapshots/baseline.txt | Where-Object { $_ -and -not $_.StartsWith('#') } | Select-Object -First 1)
           }
@@ -88,13 +93,17 @@ jobs:
       - name: Render current state
         shell: pwsh
         timeout-minutes: 20
+        env:
+          SNAPSHOT_LABEL: ${{ steps.names.outputs.label }}
         run: |
-          & "${{ runner.temp }}/bin-after/GraphMailer.UiSnapshots.exe" render --out "${{ runner.temp }}/after" --label "${{ steps.names.outputs.label }}"
+          & "${{ runner.temp }}/bin-after/GraphMailer.UiSnapshots.exe" render --out "${{ runner.temp }}/after" --label "$env:SNAPSHOT_LABEL"
           if ($LASTEXITCODE -ne 0) { throw "render failed ($LASTEXITCODE)" }
 
       - name: Render design variants
         shell: pwsh
         timeout-minutes: 30
+        env:
+          SNAPSHOT_LABEL: ${{ steps.names.outputs.label }}
         run: |
           # tools/UiSnapshots/variants/list.txt: "key|label" per line; every key but "main" is a
           # ResourceDictionary merged over the app's themes for one more full render.
@@ -107,7 +116,7 @@ jobs:
               $key, $label = $line.Split('|', 2)
               if ($key -eq 'main') { $mainLabel = $label; continue }
               $out = "${{ runner.temp }}/variant-$key"
-              & "${{ runner.temp }}/bin-after/GraphMailer.UiSnapshots.exe" render --out $out --label "${{ steps.names.outputs.label }}" --variant "tools/UiSnapshots/variants/$key.xaml"
+              & "${{ runner.temp }}/bin-after/GraphMailer.UiSnapshots.exe" render --out $out --label "$env:SNAPSHOT_LABEL" --variant "tools/UiSnapshots/variants/$key.xaml"
               if ($LASTEXITCODE -ne 0) { throw "variant $key render failed ($LASTEXITCODE)" }
               $spec += "$key=$label=$out"
             }
@@ -173,6 +182,8 @@ jobs:
 
       - name: Push result branch
         shell: pwsh
+        env:
+          REF_NAME: ${{ github.ref_name }}
         run: |
           $dir = "${{ runner.temp }}/result"
           New-Item -ItemType Directory $dir | Out-Null
@@ -188,7 +199,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
-          git commit -q -m "UI snapshots for ${{ github.ref_name }} @ ${{ github.sha }}"
+          git commit -q -m "UI snapshots for $env:REF_NAME @ ${{ github.sha }}"
           $auth = 'AUTHORIZATION: basic ' + [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:${{ github.token }}"))
           git -c "http.extraheader=$auth" push --force "https://github.com/${{ github.repository }}.git" "result:refs/heads/${{ steps.names.outputs.result_branch }}"
           if ($LASTEXITCODE -ne 0) { throw "push failed" }
