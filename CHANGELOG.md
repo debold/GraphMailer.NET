@@ -4,6 +4,15 @@
 
 ### Security
 
+> **Please update every installation.** After the update, on servers where users other than
+> administrators can sign in, create a new Graph client secret (if the installation signs in with a
+> secret rather than a certificate) and change the SMTP passwords, because until now every local user
+> could read the key store and decrypt them. Then look in the service log for the `[Hardening]`
+> warning about items that *belonged to an account other than SYSTEM or Administrators*: if one of
+> those accounts is not an administrator, review the configuration as well. Going back to an
+> older version needs the configuration backup the update takes (`config\backups`), because older
+> versions cannot read the new password hashes.
+
 - **Data folder and key store are now restricted to administrators and the service.** Until now
   `%ProgramData%\GraphMailer` and the registry key holding the encryption keys kept the Windows
   default permissions, so every local user of the server could read queued mail, logs and the
@@ -23,7 +32,6 @@
 - **The queue no longer trusts the message id inside a meta file.** A meta file that names a
   different message than its own file name is moved to `failed` with an error text and no other
   file is touched.
-
 - **SMTP passwords are stored as hashes.** Until now the passwords of SMTP users were kept
   encrypted with the machine's key, so whoever could read the configuration and that key had every
   device's password. Now only a salted hash (PBKDF2-HMAC-SHA256, 600,000 rounds) is stored. The

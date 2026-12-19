@@ -49,10 +49,10 @@ That's it — the service is installed, started, and set to start automatically 
 | Item | Detail |
 |---|---|
 | Programs | Installed to `C:\Program Files\GraphMailer\` |
-| Windows service | Service name **`GraphMailer`**, runs as **LocalSystem**, **automatic** start, restarts automatically after a crash (60 s delay, up to three times per day) |
+| Windows service | Service name **`GraphMailer`**, runs as **LocalSystem** (it can be switched to its own account, see [Service account](../configuration/service-account.md)), **automatic** start, restarts automatically after a crash (60 s delay, up to three times per day) |
 | Start menu | A shortcut to the (elevated) Configuration Tool |
-| Firewall | An inbound rule bound to `GraphMailer.exe` so your configured SMTP ports are reachable — no manual port rule needed |
-| Runtime data | Created by the apps under `C:\ProgramData\GraphMailer\` (config, logs, mail queue, metrics) |
+| Firewall | An inbound rule bound to `GraphMailer.exe` so your configured SMTP ports are reachable — no manual port rule needed. New installations open it for domain and private networks only; an update keeps the existing rule (see [Listeners](../configuration/listeners.md)) |
+| Runtime data | Under `C:\ProgramData\GraphMailer\` (config, logs, mail queue, metrics), readable only by SYSTEM, Administrators and the service; setup sets these permissions and writes the result to `logs\setup.log` |
 
 > [!TIP]
 > Program files and runtime data are deliberately separate. Your configuration, logs and queued

@@ -23,8 +23,8 @@ desktop app.
 ## Can any address send as anyone?
 
 The **From** address must be a real mailbox (or alias) in your tenant. By default the Graph
-permissions are tenant-wide, so restrict GraphMailer to specific mailboxes with an Exchange Online
-**Application Access Policy** — see [Entra / Graph Setup](../getting-started/entra-setup.md). You
+permissions are tenant-wide, so restrict GraphMailer to the mailboxes it sends from with
+**Limit the app to the sending mailboxes** — see [Graph API](../configuration/graph-api.md#limit-the-app-to-the-sending-mailboxes). You
 can additionally constrain senders per-user and globally on
 [sender lists](../configuration/sender-lists.md).
 

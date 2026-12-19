@@ -12,8 +12,10 @@ permissions. GraphMailer's permissions cannot be used until consent is granted. 
 owning mailbox for sending.
 
 **Application Access Policy**
-: An Exchange Online policy (`New-ApplicationAccessPolicy`) that restricts which mailboxes an app may
-access, so GraphMailer's tenant-wide mail permissions are limited to specific mailboxes.
+: The older Exchange Online way (`New-ApplicationAccessPolicy`) to restrict which mailboxes an app
+may access. Its successor is *RBAC for Applications*, which the script on
+[Graph API › Limit the app to the sending mailboxes](../configuration/graph-api.md#limit-the-app-to-the-sending-mailboxes)
+uses.
 
 **CIDR**
 : A compact way to write an IP address range, e.g. `192.168.0.0/16`. Used in

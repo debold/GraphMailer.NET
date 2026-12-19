@@ -21,7 +21,7 @@
 Microsoft is retiring Basic Auth for SMTP in Exchange Online. Devices and applications that only speak plain SMTP stop sending. GraphMailer takes their mail on ports 25, 465 and 587 on a Windows machine in your network and delivers it through the Microsoft Graph API with app-only sign-in. Nothing changes on the devices except the server name.
 
 > [!NOTE]
-> **[GraphMailer 1.7.0](https://github.com/debold/GraphMailer.NET/releases/latest) is out.** The Configuration Tool has a new look in the style of the Windows Settings app: Fluent controls, settings in cards, a sidebar sorted along the mail flow, and a search in the title bar that takes you straight to any setting. See the [changelog](CHANGELOG.md).
+> **[GraphMailer 1.7.1](https://github.com/debold/GraphMailer.NET/releases/latest) is out.** A security release: the data folder and the key store are now restricted to administrators and the service, SMTP passwords are stored as hashes, and the relay gets connection limits and can require STARTTLS. The service can optionally run under its own account instead of LocalSystem. We recommend updating every installation; see the [changelog](CHANGELOG.md) for the steps after the update.
 
 ## What makes it different
 
@@ -29,7 +29,7 @@ Microsoft is retiring Basic Auth for SMTP in Exchange Online. Devices and applic
   <tr>
     <td width="45%">
       <h3>Set up in minutes, not in the Entra portal</h3>
-      A wizard registers the app in your tenant, grants the Graph permissions and creates a certificate for sign-in. No secrets to copy, no PowerShell.
+      A wizard registers the app in your tenant, grants only the Graph permissions your configuration needs and creates a certificate for sign-in. No secrets to copy, no PowerShell.
     </td>
     <td><img src="docs/help/assets/screenshots/entra-setup-2.png" alt="Entra ID setup wizard"></td>
   </tr>
@@ -43,7 +43,7 @@ Microsoft is retiring Basic Auth for SMTP in Exchange Online. Devices and applic
   <tr>
     <td width="45%">
       <h3>A relay you can leave open to the network</h3>
-      TLS from the Windows certificate store, SMTP users with allowed senders, IP filtering, brute-force blocking, a malware scan through your antivirus (AMSI, e.g. Microsoft Defender) and rules that change recipients or subjects, or reject messages.
+      TLS from the Windows certificate store with STARTTLS on demand, SMTP users with allowed senders, IP filtering checked at connect, connection limits, brute-force blocking, a malware scan through your antivirus (AMSI, e.g. Microsoft Defender) and rules that change recipients or subjects, or reject messages.
     </td>
     <td><img src="docs/help/assets/screenshots/recommendations.png" alt="Recommendations page"></td>
   </tr>
