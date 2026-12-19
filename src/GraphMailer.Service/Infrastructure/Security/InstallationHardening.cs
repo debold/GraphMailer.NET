@@ -113,7 +113,7 @@ internal static class InstallationHardening
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    private static void Report(HardeningReport report, Action<HardeningSeverity, string> log)
+    internal static void Report(HardeningReport report, Action<HardeningSeverity, string> log)
     {
         if (report.ForeignOwnerCount > 0)
         {

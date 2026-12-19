@@ -224,7 +224,7 @@ internal static class ServiceAccountReadiness
     // ── Folders outside the data folder ──────────────────────────────────────
 
     [SupportedOSPlatform("windows")]
-    private static void AddExternalDirectory(List<ReadinessItem> items, string name, string? directory, SecurityIdentifier serviceSid)
+    internal static void AddExternalDirectory(List<ReadinessItem> items, string name, string? directory, SecurityIdentifier serviceSid)
     {
         if (string.IsNullOrWhiteSpace(directory))
             return;
