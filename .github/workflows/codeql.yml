@@ -1,0 +1,94 @@
+# CodeQL code scanning (advanced setup). Replaces GitHub's default setup, which analyses C#
+# without building it (build-mode none) and runs only the default query suite. Here C# is built
+# exactly like CI, so the analysis sees the real compilation, and every language runs the
+# security-extended suite. Results appear under Security > Code scanning.
+#
+# GitHub refuses results from an advanced workflow while the default setup is enabled: switch it
+# off (Settings > Code security > CodeQL analysis > Switch to advanced) before this file reaches
+# main, or every run fails at the upload step.
+#
+# Third-party actions are pinned to a full commit SHA (the tag in the comment is for humans):
+# a tag can be moved, a SHA cannot.
+
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '41 4 * * 2'   # Tuesdays 04:41 UTC: new queries against unchanged code
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    # The WPF ConfigTool and the win-x64 service only build on Windows; the languages that are
+    # analysed without a build run on the cheaper Linux runner.
+    runs-on: ${{ matrix.language == 'csharp' && 'windows-latest' || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read            # workflow run metadata for the upload
+      security-events: write   # upload of the results
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: csharp
+            build-mode: manual
+          - language: actions
+            build-mode: none
+          - language: javascript-typescript
+            build-mode: none
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          # Full history: the build number is 1000 + git commit count
+          # (tools/Get-BuildFileVersion.ps1); a shallow clone would report a wrong version.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c   # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: security-extended
+
+      - name: Set up .NET
+        if: matrix.build-mode == 'manual'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73   # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      # Same restore and build as CI (ci.yml), without -warnaserror: a new analyzer warning is
+      # CI's business, not a reason to lose the security analysis.
+      - name: Restore (locked)
+        if: matrix.build-mode == 'manual'
+        run: dotnet restore GraphMailer.sln -p:RestoreLockedMode=true
+
+      - name: Build
+        if: matrix.build-mode == 'manual'
+        run: dotnet build GraphMailer.sln -c Debug --no-restore
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c   # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
