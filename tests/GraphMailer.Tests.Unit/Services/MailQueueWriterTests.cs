@@ -62,7 +62,7 @@ public sealed class MailQueueWriterTests : IDisposable
     {
         var sut = CreateSut();
 
-        await sut.WriteAsync("from@test.com", ["to1@test.com", "to2@test.com"], "1.2.3.4", "data"u8.ToArray());
+        await sut.WriteAsync("from@test.com", ["to1@test.com", "to2@test.com"], "1.2.3.4", "Subject: t\r\n\r\ndata"u8.ToArray());
 
         var queuePath = Path.Combine(_workDir, "queue");
         var metaJson = File.ReadAllText(Directory.GetFiles(queuePath, "*.meta.json")[0]);
@@ -78,7 +78,7 @@ public sealed class MailQueueWriterTests : IDisposable
     public async Task WriteAsync_MultipleMessages_EachGetUniqueId()
     {
         var sut = CreateSut();
-        var body = "test"u8.ToArray();
+        var body = "Subject: t\r\n\r\ntest"u8.ToArray();
 
         await sut.WriteAsync("a@b.com", ["c@d.com"], "127.0.0.1", body);
         await sut.WriteAsync("a@b.com", ["c@d.com"], "127.0.0.1", body);
@@ -93,7 +93,7 @@ public sealed class MailQueueWriterTests : IDisposable
     {
         var sut = CreateSut();
 
-        await sut.WriteAsync("a@b.com", ["c@d.com"], "127.0.0.1", "body"u8.ToArray());
+        await sut.WriteAsync("a@b.com", ["c@d.com"], "127.0.0.1", "Subject: t\r\n\r\nbody"u8.ToArray());
 
         var queuePath = Path.Combine(_workDir, "queue");
         Directory.GetFiles(queuePath, "*.tmp").Should().BeEmpty();
