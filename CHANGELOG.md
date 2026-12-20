@@ -29,7 +29,8 @@
 
 - **The Configuration Tool fits its smallest window size (960 × 680).** Lists no longer break
   names letter by letter: they hide less important columns instead (*When* and *Hits* in Message
-  rules, *Attempts* in Messages), and the message details pane gets narrower. The tiles on the
+  rules, *Attempts* in Messages), and the message details pane gets narrower. Command bars put
+  buttons that do not fit on a second row. The tiles on the
   Status page wrap into two rows instead of cutting off *Stopped* or *Not checked*, the service
   buttons move under the description, search fields show *Search* when their hint does not fit,
   and large dialogs such as the SendAs script and the rule tester stay inside the window.

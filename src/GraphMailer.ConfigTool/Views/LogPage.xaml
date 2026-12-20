@@ -95,11 +95,11 @@
                 </Border>
 
                 <Border Style="{StaticResource CommandBar}">
-                    <StackPanel Orientation="Horizontal">
+                    <WrapPanel>
                         <c:AppBarButton Icon="{StaticResource Icon.Document}" Label="Copy entry"
                                         ToolTip="Copies the whole entry with time, level and error details."
                                         Click="CopyEntry_Click"/>
-                    </StackPanel>
+                    </WrapPanel>
                 </Border>
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

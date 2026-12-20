@@ -40,7 +40,7 @@
                                             ElementStyle="{StaticResource DataGrid.TextCell}"/>
                         <DataGridTextColumn Header="Primary address" Binding="{Binding PrimaryAddress}" Width="240"
                                             ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                        <DataGridTextColumn Header="All addresses" Binding="{Binding AllAddresses}" Width="*"
+                        <DataGridTextColumn Header="All addresses" Binding="{Binding AllAddresses}" Width="*" MinWidth="100"
                                             ElementStyle="{StaticResource DataGrid.TextCell}"/>
                     </DataGrid.Columns>
                 </DataGrid>

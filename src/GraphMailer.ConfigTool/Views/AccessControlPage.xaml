@@ -19,7 +19,7 @@
                     <Border Style="{StaticResource Card.List}">
                         <DockPanel>
                             <Border Style="{StaticResource CommandBar}">
-                                <StackPanel Orientation="Horizontal">
+                                <WrapPanel>
                                     <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add user" Click="AddUser_Click"/>
                                     <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
                                                     SelectionTarget="{Binding ElementName=UsersGrid}" Click="EditUser_Click"/>
@@ -30,7 +30,7 @@
                                                     SelectionTarget="{Binding ElementName=UsersGrid}" Click="EnableUsers_Click"/>
                                     <c:AppBarButton Icon="{StaticResource Icon.Error}" Label="Disable"
                                                     SelectionTarget="{Binding ElementName=UsersGrid}" Click="DisableUsers_Click"/>
-                                </StackPanel>
+                                </WrapPanel>
                             </Border>
                             <DataGrid x:Name="UsersGrid" Style="{StaticResource DataGrid.InCard}"
                                       MouseDoubleClick="Grid_MouseDoubleClick">
@@ -50,11 +50,11 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="Username" Binding="{Binding Username}" Width="180"
+                                    <DataGridTextColumn Header="Username" Binding="{Binding Username}" Width="*" MinWidth="100"
                                                         ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                    <DataGridTextColumn Header="Display name" Binding="{Binding DisplayName}" Width="*"
+                                    <DataGridTextColumn Header="Display name" Binding="{Binding DisplayName}" Width="*" MinWidth="100"
                                                         ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                    <DataGridTemplateColumn Header="May send as" Width="*">
+                                    <DataGridTemplateColumn Header="May send as" Width="*" MinWidth="90">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <Grid>
@@ -73,7 +73,7 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Width="170" CanUserResize="False">
+                                    <DataGridTemplateColumn Width="160" CanUserResize="False">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <c:StatusBadge Style="{StaticResource StatusBadge.Cell}" Severity="Critical"
@@ -117,13 +117,13 @@
                             <Border Style="{StaticResource Card.List.InExpander}">
                                 <DockPanel>
                                     <Border Style="{StaticResource CommandBar}">
-                                        <StackPanel Orientation="Horizontal">
+                                        <WrapPanel>
                                             <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add sender" Click="AddSender_Click"/>
                                             <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
                                                             SelectionTarget="{Binding ElementName=SendersGrid}" Click="EditSender_Click"/>
                                             <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
                                                             SelectionTarget="{Binding ElementName=SendersGrid}" Click="RemoveSender_Click"/>
-                                        </StackPanel>
+                                        </WrapPanel>
                                     </Border>
                                     <DataGrid x:Name="SendersGrid" Style="{StaticResource DataGrid.InCard}"
                                               MouseDoubleClick="Grid_MouseDoubleClick">
@@ -132,7 +132,7 @@
                                                                     HeaderTemplate="{StaticResource List.SelectHeader}"
                                                                     HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                                     CellTemplate="{StaticResource List.SelectCell}"/>
-                                            <DataGridTextColumn Header="Address or domain" Binding="{Binding Pattern}" Width="*"
+                                            <DataGridTextColumn Header="Address or domain" Binding="{Binding Pattern}" Width="*" MinWidth="100"
                                                                 ElementStyle="{StaticResource DataGrid.TextCell}"/>
                                             <DataGridTemplateColumn Header="Type" Width="120">
                                                 <DataGridTemplateColumn.CellTemplate>
@@ -171,13 +171,13 @@
                             <Border Style="{StaticResource Card.List.InExpander}">
                                 <DockPanel>
                                     <Border Style="{StaticResource CommandBar}">
-                                        <StackPanel Orientation="Horizontal">
+                                        <WrapPanel>
                                             <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add sender" Click="AddBlockedSender_Click"/>
                                             <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
                                                             SelectionTarget="{Binding ElementName=BlockedSendersGrid}" Click="EditBlockedSender_Click"/>
                                             <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
                                                             SelectionTarget="{Binding ElementName=BlockedSendersGrid}" Click="RemoveBlockedSender_Click"/>
-                                        </StackPanel>
+                                        </WrapPanel>
                                     </Border>
                                     <DataGrid x:Name="BlockedSendersGrid" Style="{StaticResource DataGrid.InCard}"
                                               MouseDoubleClick="Grid_MouseDoubleClick">
@@ -186,7 +186,7 @@
                                                                     HeaderTemplate="{StaticResource List.SelectHeader}"
                                                                     HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                                     CellTemplate="{StaticResource List.SelectCell}"/>
-                                            <DataGridTextColumn Header="Address or domain" Binding="{Binding Pattern}" Width="*"
+                                            <DataGridTextColumn Header="Address or domain" Binding="{Binding Pattern}" Width="*" MinWidth="100"
                                                                 ElementStyle="{StaticResource DataGrid.TextCell}"/>
                                             <DataGridTemplateColumn Header="Type" Width="120">
                                                 <DataGridTemplateColumn.CellTemplate>
@@ -230,13 +230,13 @@
                             <Border Style="{StaticResource Card.List.InExpander}">
                                 <DockPanel>
                                     <Border Style="{StaticResource CommandBar}">
-                                        <StackPanel Orientation="Horizontal">
+                                        <WrapPanel>
                                             <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add recipient" Click="AddRecipient_Click"/>
                                             <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
                                                             SelectionTarget="{Binding ElementName=RecipientsGrid}" Click="EditRecipient_Click"/>
                                             <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
                                                             SelectionTarget="{Binding ElementName=RecipientsGrid}" Click="RemoveRecipient_Click"/>
-                                        </StackPanel>
+                                        </WrapPanel>
                                     </Border>
                                     <DataGrid x:Name="RecipientsGrid" Style="{StaticResource DataGrid.InCard}"
                                               MouseDoubleClick="Grid_MouseDoubleClick">
@@ -245,7 +245,7 @@
                                                                     HeaderTemplate="{StaticResource List.SelectHeader}"
                                                                     HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                                     CellTemplate="{StaticResource List.SelectCell}"/>
-                                            <DataGridTextColumn Header="Address or domain" Binding="{Binding Pattern}" Width="*"
+                                            <DataGridTextColumn Header="Address or domain" Binding="{Binding Pattern}" Width="*" MinWidth="100"
                                                                 ElementStyle="{StaticResource DataGrid.TextCell}"/>
                                             <DataGridTemplateColumn Header="Type" Width="120">
                                                 <DataGridTemplateColumn.CellTemplate>
@@ -284,13 +284,13 @@
                             <Border Style="{StaticResource Card.List.InExpander}">
                                 <DockPanel>
                                     <Border Style="{StaticResource CommandBar}">
-                                        <StackPanel Orientation="Horizontal">
+                                        <WrapPanel>
                                             <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add recipient" Click="AddBlockedRecipient_Click"/>
                                             <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
                                                             SelectionTarget="{Binding ElementName=BlockedRecipientsGrid}" Click="EditBlockedRecipient_Click"/>
                                             <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
                                                             SelectionTarget="{Binding ElementName=BlockedRecipientsGrid}" Click="RemoveBlockedRecipient_Click"/>
-                                        </StackPanel>
+                                        </WrapPanel>
                                     </Border>
                                     <DataGrid x:Name="BlockedRecipientsGrid" Style="{StaticResource DataGrid.InCard}"
                                               MouseDoubleClick="Grid_MouseDoubleClick">
@@ -299,7 +299,7 @@
                                                                     HeaderTemplate="{StaticResource List.SelectHeader}"
                                                                     HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                                     CellTemplate="{StaticResource List.SelectCell}"/>
-                                            <DataGridTextColumn Header="Address or domain" Binding="{Binding Pattern}" Width="*"
+                                            <DataGridTextColumn Header="Address or domain" Binding="{Binding Pattern}" Width="*" MinWidth="100"
                                                                 ElementStyle="{StaticResource DataGrid.TextCell}"/>
                                             <DataGridTemplateColumn Header="Type" Width="120">
                                                 <DataGridTemplateColumn.CellTemplate>
@@ -424,13 +424,13 @@
                             <Border Style="{StaticResource Card.List.InExpander}">
                                 <DockPanel>
                                     <Border Style="{StaticResource CommandBar}">
-                                        <StackPanel Orientation="Horizontal">
+                                        <WrapPanel>
                                             <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add route" Click="AddRoute_Click"/>
                                             <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
                                                             SelectionTarget="{Binding ElementName=RoutesGrid}" Click="EditRoute_Click"/>
                                             <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
                                                             SelectionTarget="{Binding ElementName=RoutesGrid}" Click="RemoveRoute_Click"/>
-                                        </StackPanel>
+                                        </WrapPanel>
                                     </Border>
                                     <DataGrid x:Name="RoutesGrid" Style="{StaticResource DataGrid.InCard}"
                                               MouseDoubleClick="Grid_MouseDoubleClick">
@@ -439,9 +439,9 @@
                                                                     HeaderTemplate="{StaticResource List.SelectHeader}"
                                                             HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                                     CellTemplate="{StaticResource List.SelectCell}"/>
-                                            <DataGridTextColumn Header="Sender or domain" Binding="{Binding Sender}" Width="*"
+                                            <DataGridTextColumn Header="Sender or domain" Binding="{Binding Sender}" Width="*" MinWidth="100"
                                                                 ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                            <DataGridTextColumn Header="Sent through mailbox" Binding="{Binding Mailbox}" Width="*"
+                                            <DataGridTextColumn Header="Sent through mailbox" Binding="{Binding Mailbox}" Width="*" MinWidth="100"
                                                                 ElementStyle="{StaticResource DataGrid.TextCell}"/>
                                             <DataGridTemplateColumn Width="76" CanUserResize="False">
                                                 <DataGridTemplateColumn.CellTemplate>

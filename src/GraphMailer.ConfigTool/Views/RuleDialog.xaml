@@ -61,14 +61,14 @@
         <Border Style="{StaticResource Card.List.Dialog}">
             <DockPanel>
                 <Border Style="{StaticResource CommandBar}">
-                    <StackPanel Orientation="Horizontal">
+                    <WrapPanel>
                         <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add condition" Click="AddCondition_Click"/>
                         <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
                                         SelectionTarget="{Binding ElementName=ConditionsGrid}" Click="EditCondition_Click"/>
                         <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
                                         SelectionTarget="{Binding ElementName=ConditionsGrid}" Click="RemoveCondition_Click"/>
                         <TextBlock Text="None: the rule applies to every message." Style="{StaticResource Text.CommandBarInfo}"/>
-                    </StackPanel>
+                    </WrapPanel>
                 </Border>
                 <DataGrid x:Name="ConditionsGrid" Style="{StaticResource DataGrid.InCard}" MaxHeight="140">
                     <DataGrid.Columns>
@@ -76,7 +76,7 @@
                                                 HeaderTemplate="{StaticResource List.SelectHeader}"
                                                 HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                 CellTemplate="{StaticResource List.SelectCell}"/>
-                        <DataGridTextColumn Header="Condition" Binding="{Binding Summary}" Width="*"
+                        <DataGridTextColumn Header="Condition" Binding="{Binding Summary}" Width="*" MinWidth="100"
                                             ElementStyle="{StaticResource DataGrid.TextCell}"/>
                         <DataGridTemplateColumn Width="76" CanUserResize="False">
                             <DataGridTemplateColumn.CellTemplate>
@@ -102,7 +102,7 @@
         <Border Style="{StaticResource Card.List.Dialog}">
             <DockPanel>
                 <Border Style="{StaticResource CommandBar}">
-                    <StackPanel Orientation="Horizontal">
+                    <WrapPanel>
                         <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add action" Click="AddAction_Click"/>
                         <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
                                         SelectionTarget="{Binding ElementName=ActionsGrid}" Click="EditAction_Click"/>
@@ -113,7 +113,7 @@
                                         SelectionTarget="{Binding ElementName=ActionsGrid}" Click="MoveActionUp_Click"/>
                         <c:AppBarButton Icon="{StaticResource Icon.ArrowDown}" Label="Down" RequiresSingleSelection="True"
                                         SelectionTarget="{Binding ElementName=ActionsGrid}" Click="MoveActionDown_Click"/>
-                    </StackPanel>
+                    </WrapPanel>
                 </Border>
                 <DataGrid x:Name="ActionsGrid" Style="{StaticResource DataGrid.InCard}" MaxHeight="160">
                     <DataGrid.Columns>
@@ -121,7 +121,7 @@
                                                 HeaderTemplate="{StaticResource List.SelectHeader}"
                                                 HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                 CellTemplate="{StaticResource List.SelectCell}"/>
-                        <DataGridTemplateColumn Header="Action" Width="*">
+                        <DataGridTemplateColumn Header="Action" Width="*" MinWidth="100">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <DockPanel Margin="8,0,0,0">

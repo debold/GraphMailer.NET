@@ -214,7 +214,7 @@
                                                                                 <DataGrid.Columns>
                                                                                         <DataGridTextColumn Header="Reason"
                                                                                                             Binding="{Binding Name}"
-                                                                                                            Width="*"/>
+                                                                                                            Width="*" MinWidth="100"/>
                                                                                         <DataGridTextColumn Header="Count"
                                                                                                             Binding="{Binding Count}"
                                                                                                             Width="90"/>
@@ -281,7 +281,7 @@
                                                                                 <DataGrid.Columns>
                                                                                         <DataGridTextColumn Header="Rule"
                                                                                                             Binding="{Binding RuleName}"
-                                                                                                            Width="2*"/>
+                                                                                                            Width="2*" MinWidth="100"/>
                                                                                         <DataGridTextColumn Header="Mode"
                                                                                                             Binding="{Binding Mode}"
                                                                                                             Width="90"/>
@@ -342,7 +342,7 @@
                                                                                                             Width="80"/>
                                                                                         <DataGridTextColumn Header="Note"
                                                                                                             Binding="{Binding Note}"
-                                                                                                            Width="*"/>
+                                                                                                            Width="*" MinWidth="100"/>
                                                                                 </DataGrid.Columns>
                                                                         </DataGrid>
                                                                         <!-- A top-8 ranking must not read as the complete set of hosts -->
@@ -471,7 +471,7 @@
                                                                         <DataGrid.Columns>
                                                                                 <DataGridTextColumn Header="Error"
                                                                                                     Binding="{Binding Name}"
-                                                                                                    Width="*"/>
+                                                                                                    Width="*" MinWidth="100"/>
                                                                                 <DataGridTextColumn Header="Count"
                                                                                                     Binding="{Binding Count}"
                                                                                                     Width="90"/>

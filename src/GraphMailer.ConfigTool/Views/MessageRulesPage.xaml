@@ -28,7 +28,7 @@
                 <Border Style="{StaticResource Card.List}">
                     <DockPanel>
                         <Border Style="{StaticResource CommandBar}">
-                            <StackPanel Orientation="Horizontal">
+                            <WrapPanel>
                                 <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add rule" Click="AddRule_Click"/>
                                 <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
                                                 SelectionTarget="{Binding ElementName=RulesGrid}" Click="EditRule_Click"/>
@@ -50,7 +50,7 @@
                                 <!-- Its own dialog: the result is long, and the page is already so. -->
                                 <c:AppBarButton Icon="{StaticResource Icon.Beaker}" Label="Test rules" Click="OpenTester_Click"/>
                                 <c:AppBarButton Icon="{StaticResource Icon.Sync}" Label="Refresh hits" Click="RefreshHits_Click"/>
-                            </StackPanel>
+                            </WrapPanel>
                         </Border>
                         <!-- In a narrow window When and Hits give way to Name and Actions. -->
                         <DataGrid x:Name="RulesGrid" Style="{StaticResource DataGrid.InCard}"

@@ -22,13 +22,13 @@
                             <Border Style="{StaticResource Card.List.InExpander}">
                                 <DockPanel>
                                     <Border Style="{StaticResource CommandBar}">
-                                        <StackPanel Orientation="Horizontal">
+                                        <WrapPanel>
                                             <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add address" Click="AddWhitelist_Click"/>
                                             <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
                                                             SelectionTarget="{Binding ElementName=WhitelistGrid}" Click="EditWhitelist_Click"/>
                                             <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
                                                             SelectionTarget="{Binding ElementName=WhitelistGrid}" Click="RemoveWhitelist_Click"/>
-                                        </StackPanel>
+                                        </WrapPanel>
                                     </Border>
                                     <Grid>
                                         <DataGrid x:Name="WhitelistGrid" Style="{StaticResource DataGrid.InCard}"
@@ -47,7 +47,7 @@
                                                         </DataTemplate>
                                                     </DataGridTemplateColumn.CellTemplate>
                                                 </DataGridTemplateColumn>
-                                                <DataGridTextColumn Header="Comment" Binding="{Binding Comment}" Width="*"
+                                                <DataGridTextColumn Header="Comment" Binding="{Binding Comment}" Width="*" MinWidth="100"
                                                                     ElementStyle="{StaticResource DataGrid.TextCell}"/>
                                                 <DataGridTemplateColumn Width="76" CanUserResize="False">
                                                     <DataGridTemplateColumn.CellTemplate>
@@ -80,13 +80,13 @@
                             <Border Style="{StaticResource Card.List.InExpander}">
                                 <DockPanel>
                                     <Border Style="{StaticResource CommandBar}">
-                                        <StackPanel Orientation="Horizontal">
+                                        <WrapPanel>
                                             <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add address" Click="AddBlacklist_Click"/>
                                             <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
                                                             SelectionTarget="{Binding ElementName=BlacklistGrid}" Click="EditBlacklist_Click"/>
                                             <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
                                                             SelectionTarget="{Binding ElementName=BlacklistGrid}" Click="RemoveBlacklist_Click"/>
-                                        </StackPanel>
+                                        </WrapPanel>
                                     </Border>
                                     <Grid>
                                         <DataGrid x:Name="BlacklistGrid" Style="{StaticResource DataGrid.InCard}"
@@ -105,7 +105,7 @@
                                                         </DataTemplate>
                                                     </DataGridTemplateColumn.CellTemplate>
                                                 </DataGridTemplateColumn>
-                                                <DataGridTextColumn Header="Comment" Binding="{Binding Comment}" Width="*"
+                                                <DataGridTextColumn Header="Comment" Binding="{Binding Comment}" Width="*" MinWidth="100"
                                                                     ElementStyle="{StaticResource DataGrid.TextCell}"/>
                                                 <DataGridTemplateColumn Width="76" CanUserResize="False">
                                                     <DataGridTemplateColumn.CellTemplate>
@@ -167,9 +167,9 @@
                         <Border Style="{StaticResource Card.List.InExpander}">
                             <DockPanel>
                                 <Border Style="{StaticResource CommandBar}">
-                                    <StackPanel Orientation="Horizontal">
+                                    <WrapPanel>
                                         <c:AppBarButton Icon="{StaticResource Icon.Sync}" Label="Refresh" Click="RefreshBlocked_Click"/>
-                                    </StackPanel>
+                                    </WrapPanel>
                                 </Border>
                                 <!-- Read-only: blocking lives in the service process and the two only talk
                                      through files, so nothing here can release an address. A block clears
@@ -177,7 +177,7 @@
                                 <Grid>
                                     <DataGrid x:Name="BlockedGrid" Style="{StaticResource DataGrid.InCard}" SelectionMode="Single">
                                         <DataGrid.Columns>
-                                            <DataGridTextColumn Header="IP address" Binding="{Binding IpAddress}" Width="*"
+                                            <DataGridTextColumn Header="IP address" Binding="{Binding IpAddress}" Width="*" MinWidth="100"
                                                                 ElementStyle="{StaticResource DataGrid.TextCell}"/>
                                             <DataGridTextColumn Header="Failures" Binding="{Binding Failures}" Width="100"
                                                                 ElementStyle="{StaticResource DataGrid.TextCell}"/>

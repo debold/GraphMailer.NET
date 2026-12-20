@@ -64,8 +64,10 @@ baseline renders at the same size).
   moves under the description (`IsWrapped`, like the Toolkit card).
 - **Tile rows** (`c:TileGrid`, styles `TileGrid.Kpi` / `TileGrid.State`): break into balanced rows
   (5 → 3 + 2, 4 → 2 + 2) before a tile gets narrower than its longest value.
-- **Lists**: every stretching column has a `MinWidth`; columns that matter less hide below a
-  grid width (`h:DataGridFit.HideBelow` on the column, `h:DataGridFit.IsEnabled` on the grid).
+- **Lists**: every stretching column has a `MinWidth` (100 unless the page needs more); columns
+  that matter less hide below a grid width (`h:DataGridFit.HideBelow` on the column,
+  `h:DataGridFit.IsEnabled` on the grid). Fixed columns plus the minimums must fit in ~665 px.
+- **Command bars** hold their buttons in a `WrapPanel`: what does not fit moves to a second row.
 - **Search fields** show just "Search" when the full placeholder does not fit
   (`h:Placeholder.ShortText`).
 - **Dialogs**: `CardWidth`/`CardHeight` are the preferred size; the card never grows beyond the

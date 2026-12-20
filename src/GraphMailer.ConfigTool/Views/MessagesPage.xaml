@@ -86,7 +86,7 @@
 
                 <!-- Same commands as the list, for the message shown here. -->
                 <Border Style="{StaticResource CommandBar}">
-                    <StackPanel Orientation="Horizontal">
+                    <WrapPanel>
                         <c:AppBarButton x:Name="CopySummaryButton" Icon="{StaticResource Icon.Document}" Label="Copy summary"
                                         ToolTip="Copies the summary with subject, sender, recipient and times, for a reply to whoever asked."
                                         Click="CopySummary_Click"/>
@@ -100,7 +100,7 @@
                                         ToolTip="Opens the folder of the stored message file in Explorer, with the file selected."
                                         Click="OpenFile_Click"/>
                         <TextBlock x:Name="CopyConfirm" Text="Copied" Style="{StaticResource Text.CommandBarInfo}" Visibility="Collapsed"/>
-                    </StackPanel>
+                    </WrapPanel>
                 </Border>
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

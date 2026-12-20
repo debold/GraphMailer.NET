@@ -30,7 +30,7 @@
                     <Border Style="{StaticResource Card.List}">
                         <DockPanel>
                             <Border Style="{StaticResource CommandBar}">
-                                <StackPanel Orientation="Horizontal">
+                                <WrapPanel>
                                     <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add listener" Click="AddListener_Click"/>
                                     <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
                                                     SelectionTarget="{Binding ElementName=ListenersGrid}" Click="EditListener_Click"/>
@@ -41,7 +41,7 @@
                                                     SelectionTarget="{Binding ElementName=ListenersGrid}" Click="EnableListeners_Click"/>
                                     <c:AppBarButton Icon="{StaticResource Icon.Error}" Label="Disable"
                                                     SelectionTarget="{Binding ElementName=ListenersGrid}" Click="DisableListeners_Click"/>
-                                </StackPanel>
+                                </WrapPanel>
                             </Border>
                             <DataGrid x:Name="ListenersGrid" Style="{StaticResource DataGrid.InCard}"
                                       MouseDoubleClick="ListenersGrid_MouseDoubleClick">
@@ -187,12 +187,12 @@
                     <Border Style="{StaticResource Card.List}">
                         <DockPanel>
                             <Border Style="{StaticResource CommandBar}">
-                                <StackPanel Orientation="Horizontal">
+                                <WrapPanel>
                                     <c:AppBarButton x:Name="CreateSmtpCertBtn" Icon="{StaticResource Icon.Add}" Label="Create self-signed"
                                                     Click="CreateSmtpCert_Click"
                                                     ToolTip="Creates a self-signed certificate in the computer store. It is valid for 2 years."/>
                                     <c:AppBarButton Icon="{StaticResource Icon.Sync}" Label="Refresh" Click="RefreshTlsCerts_Click"/>
-                                </StackPanel>
+                                </WrapPanel>
                             </Border>
                             <Grid>
                                 <ListBox x:Name="TlsCertList" Style="{StaticResource List.Choice}"
