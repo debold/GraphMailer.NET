@@ -114,6 +114,6 @@ public sealed class NotificationHtmlRendererTests
 
         html.Should().Contain("Non-Delivery Report");
         html.Should().Contain("automatically generated Non-Delivery Report");
-        html.Should().NotContain("ConfigTool → Notifications");
+        html.Should().NotContain("Notifications page of the Configuration Tool");
     }
 }

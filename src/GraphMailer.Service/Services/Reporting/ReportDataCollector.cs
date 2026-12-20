@@ -604,7 +604,7 @@ internal sealed class ReportDataCollector
                 return new HealthItem("TLS Certificate", HealthStatus.Error, $"No cert found for '{subject}'");
 
             var daysLeft = (int)(cert.NotAfter.ToUniversalTime() - DateTime.UtcNow).TotalDays;
-            var detail = $"{subject} — expires {cert.NotAfter:yyyy-MM-dd} ({daysLeft}d)";
+            var detail = $"{subject}, expires {cert.NotAfter:yyyy-MM-dd} ({daysLeft}d)";
             return daysLeft < 0 ? new HealthItem("TLS Certificate", HealthStatus.Error, "EXPIRED: " + detail)
                  : daysLeft < _certMon.CurrentValue.WarningThresholdDays ? new HealthItem("TLS Certificate", HealthStatus.Warning, detail)
                  : new HealthItem("TLS Certificate", HealthStatus.Ok, detail);
@@ -635,7 +635,7 @@ internal sealed class ReportDataCollector
                     "The configured certificate is not in the certificate store. Sign-in to Microsoft 365 will fail.");
 
             var daysLeft = (int)(cert.NotAfter.ToUniversalTime() - DateTime.UtcNow).TotalDays;
-            var detail = $"{cert.Subject} — expires {cert.NotAfter:yyyy-MM-dd} ({daysLeft}d)";
+            var detail = $"{cert.Subject}, expires {cert.NotAfter:yyyy-MM-dd} ({daysLeft}d)";
             return daysLeft < 0 ? new HealthItem("Graph Certificate", HealthStatus.Error, "EXPIRED: " + detail)
                  : daysLeft < _certMon.CurrentValue.WarningThresholdDays ? new HealthItem("Graph Certificate", HealthStatus.Warning, detail)
                  : new HealthItem("Graph Certificate", HealthStatus.Ok, detail);

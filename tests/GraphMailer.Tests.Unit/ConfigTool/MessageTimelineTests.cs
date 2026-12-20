@@ -175,14 +175,14 @@ public sealed class MessageTimelineTests
 
         var text = MessageTimeline.Summarize(row, events);
 
-        text.Should().Be($"Delivered on {row.SentAt:d} at 10:50, 36 minutes after it arrived. " +
+        text.Should().Be($"Delivered on {row.SentAt:yyyy-MM-dd} at 10:50, 36 minutes after it arrived. " +
                          "2 attempts failed before that, the last one with: 504 GatewayTimeout.");
     }
 
     [Fact]
     public void Summary_of_an_on_time_delivery_is_one_sentence()
         => MessageTimeline.Summarize(Row("m", "sent", sent: Received.AddSeconds(3)), [])
-            .Should().Be($"Delivered on {Received:d} at 10:14, 3 seconds after it arrived.");
+            .Should().Be($"Delivered on {Received:yyyy-MM-dd} at 10:14, 3 seconds after it arrived.");
 
     [Fact]
     public void Summary_of_a_waiting_message_names_the_next_attempt()
@@ -203,7 +203,7 @@ public sealed class MessageTimelineTests
         var events = new[] { Ev(0, TraceStages.Scan, TraceOutcomes.Failed, "Rejected: malware found in 'invoice.zip'") };
 
         MessageTimeline.Summarize(Row("m", "rejected"), events).Should().Be(
-            "Not accepted. Rejected: malware found in 'invoice.zip'; the sending device got an error reply.");
+            "Not accepted. Rejected: malware found in 'invoice.zip'. The sending device got an error reply.");
     }
 
     [Fact]

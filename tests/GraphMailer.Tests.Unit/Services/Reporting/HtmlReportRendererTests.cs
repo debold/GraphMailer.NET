@@ -63,7 +63,7 @@ public sealed class HtmlReportRendererTests
     {
         var html = HtmlReportRenderer.Render(Sample()).Html;
 
-        html.Should().NotContain("Action Required");
+        html.Should().NotContain("action required");
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class HtmlReportRendererTests
 
         var html = HtmlReportRenderer.Render(Sample(failed)).Html;
 
-        html.Should().Contain("Action Required");
+        html.Should().Contain("action required");
         html.Should().Contain("MailboxNotEnabledForRESTAPI");
     }
 
@@ -121,7 +121,7 @@ public sealed class HtmlReportRendererTests
 
         var html = HtmlReportRenderer.Render(data).Html;
 
-        html.Should().Contain("ConfigTool → Backup &amp; Restore",
+        html.Should().Contain("Configuration Tool, Backup &amp; restore page",
             "the reader needs to know which screen to open, and the page name is HTML-encoded");
         html.Should().Contain("Recommendations page", "the closing line points at the new screen");
     }
