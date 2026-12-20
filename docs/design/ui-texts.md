@@ -91,8 +91,9 @@ Characters as the reader sees them. The test reads them from the XAML.
 
 ## Not changed by a text review
 
-- Texts another part reads: the health check lines that `HealthSummary` takes apart, and the
-  subject lines of the notification emails, which inbox rules may match.
+- Texts another part reads: the health check lines that `HealthSummary` takes apart.
+- The subject lines of the notification emails follow these rules since 1.7.2. Inbox rules may
+  match them, so change one only with a changelog entry that names the old and the new subject.
 - The log files, SMTP replies and the generated PowerShell scripts.
 - Keys, placeholders and shortcuts.
 

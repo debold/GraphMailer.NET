@@ -221,7 +221,7 @@
   <Fragment>
     <Component Id="ConfigToolShortcut" Directory="AppShortcutFolder">
       <Shortcut Id="ConfigToolShortcutFile"
-                Name="GraphMailer Configuration"
+                Name="GraphMailer Configuration Tool"
                 Description="Configure and monitor the GraphMailer SMTP relay"
                 Target="[INSTALLFOLDER]GraphMailer.ConfigTool.exe"
                 WorkingDirectory="INSTALLFOLDER" />

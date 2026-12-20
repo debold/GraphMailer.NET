@@ -126,7 +126,7 @@ internal sealed class ReportDataCollector
             GeneratedAt = now,
             PeriodStart = DateOnly.FromDateTime(start.UtcDateTime),
             PeriodEnd = DateOnly.FromDateTime(end.UtcDateTime),
-            Title = monthly ? "Monthly Operations Report" : "Weekly Operations Report",
+            Title = monthly ? "Monthly operations report" : "Weekly operations report",
             PeriodLabel = monthly ? "last 30 days" : "last 7 days",
             Uptime = GetUptime(),
             DiskFreePct = TryDiskFreePercent(),

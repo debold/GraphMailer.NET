@@ -115,7 +115,7 @@ public sealed class ReportDataCollectorTests : IDisposable
         data.Delivered.Should().Be(1);
         data.Failed.Should().Be(1);
         data.TopHosts.Should().ContainSingle(h => h.Name == "10.0.0.5" && h.Count == 2);
-        data.Title.Should().Be("Weekly Operations Report");
+        data.Title.Should().Be("Weekly operations report");
     }
 
     [Fact]
@@ -421,7 +421,7 @@ public sealed class ReportDataCollectorTests : IDisposable
 
         data.Delivered.Should().Be(0);
         data.Failed.Should().Be(0);
-        data.Title.Should().Be("Monthly Operations Report");
+        data.Title.Should().Be("Monthly operations report");
         data.Health.Should().NotBeEmpty();
     }
 }

@@ -630,7 +630,7 @@ Password-based container: PBKDF2-HMAC-SHA256 + AES-256-GCM (header authenticated
 | `PlanTick_NoSenderAddress_ReturnsIdle` | Report enabled but no sender address | `Idle` (paused, warning logged) |
 | `PlanTick_NoRecipients_ReturnsIdle` | Report enabled but no admin recipients | `Idle` (paused, warning logged) |
 | `PlanTick_BeforeSlot_Waits_AtSlot_Runs_ThenReschedules` | Before → at → after scheduled time | `Wait` → `Run` → `Wait` (regression: target held across ticks, not recomputed every tick) |
-| `RunReportAsync_SendsHtmlToRecipients` | Enabled, sender + recipients set | `SendHtmlNotificationAsync` called once with the sender, the recipients, an "Operations Report" subject and an HTML document body |
+| `RunReportAsync_SendsHtmlToRecipients` | Enabled, sender + recipients set | `SendHtmlNotificationAsync` called once with the sender, the recipients, an "operations report" subject and an HTML document body |
 
 ---
 
@@ -2913,7 +2913,7 @@ A semicolon is legal in a Windows folder name, and the data directory can be mov
 |---|---|---|
 | `NotifyCertificateExpiring_Disabled_DoesNotSend` | `Enabled = false` | `SendHtmlNotificationAsync` not called |
 | `NotifyCertificateExpiring_Enabled_SendsHtml` | Notifications enabled, cert expiring | `SendHtmlNotificationAsync` called with subject containing `"expiring"` and an HTML document body containing the cert subject |
-| `NotifyCertificateExpired_Enabled_Sends` | Notifications enabled, cert expired | `SendHtmlNotificationAsync` called with subject containing `"EXPIRED"`, body contains the cert subject |
+| `NotifyCertificateExpired_Enabled_Sends` | Notifications enabled, cert expired | `SendHtmlNotificationAsync` called with subject containing `"Certificate expired"`, body contains the cert subject |
 | `NotifyLowDiskSpace_Enabled_Sends` | Notifications enabled, low disk | `SendHtmlNotificationAsync` called with subject containing `"disk"`, body contains the drive |
 | `NotifyGraphApiError_Enabled_Sends` | Notifications enabled, Graph API error | `SendHtmlNotificationAsync` called with subject containing `"Graph API"`, body contains the error |
 | `NotifyGraphApiRestored_AfterOutage_Sends` | Outage reported first, then Graph API restored | `SendHtmlNotificationAsync` called with subject containing `"restored"` |

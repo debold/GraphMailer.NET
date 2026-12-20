@@ -154,7 +154,7 @@ internal sealed class ScheduledReportService : BackgroundService
             var data = await _collector.CollectAsync(opts.ScheduledReport, DateTimeOffset.Now, ct);
             var email = HtmlReportRenderer.Render(data);
             var subject = NotificationSubject.Build(opts.SubjectPrefix,
-                $"{data.Title} — {data.PeriodStart:yyyy-MM-dd} to {data.PeriodEnd:yyyy-MM-dd}");
+                $"{data.Title}: {data.PeriodStart:yyyy-MM-dd} to {data.PeriodEnd:yyyy-MM-dd}");
 
             var inlineChart = email.ChartPng is null
                 ? null

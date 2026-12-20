@@ -15,7 +15,7 @@ public sealed class HtmlReportRendererTests
         GeneratedAt = new DateTimeOffset(2026, 6, 13, 6, 0, 0, TimeSpan.Zero),
         PeriodStart = new DateOnly(2026, 6, 6),
         PeriodEnd = new DateOnly(2026, 6, 13),
-        Title = "Weekly Operations Report",
+        Title = "Weekly operations report",
         PeriodLabel = "last 7 days",
         QueuedNow = 3,
         FailedQueueCount = failed?.Count ?? 0,
@@ -48,7 +48,7 @@ public sealed class HtmlReportRendererTests
 
         html.Should().StartWith("<!DOCTYPE html>");
         html.Should().Contain("</html>");
-        html.Should().Contain("Weekly Operations Report");
+        html.Should().Contain("Weekly operations report");
         html.Should().Contain("SMTP-RELAY-01");
         html.Should().Contain("4,812");                                  // delivered, thousands-formatted
         html.Should().Contain("Daily Volume");                          // daily chart section present

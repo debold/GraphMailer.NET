@@ -17,9 +17,9 @@ namespace GraphMailer.ConfigTool.Helpers;
 internal static class DotNetRuntimeCheck
 {
     /// <summary>Major .NET version the service requires.</summary>
-    public const int RequiredMajor = 8;
+    public const int RequiredMajor = 10;
 
-    public const string DownloadUrl = "https://dotnet.microsoft.com/download/dotnet/8.0";
+    public const string DownloadUrl = "https://dotnet.microsoft.com/download/dotnet/10.0";
 
     /// <summary>Hint text appended to error messages when the runtime is missing.</summary>
     public static string MissingRuntimeHint =>
@@ -44,7 +44,7 @@ internal static class DotNetRuntimeCheck
 
     /// <summary>
     /// Major versions installed for a shared framework (folder names like
-    /// "8.0.16" or "9.0.0-preview.5" under {root}\shared\{framework}).
+    /// "10.0.1" or "11.0.0-preview.5" under {root}\shared\{framework}).
     /// </summary>
     internal static IReadOnlyCollection<int> GetInstalledMajors(string dotnetRoot, string sharedFramework)
     {

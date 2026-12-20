@@ -237,7 +237,7 @@ internal sealed class BackupBackgroundService : BackgroundService
             });
             await _graph.SendNotificationWithAttachmentAsync(
                 sender, opts.Email.Recipients,
-                subject: $"GraphMailer configuration backup — {name}",
+                subject: $"GraphMailer configuration backup: {name}",
                 bodyHtml: bodyHtml,
                 attachmentName: name, attachmentBytes: bytes, attachmentContentType: "application/octet-stream",
                 ct);

@@ -83,7 +83,7 @@ public sealed class AdminNotificationServiceTests : IDisposable
         await _graph.Received(1).SendHtmlNotificationAsync(
             "admin@contoso.com",
             Arg.Any<IEnumerable<string>>(),
-            Arg.Is<string>(s => s != null && s.Contains("EXPIRED")),
+            Arg.Is<string>(s => s != null && s.Contains("Certificate expired")),
             Arg.Is<string>(b => b != null && b.Contains("CN=expired")),
             Arg.Any<GraphInlineImage?>(), Arg.Any<CancellationToken>());
     }

@@ -12,12 +12,24 @@
   buttons instead of Yes and No, and explanations were shortened so that they fit at the smallest
   window size. The sidebar entries read *IP filtering*, *Malware scan*, *Message rules*,
   *Mail queue* and *Backup & restore*. No setting changed its meaning or its place.
-- **The subject lines of the notification emails are unchanged**, so existing inbox rules keep
-  working.
+- **Some subject lines of the notification emails changed. Check inbox rules that filter on
+  them.** `Certificate EXPIRED: …` is now `Certificate expired: …`, `Configuration backup FAILED`
+  is now `Configuration backup failed`, `Auth failures from …` is now `Failed sign-ins from …`,
+  `Config secrets cannot be decrypted` is now `Encrypted settings cannot be decrypted`, and
+  `NDR: …` on the administrator's copy is now `Non-delivery report: …`. The report arrives as
+  `Weekly operations report: 2026-12-14 to 2026-12-20` (formerly `Weekly Operations Report — …`),
+  the backup email as `GraphMailer configuration backup: <file>`. The subject prefix and all
+  other subjects are unchanged.
+- **The Start-menu shortcut is called *GraphMailer Configuration Tool*** (formerly *GraphMailer
+  Configuration*). An update replaces the old shortcut; a shortcut pinned to the taskbar or copied
+  elsewhere has to be pinned again.
 - **The help follows the new wording** and names every setting as the Configuration Tool shows it.
 
 ### Fixed
 
+- **The Configuration Tool checks for .NET 10 before it installs or starts the service.** The
+  check still looked for .NET 8 and linked to the .NET 8 download, so a server with only .NET 8
+  got no warning and a server with only .NET 10 was told that the runtime was missing.
 - **The server tells the client when it closes a session on a timeout.** When a session reaches
   the idle timeout (`Smtp.IdleTimeoutSeconds`) or the session limit (`Smtp.SessionTimeoutSeconds`),
   the server now answers `421 4.4.2 … closing connection` before it disconnects, as RFC 5321 asks,

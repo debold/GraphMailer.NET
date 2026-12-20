@@ -195,7 +195,7 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
             Intro = "A certificate used by GraphMailer has expired and must be renewed or replaced now.",
             Fields = [new("Subject", certSubject), new("Expired", $"{notAfter:R}")],
         };
-        return SendAsync(opts, $"Certificate EXPIRED: {certSubject}", mail, ct);
+        return SendAsync(opts, $"Certificate expired: {certSubject}", mail, ct);
     }
 
     public Task NotifyCertificateRenewedAsync(string certSubject, DateTime notAfter, CancellationToken ct = default)
@@ -314,7 +314,7 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
             Intro = "Repeated SMTP authentication failures were detected. Check whether this is a misconfigured application or a password-guessing attempt.",
             Fields = [new("IP", ip), new("Username", username)],
         };
-        return SendAsync(opts, $"Auth failures from {ip}", mail, ct);
+        return SendAsync(opts, $"Failed sign-ins from {ip}", mail, ct);
     }
 
     public Task NotifyGraphApiErrorAsync(string error, CancellationToken ct = default)
@@ -400,7 +400,7 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
             Items = [.. fieldPaths],
             Note = "This usually happens after the configuration was restored on another server. Enter the affected values again in the Configuration Tool and save.",
         };
-        return SendAsync(opts, "Config secrets cannot be decrypted", mail, ct);
+        return SendAsync(opts, "Encrypted settings cannot be decrypted", mail, ct);
     }
 
     public Task NotifyBackupResultAsync(bool succeeded, string detail, CancellationToken ct = default)
@@ -408,7 +408,7 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         var opts = _options.CurrentValue;
         if (!IsEnabled(opts, opts.NotificationTypes.BackupResult, "backup-result")) return Task.CompletedTask;
 
-        var subject = succeeded ? "Configuration backup succeeded" : "Configuration backup FAILED";
+        var subject = succeeded ? "Configuration backup succeeded" : "Configuration backup failed";
         var mail = new NotificationEmail
         {
             Severity = succeeded ? NotificationSeverity.Success : NotificationSeverity.Critical,
@@ -532,7 +532,7 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         if (ndrOpts.NotifyAdmin && adminOpts.RecipientAddresses.Count > 0)
         {
             var adminSubject = NotificationSubject.Build(adminOpts.SubjectPrefix,
-                $"NDR: {(string.IsNullOrEmpty(meta.Subject) ? meta.MessageId : meta.Subject)}");
+                $"Non-delivery report: {(string.IsNullOrEmpty(meta.Subject) ? meta.MessageId : meta.Subject)}");
             _logger.LogInformation("[AdminNotify] Queueing NDR admin copy for {MessageId}", meta.MessageId);
             await EnqueueNotificationMailAsync(adminOpts.SenderAddress, adminOpts.RecipientAddresses, adminSubject, body, bodyHtml,
                 $"admin NDR copy for {meta.MessageId}", ct);

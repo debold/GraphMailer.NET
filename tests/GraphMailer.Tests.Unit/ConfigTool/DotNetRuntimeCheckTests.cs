@@ -74,7 +74,21 @@ public sealed class DotNetRuntimeCheckTests : IDisposable
     [Fact]
     public void IsServiceRuntimeInstalled_OnThisMachine_ReturnsTrue()
     {
-        // The test itself runs on .NET 8 — the real check must find it
+        // The test itself runs on the required runtime, so the real check must find it
         DotNetRuntimeCheck.IsServiceRuntimeInstalled().Should().BeTrue();
+    }
+
+    [Fact]
+    public void RequiredMajor_MatchesTheRuntimeTheAppIsBuiltFor()
+    {
+        // The tests target the same framework as the service and the Configuration Tool
+        DotNetRuntimeCheck.RequiredMajor.Should().Be(Environment.Version.Major);
+    }
+
+    [Fact]
+    public void DownloadUrl_PointsToTheRequiredVersion()
+    {
+        DotNetRuntimeCheck.DownloadUrl.Should().EndWith($"/dotnet/{DotNetRuntimeCheck.RequiredMajor}.0");
+        DotNetRuntimeCheck.MissingRuntimeHint.Should().Contain($".NET Runtime {DotNetRuntimeCheck.RequiredMajor} ");
     }
 }
