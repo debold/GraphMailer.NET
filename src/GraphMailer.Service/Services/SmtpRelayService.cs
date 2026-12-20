@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Diagnostics;
 using System.Net.Sockets;
 using System.Security.Authentication;
@@ -173,17 +174,15 @@ internal sealed class SmtpRelayService : BackgroundService
         var builder = new SmtpServerOptionsBuilder()
             .ServerName(smtpOpts.Banner)
             .MaxMessageSize(EffectiveMaxMessageSize(smtpOpts.MaxSizeBytes, _logger))
-            // How long the server waits for the next command. The library default is the same
-            // five minutes; it is set explicitly so the configured value is the one in force.
-            .CommandWaitTimeout(TimeSpan.FromSeconds(timeouts.IdleSeconds))
+            // Both timeouts are enforced by SessionWatchdog, which answers 421 as RFC 5321 asks.
+            // The library's own limits only stay as a backstop, a minute later: left at their
+            // defaults they would cut in first — the session limit is two minutes, however active
+            // the client still is, and it ends the session without any reply.
+            .CommandWaitTimeout(timeouts.Backstop)
             .Endpoint(ep =>
             {
                 ep.Port(entry.Port);
-
-                // Total session length. Without this the library ends every session after two
-                // minutes, however active the client still is: a slow upload or a client that
-                // prepares its next message on an open connection was cut off mid-session.
-                ep.SessionTimeout(TimeSpan.FromSeconds(timeouts.SessionSeconds));
+                ep.SessionTimeout(timeouts.Backstop);
 
                 // Plain-mode endpoints must explicitly allow authentication without TLS;
                 // otherwise SmtpServer does not advertise AUTH in EHLO and clients
@@ -264,7 +263,7 @@ internal sealed class SmtpRelayService : BackgroundService
             timeouts.IdleSeconds, timeouts.SessionSeconds);
 
         var server = new SmtpServer.SmtpServer(options, _serviceProvider);
-        AttachSessionLogging(server, entry, timeouts);
+        AttachSessionLogging(server, entry, timeouts, smtpOpts.Banner);
         return server;
     }
 
@@ -325,23 +324,27 @@ internal sealed class SmtpRelayService : BackgroundService
     /// pad the summary line arbitrarily. RFC 5321 limits a domain to 255 characters.</summary>
     private const int MaxLoggedGreetingName = 255;
 
-    /// <summary>The timeouts a listener was started with — needed to name the cause when a
-    /// session ends on one of them.</summary>
-    internal readonly record struct SessionTimeouts(int IdleSeconds, int SessionSeconds);
+    /// <summary>The timeouts a listener was started with.</summary>
+    internal readonly record struct SessionTimeouts(int IdleSeconds, int SessionSeconds)
+    {
+        public TimeSpan Idle => TimeSpan.FromSeconds(IdleSeconds);
+        public TimeSpan Session => TimeSpan.FromSeconds(SessionSeconds);
 
-    /// <summary>Message SmtpServer sends (221) when <c>CommandWaitTimeout</c> expires.</summary>
-    internal const string IdleTimeoutResponseText = "Timeout while waiting for input.";
-
-    /// <summary>Message SmtpServer sends (221) when the session is cancelled — session time limit
-    /// or service stop. The spelling is the library's own.</summary>
-    internal const string CancelledResponseText = "The session has be cancelled.";
+        /// <summary>When the library's own limits would act — only if the watchdog failed.</summary>
+        public TimeSpan Backstop => TimeSpan.FromSeconds(SessionSeconds + 60);
+    }
 
     private CancellationToken _stoppingToken;
 
+    private static bool IsImplicitTls(SmtpServerEntry entry) =>
+        (entry.Mode ?? "Plain").Equals("Tls", StringComparison.OrdinalIgnoreCase);
+
     private sealed class SessionTracker
     {
-        /// <summary>Why the server ended the session, when it did (a timeout); null otherwise.</summary>
-        public string? EndReason;
+        /// <summary>Why the server ended the session, when it did (a timeout); null otherwise.
+        /// Set on the watchdog's timer thread before it closes the session.</summary>
+        public volatile string? EndReason;
+        public SessionWatchdog? Watchdog;
         /// <summary>The last error reply sent to the client (e.g. "501 …"), for sessions that end
         /// without QUIT after the client got an error.</summary>
         public string? LastError;
@@ -397,36 +400,68 @@ internal sealed class SmtpRelayService : BackgroundService
                 : greeting;
     }
 
-    /// <summary>Remembers a server-side end of the session (idle timeout) or the last error reply,
-    /// so the summary line can say why a session ended without QUIT.</summary>
-    private void OnResponseException(SessionTracker tracker, SmtpResponseExceptionEventArgs e, SessionTimeouts timeouts)
+    /// <summary>Remembers the last error reply, so the summary line can say why a session ended
+    /// without QUIT.</summary>
+    private static void OnResponseException(SessionTracker tracker, SmtpResponseExceptionEventArgs e)
     {
         var response = e.Exception?.Response;
-        if (response is null)
-            return;
-
-        var quit = e.Exception!.IsQuitRequested;
-        if (IsServerClose(quit, response.ReplyCode, response.Message, IdleTimeoutResponseText))
-            tracker.EndReason = DescribeIdleTimeout(timeouts.IdleSeconds);
-        else if (IsServerClose(quit, response.ReplyCode, response.Message, CancelledResponseText))
-            tracker.EndReason = DescribeCancellation(_stoppingToken.IsCancellationRequested, timeouts.SessionSeconds);
-        else
+        if (response is not null)
             tracker.LastError = $"{(int)response.ReplyCode} {response.Message}";
     }
 
-    /// <summary>True for the 221 SmtpServer sends when it closes the session itself with the
-    /// given text (<see cref="IdleTimeoutResponseText"/> or <see cref="CancelledResponseText"/>).</summary>
-    internal static bool IsServerClose(bool quit, SmtpReplyCode code, string? message, string expected) =>
-        quit
-        && code == SmtpReplyCode.ServiceClosingTransmissionChannel
-        && string.Equals(message, expected, StringComparison.Ordinal);
+    /// <summary>
+    /// The reply sent before the server closes a session on one of its timeouts. <c>421</c> with
+    /// the enhanced code <c>4.4.2</c> ("bad connection") is what RFC 5321 (3.8, 4.5.3.2) and
+    /// RFC 3463 prescribe; a client treats it as a temporary failure and retries the message.
+    /// </summary>
+    internal static string ClosingReply(SessionLimit limit, string banner, SessionTimeouts timeouts) =>
+        limit == SessionLimit.Idle
+            ? $"421 4.4.2 {banner} Timeout: no command for {timeouts.IdleSeconds} seconds, closing connection"
+            : $"421 4.4.2 {banner} Session time limit of {timeouts.SessionSeconds} seconds reached, closing connection";
+
+    /// <summary>
+    /// Ends a session the watchdog found over a limit. Between commands, the 421 reply is sent and
+    /// the pending read is cancelled, which lets the library finish the session normally. While a
+    /// command runs (a message upload) the client cannot read a reply, and the library may be
+    /// writing one itself, so the connection is closed without one.
+    /// </summary>
+    private void OnSessionLimit(ISessionContext context, SessionTracker tracker, SessionLimit limit, bool busy,
+        SessionTimeouts timeouts, string banner)
+    {
+        tracker.EndReason = limit == SessionLimit.Idle
+            ? DescribeIdleTimeout(timeouts.IdleSeconds)
+            : DescribeCancellation(serviceStopping: false, timeouts.SessionSeconds);
+
+        try
+        {
+            var pipe = context.Pipe;
+            if (pipe is null)
+                return;
+
+            if (busy)
+            {
+                pipe.Dispose();
+                return;
+            }
+
+            pipe.Output.Write(System.Text.Encoding.ASCII.GetBytes(ClosingReply(limit, banner, timeouts) + "\r\n"));
+            pipe.Output.FlushAsync(CancellationToken.None).AsTask().Wait(TimeSpan.FromSeconds(5));
+            pipe.Input.CancelPendingRead();
+        }
+        catch (Exception ex)
+        {
+            // The client may have gone in the same moment. Closing hard is still the right end.
+            _logger.LogDebug(ex, "[SmtpRelay] Could not send the timeout reply — closing the connection");
+            try { context.Pipe?.Dispose(); } catch { /* already gone */ }
+        }
+    }
 
     internal static string DescribeIdleTimeout(int idleSeconds) =>
         $"idle timeout: no command from the client for {idleSeconds} s (Smtp.IdleTimeoutSeconds)";
 
     /// <summary>
-    /// Names the cause of a cancelled session. SmtpServer cancels a session for two reasons only:
-    /// the service is stopping, or the session reached its total time limit.
+    /// Names the cause of a session the server ended: the service is stopping, or the session
+    /// reached its total time limit.
     /// </summary>
     internal static string DescribeCancellation(bool serviceStopping, int sessionSeconds) =>
         serviceStopping
@@ -452,9 +487,13 @@ internal sealed class SmtpRelayService : BackgroundService
             return;
         tracker.Finalized = true;
         tracker.Stopwatch.Stop();
+        tracker.Watchdog?.Dispose();
 
-        // A "completed" session that never said QUIT was dropped by the client.
-        if (outcome == SessionOutcome.Clean && !tracker.QuitSeen)
+        // A "completed" session that never said QUIT was dropped by the client — unless the
+        // server ended it on a timeout.
+        if (tracker.EndReason is not null)
+            outcome = SessionOutcome.Cancelled;
+        else if (outcome == SessionOutcome.Clean && !tracker.QuitSeen)
             outcome = SessionOutcome.Aborted;
 
         // The pipe/auth context may already be torn down on faulted sessions.
@@ -473,11 +512,6 @@ internal sealed class SmtpRelayService : BackgroundService
         // case: a refused command — e.g. a RCPT TO the library could not parse, which never
         // reaches the filters and is logged nowhere else — is often why the client stalled.
         reason ??= tracker.EndReason;
-        // SmtpServer ends a session that hits its time limit while a command is still running
-        // (e.g. during DATA) without an exception, so it arrives here as "completed".
-        if (reason is null && outcome != SessionOutcome.Clean
-            && tracker.Stopwatch.Elapsed >= TimeSpan.FromSeconds(timeouts.SessionSeconds))
-            reason = DescribeCancellation(_stoppingToken.IsCancellationRequested, timeouts.SessionSeconds);
         if (tracker.LastError is not null)
             reason = reason is null
                 ? $"last error sent: {tracker.LastError}"
@@ -525,7 +559,8 @@ internal sealed class SmtpRelayService : BackgroundService
         });
     }
 
-    private void AttachSessionLogging(SmtpServer.SmtpServer server, SmtpServerEntry entry, SessionTimeouts timeouts)
+    private void AttachSessionLogging(SmtpServer.SmtpServer server, SmtpServerEntry entry, SessionTimeouts timeouts,
+        string banner)
     {
         server.SessionCreated += (_, e) =>
         {
@@ -543,8 +578,25 @@ internal sealed class SmtpRelayService : BackgroundService
 
                 var tracker = new SessionTracker();
                 e.Context.Properties[TrackerKey] = tracker;
-                e.Context.CommandExecuted += (_, ce) => OnCommandExecuted(tracker, ce);
-                e.Context.ResponseException += (_, re) => OnResponseException(tracker, re, timeouts);
+                // Until the TLS handshake of an implicit-TLS listener is done, a plaintext reply
+                // cannot be sent — only the session limit applies (closing without a reply).
+                var context = e.Context;
+                var watchdog = new SessionWatchdog(timeouts.Idle, timeouts.Session,
+                    (limit, busy) => OnSessionLimit(context, tracker, limit, busy, timeouts, banner),
+                    startBusy: IsImplicitTls(entry));
+                tracker.Watchdog = watchdog;
+
+                e.Context.CommandExecuting += (_, _) => watchdog.CommandStarted();
+                e.Context.CommandExecuted += (_, ce) =>
+                {
+                    watchdog.CommandFinished();
+                    OnCommandExecuted(tracker, ce);
+                };
+                e.Context.ResponseException += (_, re) =>
+                {
+                    watchdog.CommandFinished();
+                    OnResponseException(tracker, re);
+                };
             }
 
             // Tag sessions on auth-required endpoints so SmtpMailboxFilter can
@@ -578,6 +630,13 @@ internal sealed class SmtpRelayService : BackgroundService
                 _logger.LogDebug(
                     "[SmtpRelay] Health-probe session faulted (expected) for {Ip} on port {Port}: {Reason}",
                     ip, entry.Port, e.Exception?.Message ?? "unknown");
+                return;
+            }
+
+            // The watchdog closed the connection mid-command: an expected end, logged as such.
+            if (e.Context.Properties.TryGetValue(TrackerKey, out var t) && t is SessionTracker { EndReason: not null })
+            {
+                FinalizeSession(e.Context, entry, ip, SessionOutcome.Cancelled, logSummary: true, timeouts);
                 return;
             }
 
@@ -626,11 +685,14 @@ internal sealed class SmtpRelayService : BackgroundService
                 return;
             }
 
-            // Logged at Information with the full summary: a session the server ends on its
-            // time limit is exactly what an operator needs to see when a client claims it sent
-            // a message that never arrived. Before 1.6.1 this line was Debug only.
+            // Logged at Information with the full summary: a session the server ends is exactly
+            // what an operator needs to see when a client claims it sent a message that never
+            // arrived. Before 1.6.1 this line was Debug only. Without the service stopping, this
+            // is the library's backstop limit, which the watchdog should have pre-empted.
             FinalizeSession(e.Context, entry, ip, SessionOutcome.Cancelled, logSummary: true, timeouts,
-                DescribeCancellation(_stoppingToken.IsCancellationRequested, timeouts.SessionSeconds));
+                _stoppingToken.IsCancellationRequested
+                    ? DescribeCancellation(serviceStopping: true, timeouts.SessionSeconds)
+                    : $"session time limit of {(int)timeouts.Backstop.TotalSeconds} s reached (library backstop)");
         };
     }
 }

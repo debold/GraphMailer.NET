@@ -294,12 +294,15 @@ public class SmtpSessionTrackingTests
             await smtp.SendAsync("HELO client.example", "250");
             await smtp.SendAsync("MAIL FROM:<sender@example.com>", "250");
             var reply = await smtp.ReadLineAsync(TimeSpan.FromSeconds(10));
-            reply.Should().Be("221 Timeout while waiting for input.", "the server closes the idle connection itself");
+            reply.Should().Be("421 4.4.2 test.local Timeout: no command for 2 seconds, closing connection",
+                "a server that closes on its own answers 421 (RFC 5321), so the client retries");
+            (await smtp.ReadLineAsync(TimeSpan.FromSeconds(5))).Should().BeEmpty("the server closed the connection");
         }
 
         await WaitUntilAsync(() => logs.Entries.Any(e =>
             e.Level == LogLevel.Information &&
             e.Message.Contains("Session ended") &&
+            e.Message.Contains("outcome=cancelled") &&
             e.Message.Contains("commands=HELO,MAIL,") &&
             e.Message.Contains("reason=idle timeout") &&
             e.Message.Contains("2 s")));
@@ -318,6 +321,9 @@ public class SmtpSessionTrackingTests
         {
             await smtp.SendAsync("HELO client.example", "250");
             await smtp.SendAsync("MAIL FROM:<sender@example.com>", "250");
+            (await smtp.ReadLineAsync(TimeSpan.FromSeconds(10))).Should().Be(
+                "421 4.4.2 test.local Session time limit of 2 seconds reached, closing connection",
+                "before 1.6.1 the library closed without any reply");
 
             await WaitUntilAsync(() => logs.Entries.Any(e =>
                 e.Level == LogLevel.Information &&
@@ -353,6 +359,98 @@ public class SmtpSessionTrackingTests
             e.Message.Contains("last error sent: 5")));
     }
 
+
+    [Fact]
+    public async Task SessionLimitDuringUpload_ClosesConnection_NoMessageQueued()
+    {
+        // A client still sending the message when the session limit is reached cannot read a
+        // reply, so the connection is closed without one — and the half-received message must
+        // not be queued.
+        var logs = new CapturingLoggerProvider();
+        await using var host = await SmtpTestHost.StartAsync(
+            loggerProvider: logs, idleTimeoutSeconds: 30, sessionTimeoutSeconds: 2);
+
+        await using (var smtp = await RawSmtp.ConnectAsync(host.Port))
+        {
+            await smtp.SendAsync("HELO client.example", "250");
+            await smtp.SendAsync("MAIL FROM:<sender@example.com>", "250");
+            await smtp.SendAsync("RCPT TO:<rcpt@example.com>", "250");
+            await smtp.SendAsync("DATA", "354");
+            await smtp.WriteLineAsync("Subject: slow upload");
+
+            (await smtp.ReadLineAsync(TimeSpan.FromSeconds(10))).Should().BeEmpty(
+                "the server closes the connection at the limit");
+        }
+
+        await WaitUntilAsync(() => logs.Entries.Any(e =>
+            e.Level == LogLevel.Information &&
+            e.Message.Contains("Session ended") &&
+            e.Message.Contains("outcome=cancelled") &&
+            e.Message.Contains("reason=session time limit of 2 s")), timeoutMs: 10_000);
+        (Directory.Exists(host.QueueDirectory) ? Directory.GetFiles(host.QueueDirectory, "*.eml") : [])
+            .Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task IdleAfterStartTls_ClientGets421OverTls()
+    {
+        // After STARTTLS the reply has to go through the TLS layer. A client that reads it as
+        // 421 (not as a broken connection) is what makes it retry the message.
+        var logs = new CapturingLoggerProvider();
+        await using var host = await SmtpTestHost.StartAsync(
+            mode: "StartTls", loggerProvider: logs, idleTimeoutSeconds: 2, sessionTimeoutSeconds: 30);
+
+        // Read without sending: a client that writes into the closed connection may get a reset
+        // instead (Windows drops the received reply then), which is not what is tested here.
+        await using (var tls = await TlsLines.StartTlsAsync(host.Port))
+        {
+            (await tls.ReadLineAsync(TimeSpan.FromSeconds(10))).Should().Be(
+                "421 4.4.2 test.local Timeout: no command for 2 seconds, closing connection");
+        }
+
+        await WaitUntilAsync(() => logs.Entries.Any(e =>
+            e.Level == LogLevel.Information &&
+            e.Message.Contains("Session ended") &&
+            e.Message.Contains("outcome=cancelled") &&
+            e.Message.Contains("tls=yes") &&
+            e.Message.Contains("reason=idle timeout")), timeoutMs: 10_000);
+    }
+
+    [Fact]
+    public async Task ImplicitTls_IdleAfterHandshake_ClientGets421()
+    {
+        // On an implicit-TLS listener the idle clock starts with the first command, after the
+        // handshake; from then on the 421 reply is sent encrypted like on any other listener.
+        await using var host = await SmtpTestHost.StartAsync(
+            mode: "Tls", idleTimeoutSeconds: 2, sessionTimeoutSeconds: 30);
+
+        await using var tls = await TlsLines.ImplicitAsync(host.Port);
+        (await tls.ReadLineAsync(TimeSpan.FromSeconds(10))).Should().Be(
+            "421 4.4.2 test.local Timeout: no command for 2 seconds, closing connection");
+    }
+
+    [Fact]
+    public async Task ImplicitTls_NoHandshake_ClosedAtSessionLimitWithoutPlainText()
+    {
+        // Before the handshake nothing readable can be sent: the idle limit does not apply, the
+        // session limit closes the connection without a reply.
+        var logs = new CapturingLoggerProvider();
+        await using var host = await SmtpTestHost.StartAsync(
+            mode: "Tls", loggerProvider: logs, idleTimeoutSeconds: 30, sessionTimeoutSeconds: 2);
+
+        using var tcp = new System.Net.Sockets.TcpClient();
+        await tcp.ConnectAsync("127.0.0.1", host.Port);
+        var stream = tcp.GetStream();
+        var buffer = new byte[256];
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var read = await stream.ReadAsync(buffer, cts.Token);
+
+        read.Should().Be(0, "the server closes the connection without sending plain text");
+        await WaitUntilAsync(() => logs.Entries.Any(e =>
+            e.Message.Contains("Session") &&
+            e.Message.Contains("session time limit of 2 s")), timeoutMs: 10_000);
+    }
+
     [Fact]
     public async Task ActiveSession_WithinSessionTimeout_StaysOpen()
     {
@@ -368,6 +466,87 @@ public class SmtpSessionTrackingTests
     }
 
     /// <summary>Minimal line-based SMTP client for sessions MailKit cannot produce (stalls, RSET).</summary>
+    /// <summary>A line-based SMTP client over TLS (STARTTLS or implicit), for reading the server's
+    /// own replies without sending a command first.</summary>
+    private sealed class TlsLines : IAsyncDisposable
+    {
+        private readonly System.Net.Sockets.TcpClient _tcp;
+        private readonly System.Net.Security.SslStream _ssl;
+        private readonly StreamReader _reader;
+        private readonly StreamWriter _writer;
+
+        private TlsLines(System.Net.Sockets.TcpClient tcp, System.Net.Security.SslStream ssl)
+        {
+            _tcp = tcp;
+            _ssl = ssl;
+            _reader = new StreamReader(ssl, System.Text.Encoding.ASCII);
+            _writer = new StreamWriter(ssl, System.Text.Encoding.ASCII) { NewLine = "\r\n", AutoFlush = true };
+        }
+
+        private static async Task<System.Net.Security.SslStream> HandshakeAsync(Stream inner)
+        {
+            var ssl = new System.Net.Security.SslStream(inner, leaveInnerStreamOpen: false, (_, _, _, _) => true);
+            await ssl.AuthenticateAsClientAsync("localhost");
+            return ssl;
+        }
+
+        /// <summary>Connects in plain text, takes STARTTLS, and sends EHLO over TLS.</summary>
+        public static async Task<TlsLines> StartTlsAsync(int port)
+        {
+            var tcp = new System.Net.Sockets.TcpClient();
+            await tcp.ConnectAsync("127.0.0.1", port);
+            var plain = tcp.GetStream();
+            using var reader = new StreamReader(plain, System.Text.Encoding.ASCII, false, 1, leaveOpen: true);
+            await ReadReplyAsync(reader, "220");
+            await plain.WriteAsync(System.Text.Encoding.ASCII.GetBytes("EHLO client.example\r\nSTARTTLS\r\n"));
+            await ReadReplyAsync(reader, "250");
+            await ReadReplyAsync(reader, "220");
+            var lines = new TlsLines(tcp, await HandshakeAsync(plain));
+            await lines._writer.WriteLineAsync("EHLO client.example");
+            await ReadReplyAsync(lines._reader, "250");
+            return lines;
+        }
+
+        /// <summary>Connects with TLS from the start, reads the greeting and sends EHLO.</summary>
+        public static async Task<TlsLines> ImplicitAsync(int port)
+        {
+            var tcp = new System.Net.Sockets.TcpClient();
+            await tcp.ConnectAsync("127.0.0.1", port);
+            var lines = new TlsLines(tcp, await HandshakeAsync(tcp.GetStream()));
+            await ReadReplyAsync(lines._reader, "220");
+            await lines._writer.WriteLineAsync("EHLO client.example");
+            await ReadReplyAsync(lines._reader, "250");
+            return lines;
+        }
+
+        /// <summary>Reads a (possibly multi-line) reply and checks its code.</summary>
+        private static async Task ReadReplyAsync(StreamReader reader, string code)
+        {
+            while (true)
+            {
+                var line = await reader.ReadLineAsync() ?? throw new IOException("connection closed");
+                line.Should().StartWith(code);
+                if (line.Length < 4 || line[3] != '-')
+                    return;
+            }
+        }
+
+        public async Task<string?> ReadLineAsync(TimeSpan timeout)
+        {
+            using var cts = new CancellationTokenSource(timeout);
+            return await _reader.ReadLineAsync(cts.Token);
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            try { _writer.Dispose(); } catch (IOException) { /* connection already closed */ }
+            _reader.Dispose();
+            _ssl.Dispose();
+            _tcp.Dispose();
+            return ValueTask.CompletedTask;
+        }
+    }
+
     private sealed class RawSmtp : IAsyncDisposable
     {
         private readonly System.Net.Sockets.TcpClient _tcp;
@@ -398,7 +577,16 @@ public class SmtpSessionTrackingTests
             reply.Should().StartWith(expectedCode, $"reply to '{line.Split('\r')[0]}'");
         }
 
-        public Task<string> ReadLineAsync(TimeSpan timeout) => ReadReplyAsync(timeout);
+        /// <summary>Sends one line without waiting for a reply (message content).</summary>
+        public async Task WriteLineAsync(string line) =>
+            await _stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(line + "\r\n"));
+
+        /// <summary>Reads the next reply; empty when the server closed the connection.</summary>
+        public async Task<string> ReadLineAsync(TimeSpan timeout)
+        {
+            try { return await ReadReplyAsync(timeout); }
+            catch (IOException) { return ""; }   // reset by the server counts as closed
+        }
 
         /// <summary>Reads a full (possibly multi-line) reply and returns its last line.</summary>
         private async Task<string> ReadReplyAsync(TimeSpan timeout)
