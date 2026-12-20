@@ -392,6 +392,70 @@ public class SmtpSessionTrackingTests
     }
 
     [Fact]
+    public async Task IdleAfterStartTls_ClientGets421OverTls()
+    {
+        // After STARTTLS the reply has to go through the TLS layer. A client that reads it as
+        // 421 (not as a broken connection) is what makes it retry the message.
+        var logs = new CapturingLoggerProvider();
+        await using var host = await SmtpTestHost.StartAsync(
+            mode: "StartTls", loggerProvider: logs, idleTimeoutSeconds: 2, sessionTimeoutSeconds: 30);
+
+        using var client = new SmtpClient { ServerCertificateValidationCallback = (_, _, _, _) => true };
+        await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.StartTls);
+        await Task.Delay(TimeSpan.FromSeconds(3.5));
+
+        var act = () => client.NoOpAsync();
+        (await act.Should().ThrowAsync<SmtpCommandException>())
+            .Which.StatusCode.Should().Be(SmtpStatusCode.ServiceNotAvailable);
+
+        await WaitUntilAsync(() => logs.Entries.Any(e =>
+            e.Level == LogLevel.Information &&
+            e.Message.Contains("Session ended") &&
+            e.Message.Contains("outcome=cancelled") &&
+            e.Message.Contains("tls=yes") &&
+            e.Message.Contains("reason=idle timeout")), timeoutMs: 10_000);
+    }
+
+    [Fact]
+    public async Task ImplicitTls_IdleAfterHandshake_ClientGets421()
+    {
+        // On an implicit-TLS listener the idle clock starts with the first command, after the
+        // handshake; from then on the 421 reply is sent encrypted like on any other listener.
+        await using var host = await SmtpTestHost.StartAsync(
+            mode: "Tls", idleTimeoutSeconds: 2, sessionTimeoutSeconds: 30);
+
+        using var client = new SmtpClient { ServerCertificateValidationCallback = (_, _, _, _) => true };
+        await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.SslOnConnect);
+        await Task.Delay(TimeSpan.FromSeconds(3.5));
+
+        var act = () => client.NoOpAsync();
+        (await act.Should().ThrowAsync<SmtpCommandException>())
+            .Which.StatusCode.Should().Be(SmtpStatusCode.ServiceNotAvailable);
+    }
+
+    [Fact]
+    public async Task ImplicitTls_NoHandshake_ClosedAtSessionLimitWithoutPlainText()
+    {
+        // Before the handshake nothing readable can be sent: the idle limit does not apply, the
+        // session limit closes the connection without a reply.
+        var logs = new CapturingLoggerProvider();
+        await using var host = await SmtpTestHost.StartAsync(
+            mode: "Tls", loggerProvider: logs, idleTimeoutSeconds: 30, sessionTimeoutSeconds: 2);
+
+        using var tcp = new System.Net.Sockets.TcpClient();
+        await tcp.ConnectAsync("127.0.0.1", host.Port);
+        var stream = tcp.GetStream();
+        var buffer = new byte[256];
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var read = await stream.ReadAsync(buffer, cts.Token);
+
+        read.Should().Be(0, "the server closes the connection without sending plain text");
+        await WaitUntilAsync(() => logs.Entries.Any(e =>
+            e.Message.Contains("Session") &&
+            e.Message.Contains("session time limit of 2 s")), timeoutMs: 10_000);
+    }
+
+    [Fact]
     public async Task ActiveSession_WithinSessionTimeout_StaysOpen()
     {
         // Counterpart of the test above: with a 4 s limit, a session still in use after 3 s
