@@ -474,6 +474,7 @@ public partial class MetricsPage : UserControl
         "blocked_recipient" => "Blocked recipient",
         "size_exceeded" => "Message size exceeded",
         "queue_error" => "Message could not be queued",
+        "unreadable_message" => "Message could not be read",
         _ => reason,
     };
 

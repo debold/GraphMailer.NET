@@ -327,16 +327,27 @@ public sealed class MailQueueWriterTests : IDisposable
     }
 
     [Fact]
-    public async Task WriteAsync_UnparsableMime_DegradesToZeroCountsAndStillQueues()
+    public async Task WriteAsync_UnreadableContent_IsRefusedAndNothingIsQueued()
     {
-        // The statistics parse is metadata only — a broken message must still be queued.
+        // A message MimeKit cannot load can never be delivered through Graph. Refusing it lets the
+        // SMTP layer answer 554 at once instead of an NDR a day later.
         var sut = CreateSut();
 
-        var meta = await sut.WriteAsync("a@b.com", ["c@d.com"], "127.0.0.1", Array.Empty<byte>());
+        var act = () => sut.WriteAsync("a@b.com", ["c@d.com"], "127.0.0.1", Array.Empty<byte>());
+
+        await act.Should().ThrowAsync<UnreadableMessageException>();
+        Directory.GetFiles(Path.Combine(_workDir, "queue")).Should().BeEmpty("no file of a refused message may stay behind");
+    }
+
+    [Fact]
+    public async Task WriteAsync_HeaderlessBodyOnly_IsStillQueued()
+    {
+        // Plain text without headers is odd but readable — only content MimeKit cannot load at all is refused.
+        var sut = CreateSut();
+
+        var meta = await sut.WriteAsync("a@b.com", ["c@d.com"], "127.0.0.1", "\r\njust a body"u8.ToArray());
 
         meta.AttachmentCount.Should().Be(0);
-        meta.CcCount.Should().Be(0);
-        meta.BccCount.Should().Be(0);
         Directory.GetFiles(Path.Combine(_workDir, "queue"), "*.eml").Should().HaveCount(1);
     }
 }

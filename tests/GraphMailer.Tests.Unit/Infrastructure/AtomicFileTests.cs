@@ -103,4 +103,19 @@ public sealed class AtomicFileTests : IDisposable
 
         File.ReadAllBytes(Target).Should().Equal(1, 2, 3);
     }
+
+    [Fact]
+    public async Task WriteAllText_TargetBrieflyHeldByAnotherProcess_SucceedsAfterItIsReleased()
+    {
+        // A virus scanner or backup agent holding the queue's meta file for a moment must not make
+        // the write fail — right after a delivery that failure would look like an undelivered message.
+        var path = Path.Combine(_dir, "held.json");
+        File.WriteAllText(path, "old");
+        var holder = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
+        _ = Task.Run(async () => { await Task.Delay(120); await holder.DisposeAsync(); });
+
+        AtomicFile.WriteAllText(path, "new");
+
+        File.ReadAllText(path).Should().Be("new");
+    }
 }
