@@ -595,6 +595,7 @@ internal sealed class ConfigService
             NotifUpdateAvailable = GetTypeEnabled(types, "UpdateAvailable", false),
             NotifMalwareDetected = GetTypeEnabled(types, "MalwareDetected", true),
             NotifMalwareScanFailure = GetTypeEnabled(types, "MalwareScanFailure", true),
+            NotifConfigDecryption = GetTypeEnabled(types, "ConfigDecryptionError", true),
             ReportEnabled = report["Enabled"]?.GetValue<bool>() ?? false,
             ReportFrequency = Str(report, "Frequency") ?? "Weekly",
             ReportTimeOfDay = Str(report, "TimeOfDay") ?? "07:00",
@@ -669,6 +670,7 @@ internal sealed class ConfigService
         SetTypeEnabled(types, "UpdateAvailable", s.NotifUpdateAvailable);
         SetTypeEnabled(types, "MalwareDetected", s.NotifMalwareDetected);
         SetTypeEnabled(types, "MalwareScanFailure", s.NotifMalwareScanFailure);
+        SetTypeEnabled(types, "ConfigDecryptionError", s.NotifConfigDecryption);
 
         var report = EnsureSection(o, "ScheduledReport");
         report["Enabled"] = s.ReportEnabled;

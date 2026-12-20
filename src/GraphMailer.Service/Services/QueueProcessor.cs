@@ -84,9 +84,7 @@ internal sealed class QueueProcessor : BackgroundService
         _logger = logger;
 
         var opts = options.CurrentValue;
-        var mailDir = string.IsNullOrEmpty(opts.MailDir)
-            ? AppPaths.MailDir
-            : opts.MailDir;
+        var mailDir = AppPaths.ResolveMailDir(opts.MailDir);
         _queuePath = Path.Combine(mailDir, "queue");
         _sentPath = Path.Combine(mailDir, "sent");
         _failedPath = Path.Combine(mailDir, "failed");

@@ -14,7 +14,7 @@
   *Mail queue* and *Backup & restore*. No setting changed its meaning or its place.
 - **Some subject lines of the notification emails changed. Check inbox rules that filter on
   them.** `Certificate EXPIRED: …` is now `Certificate expired: …`, `Configuration backup FAILED`
-  is now `Configuration backup failed`, `Auth failures from …` is now `Failed sign-ins from …`,
+  is now `Configuration backup failed`,
   `Config secrets cannot be decrypted` is now `Encrypted settings cannot be decrypted`, and
   `NDR: …` on the administrator's copy is now `Non-delivery report: …`. The report arrives as
   `Weekly operations report: 2026-12-14 to 2026-12-20` (formerly `Weekly Operations Report — …`),
@@ -24,6 +24,17 @@
   Configuration*). An update replaces the old shortcut; a shortcut pinned to the taskbar or copied
   elsewhere has to be pinned again.
 - **The help follows the new wording** and names every setting as the Configuration Tool shows it.
+
+- **The Notifications page has a switch for *Secrets cannot be read*.** The service already sent
+  this alert when a stored password or secret no longer decrypts (for example after a restore on
+  another server), but it could only be turned off in `graphmailer.json`. The *All* switch now
+  also covers the two malware scan alerts.
+
+### Removed
+
+- **The unused setting `AdminNotifications.NotificationTypes.AuthenticationFailureAlert`.** No
+  code ever sent this alert. Failed SMTP sign-ins are still reported by the IP block alert. An
+  existing value in `graphmailer.json` is ignored.
 
 ### Fixed
 
@@ -45,6 +56,19 @@
   some clients took as success. GraphMailer now enforces both limits itself; a client still
   uploading a message when the session limit is reached is disconnected without a reply, and the
   partial message is not queued. Sessions ended this way are logged with `outcome=cancelled`.
+- **The Status, Metrics and About pages follow a moved mail or backup folder.** They read the
+  default folder under `%ProgramData%\GraphMailer` even when *Mail queue → Mail folder* or the
+  backup folder pointed elsewhere, so the queue count, the disk check and the folder buttons
+  showed the wrong folder.
+- **The health checks on the Status page use the thresholds from *Monitoring*.** The disk space
+  check warned at a fixed 10 % free and the certificate check at a fixed 14 days, whatever was
+  set. Disk space now warns below the configured threshold and turns red below half of it. The
+  certificate check now uses the configured store and the same exact name match as the service.
+- **The help and the README were corrected where they described something GraphMailer does not
+  do:** reports are weekly or monthly (not daily), records are kept for 1 to 3650 days (0 is not
+  allowed), the status colours on the Messages page, the installation steps for servers without
+  internet access, and failed messages are reported by the *Delivery failed* notification (there
+  is no separate alert for the failed folder).
 
 ## 1.7.1.1236 — 2026-12-20
 

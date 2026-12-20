@@ -40,7 +40,6 @@ internal interface IAdminNotificationService
     Task NotifyLowDiskSpaceAsync(string drivePath, double freePercent, CancellationToken ct = default);
     Task NotifyDiskSpaceRecoveredAsync(string drivePath, double freePercent, CancellationToken ct = default);
     Task NotifyIpBlockedAsync(string ip, CancellationToken ct = default);
-    Task NotifyAuthFailureAsync(string ip, string username, CancellationToken ct = default);
     Task NotifyGraphApiErrorAsync(string error, CancellationToken ct = default);
 
     /// <summary>

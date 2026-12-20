@@ -176,7 +176,7 @@ internal sealed class BackupBackgroundService : BackgroundService
     // internal so unit tests can trigger a single run without the timer loop
     internal async Task RunBackupAsync(BackupOptions opts, CancellationToken ct)
     {
-        var directory = string.IsNullOrWhiteSpace(opts.Directory) ? AppPaths.BackupsDir : opts.Directory!;
+        var directory = AppPaths.ResolveBackupsDir(opts.Directory);
 
         string path;
         int removed;

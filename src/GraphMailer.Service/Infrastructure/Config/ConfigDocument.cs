@@ -385,6 +385,8 @@ internal sealed class ConfigDocument
         public bool NotifUpdateAvailable { get; set; } = false;
         public bool NotifMalwareDetected { get; set; } = true;
         public bool NotifMalwareScanFailure { get; set; } = true;
+        /// <summary>A stored secret no longer decrypts with this server's key ring.</summary>
+        public bool NotifConfigDecryption { get; set; } = true;
 
         // ── Periodic operations report (sent to RecipientAddresses above) ──
         public bool ReportEnabled { get; set; } = false;

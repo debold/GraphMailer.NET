@@ -52,6 +52,11 @@ grouped into four areas: **Mail reception** (service, listeners, TLS certificate
 (disk space and the remaining checks). Each area tile shows the worst state of its checks:
 *Healthy*, *Attention*, *Problem* or *Not checked*.
 
+The checks follow the saved configuration: they count the messages in the configured
+[mail folder](../configuration/mail-queue.md#folders), and the disk space and TLS certificate checks
+warn at the thresholds set on the [Monitoring](../configuration/monitoring.md) page, the same values
+the service alerts on. Disk space below half the threshold counts as a problem.
+
 Below the tiles there is one card for every check that needs attention: what is wrong, what to do,
 and a **Resolve** button that opens the page where you fix it (highlighted for errors). Checks that
 passed are folded into **Checks passed** at the bottom; open it to see them, aligned by area.

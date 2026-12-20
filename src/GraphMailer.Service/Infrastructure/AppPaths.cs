@@ -41,6 +41,21 @@ internal static class AppPaths
     /// <summary>Default directory for encrypted configuration backups (*.gmbak).</summary>
     internal static string BackupsDir => Path.Combine(_baseDir, "backups");
 
+    /// <summary>
+    /// The mail folder in use: <paramref name="configured"/> (<c>MailQueue.MailDir</c>) when it
+    /// is set, otherwise <see cref="MailDir"/>. Every reader of the queue, sent, failed and
+    /// blocked folders goes through here, so a moved mail folder is honoured everywhere.
+    /// </summary>
+    internal static string ResolveMailDir(string? configured) =>
+        string.IsNullOrWhiteSpace(configured) ? MailDir : configured;
+
+    /// <summary>
+    /// The backup folder in use: <paramref name="configured"/> (<c>Backup.Directory</c>) when it
+    /// is set, otherwise <see cref="BackupsDir"/>.
+    /// </summary>
+    internal static string ResolveBackupsDir(string? configured) =>
+        string.IsNullOrWhiteSpace(configured) ? BackupsDir : configured;
+
     private static string ResolveBaseDir()
     {
         var envOverride = Environment.GetEnvironmentVariable("GRAPHMAILER_DATA_DIR");

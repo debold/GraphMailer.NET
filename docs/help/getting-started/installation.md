@@ -32,15 +32,14 @@ The release contains more than one file. Pick the one that matches your situatio
 | File | Use this when… |
 |---|---|
 | `GraphMailerSetup-<version>.exe` | **Default.** Installs the .NET runtime automatically (downloads it on demand if the server does not already have it). |
-| `GraphMailerSetup-<version>.exe` shipped next to `windowsdesktop-runtime-*.exe` | The target server has **no internet access**. The runtime is bundled alongside and installed offline. |
-| `GraphMailer-<version>.msi` | The **.NET 10 Desktop Runtime (x64) is already installed** and you want just the app, with no runtime handling. If it is missing, the MSI stops with a message instead of installing. |
+| `GraphMailer-<version>.msi` | The **.NET 10 Desktop Runtime (x64) is already installed** and you want just the app, with no runtime handling. If it is missing, the MSI stops with a message instead of installing. Also the choice for a server **without internet access**: install the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0) there first, then the MSI. |
 
 ## Interactive install
 
 1. Double-click `GraphMailerSetup-<version>.exe`.
 2. Approve the Windows **User Account Control** prompt (administrator rights).
 3. Follow the setup. If the .NET runtime is missing it is installed first, automatically.
-4. On the final screen, leave **Launch** ticked to open the Configuration Tool right away.
+4. On the final screen, select **Launch** to open the Configuration Tool right away.
 
 That's it, the service is installed, started, and set to start automatically with Windows.
 
