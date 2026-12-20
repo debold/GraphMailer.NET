@@ -78,7 +78,7 @@ public partial class BackupPage : UserControl
         MinuteBox.Text = mm.ToString("00");
 
         MaxBackupsBox.Text = b.MaxBackups.ToString();
-        DirectoryBox.Text = string.IsNullOrWhiteSpace(b.Directory) ? AppPaths.BackupsDir : b.Directory!;
+        DirectoryBox.Text = AppPaths.ResolveBackupsDir(b.Directory);
 
         PasswordBoxCtl.Password = b.Password ?? "";
         PasswordConfirmCtl.Password = b.Password ?? "";
@@ -217,7 +217,7 @@ public partial class BackupPage : UserControl
             return;
         }
 
-        var directory = string.IsNullOrWhiteSpace(DirectoryBox.Text) ? AppPaths.BackupsDir : DirectoryBox.Text.Trim();
+        var directory = AppPaths.ResolveBackupsDir(DirectoryBox.Text.Trim());
         try
         {
             var path = _backup.WriteBackup(password, directory);

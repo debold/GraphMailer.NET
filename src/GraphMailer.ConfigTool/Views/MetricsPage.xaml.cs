@@ -53,8 +53,12 @@ public partial class MetricsPage : UserControl
     private static TextBlock ChartLabel(string text)
         => new() { Text = text, Style = Application.Current?.TryFindResource("Text.ChartLabel") as Style };
 
-    public MetricsPage()
+    /// <summary>The configured mail folder (<c>MailQueue.MailDir</c>); empty means the default.</summary>
+    private readonly Func<string?> _mailDir;
+
+    public MetricsPage(Func<string?>? mailDir = null)
     {
+        _mailDir = mailDir ?? (() => null);
         InitializeComponent();
         // No LoadData() here: IsVisibleChanged below loads the data when the
         // page is first shown.
@@ -821,11 +825,11 @@ public partial class MetricsPage : UserControl
             new SolidColorBrush(color));
     }
 
-    private static long CountQueueFiles()
+    private long CountQueueFiles()
     {
         try
         {
-            var queueDir = Path.Combine(AppPaths.MailDir, "queue");
+            var queueDir = Path.Combine(AppPaths.ResolveMailDir(_mailDir()), "queue");
             return Directory.Exists(queueDir) ? Directory.GetFiles(queueDir, "*.meta.json").Length : 0;
         }
         catch

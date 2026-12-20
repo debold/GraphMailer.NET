@@ -84,9 +84,7 @@ internal sealed class MailQueueWriter
         ILogger<MailQueueWriter> logger)
     {
         _logger = logger;
-        var mailDir = string.IsNullOrEmpty(options.CurrentValue.MailDir)
-            ? AppPaths.MailDir
-            : options.CurrentValue.MailDir;
+        var mailDir = AppPaths.ResolveMailDir(options.CurrentValue.MailDir);
         _queuePath = Path.Combine(mailDir, "queue");
         Directory.CreateDirectory(_queuePath);
     }

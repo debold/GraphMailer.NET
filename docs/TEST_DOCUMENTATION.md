@@ -1,6 +1,6 @@
 # GraphMailer.NET – Test Documentation
 
-**Total: 2517 tests** (2403 unit · 114 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-12-20
+**Total: 2543 tests** (2429 unit · 114 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-12-20
 
 > **Maintenance rule**: Every new test must be documented in this file before the PR/commit is considered complete.  
 > Add a row to the matching section. If a new section is needed, follow the existing heading pattern.
@@ -86,6 +86,17 @@ the earlier `ENC[…]`, so the configuration only allows checking a presented pa
 | `Verify_UsesTheIterationsStoredWithTheHash` | Hash made with 2500 iterations, password with umlauts | Value contains `$2500$` and verifies — raising the default later must not lock out passwords stored with the old figure |
 | `IsHash_AnythingElse_IsFalse_AndNeverVerifies` (Theory) | `null`, empty, plain text, `ENC[abc]`, bare `PBKDF2$`, `sha1` algorithm, 12 iterations (below the 1,000 minimum), salt that is not base64, hash of the wrong length | `IsHash` = `false` and `Verify` = `false` — a malformed or foreign value never counts as a match |
 | `IsHash_OwnOutput_IsTrue` | Output of `Create` | `IsHash` = `true` |
+
+---
+
+### AppPaths — configured folders (`Infrastructure/AppPathsTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `ResolveMailDir_NotConfigured_ReturnsDefault` | Mail folder `null`, empty or blank (3 cases) | Default `%ProgramData%\GraphMailer\mail` |
+| `ResolveMailDir_Configured_ReturnsConfiguredFolder` | Mail folder set | The configured folder — every page and service reads the same folder |
+| `ResolveBackupsDir_NotConfigured_ReturnsDefault` | Backup folder `null`, empty or blank (3 cases) | Default `%ProgramData%\GraphMailer\backups` |
+| `ResolveBackupsDir_Configured_ReturnsConfiguredFolder` | Backup folder set | The configured folder |
 
 ---
 
@@ -960,6 +971,17 @@ the ordering guarantee against the malware scan.
 | `SaveAsync_MatchedRule_IsCounted` | Enforce rule that changes the message | `RecordRuleHitAsync(rule, "Enforce", "modified", …)` called once — one row per rule and message |
 | `SaveAsync_RulesRunAfterTheMalwareScan` | Enforce scan plus a subject rule | The scanner saw the original bytes, the rule still ran afterwards — regression guard for an antivirus bypass: a rule that strips attachments must not be able to delete the part the scan is meant to catch |
 | `SaveAsync_MalwareRejection_PreventsRulesFromRunning` | Detection in Enforce mode plus a rule | 554 and no rule-hit metric — a malware verdict outranks a policy verdict |
+
+---
+
+### HealthChecks — Status page thresholds (`ConfigTool/HealthChecksTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `DiskStatus_FollowsConfiguredThreshold` | Free space against warning threshold 10 % and 20 % (7 cases) | OK at or above the threshold, Warning below it, Error below half of it |
+| `CertificateStatus_FollowsConfiguredWarningDays` | Days left against 14 and 30 warning days (6 cases) | OK at or above the warning days, Warning below, Error once expired |
+| `Settings_FromConfig_UseConfiguredFolderAndThresholds` | Config with mail folder, disk threshold, warning days and certificate store | All taken from the config |
+| `Settings_FromConfig_NoMailFolder_UsesDefault` | No mail folder configured | Default mail folder |
 
 ---
 
@@ -3297,6 +3319,8 @@ Verifies that every JSON key written by the service (`graphmailer.json`) is corr
 
 | Test | Scenario | Expected result |
 |---|---|---|
+| `Load_AdminNotifications_ConfigDecryptionErrorDisabled_AppearsInDocNotification` | `ConfigDecryptionError.Enabled = false` | `doc.Notification.NotifConfigDecryption == false` |
+| `Load_AdminNotifications_ConfigDecryptionErrorAbsent_DefaultsToEnabled` | Key missing | `true` — the alert stays on by default |
 | `Load_Certificate_FailClosed_AppearsInDocCertificateFailClosed` | `Certificate.FailClosed = true` in JSON | `doc.Certificate.FailClosed == true` |
 | `Load_Certificate_FailClosedAbsent_DefaultsToFalse` | `Certificate` section without the key (pre-v2 config) | `doc.Certificate.FailClosed == false` |
 | `Load_CertificateMonitoring_WarningThresholdDays_AppearsInDocMonitoringCertWarnDays` | `CertificateMonitoring.WarningThresholdDays = 7` in JSON | `doc.Monitoring.CertWarnDays == 7` |
@@ -3395,6 +3419,7 @@ Verifies that `ConfigService.Save()` writes the correct JSON keys so that `Micro
 
 | Test | Scenario | Expected result |
 |---|---|---|
+| `Save_NotifConfigDecryption_False_BindsToConfigDecryptionErrorEnabled_False` | `NotifConfigDecryption = false` saved | Options bound: `AdminNotifications:NotificationTypes:ConfigDecryptionError:Enabled == false` |
 | `Save_CertificateFailClosed_BindsToCertificateFailClosed` | `doc.Certificate.FailClosed = true` saved | Options bound: `Certificate:FailClosed == true` |
 | `Save_FailedEmailRetentionDays_BindsToMailQueueFailedEmailRetentionDays` | `doc.MailQueue.FailedEmailRetentionDays = 14` saved | Options bound: `MailQueue:FailedEmailRetentionDays == 14` |
 | `Save_CertWarnDays_BindsToCertificateMonitoringWarningThresholdDays` | `doc.Monitoring.CertWarnDays = 7` saved | Options bound: `CertificateMonitoring:WarningThresholdDays == 7` |

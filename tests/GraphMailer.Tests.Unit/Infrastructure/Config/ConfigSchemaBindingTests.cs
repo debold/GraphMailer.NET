@@ -1022,6 +1022,15 @@ public sealed class ConfigSchemaBindingTests : IDisposable
             .Should().Be("False");
     }
 
+    [Fact]
+    public void Save_NotifConfigDecryption_False_BindsToConfigDecryptionErrorEnabled_False()
+    {
+        _sut.Save(new ConfigDocument { Notification = new() { NotifConfigDecryption = false } });
+
+        LoadServiceConfig()["AdminNotifications:NotificationTypes:ConfigDecryptionError:Enabled"]
+            .Should().Be("False");
+    }
+
     // =========================================================================
     // MessageRules
     // =========================================================================

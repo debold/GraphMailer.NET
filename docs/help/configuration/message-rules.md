@@ -394,9 +394,9 @@ and is logged, so a costly expression cannot hold up mail delivery.
 
 ### Keep records (days)
 
-How long the record of a discarded message is kept. Default **60 days**. Expired records (and a
-stored message, if any) are removed by the [hourly cleanup](mail-queue.md#when-the-cleanup-runs)
-of the mail queue; `0` keeps them forever.
+How long the record of a discarded message is kept, 1 to 3650 days. Default **60 days**. Expired
+records (and a stored message, if any) are removed by the
+[hourly cleanup](mail-queue.md#when-the-cleanup-runs) of the mail queue.
 
 This is deliberately separate from the retention setting on the Malware scan page, which also
 applies when scanning is switched off entirely.
