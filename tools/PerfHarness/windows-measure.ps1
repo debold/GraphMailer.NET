@@ -54,6 +54,11 @@ public static class SmtpProbe {
         Array.Sort(times);
         return times;
     }
+    public static void RunParallel(int port, int connections, int count) {
+        var tasks = new System.Threading.Tasks.Task[connections];
+        for (int i = 0; i < connections; i++) tasks[i] = System.Threading.Tasks.Task.Run(() => Run(port, count, false, 2000));
+        System.Threading.Tasks.Task.WaitAll(tasks);
+    }
 }
 '@
 
@@ -94,8 +99,7 @@ foreach ($mode in @($false, $true)) {
         p50 = [math]::Round((Pct $t 50), 1); p95 = [math]::Round((Pct $t 95), 1); max = [math]::Round($t[-1], 1); messages = $t.Length }
 }
 # 2,000 more messages on 10 connections; Graph is not configured, so they all stay queued.
-$jobs = 1..10 | ForEach-Object { [Threading.Tasks.Task]::Run([Func[double[]]] { [SmtpProbe]::Run(25, 200, $false, 2000) }) }
-[Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]] $jobs)
+[SmtpProbe]::RunParallel(25, 10, 200)
 $results.serviceAfter2400Queued = ProcStats (SvcProc)
 Start-Sleep -Seconds 30
 $results.serviceAfter2400QueuedPlus30s = ProcStats (SvcProc)
