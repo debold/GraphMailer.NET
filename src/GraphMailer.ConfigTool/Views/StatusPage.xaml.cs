@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Data.Sqlite;
 using GraphMailer.ConfigTool.Controls;
+using GraphMailer.ConfigTool.Data;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.ConfigTool.Services;
 using GraphMailer.Service.Infrastructure;

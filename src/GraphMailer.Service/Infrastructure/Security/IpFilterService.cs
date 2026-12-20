@@ -5,7 +5,7 @@ namespace GraphMailer.Service.Infrastructure.Security;
 
 /// <summary>
 /// Stateless utility for CIDR-based IP allow/deny decisions.
-/// Uses System.Net.IPNetwork (.NET 8 built-in) – no external package needed.
+/// Uses System.Net.IPNetwork from the base library, so no external package is needed.
 /// </summary>
 internal static class IpFilterService
 {
@@ -30,7 +30,7 @@ internal static class IpFilterService
     /// Determines whether the given IP address is allowed based on
     /// whitelist and blacklist CIDR rules.
     ///
-    /// Logic (mirrors Node.js ipFilter.js):
+    /// Order:
     ///  1. Blacklist: deny if matched
     ///  2. Whitelist: deny if non-empty and not matched
     ///  3. Otherwise: allow

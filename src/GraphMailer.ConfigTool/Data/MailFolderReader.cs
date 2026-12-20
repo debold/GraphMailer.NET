@@ -4,7 +4,7 @@ using System.Text.Json;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.Service.Services;
 
-namespace GraphMailer.ConfigTool.Services;
+namespace GraphMailer.ConfigTool.Data;
 
 /// <summary>Display row for one message in the Messages page DataGrid.</summary>
 public sealed class MessageRow

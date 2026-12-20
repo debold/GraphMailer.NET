@@ -1,6 +1,6 @@
 # GraphMailer.NET – Test Documentation
 
-**Total: 2543 tests** (2429 unit · 114 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-12-20
+**Total: 2563 tests** (2445 unit · 118 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-12-20
 
 > **Maintenance rule**: Every new test must be documented in this file before the PR/commit is considered complete.  
 > Add a row to the matching section. If a new section is needed, follow the existing heading pattern.
@@ -1976,6 +1976,8 @@ Checks an entry before the Access Control page adds it to the sender/recipient a
 | `GetInstalledMajors_MissingFrameworkFolder_ReturnsEmpty` | No shared folder | Empty |
 | `GetInstalledMajors_OtherFrameworkOnly_ReturnsEmpty` | Only WindowsDesktop.App present | Empty for NETCore.App query |
 | `IsServiceRuntimeInstalled_OnThisMachine_ReturnsTrue` | Real machine running the tests | `true` |
+| `RequiredMajor_MatchesTheRuntimeTheAppIsBuiltFor` | Required major against the test runtime | Same major — the check cannot fall behind the target framework again |
+| `DownloadUrl_PointsToTheRequiredVersion` | Download link and hint text | Both name the required major |
 
 ---
 
@@ -2075,6 +2077,24 @@ sidecars, so only new or changed ones may be read again — without missing a ch
 | `Size_is_capped_at_the_screen_and_kept_above_the_minimum` | Too large / too small size | Capped at the screen, raised to the window minimum |
 | `Nonsense_values_fall_back_to_the_default` (Theory) | NaN position, zero width, negative height | `null` |
 | `Second_monitor_left_of_the_primary_is_a_valid_place` | Monitor at negative x | Kept |
+
+### TextLint — ConfigTool texts follow docs/design/ui-texts.md (`ConfigTool/TextLintTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Texts_fit_the_length_of_their_kind` | Headers, descriptions, buttons and messages in the views | Each within the length limit of its kind |
+| `Views_use_the_glossary` | Text attributes and element text in every view | No retired term (whitelist, NDR, please, "...", " — ", …); failures list file, line and the word to use instead |
+| `Code_texts_use_the_glossary` | String literals in every ConfigTool `.cs` file | Same, except the listed code exceptions such as the raw health check texts that `HealthSummary` parses |
+
+---
+
+### TestDocumentation — every test is listed here (`TestDocumentationTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Every_test_method_is_documented` | Every `[Fact]`, `[Theory]` and `[LiveFact]` method in `tests/` | Its name appears in backticks in this file; failures list file and method |
+
+---
 
 ### StyleLint — ConfigTool look comes from the themes (`ConfigTool/StyleLintTests.cs`)
 

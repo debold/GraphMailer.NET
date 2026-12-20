@@ -1,4 +1,5 @@
 using FluentAssertions;
+using GraphMailer.ConfigTool.Data;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.Service.Configuration;
 using GraphMailer.Service.Infrastructure.Metrics;

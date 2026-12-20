@@ -1,4 +1,5 @@
 using System.Text.Json;
+using GraphMailer.ConfigTool.Data;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.Service.Services;
 

@@ -1,3 +1,4 @@
+using GraphMailer.ConfigTool.Data;
 using GraphMailer.ConfigTool.Services;
 
 namespace GraphMailer.Tests.Unit.ConfigTool;
