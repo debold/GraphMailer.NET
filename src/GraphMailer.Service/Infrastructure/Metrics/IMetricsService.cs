@@ -63,8 +63,8 @@ internal enum SessionOutcome
     Aborted,
     /// <summary>Session ended with a protocol/transport exception.</summary>
     Faulted,
-    /// <summary>Session was cancelled by the server: service shutdown or the session time limit
-    /// (<c>Smtp.SessionTimeoutSeconds</c>).</summary>
+    /// <summary>Session was ended by the server: service shutdown, or the idle or session time
+    /// limit (<c>Smtp.IdleTimeoutSeconds</c>, <c>Smtp.SessionTimeoutSeconds</c>).</summary>
     Cancelled,
 }
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **The server tells the client when it closes a session on a timeout.** When a session reaches
+  the idle timeout (`Smtp.IdleTimeoutSeconds`) or the session limit (`Smtp.SessionTimeoutSeconds`),
+  the server now answers `421 4.4.2 … closing connection` before it disconnects, as RFC 5321 asks,
+  so the client treats the message as temporarily failed and retries it. The SMTP library sent
+  nothing at all on its session limit and `221` (the reply to QUIT) on its idle timeout, which
+  some clients took as success. GraphMailer now enforces both limits itself; a client still
+  uploading a message when the session limit is reached is disconnected without a reply, and the
+  partial message is not queued. Sessions ended this way are logged with `outcome=cancelled`.
+
 ## 1.7.1.1236 — 2026-12-20
 
 ### Security

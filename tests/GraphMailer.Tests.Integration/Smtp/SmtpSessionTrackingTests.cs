@@ -294,12 +294,15 @@ public class SmtpSessionTrackingTests
             await smtp.SendAsync("HELO client.example", "250");
             await smtp.SendAsync("MAIL FROM:<sender@example.com>", "250");
             var reply = await smtp.ReadLineAsync(TimeSpan.FromSeconds(10));
-            reply.Should().Be("221 Timeout while waiting for input.", "the server closes the idle connection itself");
+            reply.Should().Be("421 4.4.2 test.local Timeout: no command for 2 seconds, closing connection",
+                "a server that closes on its own answers 421 (RFC 5321), so the client retries");
+            (await smtp.ReadLineAsync(TimeSpan.FromSeconds(5))).Should().BeEmpty("the server closed the connection");
         }
 
         await WaitUntilAsync(() => logs.Entries.Any(e =>
             e.Level == LogLevel.Information &&
             e.Message.Contains("Session ended") &&
+            e.Message.Contains("outcome=cancelled") &&
             e.Message.Contains("commands=HELO,MAIL,") &&
             e.Message.Contains("reason=idle timeout") &&
             e.Message.Contains("2 s")));
@@ -318,6 +321,9 @@ public class SmtpSessionTrackingTests
         {
             await smtp.SendAsync("HELO client.example", "250");
             await smtp.SendAsync("MAIL FROM:<sender@example.com>", "250");
+            (await smtp.ReadLineAsync(TimeSpan.FromSeconds(10))).Should().Be(
+                "421 4.4.2 test.local Session time limit of 2 seconds reached, closing connection",
+                "before 1.6.1 the library closed without any reply");
 
             await WaitUntilAsync(() => logs.Entries.Any(e =>
                 e.Level == LogLevel.Information &&
@@ -351,6 +357,38 @@ public class SmtpSessionTrackingTests
             e.Message.Contains("Session ended") &&
             e.Message.Contains("reason=idle timeout") &&
             e.Message.Contains("last error sent: 5")));
+    }
+
+
+    [Fact]
+    public async Task SessionLimitDuringUpload_ClosesConnection_NoMessageQueued()
+    {
+        // A client still sending the message when the session limit is reached cannot read a
+        // reply, so the connection is closed without one — and the half-received message must
+        // not be queued.
+        var logs = new CapturingLoggerProvider();
+        await using var host = await SmtpTestHost.StartAsync(
+            loggerProvider: logs, idleTimeoutSeconds: 30, sessionTimeoutSeconds: 2);
+
+        await using (var smtp = await RawSmtp.ConnectAsync(host.Port))
+        {
+            await smtp.SendAsync("HELO client.example", "250");
+            await smtp.SendAsync("MAIL FROM:<sender@example.com>", "250");
+            await smtp.SendAsync("RCPT TO:<rcpt@example.com>", "250");
+            await smtp.SendAsync("DATA", "354");
+            await smtp.WriteLineAsync("Subject: slow upload");
+
+            (await smtp.ReadLineAsync(TimeSpan.FromSeconds(10))).Should().BeEmpty(
+                "the server closes the connection at the limit");
+        }
+
+        await WaitUntilAsync(() => logs.Entries.Any(e =>
+            e.Level == LogLevel.Information &&
+            e.Message.Contains("Session ended") &&
+            e.Message.Contains("outcome=cancelled") &&
+            e.Message.Contains("reason=session time limit of 2 s")), timeoutMs: 10_000);
+        (Directory.Exists(host.QueueDirectory) ? Directory.GetFiles(host.QueueDirectory, "*.eml") : [])
+            .Should().BeEmpty();
     }
 
     [Fact]
@@ -398,7 +436,16 @@ public class SmtpSessionTrackingTests
             reply.Should().StartWith(expectedCode, $"reply to '{line.Split('\r')[0]}'");
         }
 
-        public Task<string> ReadLineAsync(TimeSpan timeout) => ReadReplyAsync(timeout);
+        /// <summary>Sends one line without waiting for a reply (message content).</summary>
+        public async Task WriteLineAsync(string line) =>
+            await _stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(line + "\r\n"));
+
+        /// <summary>Reads the next reply; empty when the server closed the connection.</summary>
+        public async Task<string> ReadLineAsync(TimeSpan timeout)
+        {
+            try { return await ReadReplyAsync(timeout); }
+            catch (IOException) { return ""; }   // reset by the server counts as closed
+        }
 
         /// <summary>Reads a full (possibly multi-line) reply and returns its last line.</summary>
         private async Task<string> ReadReplyAsync(TimeSpan timeout)

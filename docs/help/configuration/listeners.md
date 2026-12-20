@@ -132,7 +132,11 @@ during normal operation. The [Metrics](../monitoring/metrics.md) page counts the
 ### Timeouts
 
 Both timeouts take effect after a **service restart**. When the server ends a session on one of
-them, the log says so at the *Information* level, with the commands the client sent:
+them, it first answers `421 4.4.2 … closing connection`, so a well-behaved client treats the
+message as temporarily failed and sends it again. A client still uploading a message when the
+session limit is reached is disconnected without a reply, and the partial message is discarded.
+
+The log says so at the *Information* level, with the commands the client sent:
 
 ```text
 [SmtpRelay] Session ended for 192.0.2.10 on port 25: outcome=cancelled, helo=app01, last stage=mail, … commands=HELO,MAIL, duration=600000ms, reason=session time limit of 600 s reached (Smtp.SessionTimeoutSeconds)

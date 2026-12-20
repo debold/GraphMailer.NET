@@ -1688,8 +1688,9 @@ synced when it is.
 | `EffectiveSslProtocols_HostWithoutTls13_OffersTls12Only` | Older Windows build (Schannel without TLS 1.3) | `Tls12` — no protocol flag its Schannel does not know |
 | `EffectiveSslProtocols_NeverOffersAnythingBelowTls12` (Theory) | Both host capabilities | No SSL 2/3, TLS 1.0/1.1 bit ever set — the 1.2 floor is why the OS default (`SslProtocols.None`) is not used |
 | `EffectiveSslProtocols_OnThisHost_MatchesItsOsCapability` | Parameterless overload vs. the build-number probe | Both agree — guards the OS check itself |
-| `IsServerClose_IdleTimeoutReply_IsRecognised` | `221 Timeout while waiting for input.` with quit | Recognised as the server's idle-timeout close |
-| `IsServerClose_OrdinaryErrorReply_IsNotATimeout` | Same text without quit; other reply code; other text | Not reported as a timeout |
+| `ClosingReply_Idle_Is421WithBannerAndSeconds` | Idle limit, banner `relay.example`, 300 s | `421 4.4.2 relay.example Timeout: no command for 300 seconds, closing connection` |
+| `ClosingReply_Session_Is421WithBannerAndSeconds` | Session limit, 600 s | `421 4.4.2 … Session time limit of 600 seconds reached …` — 421 (retry later), not the library's 221 |
+| `SessionTimeouts_BackstopIsOneMinuteAfterTheSessionLimit` | 300 / 600 s | Library limits set to 660 s, so the watchdog always acts first |
 | `DescribeIdleTimeout_NamesSecondsAndSetting` | 300 s | Reason names `300 s` and `Smtp.IdleTimeoutSeconds` |
 | `DescribeCancellation_SessionLimit_NamesSecondsAndSetting` | Not stopping, 600 s | Reason names `600 s` and `Smtp.SessionTimeoutSeconds` |
 | `DescribeCancellation_ServiceStopping_SaysSo` | Service stopping | `service stopping` |
@@ -2820,9 +2821,10 @@ comes from actual `RCPT TO` commands rather than a literal in the test. No tenan
 | `Session_ClientNeverGreets_LogsSummaryWithHeloNone` | Raw client sends QUIT without HELO/EHLO | Summary line contains `helo=(none)` instead of an empty field |
 | `OneSession_TwoMessagesToDifferentRecipients_BothQueued` | MailKit sends two messages on one connection, the second to two recipients | Two `.eml` in the queue; summary lists `MAIL,RCPT,DATA,MAIL,RCPT,RCPT,DATA,QUIT` |
 | `OneSession_RsetBetweenTransactions_NextMessageQueued` | Raw client: MAIL, RSET, MAIL, RCPT, DATA | One message queued, outcome clean |
-| `IdleClient_IsClosedAfterIdleTimeout_AndLoggedWithReason` | Idle timeout 2 s; client sends HELO + MAIL FROM, then waits | Server answers `221 Timeout while waiting for input.`; Information summary with `commands=HELO,MAIL` and `reason=idle timeout … 2 s` |
-| `LongSession_IsEndedAtSessionTimeout_AndLoggedWithReason` | Session timeout 2 s, idle 30 s; client waits after MAIL FROM | Information summary `outcome=cancelled … reason=session time limit of 2 s` (was a Debug line only before 1.6.1) |
-| `UnparsableRcpt_ThenTimeout_SummaryNamesTheErrorReply` | `RCPT TO:<a@…; b@…>` refused with 5xx, then the client waits (idle 2 s) | Summary contains `reason=idle timeout` and `last error sent: 5…` — the refused line was logged nowhere before |
+| `IdleClient_IsClosedAfterIdleTimeout_AndLoggedWithReason` | Idle timeout 2 s; client sends HELO + MAIL FROM, then waits | Server answers `421 4.4.2 … Timeout: no command for 2 seconds …` and closes; Information summary `outcome=cancelled`, `commands=HELO,MAIL`, `reason=idle timeout … 2 s` |
+| `LongSession_IsEndedAtSessionTimeout_AndLoggedWithReason` | Session timeout 2 s, idle 30 s; client waits after MAIL FROM | Server answers `421 4.4.2 … Session time limit of 2 seconds reached …` (the library sent nothing); Information summary `outcome=cancelled … reason=session time limit of 2 s` |
+| `SessionLimitDuringUpload_ClosesConnection_NoMessageQueued` | Session timeout 2 s; client stops mid-DATA | Connection closed without a reply, summary with the session-limit reason, nothing queued |
+| `UnparsableRcpt_ThenTimeout_SummaryNamesTheErrorReply` | `RCPT TO:<a@…; b@…>` refused with 5xx, then the client waits (idle 2 s) | Summary contains `reason=idle timeout` (after the `421 4.4.2` reply) and `last error sent: 5…` — the refused line was logged nowhere before |
 | `ActiveSession_WithinSessionTimeout_StaysOpen` | Session timeout 4 s; NOOP after 3 s | Session still answers `250` and quits cleanly |
 
 ---
@@ -3101,6 +3103,22 @@ release of its own repository, the filter is an allow-list of exactly that — h
 | `SafeReleaseUrl_PathOutsideThisRepository_IsRejected` (Theory) | Another owner, `GraphMailer.NET.evil`, `/debold`, `/` | `null` — a valid GitHub page is still not *our* page |
 | `SafeReleaseUrl_TraversalBackOutOfTheRepository_IsRejected` | `/debold/GraphMailer.NET/../../elsewhere` | `null` — pins that the check runs on the normalised path |
 | `SafeReleaseUrl_MissingOrRelativeValue_IsRejected` (Theory) | `null`, empty, whitespace, relative path | `null` — the link stays hidden |
+
+---
+
+### SMTP session watchdog (`Infrastructure/Smtp/SessionWatchdogTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Evaluate_FreshSession_DueAtTheIdleLimit` | Start of a session (300 / 600 s) | Nothing expired, due in 300 s |
+| `Evaluate_IdleSinceLastCommand_ExpiresOnIdle` | Last command at 10 s, now 310 s | Idle limit reached |
+| `Evaluate_RecentCommand_DueAtIdleFromThatCommand` | Last command at 80 s, now 100 s | Due in 280 s |
+| `Evaluate_CommandRunning_IdleDoesNotCount` | Busy (DATA upload) at 500 s, last command at 10 s | Not expired, due at the session limit (100 s) |
+| `Evaluate_SessionLimitReached_ExpiresOnSessionEvenWhenBusy` | 600 s, busy | Session limit reached |
+| `Evaluate_IdleWouldOutlastTheSession_DueAtTheSessionLimit` | 450 s, last command 440 s | Due in 150 s (session limit comes first) |
+| `Watchdog_NoActivity_FiresIdleOnce` | 100 ms idle, no activity | Callback once with `Idle`, not busy |
+| `Watchdog_Busy_IgnoresIdleAndFiresSessionLimit` | Command started, 50 ms idle, 400 ms session | Nothing at 200 ms; then `Session`, busy |
+| `Watchdog_Disposed_NeverFires` | Disposed right away | Callback never runs |
 
 ---
 

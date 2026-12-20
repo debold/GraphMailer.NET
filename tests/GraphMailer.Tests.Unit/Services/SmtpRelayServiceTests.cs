@@ -1,5 +1,6 @@
 using System.Security.Authentication;
 using GraphMailer.Service.Configuration;
+using GraphMailer.Service.Infrastructure.Smtp;
 using GraphMailer.Service.Services;
 using Microsoft.Extensions.Logging;
 
@@ -178,27 +179,25 @@ public sealed class SmtpRelayServiceTests
     // =========================================================================
 
     [Fact]
-    public void IsServerClose_IdleTimeoutReply_IsRecognised()
+    public void ClosingReply_Idle_Is421WithBannerAndSeconds()
     {
-        SmtpRelayService.IsServerClose(true, SmtpServer.Protocol.SmtpReplyCode.ServiceClosingTransmissionChannel,
-                SmtpRelayService.IdleTimeoutResponseText, SmtpRelayService.IdleTimeoutResponseText)
-            .Should().BeTrue();
+        SmtpRelayService.ClosingReply(SessionLimit.Idle, "relay.example", new SmtpRelayService.SessionTimeouts(300, 600))
+            .Should().Be("421 4.4.2 relay.example Timeout: no command for 300 seconds, closing connection");
     }
 
     [Fact]
-    public void IsServerClose_OrdinaryErrorReply_IsNotATimeout()
+    public void ClosingReply_Session_Is421WithBannerAndSeconds()
     {
-        // A reply without quit, another reply code, or another closing text must not be
-        // reported as a timeout.
-        SmtpRelayService.IsServerClose(false, SmtpServer.Protocol.SmtpReplyCode.ServiceClosingTransmissionChannel,
-                SmtpRelayService.IdleTimeoutResponseText, SmtpRelayService.IdleTimeoutResponseText)
-            .Should().BeFalse();
-        SmtpRelayService.IsServerClose(true, SmtpServer.Protocol.SmtpReplyCode.SyntaxError,
-                SmtpRelayService.IdleTimeoutResponseText, SmtpRelayService.IdleTimeoutResponseText)
-            .Should().BeFalse();
-        SmtpRelayService.IsServerClose(true, SmtpServer.Protocol.SmtpReplyCode.ServiceClosingTransmissionChannel,
-                "Too many errors", SmtpRelayService.IdleTimeoutResponseText)
-            .Should().BeFalse();
+        // 421, not the 221 the SmtpServer library sends: 221 is the reply to QUIT, while 421
+        // tells the client the message failed temporarily and should be retried.
+        SmtpRelayService.ClosingReply(SessionLimit.Session, "relay.example", new SmtpRelayService.SessionTimeouts(300, 600))
+            .Should().Be("421 4.4.2 relay.example Session time limit of 600 seconds reached, closing connection");
+    }
+
+    [Fact]
+    public void SessionTimeouts_BackstopIsOneMinuteAfterTheSessionLimit()
+    {
+        new SmtpRelayService.SessionTimeouts(300, 600).Backstop.Should().Be(TimeSpan.FromSeconds(660));
     }
 
     [Fact]
