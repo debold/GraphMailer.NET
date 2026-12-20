@@ -1,6 +1,6 @@
 # GraphMailer.NET – Test Documentation
 
-**Total: 2221 tests** (2122 unit · 99 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-12-11
+**Total: 2517 tests** (2403 unit · 114 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-12-20
 
 > **Maintenance rule**: Every new test must be documented in this file before the PR/commit is considered complete.  
 > Add a row to the matching section. If a new section is needed, follow the existing heading pattern.
@@ -62,6 +62,30 @@ The list of checks is in `installer/README.md` → *What the installer tests che
 | `ValidateUser_DisabledUser_ReportsReason` | Disabled user | `failureReason` = `"user is disabled"` |
 | `ValidateUser_NoPasswordConfigured_ReportsReason` | `Password = null` | `failureReason` = `"no usable password configured"` |
 | `ValidateUser_Success_ReasonIsNull` | Valid credentials | `failureReason` = `null` |
+| `ValidateUser_HashedPassword_RightPassword_ReturnsTrue` | Password stored as a `PBKDF2$…` hash, right password supplied | `true`, no capture requested, `failureReason` = `null` |
+| `ValidateUser_HashedPassword_WrongPassword_ReturnsFalse` | Stored hash of `s3cr3t`, `s3cr3T` supplied | `false`, `failureReason` = `"wrong password"` |
+| `ValidateUser_HashedPassword_TheHashItselfIsNotAPassword` | The stored hash string itself sent as the password | `false` — whoever reads the configuration must not be able to sign in with what is in it |
+| `ValidateUser_HashedPassword_RecognisedAgain_StillRejectsADifferentOne` | Right password twice, then a different one, then the right one again | `true`, `true`, `false`, `true` — the remembered sign-in shortcut never lets a different password through |
+| `ValidateUser_PasswordChanged_TheOldOneNoLongerWorks` | Old password accepted once, then the user's stored hash is replaced with one of a new password | Old password `false`, new password `true` — the remembered sign-in belongs to the old stored value |
+| `ValidateUser_CaptureWindowOpen_AcceptsAnyPasswordAndAsksForCapture` | Capture armed, clock 1 min before `CaptureExpiresAt`, no stored password | `true` with any password; capture requested |
+| `ValidateUser_CaptureWindowEnded_NoStoredPassword_Refuses` | Capture armed, clock 1 min after `CaptureExpiresAt`, no stored password | `false`, no capture, `failureReason` = `"no usable password configured"` — a forgotten capture no longer lets anyone in |
+| `ValidateUser_CaptureWindowEnded_StoredPasswordStillDecides` | Capture armed but window ended, password `right` stored | `right` accepted without capture, `wrong` rejected — the stored password is checked, not captured |
+
+---
+
+### PasswordHash (`Infrastructure/Security/PasswordHashTests.cs`)
+
+SMTP user passwords are stored as a salted PBKDF2 hash (`PBKDF2$sha256$<iterations>$<salt>$<hash>`) instead of
+the earlier `ENC[…]`, so the configuration only allows checking a presented password, never reading it back.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Create_ProducesTheDocumentedFormat` | Hash with the default parameters | Five `$`-separated parts: `PBKDF2`, `sha256`, `600000`, 16-byte salt, 32-byte hash |
+| `Verify_RightPassword_IsTrue_WrongPassword_IsFalse` | Right password, one changed character, empty string | `true`, `false`, `false` |
+| `Create_SamePasswordTwice_GivesDifferentValues` | Same password hashed twice | Different values — a salt per password, so two devices with equal passwords are not recognisable as equal |
+| `Verify_UsesTheIterationsStoredWithTheHash` | Hash made with 2500 iterations, password with umlauts | Value contains `$2500$` and verifies — raising the default later must not lock out passwords stored with the old figure |
+| `IsHash_AnythingElse_IsFalse_AndNeverVerifies` (Theory) | `null`, empty, plain text, `ENC[abc]`, bare `PBKDF2$`, `sha1` algorithm, 12 iterations (below the 1,000 minimum), salt that is not base64, hash of the wrong length | `IsHash` = `false` and `Verify` = `false` — a malformed or foreign value never counts as a match |
+| `IsHash_OwnOutput_IsTrue` | Output of `Create` | `IsHash` = `true` |
 
 ---
 
@@ -71,6 +95,24 @@ The list of checks is in `installer/README.md` → *What the installer tests che
 |---|---|---|
 | `FileVersion_IsFourPartVersion_FromBuild` | Read assembly file version | Matches `^\d+\.\d+\.\d+\.\d+$` (real build version, not "unknown") |
 | `InformationalVersion_IsNotEmpty` | Read informational version | Non-empty |
+
+---
+
+### AtomicFile (`Infrastructure/AtomicFileTests.cs`)
+
+Every file the service replaces in place is written to a temporary file and renamed. Besides the content arriving
+intact, the temporary file must have an unpredictable name (one no other account could have prepared) and none may be left behind.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `WriteAllText_ReplacesTheFileAndLeavesNoTempFile` | Existing file overwritten | New content; the target is the only file in the folder |
+| `WriteAllText_DefaultEncoding_WritesNoByteOrderMark` | Write `ä` without an encoding | Bytes `C3 A4` only — UTF-8 without BOM |
+| `WriteAllText_EncodingWithPreamble_WritesIt` | Write `x` with `Encoding.UTF8` | `EF BB BF` + `x` — keeps `graphmailer.json` byte-compatible with its BOM |
+| `WriteAllText_OverwriteFalseAndTargetExists_ThrowsAndCleansUp` | `overwrite: false`, target exists | `IOException`; old content kept and no temp file left |
+| `TempPathFor_IsDifferentEveryTimeAndStaysNextToTheTarget` | 50 temp paths for one target | All unique, in the target's folder, `<target>.<random>.tmp` |
+| `WriteAllText_FileWaitingUnderTheFixedTempName_IsLeftAlone` | A file planted as `<target>.tmp` beforehand | Planted file untouched, target written — a prepared fixed-name temp file is never used |
+| `WriteTempAsync_ThenCommit_MovesTheFileIntoPlace` | Write the temp file, then `Commit` | Nothing under the final name before the commit; afterwards the content is there and the temp file gone |
+| `WriteAllBytesAsync_WritesTheContent` | Write bytes `1 2 3` asynchronously | File holds `1 2 3` |
 
 ---
 
@@ -88,6 +130,19 @@ The list of checks is in `installer/README.md` → *What the installer tests che
 
 ---
 
+### StartupNotices (`Infrastructure/Security/StartupNoticesTests.cs`)
+
+Holds what was reported before the configured logger existed (only the bootstrap `startup-*.log` is written then),
+so it can be replayed into the main log that operators and the ConfigTool read.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Replay_WritesEveryNoticeInOrderWithItsSeverity` | Information, Warning and Error notices added | Replayed in the order added, each with its severity |
+| `Replay_SecondCall_WritesNothing` | Replay once, then again | Second replay writes nothing; `Count` = 0 — each notice is written once |
+| `Replay_NothingAdded_WritesNothing` | Replay on an empty instance | Nothing written |
+
+---
+
 ### PasswordCaptureService (`Infrastructure/Security/PasswordCaptureServiceTests.cs`)
 
 When an admin arms *Capture next password* for an SMTP user, the next successful AUTH stores that
@@ -100,12 +155,37 @@ password. Every branch decides whether a password is written to disk. The tests 
 | `IsCaptureEnabled_FlagNotSet_ReturnsFalse` | User present, flag off | `false` |
 | `IsCaptureEnabled_UnknownUser_ReturnsFalse` | Asked for a user not in the options | `false` |
 | `CaptureAsync_Armed_StoresThePasswordAndClearsTheFlag` | Armed user with an old password | New password stored; `CaptureNextPassword` cleared (one-shot) |
-| `CaptureAsync_Armed_WritesThePasswordEncrypted` | Armed user | Raw file contains `ENC[` and not the plaintext password |
 | `CaptureAsync_UsernameInDifferentCase_StillCaptures` | Stored `Relay`, captured as `relay` | Password stored on `Relay` |
 | `CaptureAsync_FlagAlreadyCleared_LeavesThePasswordUnchanged` | Flag already off (concurrent capture or admin disarmed it) | Existing password kept |
 | `CaptureAsync_UnknownUser_ChangesNothingAndWarns` | Capture for a user missing from the file | File byte-identical; Warning `"not found"` |
 | `CaptureAsync_OnlyTheCapturedUserChanges` | Two armed users, one captured | The other user's password and pending flag are untouched |
 | `CaptureAsync_UnreadableConfig_DoesNotThrowAndLogsAnError` | `graphmailer.json` is invalid JSON | No exception (the AUTH reply is already sent); Error `"Failed to persist"` logged |
+| `CaptureAsync_Armed_WritesOnlyTheHashOfThePassword` | Armed user captures a password | Raw file contains `PBKDF2$`, not the plaintext and no `ENC[` — a captured password is no longer kept in a form it can be read back from |
+| `IsCaptureEnabled_WindowHasEnded_ReturnsFalse` | Flag set, clock 1 s after `CaptureExpiresAt` | `false` |
+| `IsCaptureEnabled_WindowStillOpen_ReturnsTrue` | Flag set, clock 1 min before `CaptureExpiresAt` | `true` |
+| `CaptureAsync_WindowHasEnded_StoresNothing` | File has the user armed with an end time; capture runs 5 min after it | Password stays empty |
+| `CaptureAsync_WithinTheWindow_StoresThePasswordAndClearsFlagAndEndTime` | Capture runs 5 min before the end time | Password hash stored; `CaptureNextPassword` cleared and `CaptureExpiresAt` = `null` |
+| `ExpireStaleAsync_WindowEnded_SwitchesCaptureOffAndSaysSo` | Users `old` (window ended), `fresh` (2 h left) and `plain` (stored password) | `old`: flag and end time cleared, Warning naming it; `fresh` unchanged; `plain`'s password written back intact |
+| `ExpireStaleAsync_NothingExpired_DoesNotTouchTheFile` | Only an open window in the options | File content and last-write time unchanged — the file is only opened when the options snapshot shows something to clear |
+| `ExpireStaleAsync_ConfigFileMissing_DoesNotThrow` | Options show an expired capture, `graphmailer.json` does not exist | No exception |
+
+---
+
+### PasswordCapturePolicy (`Infrastructure/Security/PasswordCapturePolicyTests.cs`)
+
+While *Capture next password* is open, anyone who knows the user name signs in with any password, so the
+window has an end. These tests pin when it is open, when it counts as expired, and the fixed durations.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `IsOpen_FlagOff_IsClosedWhateverTheTimestamp` | Flag off, end time an hour ahead | Closed |
+| `IsOpen_BeforeTheEnd_IsOpen` | Flag on, end 1 min ahead | Open |
+| `IsOpen_ExactlyAtTheEnd_IsClosed` | Flag on, now = end time | Closed — the end is exclusive |
+| `IsOpen_AfterTheEnd_IsClosedAndReportedAsExpired` | Flag on, end 1 s in the past | Closed; `IsExpired` = `true` |
+| `IsExpired_FlagOff_IsNotExpired` | Flag off, end 5 h in the past | Not expired — nothing to switch off |
+| `FlagWithoutEndTime_IsBoundedByTheWindowFromFirstSight` | Flag on, no end time (hand-edited file) | `EndsAt` = first sight + `Window`; open 1 s before that, closed 1 s after — such a flag must not stay open for good |
+| `EndsAt_FlagOff_IsNull` | Flag off, end time set | `null` |
+| `Window_IsSixtyMinutes_UpgradeGraceIsOneDay` | Read the constants | `Window` = 60 min, `UpgradeGrace` = 24 h |
 
 ---
 
@@ -155,6 +235,104 @@ password. Every branch decides whether a password is written to disk. The tests 
 | `FindInvalidEntries_ValidEntry_IsNotReported` (Theory) | Bare IPv4/IPv6, CIDR ranges, surrounding whitespace | Nothing reported |
 | `FindInvalidEntries_ReportsOnlyTheBadOnes` | Mixed list of valid and malformed entries | Only the two malformed entries, in list order |
 | `MalformedEntry_MatchesNothing_AndDoesNotThrow` | Malformed entry alongside a valid one | Matching stays tolerant — one bad entry cannot break the rest of the list |
+
+---
+
+### AccessHardening (`Infrastructure/Security/AccessHardeningTests.cs`)
+
+The data directory and the Data Protection key ring are created at run time and would inherit permissions that let every local user read them — enough to decrypt every `ENC[...]` value. `AccessHardening` restricts both to SYSTEM, Administrators and the service account. The tests run against a scratch folder and a scratch `HKCU` key without elevation; the current user stands in for owner and service account, production accounts are covered by the `Build*Security` tests.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `HardenDirectory_LegacyTree_LeavesOnlyTrustedAccountsEverywhere` | Tree as an older version left it: root and `config/graphmailer.json` open to Everyone, nested `mail/queue` | No problems, `Changed`; root protected with only SYSTEM, Administrators and the service account; every subfolder and file has no Everyone/Users access and only inherited entries; file content untouched; `.permissions` marker written with the current version |
+| `HardenDirectory_SecondRun_ChangesNothing` | Harden the legacy tree twice | Second pass: `Changed` = `false`, no problems — the pass is idempotent |
+| `HardenDirectory_NewFileAfterwards_InheritsTheRestrictedPermissions` | File created in `mail/queue` after hardening | No Everyone or Users access — new content inherits the restricted permissions |
+| `HardenDirectory_RootTamperedWithLater_IsRepairedWithoutWalkingAgain` | After hardening, Everyone is granted on the root again; harden again | `Changed`; Everyone gone from the root — the root is checked on every start even though the marker skips the full walk |
+| `HardenDirectory_MissingDirectory_IsCreatedRestricted` | Data directory does not exist | Created, `Changed`, no problems; protected, no Everyone or Users access |
+| `HardenDirectory_JunctionInside_IsReportedAndItsTargetKeepsItsPermissions` | Junction under `mail` pointing to an outside folder whose file is open to Everyone | Exactly one problem naming the junction; the target file keeps its Everyone entry — resetting through a junction would rewrite somebody else's files; no marker written, so the incomplete pass runs again next start |
+| `HardenDirectory_NeverThrows_EvenForAnUnusablePath` | Path containing a NUL character | No exception; `Succeeded` = `false` — a relay that cannot tighten permissions must still run |
+| `FindBroadAccess_NamesTheOpenAccounts_AndNoneAfterHardening` | Legacy tree before and after hardening; missing folder | Non-empty before, empty after; empty for a missing folder |
+| `FindBroadAccess_FolderOpenToAllApplicationPackagesOnly_IsReported` | Protected folder granting only the current user plus ALL APPLICATION PACKAGES (`S-1-15-2-1`) read | Exactly one broad account reported |
+| `BuildDirectorySecurity_Production_GrantsSystemAndAdministratorsFullAndTheServiceModify` | Service SID `S-1-5-80-…`, owner Administrators | Protected, owner Administrators, three inheriting Allow rules: SYSTEM and Administrators Full Control, service Modify without ChangePermissions or TakeOwnership — the service must not decide who else gets in |
+| `BuildDirectorySecurity_NoServiceAccount_GrantsOnlySystemAndAdministrators` | No service SID (service not registered) | Rules for SYSTEM and Administrators only |
+| `HardenRegistryKey_ExistingKeyRing_LeavesOnlyTrustedAccountsAndKeepsTheValues` | Existing `DataProtection` subkey with a value, Everyone granted read | No problems, `Changed`; root key protected with only SYSTEM, Administrators and the service account; subkey has no Everyone/Users access; the stored key value is unchanged |
+| `HardenRegistryKey_ServiceAccount_CanStillAddAKey` | After hardening, the service account opens the key ring writable and adds a value | Value written and readable — Data Protection rotates keys, so the service needs write access |
+| `HardenRegistryKey_SecondRun_ChangesNothing` | Harden the key twice | Second pass: `Changed` = `false`, no problems |
+| `HardenRegistryKey_MissingKey_IsCreatedRestricted` | Key does not exist | Created, `Changed`; protected, no Users access |
+| `BuildRegistrySecurity_Production_ServiceMayReadAndWriteButNotChangePermissions` | Service SID, owner Administrators | Three rules: SYSTEM and Administrators Full Control; service has SetValue and CreateSubKey but not ChangePermissions or TakeOwnership |
+
+---
+
+### InstallationHardening (`Infrastructure/Security/InstallationHardeningTests.cs`)
+
+How the outcome of the hardening pass is reported to the operator — errors for what could not be set, a warning (with the hint to change the stored secrets) for items that belonged to other accounts, and one notice that access was restricted — plus the warning for folders outside the data folder that ordinary users can reach, which are reported and never changed.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `NothingChanged_LogsNothing` | Report with nothing changed, no foreign owners, no problems | Nothing logged |
+| `Restricted_IsOneInformationLine` | Report with `Changed` only | Exactly one Information line: `'C:\ProgramData\GraphMailer' is now restricted to SYSTEM, Administrators and the service account` |
+| `Problems_AreErrors_AndNoSuccessNotice` | `Changed` with two problems | Exactly two entries, both Errors, one per problem — no "restricted" success notice |
+| `ForeignOwners_AreAWarning_ThatAsksToChangeTheSecrets` | `Changed`, one item owned by `PC\alice` | One Warning naming "1 item(s)", that it belonged to an account other than SYSTEM or Administrators, the item, and asking to change the stored secrets; no "more)" suffix |
+| `ForeignOwners_BeyondTheCap_AreCounted` | Two listed foreign items, total count 7 | Single entry with "7 item(s)" and "(and 5 more)" |
+| `ExternalFolderOpenToUsers_IsAWarning_AndIsNotChanged` | `MailQueue.MailDir` points to a scratch folder granting Users read | One Warning naming the setting, the folder and "restrict this one to SYSTEM and Administrators"; folder ACL unchanged |
+| `ExternalFolderWithoutBroadAccess_IsQuiet` | `Backup.Directory` folder accessible only to the current user | Nothing logged |
+| `NoFolderConfigured_IsQuiet` (Theory) | Folder `null` / empty | Nothing logged |
+| `FolderInsideTheDataFolder_IsLeftToTheHardening` | `MailQueue.MailDir` = `<data folder>\mail` | Nothing logged — the hardening pass already covers it |
+
+---
+
+### ServiceAccount (`Infrastructure/Security/ServiceAccountTests.cs`)
+
+Classifying the account the service runs as, the `sc.exe config` arguments, the switch between LocalSystem and the service's own virtual account (`NT SERVICE\GraphMailer`) with its way back if the service does not come up, and the overall verdict over the readiness checks. The service control manager is replaced by a fake backend that records its calls.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Classify_NamesTheKindOfAccount` (Theory) | `LocalSystem` in any case, `.\LocalSystem`, `NT AUTHORITY\SYSTEM`, German `NT-AUTORITÄT\SYSTEM`; `NT SERVICE\GraphMailer` in any case; `NT SERVICE\Other`, a domain account, `NetworkService`; empty / `null` | `LocalSystem` / `Virtual` / `Other` / `Unknown` respectively |
+| `ConfigArguments_VirtualAccount_PassesNoPassword` | Virtual account | `config "GraphMailer" obj= "NT SERVICE\GraphMailer"` with no `password=` — an empty password makes `ChangeServiceConfig` fail with 1057 |
+| `ConfigArguments_LocalSystem_NeedsNoPassword` | LocalSystem | `config "GraphMailer" obj= LocalSystem` |
+| `ConfigArguments_AnyOtherAccount_IsRefused` (Theory) | `Other` / `Unknown` | `ArgumentOutOfRangeException` |
+| `Switch_ServiceComesUp_KeepsTheNewAccount` | Running service, LocalSystem → Virtual, healthy afterwards | Succeeded, not reverted, running; account Virtual; calls `stop`, `config Virtual`, `start` |
+| `Switch_ServiceDoesNotComeUp_GoesBackToThePreviousAccount` | Service healthy only under LocalSystem | Not succeeded, reverted, running again under LocalSystem; calls stop/config Virtual/start then stop/config LocalSystem/start; message contains "set back to LocalSystem" |
+| `Switch_ServiceCannotBeStopped_ChangesNothing` | Stop fails | Not succeeded, not reverted, still running under LocalSystem; only `stop` was called |
+| `Switch_WindowsRefusesTheAccount_StartsTheServiceAgainAsItWas` | `sc config` fails | Not succeeded, not reverted, running again under LocalSystem; calls `stop`, `config Virtual`, `start`; message contains the `sc` output "(refused)" |
+| `Switch_WayBackFailsToo_SaysSoAndLeavesTheServiceDown` | New account does not come up and reconfiguring back to LocalSystem fails | Not succeeded, not reverted, `RunningAgain` = `false`; message points to `services.msc` |
+| `Switch_StoppedService_IsNotStoppedFirst_AndIsStartedToCheckIt` | Service not running, Virtual → LocalSystem | Succeeded; calls only `config LocalSystem`, `start` — started to verify the new account |
+| `CanSwitch_WarningsAndFixes_DoNotStandInTheWay` | Readiness items Ok, Fixed and Warning | `true` |
+| `CanSwitch_OneBlockedItem_Does` | One Ok item and one Blocked item | `false` |
+| `Format_OneLinePerItem_MarksWhatBlocks` | Fixed, Warning and Blocked items | Three lines: `✓ TLS certificate: granted`, `! Backup folder: on the network`, `✗ Mail folder: cannot write` |
+
+---
+
+### ServiceAccountReadiness — folders outside the data folder (`Infrastructure/Security/ServiceAccountReadinessTests.cs`)
+
+GraphMailer never changes a custom mail or backup folder outside its data folder, so the switch to the service's own account is blocked unless that account can already write there. The tests use scratch folders without elevation; a made-up service SID stands in for `NT SERVICE\GraphMailer`.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `NoFolderConfigured_AddsNothing` (Theory) | Folder `null` / empty / whitespace | No readiness item |
+| `FolderInsideTheDataFolder_AddsNothing_BecauseHardeningCoversIt` | `<data folder>\mail` | No readiness item — the hardening pass grants the service account there |
+| `NetworkFolder_IsAWarning_NotABlock` | UNC path `\\fileserver\relay\mail` | One Warning item, detail "on the network" — access cannot be checked locally |
+| `MissingFolder_Blocks` | Folder does not exist | One Blocked item; detail says it does not exist and names the virtual account |
+| `FolderTheServiceAccountCannotWrite_Blocks_AndIsLeftAsItWas` | Folder granting only the current user | One Blocked item, detail "cannot write"; folder ACL unchanged — outside folders are never changed |
+| `ReadOnlyGrant_Blocks` | Service SID granted Read & Execute | Blocked |
+| `GrantThatOnlyReachesChildren_Blocks` | Service SID granted Modify with `InheritOnly` | Blocked — the grant does not apply to the folder itself |
+| `ModifyForTheServiceAccount_IsOk` | Service SID granted Modify | Ok |
+| `ModifyForAGroupTheServiceTokenCarries_IsOk` | Builtin Users granted Modify | Ok — the service token carries the Users group |
+
+---
+
+### InstallerFirewallRule (`Infrastructure/Security/InstallerFirewallRuleTests.cs`)
+
+How readings of the installer's Windows Firewall rule (`GraphMailer SMTP Relay`) are combined and judged, e.g. whether the SMTP port is open on the Public profile. The COM query itself is not exercised — it would report whatever the build machine holds.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Combine_NoRule_IsNull` | No rule found | `null` |
+| `Combine_RuleForAllProfiles_CoversPublic` | One enabled rule for all profiles | Enabled, `CoversPublic`; described as `Domain, Private, Public` |
+| `Combine_RuleForDomainAndPrivate_DoesNotCoverPublic` | One enabled rule for Domain and Private | `CoversPublic` = `false`; described as `Domain, Private` |
+| `Combine_SeveralRulesOfTheName_AddsUpTheEnabledOnes` | Enabled Domain rule, enabled Private rule, disabled all-profiles rule (leftover from an older setup) | Profiles = Domain and Private, not Public — only enabled rules count |
+| `Combine_OnlyDisabledRules_IsSwitchedOffAndCoversNothing` | One disabled all-profiles rule | Not enabled, `CoversPublic` = `false`; described as `switched off` |
+| `RememberedValue_MatchesWhatSetupWritesForANewInstallation` | Constants | `DomainAndPrivate` = 3 (what `Package.wxs` writes to `FWPROFILES` for a new installation); rule name `GraphMailer SMTP Relay` |
 
 ---
 
@@ -210,6 +388,33 @@ password. Every branch decides whether a password is written to disk. The tests 
 | `Validate_IdleTimeoutOutOfRange_Fails` (Theory, 4 cases) | `IdleTimeoutSeconds` = 29, 0, -1, 3601 | Fails; message contains `"IdleTimeoutSeconds"` |
 | `Validate_SessionTimeoutOutOfRange_Fails` (Theory, 2 cases) | `SessionTimeoutSeconds` = 59, 7201 | Fails; message contains `"SessionTimeoutSeconds"` |
 | `Validate_SessionTimeoutBelowIdleTimeout_Fails` | Idle 900, session 600 | Fails — every waiting client would hit the session limit first |
+| `Validate_ConnectionLimitsInRange_Succeed` (Theory) | `MaxConnections` / `MaxConnectionsPerIp` = 0/0, 200/50, 10000/10000, 1/500 | Each succeeds — 0 switches a limit off; a per-address value above the total is not rejected |
+| `Validate_ConnectionLimitOutOfRange_FailsNamingTheSetting` (Theory) | -1 or 10001 for `MaxConnections`, then for `MaxConnectionsPerIp` | Fails; message contains `Smtp.MaxConnections` or `Smtp.MaxConnectionsPerIp` respectively |
+| `Defaults_ConnectionLimits_Are200And50` | Untouched `SmtpOptions` | `MaxConnections == 200`, `MaxConnectionsPerIp == 50` |
+
+---
+
+### ConnectionGate — admission at connect (`Infrastructure/Smtp/ConnectionGateTests.cs`)
+
+Decides before the greeting whether a client gets an SMTP session: IP lists, the automatic block and the connection limits (total and per address). A wrong "no" keeps a legitimate device from sending; a slot that is never given back shuts the listener for everyone.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `TryAdmit_NoListsNoLimitReached_AdmitsAndCounts` | No lists, default limits, one connection | `Admitted` with a lease; total and per-address count both 1 |
+| `TryAdmit_AddressOnBlacklist_IsRefusedAndNotCounted` | Address inside a blacklisted `/24` | `IpBlacklisted`, no lease, total count stays 0 |
+| `TryAdmit_AddressOutsideWhitelist_IsRefused` | Whitelist `192.168.1.0/24`, client `10.0.0.5` | `IpNotWhitelisted` |
+| `TryAdmit_AddressInsideWhitelist_IsAdmitted` | Whitelist `192.168.1.0/24`, client `192.168.1.20` | `Admitted` |
+| `TryAdmit_EmptyWhitelist_AdmitsAnyAddress` | No whitelist, public address | `Admitted` — an empty whitelist restricts nothing |
+| `TryAdmit_AddressBlockedAfterRepeatedFailures_IsRefused` | Two auth failures recorded with IP blocking threshold 2 | `IpBlocked` — the automatic block now applies at connect, not only at MAIL FROM |
+| `TryAdmit_PerAddressLimitReached_RefusesThatAddressOnly` | Per-address limit 2, third connection from the same address, then one from another | Third gets `TooManyConnectionsFromIp` and no lease; the other address is `Admitted`; first address stays at 2 |
+| `TryAdmit_TotalLimitReached_RefusesEveryAddress` | Total limit 2 used by two addresses, a third address connects | `TooManyConnections`; total stays 2 and the refused address has no count left behind |
+| `TryAdmit_LimitsSetToZero_NeverRefuseForCount` | Both limits 0, 500 connections from one address | All `Admitted` — 0 switches the limits off |
+| `LeaseDisposed_FreesTheSlotForTheNextConnection` | Per-address limit 1, lease disposed | Counts back to 0; the next connection from that address is `Admitted` |
+| `LeaseDisposedTwice_FreesOnlyOneSlot` | Two leases from one address, the first disposed twice | Total and per-address count stay at 1 — the session's pipe and the session-end event both release |
+| `TryAdmit_UnknownAddress_IsAdmittedAndCountsTowardsTheTotalOnly` | Remote address `null`, whitelist set, total limit 1 | First `Admitted` despite the whitelist, second `TooManyConnections`; disposing frees the total — MAIL FROM still refuses it as before |
+| `TryAdmit_ManyThreads_NeverExceedsTheLimitAndReleasesEverything` | Total limit 20, 500 parallel attempts from 7 addresses, then all leases disposed in parallel | Exactly 20 admitted; count back to 0 afterwards — no race over- or under-counts |
+| `RefusalLine_LimitsAreTemporary_ListsArePermanent` (Theory) | Each refusal verdict: both connection limits, blacklist, not whitelisted, blocked | Limits start with `421 ` (try again later), list and block refusals with `554 `; every line ends in CRLF |
+| `RejectionReason_MatchesTheStatisticsKeys` (Theory) | Each refusal verdict | `ip_blacklist`, `ip_not_whitelisted`, `ip_blocked`, `connection_limit`, `connection_limit_per_ip` — the keys the rejection statistics already use |
 
 ---
 
@@ -272,6 +477,10 @@ never reach the service as the raw ciphertext, and the required file must fail l
 | `Load_UndecryptableValue_OptionalFile_ClearsTheValueInsteadOfPassingTheCiphertext` | Value encrypted under another key ring; optional file | Value becomes empty (treated as unconfigured); other keys still load |
 | `Load_UndecryptableValue_RequiredFile_ThrowsAndNamesTheKey` | Same, required file | `InvalidOperationException` naming `GraphApi:ClientSecret`, inner `CryptographicException` |
 | `Load_UndecryptableValue_ErrorMessageContainsNeitherCiphertextNorSecret` | Same, required file | Message contains neither the plaintext nor the ciphertext — it ends up in logs and the event log |
+| `HashedUserPassword_ReachesTheServiceUnchanged` | User password stored as a `PasswordHash` | `Users:0:Password` is the hash, unchanged — it is not `ENC[...]`, AuthHandler checks it |
+| `Load_SerilogSinksInTheUserFile_AreDroppedAndTheLevelIsKept` | User file with `Serilog.MinimumLevel` (default + override), `Using` and a `WriteTo` file sink | Levels and other sections kept; `WriteTo`/`Using` dropped and listed in `IgnoredSerilogSettings` — a sink from the user file could write chosen text to a chosen path |
+| `Load_PlainMinimumLevel_IsKept` | `Serilog.MinimumLevel` as a plain string | Kept; `IgnoredSerilogSettings` empty |
+| `IsLoggingPipelineKey_OnlyTheMinimumLevelSurvives` (Theory) | `Serilog:WriteTo:0:Name`, `serilog:using:0`, `Serilog:Enrich:0`, `Serilog:MinimumLevelX` / `Serilog:MinimumLevel`, `Serilog:MinimumLevel:Default`, `Serilog`, `Smtp:Banner` | First four dropped (case-insensitive); the rest kept |
 
 ---
 
@@ -308,6 +517,8 @@ in `graphmailer.json`, and in any copy or backup of it, with no signal at all.
 | `NonSecretKeys_AreNotReported` | Banner, MaxSizeBytes, SubjectName, Issuer | Empty — only keys that carry a secret count |
 | `SecretKeyName_IsMatchedCaseInsensitively` | Lowercase `password` key | Reported |
 | `MalformedEncMarker_CountsAsPlaintext` | `"ENC[truncated"` without closing bracket | Reported — the runtime would hand that to the client as a literal password |
+| `UserPasswordHash_IsNotReported` | SMTP user password is a `PasswordHash` (schema 16) | Empty — a hash is not readable, so not plaintext |
+| `HashShapedValue_OutsideUserPasswords_IsStillReported` | Hash in `Backup.Password` and `GraphApi.ClientSecret` | Both reported — those must stay decryptable, a hash there is a broken value |
 
 ---
 
@@ -507,7 +718,7 @@ Password-based container: PBKDF2-HMAC-SHA256 + AES-256-GCM (header authenticated
 | Test | Scenario | Expected result |
 |---|---|---|
 | `Evaluate_FullyConfiguredInstallation_HasNothingOpen` | Baseline input satisfying every rule | `Open` empty |
-| `Evaluate_FullyConfiguredInstallation_ReportsEveryRuleAsDone` | Baseline input satisfying every rule | All 9 ids in `Done` with `State == Done`; `Dismissed` empty — satisfied rules are kept, not dropped |
+| `Evaluate_FullyConfiguredInstallation_ReportsEveryRuleAsDone` | Baseline input satisfying every rule | All 13 ids that apply to it in `Done` with `State == Done`; `Dismissed` empty — satisfied rules are kept, not dropped |
 | `Evaluate_DoneHint_CarriesTheSatisfiedWordingNotTheArgumentForIt` | Telemetry on | `DoneSummary` says "is on" and differs from `Detail` — the "why you should" text reads wrong once done |
 | `Evaluate_GraphUsesClientSecret_RecommendsCertificate` | Graph configured with a secret, no certificate | Single hint `graph-client-certificate` |
 | `Evaluate_GraphUsesBothSecretAndCertificate_DoesNotRecommendCertificate` | Both a secret and a certificate present | No hint — the certificate already takes precedence |
@@ -534,15 +745,15 @@ Password-based container: PBKDF2-HMAC-SHA256 + AES-256-GCM (header authenticated
 | `Evaluate_MultipleHints_SortsBySeverityFirst` | High + Medium + Low rules firing | Severities in ascending order, High first, Low last |
 | `Evaluate_SameSeverity_FallsBackToCategoryOrder` | Two Medium rules from different categories | Reliability before Operations |
 | `Evaluate_EveryHint_ExplainsWhyItMatters` | Fully unconfigured install | Every hint has a non-empty `Impact` that differs from `Detail` — the severity rating must be justified in words |
-| `Evaluate_EveryHint_CarriesATargetPageAndHelpPage` | Unconfigured install + an install with alerts off | 9 rules fire on the first, all 10 across both (admin-notifications and critical-notifications are mutually exclusive by design); each has a target page name, an `.html` help page and a non-empty done summary |
-| `Evaluate_EveryRelevantRule_LandsInExactlyOneSection` | One open, one dismissed, eight satisfied | Ids unique across all three lists; 1 open + 1 dismissed + 8 done |
+| `Evaluate_EveryHint_CarriesATargetPageAndHelpPage` | Four inputs: unconfigured install, alerts off, malware scan in Audit, firewall rule open to every network (some rules exclude each other by design) | Every rule fires in one of them; each has a target page name, an `.html` help page and a non-empty done summary |
+| `Evaluate_EveryRelevantRule_LandsInExactlyOneSection` | One open, one dismissed, the rest satisfied | Ids unique across all three lists; 1 open + 1 dismissed + 11 done |
 | `Evaluate_DismissedId_MovesTheHintOutOfTheOpenList` | Two hints apply, one dismissed | Dismissed one appears only in `Dismissed`, with `State == Dismissed` |
 | `Evaluate_DismissedIdThatIsAlreadySatisfied_StaysInTheHiddenSection` | Dismissed id whose condition is satisfied | Stays in `Dismissed`, absent from `Done` — hiding wins over done so the hidden list stays the operator's persisted list |
 | `Evaluate_UnknownDismissedId_IsIgnored` | Dismissed list holds an unknown id and an empty string | Evaluation unaffected; `Dismissed` empty — a config from a newer build must never break it |
 | `Evaluate_NullDismissedList_ShowsEverythingAsOpenOrDone` | `null` passed for the dismissed ids | Applicable hint still open |
 | `Evaluate_DismissedIdInDifferentCasing_StillMatches` | `"CONFIG-BACKUP"` dismissed | Hint not open (case-insensitive id match) |
 | `FromConfigDocument_DefaultDocument_MapsTheOffSwitches` | Brand-new `ConfigDocument` | Every toggle false, no listeners, log level `Information` |
-| `FromConfigDocument_ConfiguredDocument_MatchesTheServiceSideSnapshot` | Fully configured document (cert auth, StartTls listener, all features on) | Snapshot mirrors it; nothing open and all 9 rules done — guards the ConfigTool adapter against the service-side one |
+| `FromConfigDocument_ConfiguredDocument_MatchesTheServiceSideSnapshot` | Fully configured document (cert auth, StartTls listener, all features on) | Snapshot mirrors it; nothing open and every rule that applies done — guards the ConfigTool adapter against the service-side one |
 | `FromConfigDocument_DisabledTlsListener_DoesNotCountAsTlsCoverage` | Enabled plain listener with auth + disabled Ssl listener | `HasTlsListener == false`; the plain listener is flagged — a switched-off listener protects nothing |
 | `FromConfigDocument_PlainListenerAcceptingAuth_IsFlagged` (Theory) | Plain listener with AuthMode Optional / Required | Listed in `PlaintextAuthListeners` with name and port |
 | `FromConfigDocument_PlainListenerWithoutAuth_IsNotFlagged` | Default port-25 relay listener, AuthMode `None` | `PlaintextAuthListeners` empty — a supported setup must not raise a High-severity hint |
@@ -552,6 +763,16 @@ Password-based container: PBKDF2-HMAC-SHA256 + AES-256-GCM (header authenticated
 | `Evaluate_NoAmsiProvider_RecommendsInstallingOne` | No AMSI provider registered | Only `malware-scan-provider` open — configured but inert, and the scanner cannot report this itself |
 | `Evaluate_NoAmsiProvider_DoesNotAlsoAskToEnforce` | Audit mode **and** no provider | The Enforce hint stays closed — the missing provider is the thing to fix first |
 | `Evaluate_ScanModeOff_DoesNotAskForAProviderEither` | Scan off and no provider | Nothing open |
+| `Evaluate_FirewallRuleCoversPublicNetworks_RecommendsLimitingIt` | Setup's firewall rule also covers the Public profile | Single hint `firewall-public-profile` |
+| `Evaluate_FirewallRuleLimited_IsListedAsDone` | Rule limited to non-public profiles | Nothing open; `firewall-public-profile` in `Done` |
+| `Evaluate_NoFirewallRuleFromSetup_SaysNothingAboutIt` | No rule reading (service registered by hand or rule removed) | Rule in no section — nothing to limit, and "done" would claim a protection that is not there |
+| `Evaluate_ServiceRunsAsLocalSystem_RecommendsItsOwnAccount` | Service runs as LocalSystem | Single hint `service-account`, `Severity == Low`, target the Service Status page |
+| `Evaluate_ServiceRunsUnderItsOwnAccount_IsListedAsDone` | Service runs under a virtual service account | Nothing open; `service-account` in `Done` |
+| `Evaluate_ServiceNotRegisteredOrAccountChosenByHand_SaysNothingAboutIt` (Theory) | Account kind `Unknown` / `Other` | `service-account` in no section — an unregistered service or a deliberately chosen account is not second-guessed |
+| `FromConfigDocument_PassesTheFirewallReadingThrough` | Default document, with and without a firewall reading | `FirewallRuleCoversPublic` is `null` when none is given, `true` when passed in |
+| `Evaluate_StartTlsOnlyOffered_RecommendsRequiringIt` | A StartTls listener where TLS is optional | Single hint `starttls-required`, `Severity == Medium`, detail names `Submission (port 587)` |
+| `Evaluate_EveryStartTlsListenerRequiresIt_ReportsTheRuleAsDone` | Baseline input (no optional-StartTls listener) | `starttls-required` in `Done` |
+| `FromConfigDocument_StartTlsListeners_ListsOnlyTheOptionalEnabledOnes` | Enabled StartTls without `RequireTls`, one with it, a disabled one, an implicit-TLS and a plain listener | `OptionalStartTlsListeners` is just `"Optional (port 587)"` |
 
 ---
 
@@ -887,6 +1108,10 @@ Backs the ConfigTool's **Test scanner** button. The vector now lives in `AmsiSel
 | `ProcessBatch_UnavailableMailboxWithRetryAfter_HoldEndsWhenTheServerSaid` | 503 `MailboxInfoStale` with `Retry-After` 0, default 300 s transient interval | Hold ends at once; the next message from the mailbox is attempted — regression: incident 2026-10-12, `Retry-After` 5 s was answered with a 5-min hold |
 | `ProcessBatch_UnavailableMailboxWithRetryAfter_OtherMessagesWaitUntilThen` | 503 `MailboxInfoStale` with `Retry-After` 30 s, second message from that mailbox + another sender | Mailbox held for the 30 s (`NextRetryAt` ≈ now + 30 s, held message untouched); the other sender is delivered |
 | `FormatDelay_RendersCompactDuration` (Theory) | 0 s, 42 s, 5 m 3 s, 1 h, 26 h 1 m 1 s, negative | `0s`, `42s`, `5m 3s`, `1h 0m 0s`, `26h 1m 1s` (no day unit, comparable to the expiration hours), `0s` — used by the *delivered on attempt n* log line |
+| `ProcessMessage_RequeuedAfterExpiry_GetsAFreshWindowAndTheTransientInterval` | Received 3 days ago, 40 failed attempts, sent back to the queue just now; delivery fails again | Stays queued (window counts from the requeue, not from receipt); `RetryCount = 41`; `RequeueRecorded` set; `NextRetryAt` ≈ now + 300 s — back in the transient phase, not 900 s |
+| `ProcessMessage_RequeuedWindowExpired_MovesToFailedAgain` | Sent back 25 h ago, 24 h expiration, delivery fails | Moved to `mail/failed/` again |
+| `ProcessMessage_MetaNamesAnotherMessageId_IsQuarantinedAndTheOtherFileIsNotTouched` | Two planted meta files whose `MessageId` is `..\secret` (one unsent, one with `SentAt` set), a `secret.eml` outside the queue | `secret.eml` untouched, nothing sent; both metas moved to `mail/failed/` under their own file name with `LastError` "different message id" — a meta file must not make the service read, send or delete another file |
+| `CleanupOrphanedEmls_StaleTempFile_IsRemovedAndAFreshOneIsKept` | Two `*.eml.*.tmp` files in the queue, one last written 2 days ago | Stale one deleted (older than 1 day); fresh one kept — a write may still be in progress |
 
 ---
 
@@ -899,6 +1124,7 @@ Backs the ConfigTool's **Test scanner** button. The vector now lives in `AmsiSel
 | `Trace_DeliveryAfterRetries_NamesTheAttempt` | Delivered with `RetryCount = 3` | Status `sent`, 4 attempts, "Delivered to Exchange Online on attempt 4" |
 | `Trace_PermanentRejection_RecordsTheAttemptAndTheGiveUp` | Permanent 404 | Failed attempt step, then status `failed` with "Given up, moved to the failed folder" and the reason |
 | `Trace_FailingWrite_NeverChangesDelivery` | Trace write throws | Message still delivered and removed from the queue |
+| `ProcessMessage_Requeued_RecordsTheRetryInTheHistoryOnce` | Message sent back by user `marc`, two failed delivery passes | Exactly one `queue` step: status `queued`, outcome info, timestamp = the requeue time, detail names the user — no second "sent back" step on the next attempt |
 
 ### GraphApiClient — S/MIME and PGP warning (`Services/GraphApiClientProtectionWarningTests.cs`)
 
@@ -1102,6 +1328,9 @@ into the derived mail-domain set — which the MAIL FROM check then treats as on
 | `Missing_ExtraRolesGranted_AreIgnored` | Token carries a role that is not required | No gap reported |
 | `DetailList_NamesEachRoleWithItsPurpose` | One role formatted for the operator | `"Mail.ReadWrite (needed for attachments ≥ 3 MB)"` |
 | `NameList_JoinsBareRoleNames` | Two roles formatted compactly | `"Mail.Send, Domain.Read.All"` |
+| `Required_MailAccessScopedInExchange_DoesNotAskEntraForTheMailPermissions` | Sender validation on, mail access scoped in Exchange Online | Mail.Send and Mail.ReadWrite not required from Entra; User.Read.All and Domain.Read.All still are — Exchange RBAC for Applications grants the mail roles instead |
+| `Missing_MailAccessScopedInExchange_TokenWithoutMailRoles_IsComplete` | Token without any role, validation off, mail access scoped | No gap reported — no false alarm about the deliberately removed roles |
+| `Missing_NotScoped_TokenWithoutMailRoles_ReportsBoth` | Token without any role, validation off, not scoped | Mail.Send and Mail.ReadWrite reported, in that order |
 
 ---
 
@@ -1128,13 +1357,9 @@ into the derived mail-domain set — which the MAIL FROM check then treats as on
 | `ValidateAsync_UnknownSender_NegativeCached` | Graph confirms address does not exist | `Unknown` twice, second answer from negative cache (1 gateway call) |
 | `ValidateAsync_GraphNotConfigured_Indeterminate_NoGatewayCall` | Graph credentials missing | `Indeterminate` without Graph call |
 | `ValidateAsync_GatewayThrows_Indeterminate_SingleAdminNotification` | Graph throws on two consecutive lookups | `Indeterminate` both times, exactly 1 admin notification per outage |
-| `RefreshAsync_AcceptMailboxlessDisabled_DoesNotQueryGroups` | `AcceptMailboxlessSenders = false` | The group endpoint is never called — no Group.Read.All needed |
-| `RefreshAsync_AcceptMailboxlessEnabled_GroupAddressesValidate` | Group with primary + alias address | Both addresses validate as `Valid` |
-| `RefreshAsync_AcceptMailboxlessEnabled_ReportsGroupCount` | 1 user (2 addresses) + 1 group (2 addresses) | `GroupCount = 1`, `AddressCount = 4` |
 | `TryResolveGraphUserKey_GroupSender_ReturnsFalse` | Address belongs to a mail-enabled group | `false` — a group object id is not a valid sendMail user key |
 | `TryResolveSender_GroupSender_ReportsTheGroupKind` | Same address | `true`, id returned, `Kind = Group` so the caller can relay |
 | `RefreshAsync_AddressOnBothAUserAndAGroup_KeepsTheMailbox` | Same address on a user and a group | The mailbox wins — only it has a usable sendMail user key |
-| `ValidateAsync_UnknownAddress_QueriesGroupsOnlyWhenAcceptMailboxlessIsOn` | On-demand lookup, `AcceptMailboxlessSenders = false` | Group lookup is not attempted |
 | `ValidateAsync_UserMiss_FallsBackToTheGroupLookup` | On-demand lookup misses users, hits groups | `Valid` |
 | `ToDomainSuffixes_AddsTheLeadingAt` | Two verified domains | Stored as `@domain`, so matching is the same exact-domain suffix compare as an allow-list entry |
 | `ToDomainSuffixes_KeepsTheCoexistenceDomain` | `contoso.mail.onmicrosoft.com` | Kept — the domain that matters most in a hybrid tenant, and the one no sign-in name ever carries |
@@ -1167,6 +1392,10 @@ into the derived mail-domain set — which the MAIL FROM check then treats as on
 | `TryResolveGraphUserKey_FeatureDisabled_ReturnsFalse` | Feature toggle off | `false` — send path unchanged |
 | `RefreshAsync_Success_ReportsCounts` | Sync with 2 users / 3 addresses | Result has `Success=true`, counts for the status display |
 | `RefreshAsync_GatewayThrows_ReportsFailureWithError` | Gateway throws | `Success=false`, error message in result |
+| `RefreshAsync_IncludeGroupsDisabled_DoesNotQueryGroups` | Default options (`AcceptMailboxlessSenders = false`) | The group endpoint is never called — no Group.Read.All needed |
+| `RefreshAsync_IncludeGroupsEnabled_GroupAddressesValidate` | `AcceptMailboxlessSenders = true`, group with primary + alias address | Both addresses validate as `Valid` |
+| `RefreshAsync_IncludeGroupsEnabled_ReportsGroupCount` | 1 user (2 addresses) + 1 group (2 addresses) | `GroupCount = 1`, `AddressCount = 4` |
+| `ValidateAsync_UnknownAddress_QueriesGroupsOnlyWhenIncludeGroupsIsOn` | On-demand lookup misses users, `AcceptMailboxlessSenders = false` | Group lookup is not attempted |
 
 ---
 
@@ -1249,6 +1478,38 @@ looked fine in the UI.
 | `IsStartAccepted_AlreadyRunning_IsFine` | 1056 `ERROR_SERVICE_ALREADY_RUNNING` | Accepted — the SCM can still hold the previous process right after a stop |
 | `IsStartAccepted_RealFailures_AreRejected` (Theory) | Access denied, no such service, logon failure | Rejected |
 | `StopAndStart_DoNotShareTheirTolerances` | Each code against the other command | Rejected both ways — either would hide one half of a failed restart |
+| `OemEncoding_DecodesGermanScOutput` | Bytes of German `sc.exe` output for error 1057 in code page 850 | Decoded to `"unzulässig für"` — redirected console output is in the OEM code page, not UTF-8 |
+| `OemEncoding_UnknownCodePage_FallsBackToUtf8` | Code page 1 | `Encoding.UTF8`, no exception |
+
+---
+
+### SMTP connection limit fields — ConfigTool (`ConfigTool/SmtpConnectionLimitInputTests.cs`)
+
+Reads the *Max connections* and *Max connections per address* fields of the SMTP page. Whatever the page saves must pass the service's `SmtpOptionsValidator` — a refused value keeps every listener down.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Parse_ValuesInRange_AreKept` (Theory) | 200/50, 0/0, 10000/10000, 0/75 | Kept as entered — with no total limit (0) the per-address limit stands |
+| `Parse_InvalidOrOutOfRange_FallsBackToTheDefaults` (Theory) | Empty, `null`, text, negative, above 10000 | 200 / 50 |
+| `Parse_PerAddressAboveTotal_IsLoweredToTheTotal` | 20 / 50 | 20 / 20 — a per-address limit above the total could never be reached |
+| `Parse_Result_AlwaysPassesTheServiceValidator` | Mix of empty, zero, invalid, boundary and far-out-of-range input pairs | Every parsed result passes `SmtpOptionsValidator` |
+
+---
+
+### CaptureWindowText — password capture button in the users list (`ConfigTool/CaptureWindowTextTests.cs`)
+
+*Capture next password* stays open only for a limited time; the button text and tooltip in the SMTP users list say until when, and warn that any password is accepted while it is open.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Label_CaptureOff_OffersCapture` | Capture off | "Capture" |
+| `Label_SwitchedOnButNotSavedYet_HasNoEndTime` | Capture on, no end time yet (not saved) | "Capturing…" |
+| `Label_WindowOpen_NamesTheLocalEndTime` | Window ends in 45 minutes | "Capturing until HH:mm" in local time |
+| `Label_WindowEndsOnAnotherDay_IncludesTheDate` | Window ends in 30 hours | Label includes the local date `yyyy-MM-dd` |
+| `Label_WindowPassed_SaysSo` | End time one minute ago | "Capture ended" |
+| `Tooltip_WindowOpen_WarnsThatAnyPasswordIsAccepted` | Window open for another 10 minutes | Tooltip contains "ANY password" |
+| `Tooltip_CaptureOff_NamesTheLengthOfTheWindow` | Capture off, 60-minute window | Tooltip contains "60 minutes" |
+| `Tooltip_WindowPassed_ExplainsHowToReopen` | End time one minute ago | Tooltip says the window has "ended" (and how to switch capture off and on again) |
 
 ---
 
@@ -1313,6 +1574,60 @@ synced when it is.
 
 ---
 
+### ConfigService — load, save and round-trip (`Infrastructure/Config/ConfigServiceTests.cs`)
+
+`ConfigService` is how the ConfigTool reads and writes `graphmailer.json`. Load must fill gaps with defaults and keep keys it does not know; Save must protect secrets, write atomically and never lose those unknown keys. The tests use a real file in a temp folder and an ephemeral Data Protection key.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Load_NoFile_ReturnsAllDefaults` | No `graphmailer.json` | Every section at its default (e.g. `MaxSizeBytes` 26 214 400, banner `GraphMailer`, polling 5 s, retention 7 days); lists empty; `RawSource` null |
+| `Load_NoFile_FileExistsReturnsFalse` | No file | `FileExists == false` |
+| `Load_FullConfig_ReadsAllSections` | File with GraphApi, Smtp, Certificate, MailQueue, Servers, whitelist/blacklist, allowed senders, blocked recipients, Users | Every value read; legacy `AuthRequired: true` becomes `AuthMode = "Required"` |
+| `Load_MissingSection_ReturnsDefaultsForThatSection` | File with only `Smtp.Banner` | Banner read; all other sections at their defaults |
+| `Load_PartialSection_MissingFieldsGetDefaults` | `MailQueue` with only `MessageExpirationHours = 48` | 48 read; the other `MailQueue` fields at their defaults |
+| `Load_EmptyObject_ReturnsAllDefaults` | File contains `{}` | Defaults; `RawSource` set (the file exists) |
+| `Load_NullSectionValues_TreatedAsDefaults` | `TenantId`/`ClientId` written as `null` | Both `null` |
+| `Load_EncryptedClientSecret_DecryptedCorrectly` | `ClientSecret` stored as `ENC[...]` | Plaintext secret returned |
+| `Load_PlaintextClientSecret_ReturnedAsIs` | `ClientSecret` in plaintext (initial setup) | Returned unchanged |
+| `Load_EncryptedUserPassword_DecryptedCorrectly` | User password stored as `ENC[...]` | Plaintext password returned |
+| `Load_MultipleEncryptedUsers_EachDecryptedIndependently` | Two users, each with its own `ENC[...]` password | Each user gets their own password back |
+| `Load_UnknownTopLevelKey_AvailableInRawSource` | Unknown top-level section `FutureFeature` | Available in `RawSource` with its values |
+| `Load_UnknownKeyInsideKnownSection_AvailableInRawSource` | Unknown `GraphApi.FutureField` | Known field read; unknown one kept in `RawSource` |
+| `Load_InvalidJson_ThrowsConfigLoadException` | Malformed JSON | `ConfigLoadException` with "Invalid JSON" |
+| `Load_EmptyFile_ThrowsConfigLoadException` | Zero-byte file | `ConfigLoadException` mentioning "empty" |
+| `Load_WhitespaceOnlyFile_ThrowsConfigLoadException` | File with only spaces and line breaks | `ConfigLoadException` |
+| `Load_TruncatedJson_ThrowsConfigLoadException` | JSON cut off mid-value | `ConfigLoadException` |
+| `Load_JsonArrayRoot_ThrowsConfigLoadException` | Root is an array | `ConfigLoadException` mentioning "JSON object" |
+| `Load_JsonStringRoot_ThrowsConfigLoadException` | Root is a string | `ConfigLoadException` |
+| `Save_WritesValidJsonFile` | Save a document with GraphApi and Smtp values | File exists; values readable at the expected JSON paths |
+| `Save_MailAccessScopedInExchange_SurvivesARoundTrip_AndDefaultsToOff` | Save a default document, then one with the flag on | Default loads as `false`; `true` is written and loaded back |
+| `Save_AfterSave_FileExistsReturnsTrue` | Save a default document | `FileExists == true` |
+| `Save_CreatesDirectoryIfNotExists` | Target folder does not exist yet | Folder and file created |
+| `Save_WritesIndentedJson` | Save a default document | File contains line breaks (indented, readable by hand) |
+| `Save_ClientSecret_EncryptedAsEncBlob` | Save a client secret | Written as `ENC[...]`; ciphertext decrypts to the original |
+| `Save_UserPassword_WrittenAsHash` | Save an SMTP user password | Written with the `PasswordHash` prefix, plaintext absent; verifies against the right password only |
+| `Load_HashedUserPassword_IsHandedOnAsItIs` | User password already a hash | Hash returned unchanged; no `DecryptionFailures` |
+| `Save_PasswordStillEncryptedInTheFile_IsHashedOnTheNextSave` | Password still `ENC[...]` (left by a migration that ran without the key ring); Load then Save | Saved value is a hash of the decrypted password |
+| `Save_NullClientSecret_WritesNullToJson` | `ClientSecret = null` | JSON value `null` |
+| `Save_NullUserPassword_WritesNullToJson` | User with `Password = null` | JSON value `null` |
+| `Save_NonSensitiveFields_NotEncrypted` | Save `TenantId` and thumbprint | Both written in plaintext |
+| `Save_Atomic_NoTempFileAfterSuccessfulWrite` | Save once | Config file exists; no `*.tmp` file left in the folder |
+| `Save_FileWaitingUnderTheOldTempName_IsNeitherUsedNorRenamed` | A file already sits at `graphmailer.json.tmp` (the pre-1.7.1 temp name) | That file stays untouched and the new config is saved — whoever created it first would otherwise own the config |
+| `Save_PreservesUnknownTopLevelKeysFromRawSource` | Load a file with an unknown section, change the banner, save | Unknown section kept; banner updated |
+| `Save_PreservesUnknownKeysInsideKnownSection` | Load a file with an unknown `GraphApi` key, set `ClientId`, save | Known, new and unknown keys all present |
+| `RoundTrip_AllKnownFields_RestoredIdentically` | Load → Save → Load a file covering all sections | Every value restored; the plaintext user password comes back as a hash that verifies |
+| `RoundTrip_RequireTlsConnectionLimitsAndCaptureWindow_AreKept` | Save `RequireTls` on one of two STARTTLS listeners, `MaxConnections`/`MaxConnectionsPerIp`, a capture end time | All values loaded back as saved; the other listener stays `false` |
+| `Load_FileWithoutTheNewKeys_UsesTheDefaults` | File from before these keys existed | `RequireTls = false` (only the migration decides for an existing file), limits 200 / 50, no capture end time |
+| `Save_RequireTlsOnAListenerThatIsNotStartTls_IsWrittenAsFalse` | `RequireTls = true` on a Plain listener | Loaded back as `false` — a stale flag must not come back to life when the mode changes again |
+| `Save_CaptureSwitchedOff_DropsTheEndTime` | Capture off but an end time set | End time not kept |
+| `SavedFile_BindsToTheServiceOptions` | Save listener, limits and two users, then bind the file with the plain options binder | `RequireTls`/`EnforcesStartTls`, limits and capture flag/end time arrive in the service options — the service reads the file through the binder, not `ConfigDocument` |
+| `RoundTrip_EncryptedClientSecret_StableOverMultipleSaveCycles` | Save, then Load/Save twice more | Secret still decrypts to the original |
+| `RoundTrip_UserPassword_HashedOnceAndThenLeftAlone` | Save a password, load, save again | Second save writes the identical hash — a new salt every save would look like a password change |
+| `RoundTrip_UnknownTopLevelKey_SurvivesMultipleSaveCycles` | Unknown top-level key, two Load/Save cycles | Key still present |
+| `RoundTrip_EmptyArrays_RemainEmpty` | Save empty whitelist and user list | Both load back empty |
+
+---
+
 ### Configuration loading — missing config directory (`Infrastructure/Encryption/ConfigurationBuilderExtensionsTests.cs`)
 
 | Test | Scenario | Expected result |
@@ -1329,6 +1644,7 @@ synced when it is.
 | `Servers_ModesAndAuth_MatchProtocolConventions` | Default listener modes/auth | 25 Plain/None, 465 Tls/Optional, 587 StartTls/Optional |
 | `IpWhitelist_CoversPrivateRanges` | Default whitelist | RFC1918 + loopback + IPv6 ULA/link-local CIDRs |
 | `IpWhitelistComments_HaveAnEntryForEveryWhitelistRange` | Whitelist comments | Every default whitelist entry has a non-empty comment |
+| `Servers_OnlyTheStartTlsListener_RequiresTls` | Default listeners | 587 `RequireTls = true`; 25 and 465 `false` — implicit TLS is always encrypted, the flag is for STARTTLS |
 
 ---
 
@@ -1339,6 +1655,7 @@ synced when it is.
 | `CreateSelfSigned_HasExpectedSubjectAndPrivateKey` | Build the self-signed cert | CN `GraphMailer SMTP`, has a private key, RSA-2048 |
 | `CreateSelfSigned_HasServerAuthenticationEku` | Build the self-signed cert | EKU contains Server Authentication (`1.3.6.1.5.5.7.3.1`) |
 | `CreateSelfSigned_HasSanWithLocalhostAndMachineName` | Build the self-signed cert | SAN contains `localhost` and the machine name |
+| `CreateSelfSigned_IsValidForTwoYears_NotTen` | Build the self-signed cert | Remaining lifetime between 700 and 825 days; `ValidityYears == 2` — several TLS clients refuse server certificates valid for longer |
 
 ---
 
@@ -1349,6 +1666,9 @@ synced when it is.
 | `EnsureProvisioned_NoFile_SeedsListenersWhitelistAndCert` | No `graphmailer.json`; cert step returns a subject | File seeded with 25/465/587 listeners, private-range whitelist (+comments), and bound `Certificate.SubjectName` |
 | `EnsureProvisioned_CertUnavailable_StillSeedsButLeavesSubjectUnset` | No file; cert step returns null (e.g. non-elevated) | Listeners/whitelist seeded; `SubjectName` left null (runtime plain fallback applies) |
 | `EnsureProvisioned_ExistingFile_IsNoOp` | `graphmailer.json` already exists | No-op; existing content untouched, no listeners seeded |
+| `EnsureProvisioned_CertificateAvailable_ClosesTlsListenersWithoutItAndRequiresStartTls` | No file; cert step returns a subject | `Certificate.FailClosed = true`; port 587 `RequireTls = true` |
+| `EnsureProvisioned_CertificateCouldNotBeMade_KeepsThePlainFallback` | No file; cert step returns null | `SubjectName` null, `FailClosed = false` — fail-closed without a certificate would leave only port 25 with no hint why |
+| `EnsureProvisioned_ExistingFile_IsNotMadeStricter` | Existing file with a StartTls listener without `RequireTls` | Listener stays `RequireTls = false`; `FailClosed` stays `false` |
 
 ---
 
@@ -1412,6 +1732,22 @@ recipient are silently skipped by the service. Both block Save.
 | `EmailBackupsEnabled_NoSender_IsAnError_PointingToTheNotificationsPage` | Email backups on, recipient present, no notification sender | Error naming the Notifications page (the cross-page dependency was otherwise invisible) |
 | `EmailBackupsEnabled_RecipientAndSenderPresent_IsValid` | Email backups on, recipient + sender configured | No error |
 | `EmailBackupsDisabled_NothingElseMatters_IsValid` | Email backups off | No error regardless of recipients/sender |
+
+---
+
+### User dialog password boxes — ConfigTool (`ConfigTool/UserPasswordInputTests.cs`)
+
+A saved SMTP user password is now a hash and cannot be shown, so editing a user starts with empty password boxes: left empty they keep the saved password, filled in they replace it.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `IsStored_Hash_IsTrue_TypedPassword_IsFalse` | A `PasswordHash` value, a typed password, `""`, `null` | Only the hash counts as stored |
+| `Validate_EmptyBoxes_AreFineOnlyWhenAPasswordIsSaved` | Both boxes empty, with and without a saved password | No message with a saved one; `"Password is required."` without — empty boxes mean "keep", which needs something to keep |
+| `Validate_ATypedPassword_IsCheckedAsBefore_EvenWhenOneIsSaved` (Theory) | `short`/`short`, mismatched pair, empty password with only the confirm box filled; each with and without a saved password | "at least 8 characters" / "do not match" / "is required", the same either way — a saved password does not loosen the rules for a new one |
+| `Validate_GoodPassword_IsFine` | 11-character password typed twice | No message |
+| `Result_NothingTyped_KeepsTheSavedPassword` | Empty box, saved hash | The saved hash is handed back |
+| `Result_SomethingTyped_ReplacesIt` | New password typed, saved hash | The typed password |
+| `Result_NothingSaved_HandsBackWhatWasTyped` | New password typed, nothing saved | The typed password |
 
 ---
 
@@ -1510,6 +1846,19 @@ its own, because it is copied out of the tool and run by hand against a live ten
 ---
 
 
+### Mailbox scope script generator — ConfigTool (`ConfigTool/MailboxScopeScriptGeneratorTests.cs`)
+
+Builds the Exchange Online PowerShell script that limits the app registration's Mail.Send and Mail.ReadWrite to the direct members of one group (RBAC for Applications). The limit only holds once the tenant-wide grants are removed in Entra ID, which the script tells the admin to do instead of doing it.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Generate_NamesTheAppTheGroupAndBothMailRoles` | Client id with surrounding spaces, group address, version, fixed time | Trimmed `$AppId`, `$ScopeGroup`, both `Application Mail.Send` / `Application Mail.ReadWrite` roles, a `New-ManagementScope` with a `MemberOfGroup` filter, and the "Generated … UTC by GraphMailer ConfigTool …" line |
+| `Generate_SaysThatEntraStillHasToBeChanged` | Any input | Says "The limit is NOT in effect yet" and to remove Mail.Send and Mail.ReadWrite; contains no `Remove-MgServicePrincipalAppRoleAssignment` — the script changes nothing in Entra ID |
+| `Generate_NoGroupYet_LeavesAPlaceholder` | Blank group | `$ScopeGroup = 'graphmailer-senders@contoso.com'` |
+| `Generate_QuoteInAGroupName_CannotEndTheString` | Group `o'brien@contoso.com'; Remove-Mailbox x; '` | Every `'` doubled inside the single-quoted literal — the injected command stays text |
+
+---
+
 ### DecryptionFailureMap — ConfigTool (`ConfigTool/DecryptionFailureMapTests.cs`)
 
 Maps `ConfigDocument.DecryptionFailures` paths to the UI elements that flag undecryptable secrets inline.
@@ -1549,6 +1898,51 @@ paths that need no tenant are covered here; acquiring a real token belongs to th
 
 ---
 
+### AddressPatternValidator — Access Control address lists (`ConfigTool/AddressPatternValidatorTests.cs`)
+
+Checks an entry before the Access Control page adds it to the sender/recipient allow or block list: format (`user@domain` or `@domain`, the shapes `MailAddressFilter` matches), duplicates, redundant entries in the same list, and conflicts with the opposite list, where block always wins. `@domain` covers that exact domain only, never its subdomains, and the validator must agree with the service on that.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `IsValidPattern_ValidInput_ReturnsTrue` (Theory) | `user@domain.com`, mixed case, `u@sub.domain.co.uk`, `@domain.com`, `@sub.domain.co.uk` | `true` |
+| `IsValidPattern_InvalidInput_ReturnsFalse` (Theory) | Empty, whitespace, `domain.com` without `@`, `*@domain.com`, `*`, `nodomain`, `@`, `user@`, `@.com`, `user @domain.com` | `false` — wildcards are not supported, and a pattern needs a domain |
+| `Validate_EmptyPattern_ReturnsError` | Whitespace only | "must not be empty" |
+| `Validate_InvalidFormat_ReturnsFormatError` (Theory) | `domain.com`, `*`, `*@domain.com` | "not a valid address or pattern" — `*` wildcards are not supported |
+| `Validate_ExactDuplicate_ReturnsAlreadyInListError` | `user@domain.com` already in the same list | "already in the list" |
+| `Validate_DuplicateCaseInsensitive_ReturnsAlreadyInListError` | `User@Domain.COM` while `user@domain.com` is listed | "already in the list" — comparison ignores case |
+| `Validate_DomainWildcardDuplicate_ReturnsAlreadyInListError` | `@domain.com` already in the same list | "already in the list" |
+| `Validate_ExactAddressWhenDomainWildcardPresent_ReturnsRedundancyError` | `user@domain.com` while `@domain.com` is in the same list | "Redundant" — the wildcard already covers it |
+| `Validate_DomainWildcardWhenExactAddressPresent_IsNotRedundant` | `@domain.com` while `user@domain.com` is in the same list | No error — the wildcard is broader |
+| `Validate_AllowExact_WhenExactIsBlocked_ReturnsConflictError` | Allow `user@domain.com`, same address on the block list | Error naming the block list and "takes precedence" |
+| `Validate_AllowExact_WhenDomainWildcardIsBlocked_ReturnsConflictError` | Allow `user@domain.com`, `@domain.com` blocked | "are blocked" … "no effect" |
+| `Validate_AllowDomainWildcard_WhenSameDomainWildcardIsBlocked_ReturnsConflictError` | Allow `@domain.com`, `@domain.com` blocked | Error naming the block list and "takes precedence" |
+| `Validate_AllowExact_WhenDifferentDomainBlocked_ReturnsNull` | Allow `user@domain.com`, `@other.com` blocked | No error |
+| `Validate_AllowDomainWildcard_WhenExactAddressOfThatDomainBlocked_ReturnsNull` | Allow `@domain.com`, `user@domain.com` blocked | No error — means "allow the domain except that address" |
+| `Validate_BlockDomainWildcard_WhenExactAllowedAddressExists_ReturnsConflictError` | Block `@domain.com`, `user@domain.com` allowed | "make the following allow entries ineffective", lists `'user@domain.com'` |
+| `Validate_BlockDomainWildcard_WhenSameDomainWildcardAllowed_ReturnsConflictError` | Block `@domain.com`, `@domain.com` allowed | Same error, lists `'@domain.com'` |
+| `Validate_BlockDomainWildcard_MultipleAffectedAllowEntries_ListsAll` | Block `@domain.com`, four allowed addresses at that domain | Message lists three and ends with "+1 more" |
+| `Validate_BlockDomainWildcard_WhenOnlyOtherDomainAllowed_ReturnsNull` | Block `@domain.com`, only `user@other.com` allowed | No error |
+| `Validate_BlockExactAddress_WhenDomainWildcardAllowed_ReturnsNull` | Block `user@domain.com`, `@domain.com` allowed | No error — other addresses of the domain still get through |
+| `Validate_BlockExactAddress_WhenSameExactAllowed_ReturnsNull` | Block `user@domain.com`, same address allowed | No error from the block side — the conflict is reported when adding to the allow list |
+| `Validate_FreshExactAddress_EmptyLists_ReturnsNull` | Allow `user@domain.com`, both lists empty | No error |
+| `Validate_FreshDomainWildcard_EmptyLists_ReturnsNull` | Allow `@domain.com`, both lists empty | No error |
+| `Validate_BlockDomainWildcard_EmptyAllowList_ReturnsNull` | Block `@domain.com`, allow list empty | No error |
+| `Validate_BlockDomainWildcard_AllowListHasOtherDomain_ReturnsNull` | Block `@domain.com`, allow list `user@other.com`, `@third.com` | No error |
+| `Validate_AllowExact_DifferentDomainInBlock_ReturnsNull` | Allow `user@domain.com`, block list `@other.com`, `someone@third.com` | No error |
+| `Validate_AllowExact_BlockedWithDifferentCase_ReturnsConflictError` | Allow `User@Domain.COM`, `user@domain.com` blocked | Error naming the block list — case is ignored |
+| `Validate_ExactRedundancy_DifferentCase_ReturnsRedundancyError` | `User@Domain.COM` while `@DOMAIN.COM` is in the same list | "Redundant" |
+| `IsValidPattern_SubdomainPatterns_ReturnsTrue` (Theory) | `@sub.domain.com`, `@a.b.domain.com`, `user@sub.domain.com` | `true` |
+| `Validate_AllowExact_SubdomainAddress_WhenParentDomainBlocked_ReturnsNull` | Allow `user@sub.domain.com`, `@domain.com` blocked | No error — `@domain.com` does not match subdomains |
+| `Validate_AllowSubdomainWildcard_WhenParentDomainBlocked_ReturnsNull` | Allow `@sub.domain.com`, `@domain.com` blocked | No error — distinct entries |
+| `Validate_AllowExact_WhenExactSubdomainWildcardBlocked_ReturnsConflictError` | Allow `user@sub.domain.com`, `@sub.domain.com` blocked | "are blocked" … "no effect" |
+| `Validate_BlockParentDomain_WhenSubdomainAddressAllowed_DoesNotFlagAsIneffective` | Block `@domain.com`, `user@sub.domain.com` allowed | No error |
+| `Validate_BlockSubdomainWildcard_WhenSubdomainAddressAllowed_ReturnsConflictError` | Block `@sub.domain.com`, `user@sub.domain.com` allowed | "make the following allow entries ineffective" |
+| `Validate_BlockParentDomain_WhenSubdomainWildcardAllowed_DoesNotFlagAsIneffective` | Block `@domain.com`, `@sub.domain.com` allowed | No error |
+| `Validate_ExactSubdomainAddress_WhenSubdomainWildcardInSameList_ReturnsRedundancyError` | `user@sub.domain.com` while `@sub.domain.com` is in the same list | "Redundant" |
+| `Validate_ExactSubdomainAddress_WhenParentDomainWildcardInSameList_ReturnsNull` | `user@sub.domain.com` while `@domain.com` is in the same list | No error — the parent wildcard does not cover it |
+
+---
+
 ### DotNetRuntimeCheck — ConfigTool (`ConfigTool/DotNetRuntimeCheckTests.cs`)
 
 | Test | Scenario | Expected result |
@@ -1559,6 +1953,41 @@ paths that need no tenant are covered here; acquiring a real token belongs to th
 | `GetInstalledMajors_MissingFrameworkFolder_ReturnsEmpty` | No shared folder | Empty |
 | `GetInstalledMajors_OtherFrameworkOnly_ReturnsEmpty` | Only WindowsDesktop.App present | Empty for NETCore.App query |
 | `IsServiceRuntimeInstalled_OnThisMachine_ReturnsTrue` | Real machine running the tests | `true` |
+
+---
+
+### HealthSummary — Status page health section (`ConfigTool/HealthSummaryTests.cs`)
+
+Turns the eight raw Status page checks into four area tiles (Mail reception, Delivery, Configuration, Server), a card per problem with a short headline, the measured detail and a way to fix it, and a "checks passed" list for the rest. Pure logic, so the mapping is tested without WPF.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `AllOk_FourHealthyAreasAndNoProblems` | All eight checks `OK` | Four tiles in order Mail reception, Delivery, Configuration, Server, all "Healthy"; no problems; eight passed |
+| `Problems_ComeFirstByErrorThenArea_AndColourTheirArea` | Certificate `Warning`, Graph permissions `Error` with " — re-run …" instruction in the detail | Problems ordered errors first: Graph permissions, TLS certificate; detail cut at " — " (the card has its own fix line); target `NavGraphApi`; Delivery tile "Problem", Mail reception "Attention"; six passed |
+| `EveryProblemHasAFix` | Each of the eight checks as `Error`, then as `OK` | A fix text when failing, none when `OK` |
+| `ServiceNotInstalled_PointsAtTheServiceCard` | SMTP Service `Error`, "Not installed" | Target is the service card, fix mentions "Install", headline "Service is not installed", empty detail — the headline already says it |
+| `OnlyUnknownChecks_AreaIsNotChecked` | Only Disk Space, `Unknown` | Server tile "Not checked"; the check is listed as passed with neutral severity |
+| `CertificateNotFound_ShortHeadlineAndPlainDetail` | Certificate `Error`, "No cert found for 'CN=relay.contoso.local'" | Headline "Certificate not found"; detail "No certificate for CN=relay.contoso.local in the computer store" |
+| `CertificateOk_KeepsTheExpiryDate` | Certificate `OK`, "relay.contoso.local — expires 2027-05-01 (140d)" | Headline "TLS certificate"; detail "relay.contoso.local · expires 2027-05-01" |
+| `CertificateExpired_SaysSo` | Certificate `Error`, "EXPIRED: relay — expires 2026-01-01 (-3d)" | Headline "Certificate has expired"; detail "relay · expires 2026-01-01" |
+| `Ports_DropOkButKeepDeviations` | Ports "SMTP:25 OK, Submission:587 OK"; then `Warning` "SMTP:25 not listening (service stopped)" | "SMTP :25, Submission :587"; then detail "SMTP :25 not listening", headline "Listeners are closed" |
+| `EveryProblemHasAShortHeadline` | Each of the eight checks as `Error` | Headline shorter than 45 characters — fits the card title on one line |
+
+---
+
+### ExternalLink — opening pages without admin rights (`ConfigTool/ExternalLinkTests.cs`)
+
+The ConfigTool runs elevated, and a browser it started directly would be elevated too. Web pages, help pages and folders are therefore handed to the desktop's Explorer (`IShellDispatch2.ShellExecute`), which opens them as the signed-in user, and are opened directly only when that is not possible.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `UseDesktopShell_ElevatedWebAddressOrFullPath_IsTrue` (Theory) | Elevated; Entra sign-in URL with encoded characters, `http://localhost:5000/`, URL with commas, full path to a help file, full folder path | `true` — handed to the desktop's Explorer so the page opens as the signed-in user, not elevated |
+| `UseDesktopShell_LongSignInAddress_IsTrue` | Elevated, Entra sign-in URL padded past 4000 characters | `true` — the address travels as a COM string, not on a command line, so its length does not matter |
+| `UseDesktopShell_NotElevated_IsFalse` | `https://example.com/`, not elevated | `false` — nothing to shed, open directly |
+| `UseDesktopShell_OtherTargets_IsFalse` (Theory) | Elevated; `ms-settings:windowsupdate`, relative `file.html`, empty, whitespace | `false` — other schemes and relative paths are not passed to the shell |
+| `Open_Elevated_GoesThroughTheDesktopShellOnly` | Elevated, shell succeeds | Target goes to the shell only; the direct opener is never called |
+| `Open_DesktopShellFails_OpensDirectlyAndLogs` | Elevated, shell throws | Opened directly; the very exception is logged once |
+| `Open_NotElevated_OpensDirectly` | Not elevated | Opened directly; shell not used |
 
 ---
 
@@ -1577,7 +2006,6 @@ paths that need no tenant are covered here; acquiring a real token belongs to th
 | `ReadFolders_MissingFolder_IsSkipped` | "All" view where sent/failed do not exist yet | Only the existing folder's entries, no exception |
 | `ReadFolders_CapsTheMergedResult_NotEachFolder` | Full queue (MaxEntries) plus one much newer sent message | MaxEntries rows with the newer sent message first — the cap applies after merging |
 | `StatusPill_LabelIsCapitalised` (Theory) | Status `queued` / `sent` / `failed` / empty | `Queued` / `Sent` / `Failed` / `—` |
-| `StatusPill_EachStatusHasItsOwnColours` | The three known statuses plus an unknown one | Distinct fore/background per status; unknown falls back to the neutral pill |
 | `ReadFolder_MoreThanOnePage_ReportsHasMoreAndTheFolderTotal` | 12 messages, limit 5 | 5 rows, `Total` 12, `HasMore` true |
 | `ReadFolder_WholeFolderFitsInTheLimit_ReportsNoMore` | 3 messages, limit 500 | `HasMore` false — no pointless "load more" |
 | `ReadFolder_RaisedLimit_ReachesFurtherBack` | Limit raised to 10 | Older messages appear rather than the list reshuffling |
@@ -1588,6 +2016,7 @@ paths that need no tenant are covered here; acquiring a real token belongs to th
 | `Matches_EmptySearch_MatchesEveryRow` | Whitespace-only search | `true` |
 | `Matches_TermInNoField_ReturnsFalse` | Term in no field | `false` |
 | `ReadFolder_StoredMessageFile_IsReportedWithItsPath` | One message with its `.eml`, one with only the `.meta.json` | `EmlPath`/`HasFile` set only for the stored one — drives the envelope icon and "Stored file" |
+| `StatusPill_ColoursOnlyWhatNeedsALook` | Statuses sent, sent after 2 failed attempts, queued, failed, rejected, unknown | Neutral / Warning / Informational / Critical / Critical / Neutral — normal delivered mail stays grey; an unknown status falls back to neutral instead of crashing the grid |
 
 ---
 
@@ -1624,6 +2053,19 @@ sidecars, so only new or changed ones may be read again — without missing a ch
 | `Nonsense_values_fall_back_to_the_default` (Theory) | NaN position, zero width, negative height | `null` |
 | `Second_monitor_left_of_the_primary_is_a_valid_place` | Monitor at negative x | Kept |
 
+### StyleLint — ConfigTool look comes from the themes (`ConfigTool/StyleLintTests.cs`)
+
+The ConfigTool takes its whole look from `Themes/*.xaml` (docs/design/configtool-ui.md). Views may place things (margins, widths, grid rows), but colours, fonts, corners, borders and padding come from a style. These tests scan the ConfigTool source files to keep it that way.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Views_take_colours_fonts_and_shapes_from_styles` | Every `Views/*.xaml` plus `MainWindow.xaml` (`WindowChrome` exempt) | No literal `Foreground`, `Background`, `BorderBrush`, `Fill`, `Stroke`, `FontSize`/`Weight`/`Family`/`Style`, `CornerRadius`, `BorderThickness`, `Padding` or `Opacity` value; failures list file, line and attribute |
+| `Code_uses_theme_resources_instead_of_literal_colours_and_font_sizes` | Every ConfigTool `.cs` file outside `bin`/`obj`, commented lines skipped | No `Color.FromRgb`, literal `Color.FromArgb`, `"#RRGGBB"` string, `Brushes.X`/`Colors.X` other than `Transparent`, or `FontSize = <number>` |
+| `The_legacy_dictionary_stays_gone` | `Themes/Legacy.xaml` | Does not exist |
+| `Theme_resources_are_defined_before_they_are_used` | Every `Themes/*.xaml`, XML comments blanked | No `{StaticResource key}` above the `x:Key` it names — such a reference fails when the style is first used and breaks every window |
+
+---
+
 ### MessageTimeline — Messages page list and timeline (`ConfigTool/MessageTimelineTests.cs`)
 
 | Test | Scenario | Expected result |
@@ -1642,6 +2084,7 @@ sidecars, so only new or changed ones may be read again — without missing a ch
 | `Summary_of_a_discarded_message_warns_that_the_sender_believes_it_was_sent` | Discarded by a rule | Says the device was told it was accepted |
 | `Copy_text_carries_the_facts_an_answer_needs` | "Copy summary" | Summary plus subject, sender, delivery time and GraphMailer id |
 | `Delay_reads_naturally` (Theory) | 12 s, 1 min, 36 min, 1 h, 2 h 5 min | "12 seconds", "1 minute", "36 minutes", "1 hour", "2 hours 5 min" |
+| `Merge_message_in_two_folders_while_it_moves_shows_the_queued_copy` | Retry delivery: the same message's sidecar is in both `failed\` and `queue\`, history says failed | One row, status `queued` — the queued copy is the live one |
 
 ### MessageListHint — note above an empty Messages list (`ConfigTool/MessageListHintTests.cs`)
 
@@ -1654,6 +2097,24 @@ sidecars, so only new or changed ones may be read again — without missing a ch
 | `Empty_list_with_recording_on_says_so` | Metrics on, database present, filter All | "No messages recorded yet" |
 | `Listed_rows_or_a_search_need_no_hint` | Rows listed, a search that matches nothing, or an empty Failed filter | No note |
 
+### FailedMailRequeue — Retry delivery on the Messages page (`ConfigTool/FailedMailRequeueTests.cs`)
+
+"Retry delivery" moves failed messages from `mail\failed\` back to `mail\queue\` in a state the service delivers on its next tick, and leaves alone any message it cannot send back safely. The tests use real files in a temp mail folder.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Requeue_FailedMessage_MovesBothFilesToTheQueue` | One failed message (`.eml` + `.meta.json`) | Requeued 1, no problems; both files in the queue, failed folder empty, no `*.tmp` left behind |
+| `Requeue_ResetsTheSidecarForAnImmediateAttempt` | Failed message with `RetryCount` 12 | Sidecar: status `queued`, no `NextRetryAt`, `RequeuedAt`/`RequeuedBy` set, `RetryCountAtRequeue` 12, `RetryCount` kept, `RequeueRecorded` false (the service writes the history step), `LastError` kept until the next attempt |
+| `Requeue_GivesTheMessageFileAFreshCreationTime` | `.eml` created two days ago | Queued `.eml` creation time ≈ now — the queue is ordered by it and the orphan cleanup skips young files |
+| `Requeue_AlreadyDelivered_StaysInFailed` | Sidecar has `SentAt` set | Requeued 0; one problem "already delivered"; files stay, no queue folder created — sending again would deliver it twice |
+| `Requeue_SameIdAlreadyQueued_StaysInFailed` | A `.meta.json` with the same id already in the queue | Requeued 0; one problem "already in the queue"; both failed files stay |
+| `Requeue_FilesGone_IsReportedNotThrown` | `.eml` deleted before the retry | Requeued 0; one problem "no longer in the failed folder", no exception |
+| `Requeue_SeveralMessages_ReportsEachOneThatStayed` | Two retryable messages and one already delivered | Requeued 2; one problem, naming the delivered message by its subject |
+| `CanRetry_OnlyFailedMessagesInTheFailedFolder` (Theory) | Status/folder: failed/failed, queued/queue, sent/sent, failed/sent | `true` only for failed/failed — already queued or delivered messages, and rows whose status and folder disagree, are left alone |
+| `CanRetry_WithoutMessageFile_IsFalse` | Failed row without an `.eml` path (only recorded history) | `false` — nothing to deliver |
+
+---
+
 ### RecommendationNavigation — recommendation links (`ConfigTool/RecommendationNavigationTests.cs`)
 
 | Test | Scenario | Expected result |
@@ -1663,6 +2124,22 @@ sidecars, so only new or changed ones may be read again — without missing a ch
 | `Every_target_has_a_page` | Every `RecommendationTarget` | Maps to a ConfigTool page class |
 | `Unknown_recommendation_has_no_anchor` | An id not in the catalogue | `null` — the page then opens at the top |
 | `Targets_map_to_distinct_sidebar_entries` | All targets | No two targets share a sidebar entry |
+
+---
+
+### SettingsIndex — title-bar settings search (`ConfigTool/SettingsIndexTests.cs`)
+
+The title-bar search opens a page and scrolls to a setting by name. A renamed control would leave a suggestion that leads nowhere, so every sidebar entry and anchor in the index is checked by reflection (`x:Name` elements compile to fields, so no WPF window is needed).
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Every_entry_opens_an_existing_sidebar_entry` | Every index entry's `NavItem` | A field of that name exists on `MainWindow` |
+| `Every_anchor_exists_on_its_page` | Every entry with an `Anchor` | Entry has a `Page`, and the page class has a field of the anchor's name |
+| `Titles_are_unique_per_page` | All entries grouped by page title + title | No duplicates |
+| `Search_finds_settings_by_title_and_description` | `"timeout"`, `"backup"` | Results for both; `"backup"` finds an entry on a Backup page |
+| `Pages_rank_before_settings_with_the_same_score` | `"Message Rules"` | First result is the page entry (no anchor), not a setting on it |
+| `Empty_or_unknown_query_finds_nothing` (Theory) | `""`, whitespace, `"zzzzqqq"` | Empty result |
+| `Search_respects_the_limit` | `"e"` with `max: 3` | At most 3 results |
 
 ---
 
@@ -1740,6 +2217,16 @@ Feeds the Logs page's context menu. The risk is entirely false positives — a l
 | `CreateLogger_ValidDirectory_WritesExceptionTypeAndStackTrace` | Error logged with an exception carrying a real stack trace | `configtool-*.log` created; contains the `[Source] Context` prefix, exception type and the throwing stack frame |
 | `CreateLogger_DirectoryPathIsAFile_ReturnsNullInsteadOfThrowing` | Log "directory" path is an existing file | Returns `null` (silent no-op) — diagnostics must never break the UI |
 | `IsNewSignature_RepeatedAndChangedSignatures_SuppressesOnlyExactRepeats` | Same signature repeated, changed, then repeated again | Logged, suppressed, logged, logged — periodic 5 s checks report a recurring failure once, without swallowing new ones |
+
+---
+
+### HomepageLink — homepage link from the ConfigTool (`ConfigTool/HomepageLinkTests.cs`)
+
+The homepage link carries UTM parameters so the website's statistics can tell visits from GraphMailer apart, and from which place in the ConfigTool they came.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Url_names_source_and_placement` (Theory) | Placement `Nav` / `About` | `https://www.team-debold.de` with `utm_source=graphmailer`, `utm_medium=app`, `utm_campaign=configtool`, ending in `utm_content=nav` / `about` |
 
 ---
 
@@ -2340,6 +2827,30 @@ comes from actual `RCPT TO` commands rather than a literal in the test. No tenan
 
 ---
 
+### SMTP Relay — Connection Gate & Required STARTTLS (`Smtp/SmtpConnectionGateTests.cs`)
+
+IP lists, the automatic block and the connection limits are applied the moment a client connects: a refused client gets one line and no session. Also covers listeners that require STARTTLS. These tests talk to a real listener over raw TCP or MailKit.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `BlacklistedAddress_IsRefusedWithOneLineBeforeAnySession` | `127.0.0.1` on the blacklist, raw TCP connect | First line starts with `554 `, then the server closes; `ip_blacklist` rejection recorded; no connection left counted |
+| `AddressOutsideTheWhitelist_IsRefusedAtConnect` | Whitelist `10.99.0.0/16`, client on loopback | `554 ` at connect; `ip_not_whitelisted` rejection recorded |
+| `WhitelistedAddress_IsGreetedAndCanSend` | Whitelist `127.0.0.0/8` | `220 ` greeting; a mail sent with MailKit lands in the queue |
+| `AddressBlockedAfterFailedSignIns_IsRefusedAtTheNextConnect` | IP blocking threshold 3, failed AUTH attempts until the address is blocked | Next raw connect gets `554 `; `ip_blocked` rejection recorded |
+| `ImplicitTlsListener_RefusedAddress_IsClosedWithoutPlainText` | Implicit-TLS listener, `127.0.0.1` blacklisted | Connection closed without any line — nothing readable may be sent before the TLS handshake |
+| `PerAddressLimit_FurtherConnectionIsAskedToRetry_AndASlotFreedIsUsableAgain` | Per-address limit 2, third connection; then the first client drops without QUIT | Third gets `421 ` and is closed, `connection_limit_per_ip` recorded; after the drop the slot is freed and a fourth connection is greeted with `220 ` |
+| `TotalLimit_FurtherConnectionIsAskedToRetry` | Total limit 1, per-address off, second connection | `421 `; `connection_limit` rejection recorded |
+| `LimitsSwitchedOff_ManyConnectionsAtOnce_AreAllGreeted` | Both limits 0, 60 simultaneous connections | Every one greeted with `220 ` |
+| `ManySessionsOneAfterAnother_NeverRunIntoTheLimit_AndLeaveNoSlotBehind` | Limits 2 / 2, 12 messages sent one after another | All 12 queued; active connections return to 0 — every way a session ends gives its slot back |
+| `SessionEndedByTheIdleTimeout_GivesItsSlotBack` | Per-address limit 1, idle timeout 1 s, client connects and waits | Slot freed after the timeout; the next connection is greeted with `220 ` |
+| `StartTlsRequired_MailWithoutStartTls_IsRefusedWith530` | STARTTLS listener with `RequireTls`, client sends without STARTTLS | Refused with `530` (`5.7.0 … STARTTLS`); nothing queued; `tls_required` rejection recorded once |
+| `StartTlsRequired_MailAfterStartTls_IsAccepted` | Same listener, client upgrades with STARTTLS | Mail queued |
+| `StartTlsOptional_MailWithoutStartTls_IsStillAccepted` | STARTTLS listener, `RequireTls = false`, plain send | Mail queued — the setting an upgraded installation keeps for listeners that were optional |
+| `StartTlsRequired_ButNoCertificate_NeverAcceptsMailInTheClear` | STARTTLS listener with `RequireTls`, no certificate available | Send refused naming STARTTLS; nothing queued — "required" must not quietly fall back to plain text |
+| `RequireTlsOnAPlainListener_HasNoEffect` | Plain listener with `RequireTls = true` left over | Mail queued — the flag only applies to STARTTLS listeners |
+
+---
+
 ### MetricsService (`Infrastructure/Metrics/MetricsServiceTests.cs`)
 
 | Test | Scenario | Expected result |
@@ -2743,6 +3254,19 @@ Daily opt-in heartbeat scheduler: persists cadence + install id + counter waterm
 | `Migrate_CurrentVersion_IsANoOp` | Document already at the current version | Reports no change |
 | `PruneMigrationBackups_KeepsOnlyTheNewestTen` | 13 `.bak` files with staggered creation times | Oldest 3 deleted, newest 10 kept |
 | `Save_StampsCurrentSchemaVersion` (ConfigServiceTests) | Save a document | Reloaded `doc.SchemaVersion == ConfigSchema.Current` |
+| `Migrate_V14_StartTlsListenerWithRequiredSignIn_GetsRequireTls` | v14 doc with a StartTls listener, `AuthMode = Required` | `RequireTls = true` — a client there already needed TLS to sign in, so nothing changes |
+| `Migrate_V14_EveryOtherListener_StaysOptional` (Theory) | v14 listener StartTls/Optional, StartTls/None, Plain/Required, Plain/None, Tls/Required, Tls/Optional | `RequireTls = false` — these took mail without STARTTLS before the upgrade and keep doing so |
+| `Migrate_V14_OldListenerWithoutAuthMode_UsesTheAuthRequiredFlag` | Two StartTls listeners without `AuthMode` (one lower-case `starttls`), `AuthRequired` true / false | `RequireTls` true / false |
+| `Migrate_V14_ListenerThatAlreadyHasRequireTls_IsLeftAlone` | v14 StartTls/Required listener that already has `RequireTls: false` | Stays `false` |
+| `Migrate_V14_CaptureAlreadySwitchedOn_StaysOpenForAnotherDay` | v14 doc with one user armed for password capture, one not | Armed user gets `CaptureExpiresAt` ≈ now + 24 h; the other gets none and its `ENC[...]` password is unchanged |
+| `Migrate_V14_WithoutServersOrUsers_OnlyStampsTheVersion` | v14 doc with only `Smtp.Banner` | Version stamped to current; no `MaxConnections` key written (defaults apply without it) |
+| `Migrate_Current_IsNotMigratedAgain` | v16 doc with a StartTls/Required listener | `false`; no `RequireTls` added |
+| `MigrateTo16_EncryptedPassword_BecomesAHashOfTheSamePassword` | v15 user with an `ENC[...]` password, key ring available | Password replaced by a hash of the same password; version 16 — the device keeps signing in |
+| `MigrateTo16_PasswordTypedIntoTheFile_IsHashedToo` | v15 user with a plaintext password | Hashed |
+| `MigrateTo16_PasswordThatCannotBeDecrypted_IsLeftAsItIs` | One undecryptable `ENC[...]` password, one valid | Broken one unchanged (stays visible as undecryptable instead of a hash of nothing); valid one hashed |
+| `MigrateTo16_WithoutAKeyRing_LeavesEncryptedPasswordsForTheNextSave` | v15 `ENC[...]` password, migration without protector | Password unchanged; version still stamped to 16 (the next ConfigTool save hashes it) |
+| `MigrateTo16_UserWithoutPassword_AndAlreadyHashedOne_AreUntouched` | Users with `null`, `""` and an existing hash | All three unchanged |
+| `MigrateFile_V15WithEncryptedPassword_KeepsTheOldValueInTheBackupOnly` | v15 file on disk with an `ENC[...]` password | Migrated to 16; file holds a hash and no `ENC[`; the backup still has the encrypted value — the way back to an older version |
 
 ---
 
