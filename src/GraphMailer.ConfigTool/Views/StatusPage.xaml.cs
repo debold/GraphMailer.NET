@@ -681,7 +681,7 @@ public partial class StatusPage : UserControl
             {
                 var (createOut, createExit) = RunSc($"create \"{SvcName}\" binPath= \"{svcExe}\" start= auto DisplayName= \"GraphMailer SMTP Relay\"");
                 if (createExit != 0) return ("install_failed", createExit, createOut);
-                RunSc($"description \"{SvcName}\" \"SMTP relay service that delivers emails via Microsoft 365 Graph API\"");
+                RunSc($"description \"{SvcName}\" \"Receives mail over SMTP and delivers it through Microsoft Graph.\"");
                 var (startOut, startExit) = RunSc($"start \"{SvcName}\"");
                 if (startExit != 0 && startExit != 1053) return ("start_failed", startExit, startOut);
                 return ("starting", 0, "");

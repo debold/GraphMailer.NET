@@ -120,7 +120,7 @@ internal static class SettingsIndex
         new("Archive sent mail", "Keeps a copy of every delivered mail in the sent folder.", "Mail queue", "NavQueue", typeof(MailQueuePage), "ArchivingEnabled"),
         new("Keep sent mail (days)", "Archived mail older than this is deleted. 1 to 9125.", "Mail queue", "NavQueue", typeof(MailQueuePage), "RetentionDays"),
         new("Keep failed mail (days)", "Failed mail is kept for diagnosis, then deleted. 0 keeps it forever. Up to 9125.", "Mail queue", "NavQueue", typeof(MailQueuePage), "FailedRetentionDays"),
-        new("Check for updates", "Looks at the GitHub releases once a week. A newer version shows on the Status page.", "Monitoring", "NavMonitoring", typeof(MonitoringPage), "UpdateCheckRecBadge"),
+        new("Check for updates", "Looks at the GitHub releases once a week. A newer version shows on the About page.", "Monitoring", "NavMonitoring", typeof(MonitoringPage), "UpdateCheckRecBadge"),
         new("Anonymous usage telemetry", "One anonymous report a day helps improve GraphMailer. Never addresses, IPs or message content.", "Monitoring", "NavMonitoring", typeof(MonitoringPage), "TelemetryRecBadge"),
         new("Last report", "When the service last sent the daily report.", "Monitoring", "NavMonitoring", typeof(MonitoringPage), "TelemetryStatusText"),
         new("Log level", "The lowest level written to the log files. Applies right away.", "Monitoring", "NavMonitoring", typeof(MonitoringPage), "LogLevel"),

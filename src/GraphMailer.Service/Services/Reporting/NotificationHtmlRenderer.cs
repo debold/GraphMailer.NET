@@ -40,8 +40,8 @@ internal sealed record NotificationEmail
     public string? LinkUrl { get; init; }
     public string? LinkLabel { get; init; }
 
-    /// <summary>Right-hand header label ("System Notification", "Non-Delivery Report", …).</summary>
-    public string Kicker { get; init; } = "System Notification";
+    /// <summary>Right-hand header label ("System notification", "Non-Delivery Report", …).</summary>
+    public string Kicker { get; init; } = "System notification";
 
     /// <summary>Overrides the default footer sentence about the ConfigTool Notifications page.</summary>
     public string? FooterNote { get; init; }
@@ -228,7 +228,7 @@ internal static class NotificationHtmlRenderer
     private static void AppendFooter(StringBuilder sb, NotificationEmail n)
     {
         var note = n.FooterNote
-                   ?? "Notification types and recipients are managed in the ConfigTool → Notifications page. This is an unmonitored mailbox — do not reply.";
+                   ?? "Notifications and their recipients are set on the Notifications page of the Configuration Tool. Replies to this address are not read.";
         sb.Append($"""
             <tr><td style="padding:24px 0 0 0;font-size:0;line-height:0;">&nbsp;</td></tr>
             <tr><td bgcolor="{PageBg}" style="background-color:{PageBg};border-top:1px solid {Border};padding:16px 28px;font-family:{SansFont};font-size:11px;color:{Faint};line-height:16px;">

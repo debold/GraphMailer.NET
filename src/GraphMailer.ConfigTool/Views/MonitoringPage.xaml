@@ -12,7 +12,7 @@
                 <!-- Opt-ins first: they are easy to miss further down. -->
                 <TextBlock Text="Updates and telemetry" Style="{StaticResource Text.SectionHeader}"/>
                 <c:SettingsCard Icon="{StaticResource Icon.Update}" Header="Check for updates"
-                                Description="Looks at the GitHub releases once a week. A newer version shows on the Status page.">
+                                Description="Looks at the GitHub releases once a week. A newer version shows on the About page.">
                     <StackPanel Orientation="Horizontal">
                                 <Border x:Name="UpdateCheckRecBadge" Style="{StaticResource Badge.Info}" Visibility="Collapsed"
                                         Cursor="Hand" MouseLeftButtonUp="RecommendationBadge_Click" ToolTip="Open the Recommendations page.">

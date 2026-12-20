@@ -158,9 +158,9 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         {
             Severity = NotificationSeverity.Warning,
             Title = "Malware scans are failing",
-            Intro = "Repeated malware scans did not complete. Scanning fails open, so the affected messages " +
-                    "were delivered without being checked. Verify that the antivirus product on this machine " +
-                    "is healthy and that its AMSI provider is responding.",
+            Intro = "Repeated malware scans did not complete. The affected messages " +
+                    "were delivered without being checked. Check that the antivirus product on this server " +
+                    "works.",
             Fields = [new("Last reason", reason)],
         };
         return SendAsync(opts, "Malware scan failures", mail, ct);
@@ -176,7 +176,7 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         {
             Severity = NotificationSeverity.Warning,
             Title = "Certificate is expiring soon",
-            Intro = "A certificate used by GraphMailer expires shortly. Renew or replace it before the expiry date to avoid a service degradation.",
+            Intro = "A certificate used by GraphMailer expires shortly. Renew or replace it before the expiry date.",
             Fields = [new("Subject", certSubject), new("Expires", $"{notAfter:R}")],
         };
         return SendAsync(opts, $"Certificate expiring: {certSubject}", mail, ct);
@@ -207,7 +207,7 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         {
             Severity = NotificationSeverity.Success,
             Title = "Certificate is valid again",
-            Intro = "The certificate that was reported as expiring or expired is no longer a concern — a certificate with a sufficient remaining lifetime is now in use.",
+            Intro = "The certificate that was reported as expiring or expired has been replaced. The one in use now is valid long enough.",
             Fields = [new("Subject", certSubject), new("Expires", $"{notAfter:R}")],
         };
         return SendAsync(opts, $"Certificate renewed: {certSubject}", mail, ct);
@@ -224,7 +224,7 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
             Severity = NotificationSeverity.Critical,
             Title = "Graph client certificate is expiring soon",
             Intro = "The certificate GraphMailer uses to authenticate against Microsoft Entra expires shortly. "
-                  + "When it lapses, mail delivery stops completely — and this warning is the last one you will "
+                  + "When it expires, mail delivery stops completely. This warning is also the last one you "
                   + "get: without a valid certificate GraphMailer cannot reach Graph and therefore cannot send "
                   + "any further notification. Renew the certificate and register the new one in the Entra app "
                   + "registration before the expiry date.",
@@ -242,7 +242,7 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         {
             Severity = NotificationSeverity.Success,
             Title = "Graph client certificate is valid again",
-            Intro = "The Entra authentication certificate that was reported as expiring now has a sufficient remaining lifetime again.",
+            Intro = "The Graph client certificate that was reported as expiring is valid long enough again.",
             Fields = [new("Subject", certSubject), new("Expires", $"{notAfter:R}")],
         };
         return SendAsync(opts, $"Graph client certificate renewed: {certSubject}", mail, ct);
@@ -257,7 +257,7 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         var mail = new NotificationEmail
         {
             Severity = NotificationSeverity.Warning,
-            Title = "Low disk space detected",
+            Title = "Disk space is low",
             Intro = "Free space on the drive holding the GraphMailer data directory is running low. The mail queue and logs stop working when the disk is full.",
             Fields = [new("Drive", drivePath), new("Free", $"{freePercent:F1}%")],
         };
@@ -292,7 +292,7 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         {
             Severity = NotificationSeverity.Critical,
             Title = "IP address blocked",
-            Intro = "An SMTP client exceeded the failure limit and has been blocked temporarily. Repeated blocks may indicate an attack or a misconfigured application.",
+            Intro = "An SMTP client failed too often and is blocked for a while. Repeated blocks can mean an attack or a wrongly configured application.",
             Fields = [new("Blocked IP", ip)],
         };
         return SendAsync(opts, $"IP blocked: {ip}", mail, ct);
@@ -328,8 +328,8 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         var mail = new NotificationEmail
         {
             Severity = NotificationSeverity.Critical,
-            Title = "Graph API connectivity problem detected",
-            Intro = "GraphMailer cannot reach the Microsoft Graph API. Queued mail is retried automatically and delivered once connectivity returns.",
+            Title = "Graph API cannot be reached",
+            Intro = "GraphMailer cannot reach the Microsoft Graph API. Queued mail is retried automatically and delivered once the connection is back.",
             Fields = [new("Error", error)],
         };
         return SendAsync(opts, "Graph API connection error", mail, ct);
@@ -344,7 +344,7 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         {
             Severity = NotificationSeverity.Success,
             Title = "Graph API connection restored",
-            Intro = "Graph API connectivity has been restored. Queued mail is being delivered again.",
+            Intro = "The Microsoft Graph API can be reached again. Queued mail is being delivered.",
         };
         return SendAsync(opts, "Graph API connection restored", mail, ct);
     }
@@ -363,7 +363,7 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
             Severity = NotificationSeverity.Critical,
             Title = "Graph application permissions are missing",
             Intro = "The Entra app registration does not grant every permission GraphMailer needs. "
-                  + "Re-run the Entra setup wizard or grant them in Entra ID (admin consent required).",
+                  + "Run the automatic setup again on the Graph API page, or grant them in Entra ID with admin consent.",
             ItemsTitle = "Missing permissions",
             Items = [detail],
         };
@@ -394,11 +394,11 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         var mail = new NotificationEmail
         {
             Severity = NotificationSeverity.Critical,
-            Title = "Config secrets cannot be decrypted",
-            Intro = "One or more encrypted values in graphmailer.json cannot be decrypted with the current Data Protection key ring.",
+            Title = "Stored passwords or secrets cannot be read",
+            Intro = "One or more stored passwords or secrets in the configuration cannot be read.",
             ItemsTitle = "Affected configuration values",
             Items = [.. fieldPaths],
-            Note = "Likely cause: the key ring (HKLM\\SOFTWARE\\GraphMailer\\DataProtection) differs from the one that encrypted the config — e.g. after restoring graphmailer.json to a different machine. Re-enter the affected values in the ConfigTool to re-encrypt them with the current key.",
+            Note = "This usually happens after the configuration was restored on another server. Enter the affected values again in the Configuration Tool and save.",
         };
         return SendAsync(opts, "Config secrets cannot be decrypted", mail, ct);
     }
@@ -412,10 +412,10 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         var mail = new NotificationEmail
         {
             Severity = succeeded ? NotificationSeverity.Success : NotificationSeverity.Critical,
-            Title = succeeded ? "Configuration backup completed successfully" : "Configuration backup failed",
+            Title = succeeded ? "Configuration backup created" : "Configuration backup failed",
             Intro = succeeded
-                ? "A scheduled configuration backup completed successfully."
-                : "A scheduled configuration backup failed. Check the service log for details and verify the backup settings.",
+                ? "A scheduled configuration backup was created."
+                : "A scheduled configuration backup failed. Check the log and the settings on the Backup & restore page.",
             Items = detail.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
         };
         return SendAsync(opts, subject, mail, ct);
@@ -593,7 +593,7 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         sb.AppendLine($"Reason: {deliveryError}");
         sb.AppendLine();
         sb.AppendLine("----");
-        sb.Append("This is an automatically generated Non-Delivery Report from GraphMailer.");
+        sb.Append("GraphMailer created this non-delivery report automatically.");
         return sb.ToString();
     }
 
@@ -611,8 +611,8 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
             new("Message-ID", string.IsNullOrEmpty(meta.SmtpMessageId) ? "N/A" : meta.SmtpMessageId),
             new("Reason", deliveryError),
         ],
-        Kicker = "Non-Delivery Report",
-        FooterNote = "This is an automatically generated Non-Delivery Report from GraphMailer. This is an unmonitored mailbox — do not reply.",
+        Kicker = "Non-delivery report",
+        FooterNote = "GraphMailer created this non-delivery report automatically. Replies to this address are not read.",
     };
 
     public void Dispose()
@@ -737,7 +737,7 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         {
             Severity = NotificationSeverity.Critical,
             Title = $"Email delivery failed for {count} message{(count == 1 ? "" : "s")}",
-            Intro = "The following message(s) failed to deliver. Failed messages are retried automatically; permanently failed mail ends up in the failed queue.",
+            Intro = "These messages could not be delivered. Failed messages are retried automatically. Mail that fails for good ends up in the failed folder.",
             ItemsTitle = "Failed messages",
             Items = lines,
         };
@@ -768,10 +768,10 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         {
             Severity = NotificationSeverity.Critical,
             Title = subject,
-            Intro = "A malware scan flagged the following message(s). Entries marked AUDIT were delivered " +
-                    "because scanning is in audit mode. The messages themselves are not stored — only the " +
-                    "metadata below and a record under mail\\blocked\\. A false positive can be allowed by " +
-                    "adding its SHA-256 to the malware scan allowlist; the sender then has to resend.",
+            Intro = "The malware scan flagged these messages. Entries marked AUDIT were delivered " +
+                    "because scanning is in Audit mode. The messages are not stored, only the " +
+                    "details below. A false positive can be allowed on the Malware scan page under " +
+                    "Allowed attachments. The sender then has to send again.",
             ItemsTitle = "Detections",
             Items = lines,
         };
