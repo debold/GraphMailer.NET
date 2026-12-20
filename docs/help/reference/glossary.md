@@ -18,15 +18,15 @@ may access. Its successor is *RBAC for Applications*, which the script on
 uses.
 
 **CIDR**
-: A compact way to write an IP address range, e.g. `192.168.0.0/16`. Used in
-[IP Filtering](../configuration/ip-filtering.md).
+: A compact way to write an IP address range, for example `192.168.0.0/16`. Used in
+[IP filtering](../configuration/ip-filtering.md).
 
-**Client ID (App ID)**
+**Client ID**
 : The identifier of the application registered in Microsoft Entra ID. See
 [Graph API](../configuration/graph-api.md).
 
 **Client secret**
-: A password-like string used to authenticate an app to Entra. An alternative to a certificate;
+: A password-like string an app uses to sign in to Entra ID. An alternative to a certificate;
 GraphMailer prefers a certificate. Stored encrypted.
 
 **ENC[…]**
@@ -34,7 +34,7 @@ GraphMailer prefers a certificate. Stored encrypted.
 client secret, the backup password) are stored this way, never in plain text.
 
 **Entra ID**
-: Microsoft Entra ID, formerly Azure Active Directory (Azure AD) — the identity service where
+: Microsoft Entra ID, formerly Azure Active Directory (Azure AD). The identity service where
 GraphMailer is registered as an application.
 
 **Graph API**
@@ -46,15 +46,15 @@ SMTP to Exchange Online.
 STARTTLS. See [Listeners](../configuration/listeners.md).
 
 **Listener**
-: One TCP port GraphMailer accepts SMTP connections on, with its own encryption and authentication
+: One TCP port GraphMailer accepts SMTP connections on, with its own encryption and sign-in
 settings. See [Listeners](../configuration/listeners.md).
 
 **MAIL FROM**
-: The SMTP command carrying the sender (envelope) address. Sender allow/block lists and validation
+: The SMTP command carrying the sender (envelope) address. The allowed and blocked sender lists and sender validation
 act here.
 
-**NDR (Non-Delivery Report)**
-: A bounce notification sent when an accepted message permanently fails to deliver. Configured on
+**Non-delivery report (NDR)**
+: A message sent to the sender when an accepted message permanently fails to deliver. Configured on
 [Notifications](../configuration/notifications.md).
 
 **Object ID**
@@ -62,14 +62,14 @@ act here.
 object id; aliases are resolved to the owner's object id.
 
 **RCPT TO**
-: The SMTP command carrying a recipient address. Recipient allow/block lists act here.
+: The SMTP command carrying a recipient address. The allowed and blocked recipient lists act here.
 
 **Relay**
 : A server that accepts mail and forwards it on. GraphMailer is an SMTP relay into Microsoft 365.
 
 **Service principal**
-: The local representation, in your tenant, of a registered application — what permissions are
-actually granted to. Created by the setup wizard.
+: The local representation, in your tenant, of a registered application, what permissions are
+actually granted to. Created by the automatic setup.
 
 **STARTTLS**
 : An SMTP feature that upgrades a plain connection to an encrypted one (typically port 587). Can be
@@ -81,7 +81,7 @@ optional or required per listener.
 
 **Thumbprint**
 : A certificate's unique fingerprint (SHA-1 hex). GraphMailer stores it to locate the exact
-certificate in the Windows store. Preferred over subject-name selection for Entra authentication.
+certificate in the Windows store. Preferred over subject-name selection for the sign-in to Entra ID.
 
 **UPN (User Principal Name)**
 : A user's sign-in name in Microsoft 365, usually their primary email address. Accepted by Graph's

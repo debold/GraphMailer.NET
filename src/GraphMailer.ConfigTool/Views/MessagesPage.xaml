@@ -18,7 +18,7 @@
                     <DockPanel>
                         <TextBlock x:Name="CountText" DockPanel.Dock="Right" Style="{StaticResource Text.CommandBarInfo}"/>
                         <ComboBox x:Name="FolderSelect" DockPanel.Dock="Left" Style="{StaticResource ComboBox.InCommandBar}"
-                                  ToolTip="Delayed: delivered late or still retrying. Rejected: refused during the SMTP session or discarded by a rule."
+                                  ToolTip="Delayed: delivered late or still retrying. Rejected: not accepted during the SMTP session, or discarded by a rule."
                                   SelectionChanged="Folder_Changed"/>
                         <!-- Only while the selection holds failed messages that still have their file. -->
                         <c:AppBarButton x:Name="RetryButton" DockPanel.Dock="Right" Icon="{StaticResource Icon.Sync}"

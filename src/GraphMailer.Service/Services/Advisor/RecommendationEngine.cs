@@ -97,15 +97,15 @@ internal static class RecommendationEngine
             RecommendationCategory.Security,
             RecommendationTarget.ServersAndTls,
             "configuration/listeners.html",
-            "Enable TLS on the listeners that accept authentication",
+            "Turn on TLS on the listeners that accept a sign-in",
             i => i.PlaintextAuthListeners.Count > 0,
-            i => $"These listeners accept SMTP authentication but run in plain mode: {string.Join(", ", i.PlaintextAuthListeners)}. "
+            i => $"These listeners accept a sign-in but are not encrypted: {string.Join(", ", i.PlaintextAuthListeners)}. "
                + "Switching a listener to STARTTLS keeps its port and still serves clients that do not "
                + "upgrade, so this is usually a change of one setting rather than a new port.",
             "SMTP passwords travel the network in the clear and can be read by anyone able to observe "
             + "the traffic. With AUTH PLAIN or LOGIN they are only encoded, not encrypted. A captured "
             + "relay password lets an attacker send mail as your organisation.",
-            "Every listener that accepts authentication protects it with TLS.",
+            "Every listener that accepts a sign-in protects it with TLS.",
             // A listener that never sees a password has nothing to protect; without listeners at all
             // the install has a different problem.
             Relevant: i => i.EnabledListenerCount > 0),
@@ -115,15 +115,15 @@ internal static class RecommendationEngine
             RecommendationCategory.Security,
             RecommendationTarget.GraphApi,
             "configuration/graph-api.html",
-            "Authenticate to Graph with a certificate instead of a client secret",
+            "Sign in to Graph with a certificate instead of a client secret",
             i => i.GraphUsesClientSecret && !i.GraphUsesCertificate,
-            "The Entra app currently authenticates with a client secret. A client certificate is bound "
+            "GraphMailer currently signs in with a client secret. A certificate is bound "
             + "to the certificate store of this server, can be replaced while both certificates are registered in Entra, "
             + "and never travels in the configuration file.",
             "A client secret expires on a date Entra picked, and when it lapses every message stops "
             + "going out until someone notices and issues a new one. It is also a reusable password "
             + "in the configuration: anyone who obtains it can send mail as your tenant from anywhere.",
-            "Graph authentication uses a client certificate.",
+            "GraphMailer signs in to Graph with a certificate.",
             // Before Graph is set up there is no auth method at all to have an opinion about.
             relevant: i => i.GraphConfigured),
 
@@ -236,7 +236,7 @@ internal static class RecommendationEngine
             + "configured without TLS, or an attacker who removes the STARTTLS offer on the way, gets a "
             + "plain-text session: the message and, where a sign-in is used without being required, the "
             + "password are readable on the network.",
-            "Every STARTTLS listener refuses mail on a connection that was not encrypted.",
+            "Every STARTTLS listener rejects mail on a connection that is not encrypted.",
             Relevant: i => i.EnabledListenerCount > 0),
 
         Entry(RecommendationIds.SenderValidation,
@@ -395,9 +395,9 @@ internal static class RecommendationEngine
 
         return isVerbose
             ? $"The log level is currently {level}, which records every connection, filter decision and "
-              + "health probe. That is right while tracking down a problem, but it fills the log directory "
+              + "health probe. That is right while tracking down a problem, but it fills the log folder "
               + "quickly and buries the entries that matter."
-            : $"The log level is currently {level}, so delivered messages, authentications and policy "
+            : $"The log level is currently {level}, so delivered messages, sign-ins and policy "
               + "rejections are never written. When something needs investigating afterwards, that history "
               + "is missing.";
     }

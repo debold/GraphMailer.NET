@@ -2,28 +2,28 @@
 
 GraphMailer ships as a single Windows installer that sets up two programs:
 
-- the **GraphMailer service** — the background Windows service that listens for SMTP and relays
+- the **GraphMailer service**. The background Windows service that listens for SMTP and relays
   mail to Microsoft 365, and
-- the **GraphMailer Configuration Tool** — the desktop app you use to configure and monitor it.
+- the **GraphMailer Configuration Tool**. The desktop app you use to configure and monitor it.
 
 You only need to run one installer; both are installed together.
 
 ## Before you begin
 
-- A **64-bit Windows** machine (Windows 10/11 or Windows Server) that stays on to relay mail.
-- **Local administrator** rights — the installer registers a Windows service and a firewall rule.
+- A **64-bit Windows** server (Windows 10/11 or Windows Server) that stays on to relay mail.
+- **Local administrator** rights. The installer registers a Windows service and a firewall rule.
 - The **.NET 10 Desktop Runtime (x64)**. You do not have to install this yourself: the default
   installer detects it and installs it for you if it is missing (see below).
 
 > [!IMPORTANT]
 > **Upgrading from a version before 1.3?** Those releases ran on the .NET **8** Desktop Runtime.
-> Use `GraphMailerSetup-<version>.exe` — it installs the .NET 10 runtime for you. The bare
+> Use `GraphMailerSetup-<version>.exe`. It installs the .NET 10 runtime for you. The bare
 > `.msi` refuses to install without it rather than leaving a service that cannot start.
 
 > [!NOTE]
 > GraphMailer does **not** need to run on a domain controller or mail server, and it does not
-> open any inbound port to the internet. It only accepts SMTP from the machines you allow on the
-> [IP Filtering](../configuration/ip-filtering.md) page.
+> open any inbound port to the internet. It only accepts SMTP from the addresses you allow on the
+> [IP filtering](../configuration/ip-filtering.md) page.
 
 ## Choosing an installer
 
@@ -31,18 +31,18 @@ The release contains more than one file. Pick the one that matches your situatio
 
 | File | Use this when… |
 |---|---|
-| `GraphMailerSetup-<version>.exe` | **Default.** Installs the .NET runtime automatically (downloads it on demand if the machine does not already have it). |
-| `GraphMailerSetup-<version>.exe` shipped next to `windowsdesktop-runtime-*.exe` | The target machine has **no internet access** — the runtime is bundled alongside and installed offline. |
+| `GraphMailerSetup-<version>.exe` | **Default.** Installs the .NET runtime automatically (downloads it on demand if the server does not already have it). |
+| `GraphMailerSetup-<version>.exe` shipped next to `windowsdesktop-runtime-*.exe` | The target server has **no internet access**. The runtime is bundled alongside and installed offline. |
 | `GraphMailer-<version>.msi` | The **.NET 10 Desktop Runtime (x64) is already installed** and you want just the app, with no runtime handling. If it is missing, the MSI stops with a message instead of installing. |
 
 ## Interactive install
 
 1. Double-click `GraphMailerSetup-<version>.exe`.
 2. Approve the Windows **User Account Control** prompt (administrator rights).
-3. Follow the wizard. If the .NET runtime is missing it is installed first, automatically.
+3. Follow the setup. If the .NET runtime is missing it is installed first, automatically.
 4. On the final screen, leave **Launch** ticked to open the Configuration Tool right away.
 
-That's it — the service is installed, started, and set to start automatically with Windows.
+That's it, the service is installed, started, and set to start automatically with Windows.
 
 ## What the installer sets up
 
@@ -51,7 +51,7 @@ That's it — the service is installed, started, and set to start automatically 
 | Programs | Installed to `C:\Program Files\GraphMailer\` |
 | Windows service | Service name **`GraphMailer`**, runs as **LocalSystem** (it can be switched to its own account, see [Service account](../configuration/service-account.md)), **automatic** start, restarts automatically after a crash (60 s delay, up to three times per day) |
 | Start menu | A shortcut to the (elevated) Configuration Tool |
-| Firewall | An inbound rule bound to `GraphMailer.exe` so your configured SMTP ports are reachable — no manual port rule needed. New installations open it for domain and private networks only; an update keeps the existing rule (see [Listeners](../configuration/listeners.md)) |
+| Firewall | An inbound rule bound to `GraphMailer.exe` so your configured SMTP ports are reachable. No manual port rule needed. New installations open it for domain and private networks only; an update keeps the existing rule (see [Listeners](../configuration/listeners.md)) |
 | Runtime data | Under `C:\ProgramData\GraphMailer\` (config, logs, mail queue, metrics), readable only by SYSTEM, Administrators and the service; setup sets these permissions and writes the result to `logs\setup.log` |
 
 > [!TIP]
@@ -88,12 +88,12 @@ service is stopped during the upgrade and restarted afterwards. Your configurati
 
 ## Uninstalling
 
-Uninstall from **Settings → Apps → Installed apps**, or run the silent command above. The Windows
+Uninstall from **Settings › Apps › Installed apps**, or run the silent command above. The Windows
 service and firewall rule are removed.
 
 > [!WARNING]
 > Uninstalling leaves your data under `C:\ProgramData\GraphMailer\` in place (config, logs, queued
-> and archived mail). Delete that folder manually only if you are sure you no longer need it — any
+> and archived mail). Delete that folder manually only if you are sure you no longer need it, any
 > mail still sitting in the queue would be lost.
 
 ## Next step

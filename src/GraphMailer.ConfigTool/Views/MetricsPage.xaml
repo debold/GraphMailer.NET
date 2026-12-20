@@ -288,7 +288,7 @@
                                                                                         <DataGridTextColumn Header="Changed"
                                                                                                             Binding="{Binding Modified}"
                                                                                                             Width="90"/>
-                                                                                        <DataGridTextColumn Header="Refused"
+                                                                                        <DataGridTextColumn Header="Rejected"
                                                                                                             Binding="{Binding Rejected}"
                                                                                                             Width="90"/>
                                                                                         <DataGridTextColumn Header="Discarded"

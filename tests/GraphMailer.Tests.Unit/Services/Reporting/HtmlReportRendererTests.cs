@@ -134,7 +134,7 @@ public sealed class HtmlReportRendererTests
             Recommendations =
             [
                 Hint(RecommendationIds.TlsListener, RecommendationCategory.Security,
-                     "Enable TLS on the listeners that accept authentication", "…",
+                     "Turn on TLS on the listeners that accept a sign-in", "…",
                      severity: RecommendationSeverity.High),
                 Hint(RecommendationIds.ConfigBackup, RecommendationCategory.Reliability,
                      "Enable automatic configuration backups", "…",

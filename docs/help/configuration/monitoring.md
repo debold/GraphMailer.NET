@@ -1,8 +1,8 @@
 # Monitoring
 
 This is the **Monitoring** page of the Configuration Tool. It tunes the background self-checks
-GraphMailer runs to catch problems early — expiring certificates, low disk space, an unreachable
-SMTP port, or a broken Microsoft 365 connection — and it controls how statistics and logs are
+GraphMailer runs to catch problems early (expiring certificates, low disk space, an unreachable
+SMTP port, or a broken Microsoft 365 connection), and it controls how statistics and logs are
 recorded.
 
 When a check fails, GraphMailer raises an admin notification (if configured on the
@@ -11,28 +11,27 @@ the [Status](../monitoring/status.md) page.
 
 > [!NOTE]
 > Changes on this page apply to the running service **without a restart**, with one exception:
-> the two log retention settings take effect after the service restarts (the restart badge in the
-> header shows when one is due). The log level takes effect immediately.
+> the two log retention settings take effect after the service restarts (the Configuration Tool shows *Restart the service to apply the saved changes*). The log level takes effect immediately.
 
-## Update Check
+## Check for updates
 
 Once a week, queries the GraphMailer releases on GitHub (`api.github.com`) and reports whether a
 newer version is available. The result appears in the **Software update** card on the
 [About](../reference/about.md) page, which also offers a **Check now** button for an immediate
-check, and as a **Software Update** row in the health table of the scheduled
+check, and as a **Software update** row in the health table of the scheduled
 [report](notifications.md). An optional admin email for new releases can be enabled on the
 [Notifications](notifications.md) page (one email per new version).
 
 | Setting | Default | Meaning |
 |---|---|---|
-| Check for updates | Off | Master switch for the weekly release check. While disabled, no request leaves the machine. |
+| Check for updates | Off | Master switch for the weekly release check. While disabled, no request leaves the server. |
 
 > [!NOTE]
-> The check only downloads the public release information from GitHub — it sends no data about
-> your installation, and it never installs anything automatically. A failed check (e.g. no
+> The check only downloads the public release information from GitHub. It sends no data about
+> your installation, and it never installs anything automatically. A failed check (for example no
 > internet access) is retried the next day.
 
-## Anonymous Usage Telemetry
+## Anonymous usage telemetry
 
 Once a day, sends **one anonymous report** to the GraphMailer developer to help improve the
 software: which versions are in use, whether mail flows succeed, and which unexpected errors occur
@@ -40,28 +39,28 @@ in the field.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| Send telemetry | Off | Master switch. While disabled, nothing is collected and nothing leaves the machine. |
-| Last transmission | — | Read-only: this installation's random id and when the last report was sent. |
+| Anonymous usage telemetry | Off | Master switch. While disabled, nothing is collected and nothing leaves the server. |
+| Last report | — | Read-only: this installation's random ID and when the last report was sent. |
 
 **Exactly what is transmitted** (and nothing else):
 
-- **Heartbeat (daily)** — a random installation id (a GUID, not derived from your hardware, user,
+- **Daily report**: a random installation ID (a GUID, not derived from your hardware, user,
   or network), the GraphMailer version, Windows and .NET runtime version, service uptime, the
-  *number* of received / sent / failed mails since the last report, and the configuration *shape*
-  (how many listeners, whether TLS/authentication/archiving are enabled). Also aggregated
+  *number* of received / sent / failed messages since the last report, and the configuration *shape*
+  (how many listeners, whether TLS, sign-in and archiving are switched on). Also aggregated
   mail-traffic *counters* from the statistics database: SMTP sessions
-  (total / aborted / faulted / TLS / authenticated), rejection counts grouped by cause (IP /
-  auth / sender / recipient / size), mails with attachments, deliveries on the first try /
-  after retries / via upload session, and the average queue latency — counts and averages
+  (total / aborted / faulted / encrypted / signed in), rejection counts grouped by cause (IP address /
+  sign-in / sender / recipient / size), messages with attachments, deliveries on the first try /
+  after retries / via upload session, and the average time in the queue. Counts and averages
   only, never IP addresses, mail addresses or usernames.
-- **Error reports** — for unexpected errors only (log level Error or Fatal): the exception type,
-  the stack trace, the log message *template* (e.g. `Delivery failed for {MessageId}` — the
+- **Error reports**: for unexpected errors only (log level Error or Fatal): the exception type,
+  the stack trace, the log message *template* (for example `Delivery failed for {MessageId}`. The
   placeholders, never the actual values), the affected component, the Microsoft Graph error code /
   HTTP status if any, and how often the error occurred.
 
 **Never transmitted**: email addresses, message content, subjects, IP addresses, hostnames, user
 or tenant names, or any configuration values. Error messages are deliberately dropped because they
-could contain such data — only type names and code locations are kept. GraphMailer also suppresses
+could contain such data. Only type names and code locations are kept. GraphMailer also suppresses
 the location lookup that the telemetry service would otherwise perform on the sending connection,
 so no country, region or city is recorded either.
 
@@ -69,86 +68,86 @@ so no country, region or city is recorded either.
 > The data is sent to the developer's Microsoft Azure telemetry endpoint (Application Insights,
 > EU region) over HTTPS. A failed transmission is retried hourly and never affects mail delivery.
 
-## The four monitors
+## Health checks
 
-The next four cards all work the same way and expose the same controls: an **on/off switch**, a
-**check interval**, and — where it applies — a **threshold** for what counts as a problem. All three
+The four cards under **Health checks** all work the same way and expose the same controls: an **on/off switch** in the card header, a
+**check interval**, and, where it applies, a **threshold** for what counts as a problem. All three
 take effect without restarting the service.
 
 How often a detected problem turns into an *email* is deliberately **not** set here. That is one
 shared setting for all monitors, on the [Notifications](notifications.md) page under
-**Repeat & Recovery**.
+**Reminders and all-clear**.
 
-## Certificate Monitoring
+## Certificate expiry
 
-Warns before a certificate (the TLS listener certificate or the Entra authentication certificate)
+Warns before a certificate (the TLS listener certificate or the Graph sign-in certificate)
 expires, so you can renew in time.
 
 | Setting | Default | Range | Meaning |
 |---|---|---|---|
-| Enable this monitor | On | — | Master switch for the certificate check. |
+| Certificate expiry (switch) | On | — | Master switch for the certificate check. |
 | Check interval (hours) | `24` | 1–168 | How often the certificate store is inspected. |
 | Warning threshold (days) | `14` | 1–60 | Raise a notification when a certificate expires within this many days. |
 
-## Disk Space Monitoring
+## Disk space
 
-Warns when the drive holding GraphMailer's data is running low — important because accepted mail is
+Warns when the drive holding GraphMailer's data is running low. This matters because accepted mail is
 queued to disk.
 
 | Setting | Default | Range | Meaning |
 |---|---|---|---|
-| Enable this monitor | On | — | Master switch for the disk space check. |
+| Disk space (switch) | On | — | Master switch for the disk space check. |
 | Check interval (minutes) | `60` | 1–1440 | How often free disk space is measured. |
 | Warning threshold (%) | `10` | 1–100 | Notify when free disk space falls below this percentage. |
 
-## Port Connectivity Checks
+## Port connectivity
 
 Periodically opens a TCP connection to each configured SMTP listener port to confirm it is actually
 accepting connections.
 
 | Setting | Default | Range | Meaning |
 |---|---|---|---|
-| Enable this monitor | On | — | Master switch for the port check. |
+| Port connectivity (switch) | On | — | Master switch for the port check. |
 | Check interval (minutes) | `5` | 1–1440 | How often each listener port is probed. |
 | Outage threshold (minutes) | `10` | 1–1440 | How long a port must stay unreachable before it is reported. Keeps a brief service restart from raising an alert. |
 
-## Graph API Monitoring
+## Graph API
 
-Periodically authenticates against the Graph API to confirm the credentials still work and the
+Periodically signs in to the Graph API to confirm the credentials still work and the
 required permissions are present.
 
 | Setting | Default | Range | Meaning |
 |---|---|---|---|
-| Enable this monitor | On | — | Master switch for the Graph health probe. |
+| Graph API (switch) | On | — | Master switch for the Graph check. |
 | Check interval (minutes) | `15` | 1–1440 | How often the Graph connection is verified. |
 
 > [!TIP]
 > This check is what warns you when admin consent was revoked, a client secret expired, or a
-> permission is missing — long before users notice mail failing. Keep it enabled.
+> permission is missing, long before users notice mail failing. Keep it enabled.
 
-## Metrics Storage
+## Mail statistics
 
-Records email and performance statistics to the local SQLite database that feeds the
+Records mail and performance statistics to the local database that feeds the
 [Metrics](../monitoring/metrics.md) page and the scheduled report. Since 1.6.0 it also records the
 history of every message for the timeline on the [Messages](../monitoring/messages.md) page, kept
 for the same retention.
 
 | Setting | Default | Range | Meaning |
 |---|---|---|---|
-| Enable metrics | On | — | Master switch for statistics recording. |
+| Mail statistics (switch) | On | — | Master switch for statistics recording. |
 | Retention (days) | `90` | 1–3650 | How long records are kept before automatic cleanup. |
 | Cleanup interval (hours) | `24` | 1–168 | How often expired records are removed. |
 
-## Performance Metrics
+## Performance samples
 
-Periodically samples the service's resource usage (memory, CPU, disk) into the metrics database.
+Periodically samples the service's resource usage (memory, CPU, disk) into the statistics database.
 
 | Setting | Default | Range | Meaning |
 |---|---|---|---|
-| Enable performance metrics | On | — | Master switch for resource sampling. |
-| Memory sample interval (s) | `60` | 10–3600 | How often working-set memory is recorded. |
-| CPU sample interval (s) | `60` | 10–3600 | How often CPU usage is recorded. |
-| Disk sample interval (s) | `300` | 10–86400 | How often disk usage is recorded. |
+| Performance samples (switch) | On | — | Master switch for resource sampling. |
+| Memory sample interval (seconds) | `60` | 10–3600 | How often working-set memory is recorded. |
+| CPU sample interval (seconds) | `60` | 10–3600 | How often CPU usage is recorded. |
+| Disk sample interval (seconds) | `300` | 10–86400 | How often disk usage is recorded. |
 
 ## Logging
 
@@ -170,12 +169,12 @@ Periodically samples the service's resource usage (memory, CPU, disk) into the m
 > four files per retained day are kept (a day that exceeds 100 MB continues in `_001`, `_002` …).
 >
 > The retention covers the service logs only. The message history on the
-> [Messages](../monitoring/messages.md) page is stored in `metrics.db` and follows the metrics
+> [Messages](../monitoring/messages.md) page follows the mail statistics
 > retention above, and the `.eml` files follow the retention on the
-> [Mail Queue](mail-queue.md) page.
+> [Mail queue](mail-queue.md) page.
 
 ## Related
 
-- [Notifications](notifications.md) — where alerts from these checks are delivered
-- [Metrics](../monitoring/metrics.md) — the statistics this page records
-- [Logs](../monitoring/logs.md) — the log files the log level and retention control
+- [Notifications](notifications.md): where alerts from these checks are delivered
+- [Metrics](../monitoring/metrics.md): the statistics this page records
+- [Logs](../monitoring/logs.md): the log files the log level and retention control

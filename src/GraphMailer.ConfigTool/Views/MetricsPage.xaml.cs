@@ -453,7 +453,7 @@ public partial class MetricsPage : UserControl
     private static string ReasonLabel(string reason) => reason switch
     {
         "malware_detected" => "Malware detected",
-        "rule_rejected" => "Refused by a message rule",
+        "rule_rejected" => "Rejected by a message rule",
         "ip_blacklist" => "IP address blocked",
         "ip_not_whitelisted" => "IP address not allowed",
         "ip_blocked" => "IP address blocked after repeated failures",

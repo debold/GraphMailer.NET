@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **The texts of the Configuration Tool were reviewed from end to end.** Pages, dialogs, messages,
+  the settings search, the recommendations, the emails GraphMailer sends and the installer now use
+  one word per thing (for example *allowed* and *blocked* instead of whitelist and blacklist,
+  *sign-in* instead of authentication, *non-delivery report* instead of NDR), sentence case
+  throughout and one date format. Buttons say what they do, questions name the action on their
+  buttons instead of Yes and No, and explanations were shortened so that they fit at the smallest
+  window size. The sidebar entries read *IP filtering*, *Malware scan*, *Message rules*,
+  *Mail queue* and *Backup & restore*. No setting changed its meaning or its place.
+- **The subject lines of the notification emails are unchanged**, so existing inbox rules keep
+  working.
+- **The help follows the new wording** and names every setting as the Configuration Tool shows it.
+
 ## 1.7.1.1236 — 2026-12-20
 
 ### Security

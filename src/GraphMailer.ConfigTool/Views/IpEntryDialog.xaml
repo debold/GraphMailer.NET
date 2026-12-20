@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:h="clr-namespace:GraphMailer.ConfigTool.Helpers"
         xmlns:c="clr-namespace:GraphMailer.ConfigTool.Controls"
-        Title="IP Entry"
+        Title="IP address"
         CardWidth="440"
         Loaded="Window_Loaded">
     <c:ContentDialogWindow.Footer>
