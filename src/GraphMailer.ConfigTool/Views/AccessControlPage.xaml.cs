@@ -220,7 +220,15 @@ public partial class AccessControlPage : UserControl
     internal void ClearUndecryptableMarkers()
     {
         foreach (var u in _users) u.PasswordUndecryptable = false;
+        UpdatePasswordWarningColumn();
     }
+
+    /// <summary>
+    /// The "Password unreadable" column takes 160 px; it only shows while a user needs it, so
+    /// the other columns share the full width otherwise.
+    /// </summary>
+    private void UpdatePasswordWarningColumn() =>
+        PasswordWarningColumn.Visibility = _users.Any(u => u.PasswordUndecryptable) ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>
     /// Fills the page from a config document.
@@ -260,6 +268,7 @@ public partial class AccessControlPage : UserControl
         foreach (var path in doc.DecryptionFailures)
             if (DecryptionFailureMap.UserPasswordIndex(path) is { } i && i < _users.Count)
                 _users[i].PasswordUndecryptable = true;
+        UpdatePasswordWarningColumn();
 
         _senders.Clear();
         foreach (var s in doc.Access.AllowedSenders)
@@ -592,6 +601,7 @@ public partial class AccessControlPage : UserControl
             row.FromRestrictions = dlg.ResultFromRestrictions;
             // The user reviewed/changed this entry → clear the undecryptable marker.
             row.PasswordUndecryptable = false;
+            UpdatePasswordWarningColumn();
             _markDirty();
         }
     }
@@ -599,6 +609,7 @@ public partial class AccessControlPage : UserControl
     private void RemoveUser_Click(object sender, RoutedEventArgs e)
     {
         RemoveRows(_users, ListSelection.Targets<UserRow>(sender, UsersGrid));
+        UpdatePasswordWarningColumn();
     }
 
     private void UserEnabled_Changed(object sender, RoutedEventArgs e) => _markDirty();

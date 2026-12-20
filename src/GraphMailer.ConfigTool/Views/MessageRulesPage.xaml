@@ -100,7 +100,7 @@
                                 </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="Hits (30 days)" Binding="{Binding HitsDisplay}" Width="110" CanUserResize="False" h:DataGridFit.HideBelow="830"
                                                     ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                <DataGridTemplateColumn Width="76" CanUserResize="False">
+                                <DataGridTemplateColumn Width="76" CanUserResize="False" HeaderStyle="{StaticResource List.RowActionHeaderCell}">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0">

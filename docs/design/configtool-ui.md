@@ -134,7 +134,11 @@ Lists (`Card.List`, table variant C, Marc 2026-12-12): a card with a command bar
   on all selected rows (`Helpers/ListSelection.Targets`). Double-click edits a row.
 - Lists with an on/off state get Enable/Disable in the command bar after a `CommandBar.Separator`.
 - Last column: row actions (`List.RowAction`, Edit/Remove) that appear only while the pointer is
-  over the row.
+  over the row. Its header uses `List.RowActionHeaderCell` (no separator), so it does not read
+  as an empty column.
+- The columns always share the full width: at least one column stretches (`Width="*"` with a
+  `MinWidth`), and a column that is empty for every row (SMTP users: "Password unreadable") is
+  collapsed until a row needs it.
 - Repeating values (type, encryption, sign-in, "Any address") are pills (`StatusBadge.Cell`).
   Only deviations are coloured; normal values stay Neutral.
 A section header and a one-line description (`Text.SectionDescription`) sit above the card.

@@ -58,6 +58,9 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <!-- Header of the row-actions column (Edit/Remove on hover): plain, without the separator of
+         a data column, so the empty header does not read as a column of its own. -->
+    <Style x:Key="List.RowActionHeaderCell" TargetType="DataGridColumnHeader" BasedOn="{StaticResource List.SelectHeaderCell}"/>
     <!-- ElementStyle of a DataGridTextColumn: text centred in the row like the other cells. -->
     <Style x:Key="DataGrid.TextCell" TargetType="TextBlock">
         <Setter Property="VerticalAlignment" Value="Center"/>

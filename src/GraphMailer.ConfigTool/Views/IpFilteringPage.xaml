@@ -49,7 +49,7 @@
                                                 </DataGridTemplateColumn>
                                                 <DataGridTextColumn Header="Comment" Binding="{Binding Comment}" Width="*" MinWidth="100"
                                                                     ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                                <DataGridTemplateColumn Width="76" CanUserResize="False">
+                                                <DataGridTemplateColumn Width="76" CanUserResize="False" HeaderStyle="{StaticResource List.RowActionHeaderCell}">
                                                     <DataGridTemplateColumn.CellTemplate>
                                                         <DataTemplate>
                                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0">
@@ -107,7 +107,7 @@
                                                 </DataGridTemplateColumn>
                                                 <DataGridTextColumn Header="Comment" Binding="{Binding Comment}" Width="*" MinWidth="100"
                                                                     ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                                <DataGridTemplateColumn Width="76" CanUserResize="False">
+                                                <DataGridTemplateColumn Width="76" CanUserResize="False" HeaderStyle="{StaticResource List.RowActionHeaderCell}">
                                                     <DataGridTemplateColumn.CellTemplate>
                                                         <DataTemplate>
                                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0">
