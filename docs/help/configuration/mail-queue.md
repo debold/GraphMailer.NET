@@ -114,7 +114,7 @@ The service deletes expired mail itself. There is no Windows scheduled task to s
 - **Archiving switched off:** the cleanup no longer touches `sent\` at all. Messages that were
   archived before you switched it off stay there until you delete them by hand.
 - **Keep failed mail `0`:** `failed\` is never cleaned up. Keep an eye on its size (the
-  [failed-queue alert](notifications.md) and [disk-space monitoring](monitoring.md) help).
+  *Delivery failed* [notification](notifications.md) and [disk-space monitoring](monitoring.md) help).
 
 The same hourly run also moves stray `.eml` files without a matching `.meta.json` (left behind by a
 crash while a message was being written, and older than 5 minutes) from `queue\` to `failed\`, and
@@ -130,5 +130,5 @@ and the next hourly run tries again.
 ## Related
 
 - [Messages](../monitoring/messages.md): browse the queue, sent and failed folders
-- [Notifications](notifications.md): non-delivery reports and failed-queue alerts
+- [Notifications](notifications.md): non-delivery reports and the *Delivery failed* alert
 - [Monitoring](monitoring.md): disk-space monitoring for the mail folder

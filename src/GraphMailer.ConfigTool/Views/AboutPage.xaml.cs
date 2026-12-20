@@ -44,14 +44,17 @@ public partial class AboutPage : UserControl
     /// </summary>
     private string? _releaseUrl;
 
-    public AboutPage()
+    /// <summary>The configured mail and backup folders; empty or null means the default.</summary>
+    private readonly Func<(string? MailDir, string? BackupsDir)> _folders;
+
+    public AboutPage(Func<(string? MailDir, string? BackupsDir)>? folders = null)
     {
+        _folders = folders ?? (() => (null, null));
         InitializeComponent();
         ThirdParty.ItemsSource = ThirdPartyItems;
         DirConfig.Text = AppPaths.ConfigDir;
         DirLogs.Text = AppPaths.LogsDir;
-        DirMail.Text = AppPaths.MailDir;
-        DirData.Text = $"{AppPaths.DataDir} · {AppPaths.BackupsDir}";
+        ShowConfiguredFolders();
         UpdateSoftwareUpdateCard();
 
         // The update result comes from a file the service writes; poll it while the page is shown.
@@ -59,9 +62,18 @@ public partial class AboutPage : UserControl
         _timer.Tick += (_, _) => UpdateSoftwareUpdateCard();
         IsVisibleChanged += (_, e) =>
         {
-            if ((bool)e.NewValue) { UpdateSoftwareUpdateCard(); _timer.Start(); }
+            if ((bool)e.NewValue) { ShowConfiguredFolders(); UpdateSoftwareUpdateCard(); _timer.Start(); }
             else _timer.Stop();
         };
+    }
+
+    private string MailDir => AppPaths.ResolveMailDir(_folders().MailDir);
+
+    /// <summary>The mail and backup folders can be moved, so they are read again each time the page shows.</summary>
+    private void ShowConfiguredFolders()
+    {
+        DirMail.Text = MailDir;
+        DirData.Text = $"{AppPaths.DataDir} · {AppPaths.ResolveBackupsDir(_folders().BackupsDir)}";
     }
 
     // ── Software update ──────────────────────────────────────────────────
@@ -160,7 +172,7 @@ public partial class AboutPage : UserControl
         {
             "config" => AppPaths.ConfigDir,
             "logs" => AppPaths.LogsDir,
-            "mail" => AppPaths.MailDir,
+            "mail" => MailDir,
             "data" => AppPaths.DataDir,
             _ => null,
         };

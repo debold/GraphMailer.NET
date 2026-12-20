@@ -130,8 +130,7 @@ internal sealed class MetricsCollectorService : BackgroundService
     {
         try
         {
-            var mailDirOpt = _queueOptions.CurrentValue.MailDir;
-            var mailDir = string.IsNullOrEmpty(mailDirOpt) ? AppPaths.MailDir : mailDirOpt;
+            var mailDir = AppPaths.ResolveMailDir(_queueOptions.CurrentValue.MailDir);
             var drive = new DriveInfo(Path.GetPathRoot(mailDir) ?? mailDir);
             var freePct = drive.TotalSize > 0
                 ? (double)drive.AvailableFreeSpace / drive.TotalSize * 100.0

@@ -103,9 +103,7 @@ internal sealed class ReportDataCollector
         }
     }
 
-    private string MailDir => string.IsNullOrEmpty(_mailQueue.CurrentValue.MailDir)
-        ? AppPaths.MailDir
-        : _mailQueue.CurrentValue.MailDir;
+    private string MailDir => AppPaths.ResolveMailDir(_mailQueue.CurrentValue.MailDir);
 
     /// <summary>Builds the full report snapshot for the period ending at <paramref name="now"/>.</summary>
     /// <remarks>Asynchronous for one reason: the Graph permission health check asks Entra ID for a

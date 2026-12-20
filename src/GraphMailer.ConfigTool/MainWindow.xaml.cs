@@ -597,7 +597,8 @@ public partial class MainWindow : Window
     private void NavBrand_Click(object s, RoutedEventArgs e) => HomepageLink.Open(HomepageLink.Placement.Nav);
 
     private void NavAbout_Click(object s, RoutedEventArgs e)
-        => NavigateTo(NavAbout, "About", "reference/about.html", () => _aboutPage ??= new AboutPage());
+        => NavigateTo(NavAbout, "About", "reference/about.html", () => _aboutPage ??= new AboutPage(
+            () => (_currentDoc.MailQueue.MailDir, _currentDoc.Backup.Directory)));
 
     private void NavIpFiltering_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavIpFiltering, "IP filtering", "configuration/ip-filtering.html", () => _ipFilteringPage!);
@@ -624,7 +625,7 @@ public partial class MainWindow : Window
         => NavigateTo(NavBackup, "Backup & restore", "configuration/backup-restore.html", () => _backupPage!);
 
     private void NavMetrics_Click(object s, RoutedEventArgs e)
-        => NavigateTo(NavMetrics, "Metrics", "monitoring/metrics.html", () => _metricsPage ??= new MetricsPage());
+        => NavigateTo(NavMetrics, "Metrics", "monitoring/metrics.html", () => _metricsPage ??= new MetricsPage(() => _currentDoc.MailQueue.MailDir));
 
     private void NavMessages_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavMessages, "Messages", "monitoring/messages.html", () => _messagesPage ??= new MessagesPage(

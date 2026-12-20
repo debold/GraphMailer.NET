@@ -81,9 +81,7 @@ public partial class MailQueuePage : UserControl
 
     private void UpdateDerivedDirs()
     {
-        var mailDir = string.IsNullOrWhiteSpace(QueueDir.Text)
-            ? AppPaths.MailDir
-            : QueueDir.Text.Trim();
+        var mailDir = AppPaths.ResolveMailDir(QueueDir.Text.Trim());
         QueueSubDir.Text = Path.Combine(mailDir, "queue");
         SentDir.Text = Path.Combine(mailDir, "sent");
         FailedDir.Text = Path.Combine(mailDir, "failed");
