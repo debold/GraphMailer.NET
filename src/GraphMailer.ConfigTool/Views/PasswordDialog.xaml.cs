@@ -23,7 +23,7 @@ public partial class PasswordDialog : ContentDialogWindow
         }
         if (PwBox.Password.Length < 8)
         {
-            ErrText.Text = "Password must be at least 8 characters.";
+            ErrText.Text = "The password needs at least 8 characters.";
             ErrText.Visibility = Visibility.Visible;
             return;
         }

@@ -109,11 +109,11 @@ public partial class GraphApiPage : UserControl
             if (match is not null)
             {
                 var days = (int)(match.NotAfter.Date - DateTime.UtcNow.Date).TotalDays;
-                InfoValidUntil.Text = $"{match.NotAfter:d}  (in {days} days)";
+                InfoValidUntil.Text = $"{match.NotAfter:yyyy-MM-dd}  (in {days} days)";
             }
             else
             {
-                InfoValidUntil.Text = "(certificate not in local store)";
+                InfoValidUntil.Text = "(certificate not in the computer store)";
             }
 
             SetupInfoPanel.Visibility = Visibility.Visible;
@@ -230,9 +230,9 @@ public partial class GraphApiPage : UserControl
                 ShowRegistrationState(
                     Severity.Warning, "Graph permissions are missing from the app registration.",
                     $"Not granted: {GraphPermissions.DetailList(result.Missing)}. "
-                    + "Run \"Sign in & set up automatically\" above — it keeps the existing "
-                    + "registration and certificate and only adds what is missing. Granting them "
-                    + "in the Entra portal by hand works too; either way admin consent is required.");
+                    + "Select Sign in and set up above. It keeps the registration and the certificate "
+                    + "and only adds what is missing. Granting them in the Entra portal works too. "
+                    + "Both need admin consent.");
                 break;
 
             default:
@@ -358,14 +358,13 @@ public partial class GraphApiPage : UserControl
             return;
 
         var answer = AppMessage.Show(
-            "GraphMailer can check sender addresses against your tenant.\n\n" +
-            "With sender validation on, mail is accepted only from sender addresses that exist in your " +
-            "Microsoft 365 tenant. Every other sender is refused with 550, so a device that sends from an " +
-            "address without a mailbox, group or alias would stop getting mail through.\n\n" +
-            "Switch sender validation on? The setup then also grants the app the right to read users and " +
-            "domains of the tenant; without it, the app gets the mail permissions only. It takes effect " +
-            "when you save, and you can change it any time on the Sender validation page.",
-            "Turn on sender validation?", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            "With sender validation, mail is accepted only from sender addresses that exist in your " +
+            "Microsoft 365 tenant. Every other sender is rejected with 550. A device that sends from " +
+            "an address without a mailbox, group or alias then no longer gets mail through.\n\n" +
+            "The setup then also lets the app read the users and domains of the tenant. It takes " +
+            "effect when you save, and you can change it any time on the Sender validation page.",
+            "Turn on sender validation?", MessageBoxButton.YesNo, MessageBoxImage.Question,
+            labels: new MessageLabels("Turn on", "Not now"));
         if (answer == MessageBoxResult.Yes)
             _enableSenderValidation();
     }
@@ -451,7 +450,7 @@ public partial class GraphApiPage : UserControl
 
         if (tenantId is null || clientId is null)
         {
-            ShowTestWarn("Please enter Tenant ID and Client ID in the Manual Configuration section.");
+            ShowTestWarn("Enter the tenant ID and the client ID under Manual configuration first.");
             return;
         }
 
@@ -463,7 +462,7 @@ public partial class GraphApiPage : UserControl
             certThumbprint = ManualCertList.SelectedItem is CertItem c ? c.Thumbprint : null;
             if (certThumbprint is null)
             {
-                ShowTestWarn("No certificate selected. Select a certificate in the Manual Configuration section.");
+                ShowTestWarn("Select a certificate under Manual configuration first.");
                 return;
             }
         }
@@ -472,14 +471,14 @@ public partial class GraphApiPage : UserControl
             clientSecret = NullIfEmpty(ClientSecretBox.Password);
             if (clientSecret is null)
             {
-                ShowTestWarn("No client secret entered. Enter a client secret in the Manual Configuration section.");
+                ShowTestWarn("Enter a client secret under Manual configuration first.");
                 return;
             }
         }
 
         TestSendButton.IsEnabled = false;
         HideTestBoxes();
-        ShowTestInfo("Authenticating with Microsoft Entra ID…");
+        ShowTestInfo("Signing in to Microsoft Entra ID…");
 
         try
         {
@@ -489,12 +488,12 @@ public partial class GraphApiPage : UserControl
                 _subjectPrefix?.Invoke() ?? _savedSubjectPrefix,
                 System.Threading.CancellationToken.None);
 
-            ShowTestOk($"Test email sent successfully to {to}.");
+            ShowTestOk($"Test email sent to {to}.");
         }
         catch (Exception ex)
         {
             ConfigToolLog.Error("GraphApiPage", ex, "Graph API test send failed");
-            ShowTestWarn($"Failed: {ex.Message}");
+            ShowTestWarn($"The test email could not be sent: {ex.Message}");
         }
         finally
         {
@@ -532,7 +531,7 @@ public partial class GraphApiPage : UserControl
         InfoThumbprint.Text = FormatThumbprint(thumbprint);
 
         var days = (int)(validUntil.Date - DateTime.UtcNow.Date).TotalDays;
-        InfoValidUntil.Text = $"{validUntil:d}  (in {days} days)";
+        InfoValidUntil.Text = $"{validUntil:yyyy-MM-dd}  (in {days} days)";
 
         SetupInfoPanel.Visibility = Visibility.Visible;
     }

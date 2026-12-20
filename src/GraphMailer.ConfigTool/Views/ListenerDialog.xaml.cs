@@ -21,7 +21,7 @@ public partial class ListenerDialog : ContentDialogWindow
 
         if (existing is not null)
         {
-            Title = "Edit Listener";
+            Title = "Edit listener";
             EnabledBox.IsChecked = existing.Enabled;
             DescriptionBox.Text = existing.Description;
             PortBox.Text = existing.Port.ToString();
@@ -30,7 +30,7 @@ public partial class ListenerDialog : ContentDialogWindow
         }
         else
         {
-            Title = "Add Listener";
+            Title = "Add listener";
             EnabledBox.IsChecked = true;
             TlsModeBox.SelectedIndex = 0;
             AuthModeBox.SelectedIndex = 0;
@@ -54,13 +54,13 @@ public partial class ListenerDialog : ContentDialogWindow
 
         if (string.IsNullOrWhiteSpace(desc))
         {
-            SetError("Description must not be empty.", !string.IsNullOrWhiteSpace(DescriptionBox.Text));
+            SetError("Enter a description.", !string.IsNullOrWhiteSpace(DescriptionBox.Text));
             return;
         }
 
         if (!int.TryParse(portText, out var port) || port < 1 || port > 65535)
         {
-            SetError("Port must be a number between 1 and 65535.", portText.Length > 0);
+            SetError("Enter a port between 1 and 65535.", portText.Length > 0);
             return;
         }
 

@@ -123,7 +123,8 @@ public partial class SmtpPage : UserControl
             "If Windows classifies this server's network as public, devices can no longer reach the listeners " +
             "afterwards. Check with Get-NetConnectionProfile in PowerShell which profile is active.\n\n" +
             "The change takes effect immediately and is kept by later updates.",
-            "Limit the firewall rule?", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+            "Limit the firewall rule?", MessageBoxButton.OKCancel, MessageBoxImage.Warning,
+            labels: new MessageLabels("Limit rule"));
         if (answer != MessageBoxResult.OK) return;
 
         try
@@ -136,7 +137,7 @@ public partial class SmtpPage : UserControl
         catch (Exception ex)
         {
             ConfigToolLog.Error("SmtpPage", ex, "Limiting the firewall rule failed");
-            AppMessage.Show($"The firewall rule could not be changed:\n{ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessage.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -341,18 +342,17 @@ public partial class SmtpPage : UserControl
                 { TlsCertList.SelectedItem = item; break; }
             }
 
-            var msg = $"Certificate \u2018{subject}\u2019 has been created and installed.\n\n" +
-                      "\u2022 LocalMachine\\My \u2014 used by the SMTP service\n" +
-                      "\u2022 LocalMachine\\Root \u2014 trusted by all applications on this machine\n\n" +
-                      "The GraphMailer service (LocalSystem) can use the private key as is. " +
-                      "If you run the service under a different account, open certlm.msc, right-click the certificate \u2192 All Tasks \u2192 Manage Private Keys and grant that account Read access.";
+            var msg = $"The certificate {subject} is now in the computer store, and the applications on this server trust it.\n\n" +
+                      "As LocalSystem the GraphMailer service can use it right away. " +
+                      "Under another account, give that account read access to the private key: in certlm.msc, " +
+                      "right-click the certificate, then All Tasks and Manage Private Keys.";
 
             AppMessage.Show(msg, "Certificate created", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
             ConfigToolLog.Error("SmtpPage", ex, "Self-signed certificate creation failed");
-            AppMessage.Show($"Failed to create certificate:\n{ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessage.Show(ex.Message, "The certificate could not be created", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {

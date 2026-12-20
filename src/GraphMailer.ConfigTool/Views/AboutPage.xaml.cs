@@ -80,10 +80,10 @@ public partial class AboutPage : UserControl
             UpdLatestVersion.Text = "—";
             UpdStatusBadge.Visibility = Visibility.Collapsed;
             UpdDetail.Text = pending
-                ? "Check requested — waiting for the service to pick it up…"
+                ? "Check requested. Waiting for the service…"
                 : status?.LastError is { } err
                     ? $"Last check failed: {err} (checked {LocalTime(status.LastCheckUtc)})"
-                    : "No check has run yet. Turn on the weekly update check on the Monitoring page or press \"Check now\".";
+                    : "No check has run yet. Turn on the weekly update check on the Monitoring page or select Check now.";
             return;
         }
 
@@ -96,21 +96,21 @@ public partial class AboutPage : UserControl
         string detail;
         if (status.LastError is { } error)
         {
-            detail = $"Last check failed: {error} ({LocalTime(status.LastCheckUtc)}) — showing the previous result.";
+            detail = $"Last check failed: {error} ({LocalTime(status.LastCheckUtc)}). The previous result is shown.";
         }
         else
         {
             detail = $"Last check: {LocalTime(status.LastCheckUtc)}";
             if (status.NextCheckUtc is { } next)
-                detail += $" — next scheduled check: {LocalTime(next)}";
+                detail += $", next check: {LocalTime(next)}";
         }
         if (pending)
-            detail += " — check requested…";
+            detail += ", check requested…";
         UpdDetail.Text = detail;
     }
 
     private static string LocalTime(DateTime? utc)
-        => utc is { } u ? DateTime.SpecifyKind(u, DateTimeKind.Utc).ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "—";
+        => utc is { } u ? DateTime.SpecifyKind(u, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-dd HH:mm") : "—";
 
     private void BtnUpdateCheck_Click(object sender, RoutedEventArgs e)
     {
@@ -120,8 +120,8 @@ public partial class AboutPage : UserControl
             File.WriteAllText(UpdateCheckStatus.CheckRequestFilePath, DateTime.UtcNow.ToString("O"));
             var state = Query().State;
             UpdDetail.Text = state == "RUNNING"
-                ? "Check requested — the result appears here within a few seconds."
-                : "Check requested — the service is not running; the check will run once it starts.";
+                ? "Check requested. The result appears here within a few seconds."
+                : "Check requested. The service is not running, so the check runs once it starts.";
         }
         catch (Exception ex)
         {

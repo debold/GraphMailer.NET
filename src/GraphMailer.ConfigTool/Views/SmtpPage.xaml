@@ -190,7 +190,7 @@
                                 <StackPanel Orientation="Horizontal">
                                     <c:AppBarButton x:Name="CreateSmtpCertBtn" Icon="{StaticResource Icon.Add}" Label="Create self-signed"
                                                     Click="CreateSmtpCert_Click"
-                                                    ToolTip="Creates a self-signed certificate (CN=GraphMailer SMTP, RSA 2048, 2 years) in the computer store."/>
+                                                    ToolTip="Creates a self-signed certificate in the computer store. It is valid for 2 years."/>
                                     <c:AppBarButton Icon="{StaticResource Icon.Sync}" Label="Refresh" Click="RefreshTlsCerts_Click"/>
                                 </StackPanel>
                             </Border>

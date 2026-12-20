@@ -20,7 +20,7 @@
                     <Expander.Header>
                         <c:SettingsCard Style="{StaticResource SettingsCard.Header}" Icon="{StaticResource Icon.Backup}"
                                         Header="Back up automatically"
-                                        Description="An encrypted copy of the configuration, secrets included. It can be restored on any computer.">
+                                        Description="An encrypted copy of the configuration, secrets included. It can be restored on any server.">
                             <CheckBox x:Name="EnabledToggle" Style="{StaticResource ToggleSwitch.InHeader}"
                                       Checked="Enabled_Changed" Unchecked="Enabled_Changed"/>
                         </c:SettingsCard>

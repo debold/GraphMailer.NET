@@ -22,7 +22,7 @@ internal static class UserPasswordInput
         if (password.Length == 0)
             return "Password is required.";
         if (password.Length < MinLength)
-            return $"Password must be at least {MinLength} characters.";
+            return $"The password needs at least {MinLength} characters.";
         if (password != confirm)
             return "Passwords do not match.";
         return null;

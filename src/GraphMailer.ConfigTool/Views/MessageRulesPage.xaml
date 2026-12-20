@@ -118,7 +118,7 @@
                 </Border>
 
                 <TextBlock Text="Limits and records" Style="{StaticResource Text.SectionHeader}"/>
-                <c:SettingsCard Icon="{StaticResource Icon.Document}" Header="Body examined (kB)"
+                <c:SettingsCard Icon="{StaticResource Icon.Document}" Header="Body examined (KB)"
                                 Description="How much of the body conditions look at. A longer body is examined up to this point. 1 to 102400.">
                     <TextBox x:Name="MaxBodyScanKb" Style="{StaticResource SettingsCard.NumberBox}"
                              h:NumericField.Min="1" h:NumericField.Max="102400" TextChanged="AnyValue_Changed"/>

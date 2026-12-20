@@ -173,7 +173,7 @@ internal static class EntraSetupService
 
         if (existingClientId is not null)
             report(SetupSteps.CheckExisting, SetupStepState.Done,
-                $"Found existing registration — App ID: {existingClientId}");
+                $"Found existing registration. App ID: {existingClientId}");
         else
             report(SetupSteps.CheckExisting, SetupStepState.Done,
                 "No existing registration found.");
@@ -196,7 +196,7 @@ internal static class EntraSetupService
                 {
                     // Reuse the existing certificate.
                     report(SetupSteps.GenerateCert, SetupStepState.Skipped,
-                        $"Keeping existing certificate — {existing.Subject}  |  valid until {existing.NotAfter:d}");
+                        $"Keeping existing certificate: {existing.Subject}, valid until {existing.NotAfter:yyyy-MM-dd}");
                     generateNew = false;
                 }
             }
@@ -233,7 +233,7 @@ internal static class EntraSetupService
             {
                 // Cert was reused — nothing to change in Entra.
                 report(SetupSteps.CreateApp, SetupStepState.Skipped,
-                    $"Existing registration kept — App ID: {clientId}");
+                    $"Existing registration kept. App ID: {clientId}");
             }
             else
             {
@@ -250,7 +250,7 @@ internal static class EntraSetupService
                     $"{GraphBase}/applications/{existingObjectId}", patch, ct);
                 await EnsureSuccessAsync(patchResp, "update app registration");
                 report(SetupSteps.CreateApp, SetupStepState.Done,
-                    $"Replaced certificate on existing registration — App ID: {clientId}");
+                    $"Replaced certificate on existing registration. App ID: {clientId}");
             }
         }
         else
@@ -270,7 +270,7 @@ internal static class EntraSetupService
             var appJson = await appResp.Content.ReadFromJsonAsync<JsonElement>(ct);
             clientId = appJson.GetProperty("appId").GetString()!;
             report(SetupSteps.CreateApp, SetupStepState.Done,
-                $"Created — App ID: {clientId}");
+                $"Created. App ID: {clientId}");
         }
 
         // ── Step 4: Create or find service principal ───────────────────────
@@ -324,7 +324,7 @@ internal static class EntraSetupService
             }
 
             report(SetupSteps.GrantPermission, SetupStepState.Done,
-                $"Application permission(s) granted (admin consent): {GraphPermissions.NameList(missingRoles)}.");
+                $"Permissions granted with admin consent: {GraphPermissions.NameList(missingRoles)}.");
         }
 
         // ── Step 6: Apply configuration ────────────────────────────────────

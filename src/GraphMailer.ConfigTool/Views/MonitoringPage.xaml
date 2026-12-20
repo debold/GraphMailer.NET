@@ -30,7 +30,7 @@
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="Anonymous usage telemetry"/>
                                     <c:InfoTip Title="What the daily report contains" Style="{StaticResource InfoTip.Inline}">
-                                        <TextBlock>A random install id, the version, operating system and runtime, mail success and failure counts, and error details without personal data (exception type, stack trace, log message template).<LineBreak/><LineBreak/>Never email addresses, IP addresses, host names or message content. Off by default: nothing leaves the computer until you turn it on.</TextBlock>
+                                        <TextBlock>A random installation ID, the version, operating system and runtime, the number of delivered and failed messages, and error details without personal data.<LineBreak/><LineBreak/>Never email addresses, IP addresses, host names or message content. Off by default: nothing leaves this server until you turn it on.</TextBlock>
                                     </c:InfoTip>
                                 </StackPanel>
                             </c:SettingsCard.Header>

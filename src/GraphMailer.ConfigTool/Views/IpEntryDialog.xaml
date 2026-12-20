@@ -16,7 +16,7 @@
     <StackPanel>
         <TextBlock x:Name="DescriptionText" Style="{StaticResource Text.Body}" Margin="0,0,0,16"/>
         <StackPanel Style="{StaticResource Dialog.Field}">
-            <TextBlock Text="IP address or CIDR block" Style="{StaticResource Text.FieldLabel}"/>
+            <TextBlock Text="IP address or range" Style="{StaticResource Text.FieldLabel}"/>
             <TextBox x:Name="EntryBox" h:Placeholder.Text="192.168.1.20 or 10.0.0.0/24" TextChanged="EntryBox_TextChanged"/>
             <TextBlock x:Name="ErrorText" Style="{StaticResource Text.FieldError}"/>
         </StackPanel>

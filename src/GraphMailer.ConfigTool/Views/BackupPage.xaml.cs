@@ -145,7 +145,7 @@ public partial class BackupPage : UserControl
         var current = DirectoryBox.Text.Trim();
         var dialog = new OpenFolderDialog
         {
-            Title = "Select backup directory",
+            Title = "Select the backup folder",
             InitialDirectory = Directory.Exists(current) ? current : AppPaths.BackupsDir,
         };
         if (dialog.ShowDialog() == true)
@@ -184,14 +184,14 @@ public partial class BackupPage : UserControl
         if (password.Length > 0 || confirm.Length > 0)
         {
             if (password.Length < MinPasswordLength)
-                return $"Backup password must be at least {MinPasswordLength} characters.";
+                return $"The backup password needs at least {MinPasswordLength} characters.";
             if (password != confirm)
                 return "Passwords do not match.";
             return null;
         }
 
         return scheduleEnabled
-            ? "A password is required for scheduled backups — without one the service pauses the schedule and no backups are created."
+            ? "Scheduled backups need a password. Without one, no backups are created."
             : null;
     }
 
@@ -208,12 +208,12 @@ public partial class BackupPage : UserControl
         var password = PasswordBoxCtl.Password;
         if (string.IsNullOrEmpty(password))
         {
-            ShowFeedback("Set a backup password first (it encrypts the backup file).", isError: true);
+            ShowFeedback("Set a backup password first. It encrypts the backup.", isError: true);
             return;
         }
         if (_passwordError)
         {
-            ShowFeedback("Fix the backup password (length / confirmation) before creating a backup.", isError: true);
+            ShowFeedback("Correct the backup password first.", isError: true);
             return;
         }
 
@@ -223,7 +223,7 @@ public partial class BackupPage : UserControl
             var path = _backup.WriteBackup(password, directory);
             if (!File.Exists(path))
             {
-                ShowFeedback($"Backup reported success but the file is missing: {path}", isError: true);
+                ShowFeedback($"The backup file was not found after it was written: {path}", isError: true);
                 return;
             }
             if (int.TryParse(MaxBackupsBox.Text, out var max) && max > 0)
@@ -248,7 +248,7 @@ public partial class BackupPage : UserControl
 
         var dialog = new OpenFileDialog
         {
-            Title = "Select backup file",
+            Title = "Select the backup file",
             Filter = "GraphMailer backup (*.gmbak)|*.gmbak|All files (*.*)|*.*",
             InitialDirectory = AppPaths.BackupsDir,
         };
@@ -260,7 +260,7 @@ public partial class BackupPage : UserControl
         catch (Exception ex)
         {
             ConfigToolLog.Error("BackupPage", ex, "Cannot read backup file");
-            ShowFeedback($"Cannot read file: {ex.Message}", isError: true);
+            ShowFeedback($"The file could not be read: {ex.Message}", isError: true);
             return;
         }
 
@@ -278,7 +278,7 @@ public partial class BackupPage : UserControl
         }
         catch (BackupDecryptionException)
         {
-            ShowFeedback("Wrong password, or the backup file is corrupt.", isError: true);
+            ShowFeedback("Wrong password, or the backup file is damaged.", isError: true);
             return;
         }
         catch (BackupFormatException ex)
@@ -292,10 +292,10 @@ public partial class BackupPage : UserControl
         {
             var created = manifest.CreatedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
             var confirm = AppMessage.Show(
-                "This will OVERWRITE the current configuration.\n\n" +
-                $"Backup created: {created}\nSource machine: {manifest.SourceMachine ?? "(unknown)"}\n\n" +
-                "Continue?",
-                "Restore configuration", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                "The backup replaces every current setting.\n\n" +
+                $"Backup created: {created}\nCreated on: {manifest.SourceMachine ?? "(unknown)"}",
+                "Replace the current configuration?", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+                labels: new MessageLabels("Restore", "Cancel"));
             if (confirm != MessageBoxResult.Yes)
                 return;
         }
@@ -354,16 +354,16 @@ public partial class BackupPage : UserControl
     {
         if (!emailEnabled) return null;
         if (recipientCount == 0)
-            return "Add at least one recipient — with an empty list, enabled email backups are silently skipped.";
+            return "Add at least one recipient. Without one, no backup is emailed.";
         if (!senderConfigured)
-            return "Emailed backups are sent from the sender email address on the Notifications page — none is configured yet.";
+            return "Emailed backups need the sender address on the Notifications page. It is not set yet.";
         return null;
     }
 
     private void AddRecipient_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new PatternDialog(
-            title: "Add Backup Recipient",
+            title: "Add backup recipient",
             description: "Enter a valid email address.",
             initialValue: "",
             validate: ValidateRecipient(null),
@@ -383,7 +383,7 @@ public partial class BackupPage : UserControl
         if (ListSelection.Single<PatternRow>(sender, RecipientsGrid) is not { } row) return;
 
         var dlg = new PatternDialog(
-            title: "Edit Backup Recipient",
+            title: "Edit backup recipient",
             description: "Enter a valid email address.",
             initialValue: row.Pattern,
             validate: ValidateRecipient(row),
@@ -417,7 +417,7 @@ public partial class BackupPage : UserControl
     {
         var t = value.Trim();
         if (!EmailValidation.IsValidRecipient(t))
-            return "Enter a valid email address (e.g. ops@company.com).";
+            return "Enter a valid email address, for example ops@contoso.com.";
         if (_recipients.Where(r => r != editing).Any(r => r.Pattern.Equals(t, StringComparison.OrdinalIgnoreCase)))
             return "This address is already in the list.";
         return null;

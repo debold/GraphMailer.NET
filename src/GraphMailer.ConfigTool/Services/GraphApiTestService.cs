@@ -1,4 +1,4 @@
-using GraphMailer.Service.Services.Reporting;
+﻿using GraphMailer.Service.Services.Reporting;
 using Microsoft.Graph;
 using Microsoft.Graph.Models;
 using Microsoft.Graph.Users.Item.SendMail;
@@ -52,11 +52,11 @@ internal static class GraphApiTestService
         {
             Severity = NotificationSeverity.Success,
             Title = "Microsoft Graph API connection is working",
-            Intro = "This is a test message sent by the GraphMailer ConfigTool. " +
-                    "If you received this, the Microsoft Graph API connection is working correctly.",
+            Intro = "This is a test message from the GraphMailer Configuration Tool. " +
+                    "If you received it, the connection to the Microsoft Graph API works.",
             Fields = [new("Sent at", $"{DateTime.Now:f}")],
-            Kicker = "Connection Test",
-            FooterNote = "Sent manually from the ConfigTool → Graph API page (Send test email).",
+            Kicker = "Connection test",
+            FooterNote = "Sent from the Graph API page of the Configuration Tool.",
         });
 
         var body = new SendMailPostRequestBody
@@ -104,8 +104,8 @@ internal static class GraphApiTestService
             var cert = FindCertificate(certThumbprint);
             if (cert is null)
                 throw new InvalidOperationException(
-                    $"Certificate with thumbprint '{certThumbprint}' not found " +
-                    "in LocalMachine\\My or CurrentUser\\My.");
+                    $"Certificate with thumbprint '{certThumbprint}' was not found " +
+                    "in the certificate store.");
 
             msal = ConfidentialClientApplicationBuilder
                 .Create(clientId)
@@ -124,8 +124,8 @@ internal static class GraphApiTestService
         else
         {
             throw new InvalidOperationException(
-                "No authentication configured. " +
-                "Enter a Client Secret or select a certificate.");
+                "No sign-in method is set. " +
+                "Enter a client secret or select a certificate.");
         }
 
         return await msal.AcquireTokenForClient(Scopes).ExecuteAsync(ct);

@@ -79,7 +79,7 @@ public partial class SenderDirectoryWindow : ContentDialogWindow
     private static string DescribeSource(SenderDirectorySnapshot? snapshot)
     {
         if (snapshot is null)
-            return "No directory sync on this machine yet — start the service with sender validation enabled.";
+            return "No directory sync on this server yet. Start the service with sender validation on.";
 
         var text = $"Synced {snapshot.GeneratedUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss}";
         if (snapshot.Truncated)

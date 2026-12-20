@@ -96,7 +96,7 @@
                 <Border Style="{StaticResource CommandBar}">
                     <StackPanel Orientation="Horizontal">
                         <c:AppBarButton Icon="{StaticResource Icon.Document}" Label="Copy entry"
-                                        ToolTip="Copies the whole entry with time, level and stack trace."
+                                        ToolTip="Copies the whole entry with time, level and error details."
                                         Click="CopyEntry_Click"/>
                     </StackPanel>
                 </Border>

@@ -127,11 +127,11 @@
                                                  Placeholder="Secret value" PasswordChanged="ClientSecret_Changed"/>
                             </c:SettingsCard>
                             <TextBlock x:Name="SecretWarning" Style="{StaticResource Text.CardError.Nested}"
-                                       Text="This secret could not be decrypted with the current key and is shown blank. Enter it again and save."/>
+                                       Text="This stored secret could not be read and is shown empty. Enter it again and save."/>
                         </StackPanel>
                         <StackPanel x:Name="CertPanel" Visibility="Collapsed">
                             <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Certificate"
-                                            Description="From the computer store (LocalMachine\My). Upload the same certificate to the app registration.">
+                                            Description="From the computer store. Upload the same certificate to the app registration.">
                                 <Button Style="{StaticResource Button.Subtle}" ToolTip="Refresh the list" Click="RefreshManualCerts_Click">
                                     <Path Style="{StaticResource IconPath}" Data="{StaticResource Icon.Sync}"/>
                                 </Button>
@@ -155,7 +155,7 @@
                                 </ListBox>
                             </Border>
                             <TextBlock x:Name="SelectedThumbprintText" Style="{StaticResource Text.NestedCaption}"
-                                       ToolTip="SHA-1 thumbprint of the selected certificate, saved in graphmailer.json."/>
+                                       ToolTip="Thumbprint of the selected certificate."/>
                         </StackPanel>
                     </StackPanel>
                 </Expander>

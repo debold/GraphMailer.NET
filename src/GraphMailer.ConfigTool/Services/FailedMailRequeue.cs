@@ -68,7 +68,7 @@ internal static class FailedMailRequeue
         var queueDir = Path.Combine(Path.GetDirectoryName(failedDir)!, QueueFolder);
 
         if (!File.Exists(failedEml) || !File.Exists(failedMeta))
-            return "no longer in the failed folder (retried already, or removed by the retention cleanup).";
+            return "no longer in the failed folder. It was retried already or deleted by the cleanup.";
 
         MailMetadata meta;
         try
@@ -78,17 +78,17 @@ internal static class FailedMailRequeue
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            return $"could not read its .meta.json ({ex.Message}).";
+            return $"its details could not be read ({ex.Message}).";
         }
 
         // Graph accepted it once already: sending again would deliver it twice.
         if (meta.SentAt is not null)
-            return "was already delivered, it is not sent again.";
+            return "was already delivered and is not sent again.";
 
         var queueEml = Path.Combine(queueDir, Path.GetFileName(failedEml));
         var queueMeta = Path.Combine(queueDir, Path.GetFileName(failedMeta));
         if (File.Exists(queueEml) || File.Exists(queueMeta))
-            return "a message with the same id is already in the queue.";
+            return "a message with the same ID is already in the queue.";
 
         meta.Status = "queued";
         meta.NextRetryAt = null;

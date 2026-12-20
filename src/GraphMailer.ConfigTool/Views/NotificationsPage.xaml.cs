@@ -333,14 +333,14 @@ public partial class NotificationsPage : UserControl
     private void AddRecipient_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new PatternDialog(
-            title: "Add Admin Recipient",
+            title: "Add admin recipient",
             description: "Enter a valid email address.",
             initialValue: "",
             validate: v =>
             {
                 var t = v.Trim();
                 if (!EmailValidation.IsValidRecipient(t))
-                    return "Enter a valid email address (e.g. admin@company.com).";
+                    return "Enter a valid email address, for example admin@contoso.com.";
                 if (_adminRecipients.Any(r => r.Pattern.Equals(t, StringComparison.OrdinalIgnoreCase)))
                     return "This address is already in the list.";
                 return null;
@@ -362,14 +362,14 @@ public partial class NotificationsPage : UserControl
         if (ListSelection.Single<PatternRow>(sender, RecipientsGrid) is not { } row) return;
 
         var dlg = new PatternDialog(
-            title: "Edit Admin Recipient",
+            title: "Edit admin recipient",
             description: "Enter a valid email address.",
             initialValue: row.Pattern,
             validate: v =>
             {
                 var t = v.Trim();
                 if (!EmailValidation.IsValidRecipient(t))
-                    return "Enter a valid email address (e.g. admin@company.com).";
+                    return "Enter a valid email address, for example admin@contoso.com.";
                 if (_adminRecipients.Where(r => r != row).Any(r => r.Pattern.Equals(t, StringComparison.OrdinalIgnoreCase)))
                     return "This address is already in the list.";
                 return null;

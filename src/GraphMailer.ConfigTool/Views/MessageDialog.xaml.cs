@@ -1,4 +1,4 @@
-using GraphMailer.ConfigTool.Controls;
+﻿using GraphMailer.ConfigTool.Controls;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -16,7 +16,7 @@ public partial class MessageDialog : ContentDialogWindow
     private readonly MessageBoxResult _cancelResult;
 
     internal MessageDialog(string message, string caption, MessageBoxButton buttons, MessageBoxImage image,
-        MessageBoxResult defaultResult = MessageBoxResult.None)
+        MessageBoxResult defaultResult = MessageBoxResult.None, Helpers.MessageLabels? labels = null)
     {
         InitializeComponent();
 
@@ -41,10 +41,10 @@ public partial class MessageDialog : ContentDialogWindow
         // Button order and the Esc result follow the Windows message box.
         (string Label, MessageBoxResult Result)[] set = buttons switch
         {
-            MessageBoxButton.OKCancel => [("OK", MessageBoxResult.OK), ("Cancel", MessageBoxResult.Cancel)],
-            MessageBoxButton.YesNo => [("Yes", MessageBoxResult.Yes), ("No", MessageBoxResult.No)],
-            MessageBoxButton.YesNoCancel => [("Yes", MessageBoxResult.Yes), ("No", MessageBoxResult.No), ("Cancel", MessageBoxResult.Cancel)],
-            _ => [("OK", MessageBoxResult.OK)],
+            MessageBoxButton.OKCancel => [(labels?.Yes ?? "OK", MessageBoxResult.OK), (labels?.Cancel ?? "Cancel", MessageBoxResult.Cancel)],
+            MessageBoxButton.YesNo => [(labels?.Yes ?? "Yes", MessageBoxResult.Yes), (labels?.No ?? "No", MessageBoxResult.No)],
+            MessageBoxButton.YesNoCancel => [(labels?.Yes ?? "Yes", MessageBoxResult.Yes), (labels?.No ?? "No", MessageBoxResult.No), (labels?.Cancel ?? "Cancel", MessageBoxResult.Cancel)],
+            _ => [(labels?.Yes ?? "OK", MessageBoxResult.OK)],
         };
         _cancelResult = buttons switch
         {

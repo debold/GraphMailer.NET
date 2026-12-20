@@ -14,25 +14,25 @@ internal static class MessageListHint
     {
         // A read error matters even with rows on screen: the list is then incomplete.
         if (readError is not null)
-            return $"The message history in metrics.db could not be read, so the list may be incomplete: {readError}";
+            return $"The message history could not be read, so the list may be incomplete: {readError}";
 
         if (rowCount > 0 || searching) return null;
 
         if (!metricsEnabled)
-            return "Metrics are switched off (Monitoring page), so GraphMailer records no message history. " +
+            return "Mail statistics are off (Monitoring page), so no message history is recorded. " +
                    "Only messages still in the mail folders are listed" +
-                   (archiveSent ? "." : ", and delivered mail is not archived (Mail Queue page).");
+                   (archiveSent ? "." : ", and delivered mail is not archived (Mail queue page).");
 
         if (!databaseExists)
-            return "No message history recorded yet. The service writes it to metrics.db as soon as it handles a message.";
+            return "No message history recorded yet. It starts with the first message the service handles.";
 
         return filter switch
         {
-            MessageListFilter.All => "No messages recorded yet. Messages appear here once the service has handled them; " +
-                                     "their history is kept for the Metrics retention period.",
+            MessageListFilter.All => "No messages recorded yet. Messages appear here once the service has handled them. " +
+                                     "Their history is kept as long as the mail statistics.",
             MessageListFilter.Sent when !archiveSent =>
                 "No delivered messages recorded yet. Delivered messages appear here once the service " +
-                "has handled them (history is kept for the Metrics retention period).",
+                "has handled them. Their history is kept as long as the mail statistics.",
             _ => null,
         };
     }

@@ -74,7 +74,7 @@ public partial class IpFilteringPage : UserControl
     internal string? AddFromLog(string ipAddress, bool blacklist)
     {
         var list = blacklist ? _blacklist : _whitelist;
-        var name = blacklist ? "blacklist" : "whitelist";
+        var name = blacklist ? "blocked" : "allowed";
 
         var existing = list.FirstOrDefault(r => r.Entry == ipAddress);
         if (existing is not null)
@@ -88,15 +88,14 @@ public partial class IpFilteringPage : UserControl
         }
 
         var dlg = new IpEntryDialog(
-            title: blacklist ? "Add to Blacklist" : "Add to Whitelist",
+            title: blacklist ? "Block address" : "Allow address",
             description: blacklist
-                ? "Blacklisted IPs/CIDRs are rejected at MAIL FROM. Taken from a log entry — widen it to a "
-                  + "CIDR range if you want to cover the whole network. Applies once you save; a session "
-                  + "already open is not disconnected."
-                : "When the whitelist is not empty, only listed IPs/CIDRs may send mail — all others are "
-                  + "rejected at MAIL FROM. Taken from a log entry. Applies once you save.",
+                ? "Connections from blocked addresses are always rejected. The address comes from the log entry. Enter a range "
+                  + "to cover the whole network. Applies once you save."
+                : "While the allowed list has entries, only these addresses may connect. The address comes from the log entry. "
+                  + "Applies once you save.",
             initialEntry: ipAddress,
-            extraValidate: v => list.Any(r => r.Entry == v) ? $"'{v}' is already in the {name}." : null)
+            extraValidate: v => list.Any(r => r.Entry == v) ? $"{v} is already {name}." : null)
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() != true) return null;
@@ -116,9 +115,9 @@ public partial class IpFilteringPage : UserControl
     private void AddWhitelist_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new IpEntryDialog(
-            title: "Add to Whitelist",
-            description: "When the whitelist is not empty, only listed IPs/CIDRs may send mail — all others are rejected at MAIL FROM.",
-            extraValidate: v => _whitelist.Any(r => r.Entry == v) ? $"'{v}' is already in the whitelist." : null)
+            title: "Allow address",
+            description: "While the allowed list has entries, only these addresses may connect.",
+            extraValidate: v => _whitelist.Any(r => r.Entry == v) ? $"{v} is already allowed." : null)
         { Owner = Window.GetWindow(this) };
         if (dlg.ShowDialog() == true)
         { _whitelist.Add(new IpEntryRow { Entry = dlg.ResultEntry, Comment = dlg.ResultComment }); _markDirty(); }
@@ -128,11 +127,11 @@ public partial class IpFilteringPage : UserControl
     {
         if (ListSelection.Single<IpEntryRow>(sender, WhitelistGrid) is not { } row) return;
         var dlg = new IpEntryDialog(
-            title: "Edit Whitelist Entry",
-            description: "When the whitelist is not empty, only listed IPs/CIDRs may send mail — all others are rejected at MAIL FROM.",
+            title: "Edit allowed address",
+            description: "While the allowed list has entries, only these addresses may connect.",
             initialEntry: row.Entry,
             initialComment: row.Comment,
-            extraValidate: v => _whitelist.Any(r => r != row && r.Entry == v) ? $"'{v}' is already in the whitelist." : null)
+            extraValidate: v => _whitelist.Any(r => r != row && r.Entry == v) ? $"{v} is already allowed." : null)
         { Owner = Window.GetWindow(this) };
         if (dlg.ShowDialog() == true)
         { row.Entry = dlg.ResultEntry; row.Comment = dlg.ResultComment; _markDirty(); }
@@ -160,9 +159,9 @@ public partial class IpFilteringPage : UserControl
     private void AddBlacklist_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new IpEntryDialog(
-            title: "Add to Blacklist",
-            description: "Blacklisted IPs/CIDRs are rejected at MAIL FROM.",
-            extraValidate: v => _blacklist.Any(r => r.Entry == v) ? $"'{v}' is already in the blacklist." : null)
+            title: "Block address",
+            description: "Connections from blocked addresses are always rejected.",
+            extraValidate: v => _blacklist.Any(r => r.Entry == v) ? $"{v} is already blocked." : null)
         { Owner = Window.GetWindow(this) };
         if (dlg.ShowDialog() == true)
         { _blacklist.Add(new IpEntryRow { Entry = dlg.ResultEntry, Comment = dlg.ResultComment }); _markDirty(); }
@@ -172,11 +171,11 @@ public partial class IpFilteringPage : UserControl
     {
         if (ListSelection.Single<IpEntryRow>(sender, BlacklistGrid) is not { } row) return;
         var dlg = new IpEntryDialog(
-            title: "Edit Blacklist Entry",
-            description: "Blacklisted IPs/CIDRs are rejected at MAIL FROM.",
+            title: "Edit blocked address",
+            description: "Connections from blocked addresses are always rejected.",
             initialEntry: row.Entry,
             initialComment: row.Comment,
-            extraValidate: v => _blacklist.Any(r => r != row && r.Entry == v) ? $"'{v}' is already in the blacklist." : null)
+            extraValidate: v => _blacklist.Any(r => r != row && r.Entry == v) ? $"{v} is already blocked." : null)
         { Owner = Window.GetWindow(this) };
         if (dlg.ShowDialog() == true)
         { row.Entry = dlg.ResultEntry; row.Comment = dlg.ResultComment; _markDirty(); }

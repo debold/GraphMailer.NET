@@ -68,9 +68,9 @@ public partial class App : Application
             {
                 ConfigToolLog.Fatal("App", keyRing, "Data Protection key ring unavailable");
                 AppMessage.Show(
-                    keyRing.Message + "\n\nThe Config Tool cannot read or save encrypted settings " +
-                    "without the shared key ring and will now close.",
-                    "Data Protection key ring unavailable", MessageBoxButton.OK, MessageBoxImage.Error);
+                    "The Configuration Tool cannot reach the key that protects stored passwords and " +
+                    "secrets, so it closes now.\n\nStart it as administrator.",
+                    "Passwords and secrets cannot be read", MessageBoxButton.OK, MessageBoxImage.Error);
                 ex.Handled = true;
                 Shutdown(1);   // triggers OnExit → releases the single-instance lock
                 return;
@@ -87,9 +87,9 @@ public partial class App : Application
             var startedUp = MainWindow is { IsLoaded: true };
 
             AppMessage.Show(
-                $"Unexpected error:\n{ex.Exception.GetType().Name}: {ex.Exception.Message}\n\nDetails written to:\n{CrashLogPath}" +
-                (startedUp ? "" : "\n\nThe application could not start and will now close."),
-                "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                $"{ex.Exception.Message}\n\nThe details are in:\n{CrashLogPath}" +
+                (startedUp ? "" : "\n\nThe Configuration Tool could not start and closes now."),
+                "Something went wrong", MessageBoxButton.OK, MessageBoxImage.Error);
 
             ex.Handled = true;
             if (!startedUp)
@@ -154,8 +154,8 @@ public partial class App : Application
         }
 
         AppMessage.Show(
-            "GraphMailer Config Tool is already running.",
-            "GraphMailer Config Tool", MessageBoxButton.OK, MessageBoxImage.Information);
+            "The GraphMailer Configuration Tool is already open.",
+            "GraphMailer Configuration Tool", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private static class NativeMethods

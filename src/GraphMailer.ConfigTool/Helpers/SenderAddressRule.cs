@@ -32,13 +32,13 @@ internal static class SenderAddressRule
 
         var dependents = new List<string>();
         if (adminNotificationsEnabled) dependents.Add("admin notifications");
-        if (ndrEnabled) dependents.Add("non-delivery reports (NDR)");
+        if (ndrEnabled) dependents.Add("non-delivery reports");
         if (reportEnabled) dependents.Add("scheduled reports");
         if (backupEmailEnabled) dependents.Add("emailed backups");
 
         return dependents.Count == 0
             ? null
-            : "A sender email address is required — without one the service cannot send: " +
+            : "A sender address is needed. Without one the service cannot send: " +
               string.Join(", ", dependents) + ".";
     }
 

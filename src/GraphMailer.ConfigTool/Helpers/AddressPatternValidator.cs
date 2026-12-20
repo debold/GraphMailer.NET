@@ -38,19 +38,17 @@ internal static class AddressPatternValidator
         bool isAllowList = true)
     {
         if (string.IsNullOrWhiteSpace(pattern))
-            return "Pattern must not be empty.";
+            return "Enter an address or a domain.";
 
         var s = pattern.Trim();
 
         if (!IsValidPattern(s))
-            return $"'{s}' is not a valid address or pattern.\n"
-                 + "Accepted formats:\n"
-                 + "  user@domain.com  \u2014 exact address\n"
-                 + "  @domain.com      \u2014 all addresses at that domain";
+            return $"{s} is not a valid address or domain.\n"
+                 + "Enter one address (user@contoso.com) or a whole domain (@contoso.com).";
 
         // ── Duplicate in same list ─────────────────────────────────────────
         if (sameList.Any(p => p.Trim().Equals(s, StringComparison.OrdinalIgnoreCase)))
-            return $"'{s}' is already in the list.";
+            return $"{s} is already in the list.";
 
         bool isExact = !s.StartsWith('@');
         string domainWildcard = isExact ? "@" + s.Split('@')[1] : s;
@@ -58,8 +56,8 @@ internal static class AddressPatternValidator
         // ── Redundancy within the same list ───────────────────────────────
         // user@domain added when @domain is already in the same list.
         if (isExact && sameList.Any(p => p.Trim().Equals(domainWildcard, StringComparison.OrdinalIgnoreCase)))
-            return $"Redundant entry: '{domainWildcard}' is already in this list "
-                 + "and covers all addresses at that domain.";
+            return $"Not needed: {domainWildcard} is already in this list "
+                 + "and covers every address of that domain.";
 
         // ── Cross-list conflict checks ────────────────────────────────────
         var opp = oppositeList ?? [];
@@ -71,14 +69,13 @@ internal static class AddressPatternValidator
         {
             // Block always wins over allow.
             if (opp.Any(p => p.Trim().Equals(s, StringComparison.OrdinalIgnoreCase)))
-                return $"'{s}' is on the block list. Block takes precedence \u2014 "
-                     + "this allow entry would have no effect. "
-                     + "Remove it from the block list first.";
+                return $"{s} is blocked, and blocked entries win. "
+                     + "Remove it from the blocked list first.";
 
             // Adding exact address to allow, but its whole domain is blocked.
             if (isExact && opp.Any(p => p.Trim().Equals(domainWildcard, StringComparison.OrdinalIgnoreCase)))
-                return $"All addresses at '{domainWildcard}' are blocked. "
-                     + "This allow entry would have no effect.";
+                return $"Every address of {domainWildcard} is blocked, "
+                     + "so this entry would have no effect.";
         }
         else
         {
@@ -100,10 +97,10 @@ internal static class AddressPatternValidator
 
                 if (nowIneffective.Count > 0)
                 {
-                    var examples = string.Join(", ", nowIneffective.Take(3).Select(p => $"'{p}'"));
+                    var examples = string.Join(", ", nowIneffective.Take(3).Select(p => p));
                     var more = nowIneffective.Count > 3 ? $" (+{nowIneffective.Count - 3} more)" : "";
-                    return $"Blocking '{s}' would make the following allow entries ineffective "
-                         + $"(block takes precedence): {examples}{more}.";
+                    return $"Blocking {s} would switch off these allowed entries: "
+                         + $"{examples}{more}.";
                 }
             }
         }

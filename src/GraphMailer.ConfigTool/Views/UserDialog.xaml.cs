@@ -35,7 +35,7 @@ public partial class UserDialog : ContentDialogWindow
         _isEdit = existing is not null;
         InitializeComponent();
 
-        Title = _isEdit ? "Edit User" : "Add User";
+        Title = _isEdit ? "Edit user" : "Add user";
 
         if (existing is not null)
         {
@@ -106,7 +106,7 @@ public partial class UserDialog : ContentDialogWindow
         var username = UsernameBox.Text.Trim();
 
         if (string.IsNullOrWhiteSpace(username))
-        { ShowError("Username must not be empty."); return; }
+        { ShowError("Enter a username."); return; }
 
         if (CaptureBox.IsChecked != true)
         {
@@ -124,7 +124,7 @@ public partial class UserDialog : ContentDialogWindow
             {
                 if (!GraphMailer.ConfigTool.Helpers.AddressPatternValidator.IsValidPattern(part))
                 {
-                    ShowError($"Invalid MAIL FROM pattern: '{part}'.\nAccepted: user@domain.com or @domain.com");
+                    ShowError($"{part} is not a valid address or domain.\nEnter user@contoso.com or @contoso.com.");
                     return;
                 }
             }

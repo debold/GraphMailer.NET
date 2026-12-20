@@ -159,7 +159,7 @@ internal static class HealthSummary
 
             case "Graph Permissions":
                 return Item(HealthArea.Delivery, "Graph permissions", detail,
-                    "Re-run the Entra setup on the Graph API page.", "NavGraphApi",
+                    "Run the automatic setup again on the Graph API page.", "NavGraphApi",
                     "Graph permissions are missing");
 
             case "Graph API":
@@ -169,14 +169,14 @@ internal static class HealthSummary
                     "Delivery through Graph fails");
 
             case "Mail Queue":
-                return Item(HealthArea.Delivery, "Failed mails", detail,
+                return Item(HealthArea.Delivery, "Failed messages", detail,
                     "Check the reason and retry them on the Messages page.", "NavMessages",
-                    "Some mails could not be delivered");
+                    "Some messages could not be delivered");
 
             case "Config Secrets":
                 return Item(HealthArea.Configuration, "Secrets",
-                    detail.Replace(" encrypted secret(s) decryptable", " encrypted values readable", StringComparison.Ordinal),
-                    "Re-enter the affected values to encrypt them with the current key.", null,
+                    detail.Replace(" encrypted secret(s) decryptable", " stored secrets readable", StringComparison.Ordinal),
+                    "Enter the affected values again and save.", null,
                     "Some secrets cannot be read");
 
             case "Disk Space":

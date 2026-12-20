@@ -23,8 +23,8 @@ internal static class DotNetRuntimeCheck
 
     /// <summary>Hint text appended to error messages when the runtime is missing.</summary>
     public static string MissingRuntimeHint =>
-        $".NET Runtime {RequiredMajor} (x64) was not found on this machine — " +
-        $"install the .NET Desktop Runtime {RequiredMajor} from {DownloadUrl}.";
+        $".NET Runtime {RequiredMajor} (x64) was not found on this server. " +
+        $"Install the .NET Desktop Runtime {RequiredMajor} from {DownloadUrl}.";
 
     /// <summary>True when a Microsoft.NETCore.App {RequiredMajor}.x runtime is installed.</summary>
     public static bool IsServiceRuntimeInstalled()
