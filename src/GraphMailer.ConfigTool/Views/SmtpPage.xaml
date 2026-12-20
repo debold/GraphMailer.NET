@@ -61,11 +61,11 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="*"
+                                    <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="*" MinWidth="110"
                                                         ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                    <DataGridTextColumn Header="Port" Binding="{Binding Port}" Width="80"
+                                    <DataGridTextColumn Header="Port" Binding="{Binding Port}" Width="64"
                                                         ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                    <DataGridTemplateColumn Header="Encryption" Width="190">
+                                    <DataGridTemplateColumn Header="Encryption" Width="160">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <c:StatusBadge Style="{StaticResource StatusBadge.Cell}"
@@ -73,7 +73,7 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="Sign-in" Width="140">
+                                    <DataGridTemplateColumn Header="Sign-in" Width="110">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <c:StatusBadge Style="{StaticResource StatusBadge.Cell}" Text="{Binding SignInText}"/>

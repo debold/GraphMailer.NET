@@ -4,8 +4,9 @@
              xmlns:c="clr-namespace:GraphMailer.ConfigTool.Controls">
     <!-- Layout rules: docs/design/configtool-ui.md (Data views). List on the left, the selected
          message's details on the right; the details pane only shows while one row is selected,
-         and the list drops From/To/Attempts meanwhile so it stays readable. -->
-    <Grid Style="{StaticResource DataView.Root}">
+         and the list drops From/To/Attempts meanwhile so it stays readable. In a narrow window
+         the pane gets narrower and the list drops Received too (code: FitLayout). -->
+    <Grid x:Name="RootGrid" Style="{StaticResource DataView.Root}" SizeChanged="RootGrid_SizeChanged">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="Auto"/>
@@ -46,7 +47,7 @@
                                                 HeaderTemplate="{StaticResource List.SelectHeader}"
                                                 HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                 CellTemplate="{StaticResource List.SelectCell}"/>
-                        <DataGridTemplateColumn Header="Status" Width="100" SortMemberPath="StatusLabel">
+                        <DataGridTemplateColumn Header="Status" Width="100" MinWidth="100" SortMemberPath="StatusLabel">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <c:StatusBadge Style="{StaticResource StatusBadge.Cell}"
@@ -54,13 +55,13 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Received" Width="150" ElementStyle="{StaticResource DataGrid.TextCell.NoWrap}"
+                        <DataGridTextColumn x:Name="ReceivedColumn" Header="Received" Width="140" MinWidth="140" ElementStyle="{StaticResource DataGrid.TextCell.NoWrap}"
                                             Binding="{Binding ReceivedAt, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}"/>
-                        <DataGridTextColumn x:Name="FromColumn" Header="From" Width="190" Binding="{Binding From}"
+                        <DataGridTextColumn x:Name="FromColumn" Header="From" Width="*" MinWidth="100" Binding="{Binding From}"
                                             ElementStyle="{StaticResource DataGrid.TextCell.NoWrap}"/>
-                        <DataGridTextColumn x:Name="ToColumn" Header="To" Width="190" Binding="{Binding To}"
+                        <DataGridTextColumn x:Name="ToColumn" Header="To" Width="*" MinWidth="100" Binding="{Binding To}"
                                             ElementStyle="{StaticResource DataGrid.TextCell.NoWrap}"/>
-                        <DataGridTextColumn Header="Subject" Width="*" MinWidth="160" Binding="{Binding Subject}"
+                        <DataGridTextColumn Header="Subject" Width="1.4*" MinWidth="140" Binding="{Binding Subject}"
                                             ElementStyle="{StaticResource DataGrid.TextCell.NoWrap}"/>
                         <DataGridTextColumn x:Name="AttemptsColumn" Header="Attempts" Width="90" Binding="{Binding Attempts}"
                                             ElementStyle="{StaticResource DataGrid.TextCell.NoWrap}"/>

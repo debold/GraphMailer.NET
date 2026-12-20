@@ -415,11 +415,47 @@ public partial class MessagesPage : UserControl
     private void ShowDetailsPane(bool show)
     {
         MessageDetails.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        var columns = show ? Visibility.Collapsed : Visibility.Visible;
-        FromColumn.Visibility = ToColumn.Visibility = AttemptsColumn.Visibility = columns;
         // The pane carries its own Retry; the count would squeeze the search field.
-        CountText.Visibility = columns;
+        CountText.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+        FitLayout();
         UpdateRetryButtons();
+    }
+
+    // Widths the list keeps in every layout: check box, Status and Subject at their minimum,
+    // plus the grid's frame and vertical scroll bar. Received comes on top when there is room.
+    private const double ListCoreWidth = 56 + 100 + 140 + 20;
+    private const double PaneGap = 12, PaneMinWidth = 320, PaneMaxWidth = 440;
+    /// <summary>Below this the list without pane drops Attempts, so From, To and Subject keep their minimum.</summary>
+    private const double AttemptsMinListWidth = ListCoreWidth + 140 + 100 + 100 + 90;
+
+    private void RootGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (e.WidthChanged) FitLayout();
+    }
+
+    /// <summary>
+    /// Shares the width between list and details pane. With the pane open the list drops From,
+    /// To and Attempts (the pane shows them), and in a narrow window Received too, while the pane
+    /// shrinks from 440 to 320. Without the pane only Attempts gives way in a narrow window.
+    /// </summary>
+    private void FitLayout()
+    {
+        var width = RootGrid.ActualWidth;
+        if (width <= 0) return;
+        var paneOpen = MessageDetails.Visibility == Visibility.Visible;
+        if (paneOpen)
+        {
+            FromColumn.Visibility = ToColumn.Visibility = AttemptsColumn.Visibility = Visibility.Collapsed;
+            var withReceived = width - PaneGap - ListCoreWidth - ReceivedColumn.MinWidth;
+            ReceivedColumn.Visibility = withReceived >= PaneMinWidth ? Visibility.Visible : Visibility.Collapsed;
+            var room = ReceivedColumn.Visibility == Visibility.Visible ? withReceived : width - PaneGap - ListCoreWidth;
+            MessageDetails.Width = Math.Clamp(room, PaneMinWidth, PaneMaxWidth);
+        }
+        else
+        {
+            ReceivedColumn.Visibility = FromColumn.Visibility = ToColumn.Visibility = Visibility.Visible;
+            AttemptsColumn.Visibility = width >= AttemptsMinListWidth ? Visibility.Visible : Visibility.Collapsed;
+        }
     }
 
     /// <summary>Shows the stored message file in Explorer, selected.</summary>

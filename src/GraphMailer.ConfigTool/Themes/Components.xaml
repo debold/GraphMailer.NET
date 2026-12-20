@@ -1009,6 +1009,17 @@
             </Trigger>
         </Style.Triggers>
     </Style>
+    <!-- Rows of tiles (c:TileGrid): break into balanced rows below the tile's minimum width.
+         The minimum is what the longest value needs ("Stopped" at 28 px, "Not checked" at 18 px
+         with its glyph); the smallest window then shows 3 + 2 and 2 + 2. -->
+    <Style x:Key="TileGrid.Kpi" TargetType="c:TileGrid">
+        <Setter Property="Gap" Value="{StaticResource Layout.TileGap}"/>
+        <Setter Property="MinTileWidth" Value="150"/>
+    </Style>
+    <Style x:Key="TileGrid.State" TargetType="c:TileGrid">
+        <Setter Property="Gap" Value="{StaticResource Layout.TileGap}"/>
+        <Setter Property="MinTileWidth" Value="170"/>
+    </Style>
     <!-- Health area tile: state word with its glyph instead of a big number. -->
     <Style x:Key="StatusTile.State" TargetType="c:StatusTile" BasedOn="{StaticResource {x:Type c:StatusTile}}">
         <Setter Property="FontSize" Value="18"/>
@@ -1135,6 +1146,11 @@
                                 <ColumnDefinition Width="*" MinWidth="200"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
+                            <!-- Second row only while IsWrapped: the control under the description. -->
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
                             <Path x:Name="IconPart"
                                   Style="{StaticResource IconPath}"
                                   Width="20" Height="20"
@@ -1162,13 +1178,21 @@
                                     </ContentPresenter.Resources>
                                 </ContentPresenter>
                             </StackPanel>
-                            <ContentPresenter Grid.Column="2"
+                            <ContentPresenter x:Name="PART_Content"
+                                              Grid.Column="2"
                                               Margin="16,0,0,0"
                                               HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsWrapped" Value="True">
+                            <Setter TargetName="PART_Content" Property="Grid.Row" Value="1"/>
+                            <Setter TargetName="PART_Content" Property="Grid.Column" Value="1"/>
+                            <Setter TargetName="PART_Content" Property="Grid.ColumnSpan" Value="2"/>
+                            <Setter TargetName="PART_Content" Property="HorizontalAlignment" Value="Left"/>
+                            <Setter TargetName="PART_Content" Property="Margin" Value="0,12,0,0"/>
+                        </Trigger>
                         <Trigger Property="Icon" Value="{x:Null}">
                             <Setter TargetName="IconPart" Property="Visibility" Value="Collapsed"/>
                         </Trigger>
@@ -1468,8 +1492,10 @@
             <Setter.Value>
                 <ControlTemplate TargetType="c:SearchField">
                     <Grid>
+                        <!-- A narrow field (small window, details pane open) shows just "Search". -->
                         <TextBox x:Name="PART_TextBox" Padding="10,5,64,6" VerticalContentAlignment="Center"
-                                 h:Placeholder.Text="{TemplateBinding Placeholder}"/>
+                                 h:Placeholder.Text="{TemplateBinding Placeholder}"
+                                 h:Placeholder.ShortText="Search"/>
                         <Button x:Name="PART_Clear" Style="{StaticResource SearchField.Clear}" Visibility="Collapsed"/>
                         <Path Style="{StaticResource IconPath}" Data="{StaticResource Icon.Search}"
                               Fill="{DynamicResource TextFillColorSecondaryBrush}"

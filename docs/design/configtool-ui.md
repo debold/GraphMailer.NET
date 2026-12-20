@@ -55,6 +55,22 @@ Modelled on the WinUI Gallery:
 3. **Groups** as needed, each with a section header (BodyStrong), 12 px apart.
 4. Content width is limited to about 1000–1100 px; the page scrolls.
 
+### Smallest window (960 × 680)
+
+Every page, list and dialog has to work at the window's minimum size, where the content is only
+about 670 px wide. Check it with the `UI snapshots` workflow (input `size` = `960x680`; the
+baseline renders at the same size).
+- **SettingsCard**: when the control does not fit next to the header (header keeps 200 px), it
+  moves under the description (`IsWrapped`, like the Toolkit card).
+- **Tile rows** (`c:TileGrid`, styles `TileGrid.Kpi` / `TileGrid.State`): break into balanced rows
+  (5 → 3 + 2, 4 → 2 + 2) before a tile gets narrower than its longest value.
+- **Lists**: every stretching column has a `MinWidth`; columns that matter less hide below a
+  grid width (`h:DataGridFit.HideBelow` on the column, `h:DataGridFit.IsEnabled` on the grid).
+- **Search fields** show just "Search" when the full placeholder does not fit
+  (`h:Placeholder.ShortText`).
+- **Dialogs**: `CardWidth`/`CardHeight` are the preferred size; the card never grows beyond the
+  owner minus its margin, and its content scrolls or lays itself out smaller.
+
 ### Sub-pages vs. tabs
 
 - **Sub-page in the navigation**: its own settings topic that one opens on purpose, and that may
@@ -232,10 +248,11 @@ Known exceptions to the rules, on purpose:
 ## Data views (Messages, Logs)
 
 - Page = `Grid Style=DataView.Root` with two columns: the list card (`Card.DataView`) and a
-  details pane (`Card.DetailsPane`, 440 px) that shows only while one row is selected.
+  details pane (`Card.DetailsPane`, 440 px) that shows only while one row is selected. In a
+  narrow window the pane shrinks to 320 px and the list drops more columns (Messages: `FitLayout`).
 - The list card starts with a `CommandBar`: filters as `ComboBox.InCommandBar` on the left,
   then the `c:SearchField` (takes the free width), commands (`c:AppBarButton`) and the
-  count (`Text.CommandBarInfo`) on the right. "Load more" below the list uses `Button.ListFooter`.
+  count (`Text.CommandBarInfo`) on the right. The count gives way first when the bar is too narrow. "Load more" below the list uses `Button.ListFooter`.
 - Lists use `DataGrid.DataView` (virtualised, one line per row with `DataGrid.TextCell.NoWrap`).
   Status/level is a `StatusBadge.Cell`; only what needs a look is coloured (sent and info stay neutral).
 - While the details pane is open, the list hides the columns the pane repeats, so it stays readable.

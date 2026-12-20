@@ -20,6 +20,16 @@ internal static class Placeholder
     public static string? GetText(DependencyObject d) => (string?)d.GetValue(TextProperty);
     public static void SetText(DependencyObject d, string? value) => d.SetValue(TextProperty, value);
 
+    /// <summary>
+    /// Shorter text shown instead of <see cref="TextProperty"/> when the box is too narrow for
+    /// it, so a narrow field reads "Search" rather than "Search sender, recip…".
+    /// </summary>
+    public static readonly DependencyProperty ShortTextProperty = DependencyProperty.RegisterAttached(
+        "ShortText", typeof(string), typeof(Placeholder), new PropertyMetadata(null));
+
+    public static string? GetShortText(DependencyObject d) => (string?)d.GetValue(ShortTextProperty);
+    public static void SetShortText(DependencyObject d, string? value) => d.SetValue(ShortTextProperty, value);
+
     private static void OnTextChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is TextBox text)
@@ -79,18 +89,23 @@ internal static class Placeholder
             var text = GetText(_box);
             if (string.IsNullOrEmpty(text)) return;
             if (_box.TryFindResource("TextFillColorTertiaryBrush") is not Brush brush) return;
-            var ft = new FormattedText(text, CultureInfo.CurrentUICulture, _box.FlowDirection,
-                new Typeface(_box.FontFamily, _box.FontStyle, FontWeights.Normal, _box.FontStretch),
-                _box.FontSize, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip)
-            {
-                MaxTextWidth = Math.Max(1, _box.ActualWidth - _box.Padding.Left - _box.Padding.Right - 8),
-                MaxLineCount = 1,
-                Trimming = TextTrimming.CharacterEllipsis,
-            };
+            var room = Math.Max(1, _box.ActualWidth - _box.Padding.Left - _box.Padding.Right - 8);
+            // Too narrow for the full text: the short one, if there is one.
+            if (GetShortText(_box) is { Length: > 0 } shortText && Format(text, brush).Width > room)
+                text = shortText;
+            var ft = Format(text, brush);
+            ft.MaxTextWidth = room;
+            ft.MaxLineCount = 1;
+            ft.Trimming = TextTrimming.CharacterEllipsis;
             // Same inset as the text the box would show (border + padding + caret margin).
             var x = _box.BorderThickness.Left + _box.Padding.Left + 2;
             var y = (_box.ActualHeight - ft.Height) / 2;
             dc.DrawText(ft, new Point(x, y));
         }
+
+        private FormattedText Format(string text, Brush brush) =>
+            new(text, CultureInfo.CurrentUICulture, _box.FlowDirection,
+                new Typeface(_box.FontFamily, _box.FontStyle, FontWeights.Normal, _box.FontStretch),
+                _box.FontSize, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
     }
 }

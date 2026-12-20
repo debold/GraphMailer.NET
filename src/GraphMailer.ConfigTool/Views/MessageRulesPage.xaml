@@ -52,7 +52,9 @@
                                 <c:AppBarButton Icon="{StaticResource Icon.Sync}" Label="Refresh hits" Click="RefreshHits_Click"/>
                             </StackPanel>
                         </Border>
+                        <!-- In a narrow window When and Hits give way to Name and Actions. -->
                         <DataGrid x:Name="RulesGrid" Style="{StaticResource DataGrid.InCard}"
+                                  h:DataGridFit.IsEnabled="True"
                                   MouseDoubleClick="RulesGrid_MouseDoubleClick">
                             <DataGrid.Columns>
                                 <DataGridTemplateColumn Width="56" CanUserResize="False"
@@ -70,7 +72,7 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="1.6*"
+                                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="1.6*" MinWidth="120"
                                                     ElementStyle="{StaticResource DataGrid.TextCell}"/>
                                 <!-- Only Enforce is coloured: it is the mode that touches live mail. -->
                                 <DataGridTemplateColumn Header="Mode" Width="96" CanUserResize="False">
@@ -80,11 +82,11 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="When" Binding="{Binding MatchSummary}" Width="110"
+                                <DataGridTextColumn Header="When" Binding="{Binding MatchSummary}" Width="90" h:DataGridFit.HideBelow="740"
                                                     ElementStyle="{StaticResource DataGrid.TextCell}"/>
                                 <!-- Same cell as in the rule dialog: a warning icon in front of an action
                                      that may not have the effect it sounds like. -->
-                                <DataGridTemplateColumn Header="Actions" Width="2*">
+                                <DataGridTemplateColumn Header="Actions" Width="2*" MinWidth="140">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <DockPanel Margin="8,0,0,0">
@@ -96,7 +98,7 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Hits (30 days)" Binding="{Binding HitsDisplay}" Width="110" CanUserResize="False"
+                                <DataGridTextColumn Header="Hits (30 days)" Binding="{Binding HitsDisplay}" Width="110" CanUserResize="False" h:DataGridFit.HideBelow="830"
                                                     ElementStyle="{StaticResource DataGrid.TextCell}"/>
                                 <DataGridTemplateColumn Width="76" CanUserResize="False">
                                     <DataGridTemplateColumn.CellTemplate>
