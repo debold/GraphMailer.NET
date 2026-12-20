@@ -101,13 +101,13 @@
                     <Border Style="{StaticResource Card.List.InExpander}">
                         <DockPanel>
                             <Border Style="{StaticResource CommandBar}">
-                                <StackPanel Orientation="Horizontal">
+                                <WrapPanel>
                                     <c:AppBarButton Icon="{StaticResource Icon.Add}" Label="Add recipient" Click="AddRecipient_Click"/>
                                     <c:AppBarButton Icon="{StaticResource Icon.Edit}" Label="Edit" RequiresSingleSelection="True"
                                                     SelectionTarget="{Binding ElementName=RecipientsGrid}" Click="EditRecipient_Click"/>
                                     <c:AppBarButton Icon="{StaticResource Icon.Delete}" Label="Remove"
                                                     SelectionTarget="{Binding ElementName=RecipientsGrid}" Click="RemoveRecipient_Click"/>
-                                </StackPanel>
+                                </WrapPanel>
                             </Border>
                             <DataGrid x:Name="RecipientsGrid" Style="{StaticResource DataGrid.InCard}"
                                       MouseDoubleClick="Grid_MouseDoubleClick">
@@ -116,9 +116,9 @@
                                                             HeaderTemplate="{StaticResource List.SelectHeader}"
                                                             HeaderStyle="{StaticResource List.SelectHeaderCell}"
                                                             CellTemplate="{StaticResource List.SelectCell}"/>
-                                    <DataGridTextColumn Header="Email address" Binding="{Binding Pattern}" Width="*"
+                                    <DataGridTextColumn Header="Email address" Binding="{Binding Pattern}" Width="*" MinWidth="100"
                                                         ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                                    <DataGridTemplateColumn Width="76" CanUserResize="False">
+                                    <DataGridTemplateColumn Width="76" CanUserResize="False" HeaderStyle="{StaticResource List.RowActionHeaderCell}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0">

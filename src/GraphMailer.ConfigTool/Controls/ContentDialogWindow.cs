@@ -80,6 +80,44 @@ public class ContentDialogWindow : Window
         private set => SetValue(HasOverlayProperty, value);
     }
 
+    private FrameworkElement? _card;
+
+    public override void OnApplyTemplate()
+    {
+        base.OnApplyTemplate();
+        _card = GetTemplateChild("Card") as FrameworkElement;
+        FitCard();
+    }
+
+    protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
+    {
+        base.OnRenderSizeChanged(sizeInfo);
+        FitCard();
+    }
+
+    /// <summary>
+    /// Keeps the card inside the owner's client area: <see cref="CardWidth"/> and
+    /// <see cref="CardHeight"/> are the preferred size, and over a small owner (the smallest
+    /// main window is 960 × 680) the card shrinks to what is left inside its margin. A card that
+    /// sizes to its content then scrolls; a fixed-height one lays out its own content smaller.
+    /// </summary>
+    private void FitCard()
+    {
+        if (_card is null) return;
+        if (!HasOverlay)
+        {
+            _card.MaxWidth = _card.MaxHeight = double.PositiveInfinity;
+            return;
+        }
+        // Before the first layout pass only the size set from the owner is known.
+        var width = ActualWidth > 0 ? ActualWidth : Width;
+        var height = ActualHeight > 0 ? ActualHeight : Height;
+        if (double.IsNaN(width) || double.IsNaN(height)) return;
+        var margin = _card.Margin;
+        _card.MaxWidth = Math.Max(0, width - margin.Left - margin.Right);
+        _card.MaxHeight = Math.Max(0, height - margin.Top - margin.Bottom);
+    }
+
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
@@ -91,6 +129,7 @@ public class ContentDialogWindow : Window
             Top = area.Top;
             Width = area.Width;
             Height = area.Height;
+            FitCard();
         }
         else
         {

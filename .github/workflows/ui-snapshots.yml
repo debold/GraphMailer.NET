@@ -133,14 +133,19 @@ jobs:
         if: steps.names.outputs.baseline_sha != ''
         shell: pwsh
         timeout-minutes: 25
+        env:
+          # The baseline renders at the same window size as the current state, so a run at
+          # 960x680 compares like with like. The cache key carries the size for that reason.
+          UISNAPSHOT_SIZE: ${{ github.event.inputs.size }}
         run: |
           $sha = '${{ steps.names.outputs.baseline_sha }}'
+          $key = if ($env:UISNAPSHOT_SIZE) { "$sha@$($env:UISNAPSHOT_SIZE)" } else { $sha }
           $before = "${{ runner.temp }}/before"
           $cached = $false
           git fetch --depth 1 origin "${{ steps.names.outputs.result_branch }}" 2>$null
           if ($LASTEXITCODE -eq 0) {
             $cachedSha = (git show "FETCH_HEAD:baseline/sha.txt" 2>$null)
-            if ($LASTEXITCODE -eq 0 -and "$cachedSha".Trim() -eq $sha) {
+            if ($LASTEXITCODE -eq 0 -and "$cachedSha".Trim() -eq $key) {
               git worktree add --detach "${{ runner.temp }}/cache" FETCH_HEAD
               Copy-Item "${{ runner.temp }}/cache/baseline/render" $before -Recurse
               $cached = $true
@@ -189,6 +194,7 @@ jobs:
         shell: pwsh
         env:
           REF_NAME: ${{ github.ref_name }}
+          UISNAPSHOT_SIZE: ${{ github.event.inputs.size }}
         run: |
           $dir = "${{ runner.temp }}/result"
           New-Item -ItemType Directory $dir | Out-Null
@@ -196,7 +202,9 @@ jobs:
           if ('${{ steps.names.outputs.baseline_sha }}' -and (Test-Path "${{ runner.temp }}/before")) {
             New-Item -ItemType Directory "$dir/baseline" | Out-Null
             Copy-Item "${{ runner.temp }}/before" "$dir/baseline/render" -Recurse
-            Set-Content "$dir/baseline/sha.txt" '${{ steps.names.outputs.baseline_sha }}' -NoNewline
+            $key = '${{ steps.names.outputs.baseline_sha }}'
+            if ($env:UISNAPSHOT_SIZE) { $key = "$key@$($env:UISNAPSHOT_SIZE)" }
+            Set-Content "$dir/baseline/sha.txt" $key -NoNewline
           }
           Set-Content "$dir/source.txt" "${{ github.sha }}" -NoNewline
           Set-Location $dir

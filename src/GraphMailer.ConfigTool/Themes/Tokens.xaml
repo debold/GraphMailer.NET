@@ -34,8 +34,8 @@
     <Thickness x:Key="Layout.PageHeaderPadding">24,20,24,8</Thickness>
     <!-- Content below the page header: same left/right edge as the header. -->
     <Thickness x:Key="Layout.PageContentPadding">24,0,24,24</Thickness>
-    <!-- Gap between tiles in a row (KPI tiles); a GridLength for spacer columns. -->
-    <GridLength x:Key="Layout.TileGap">12</GridLength>
+    <!-- Gap between tiles across and down (c:TileGrid on Status). -->
+    <sys:Double x:Key="Layout.TileGap">12</sys:Double>
     <Thickness x:Key="Layout.NavItemPadding">12,7,12,7</Thickness>
     <Thickness x:Key="Layout.NavItemMargin">4,1,4,1</Thickness>
     <Thickness x:Key="Layout.DialogPadding">24,24,24,24</Thickness>

@@ -167,6 +167,7 @@ public partial class LogPage : UserControl
             _filtered,
             _result.HasMore,
             _result.ScanCapped ? $"stopped after {LogFileReader.MaxScan:N0} entries" : null);
+        FitCommandBar();
 
         LoadMoreButton.Content = $"Load {LogFileReader.PageSize:N0} more";
         LoadMoreButton.Visibility = _result.HasMore ? Visibility.Visible : Visibility.Collapsed;
@@ -350,4 +351,38 @@ public partial class LogPage : UserControl
 
     // The LogEntry model and the file parsing live in Services/LogFileReader.cs, so the reader
     // can be tested without a WPF page.
+
+    // ── Command bar in a narrow window ───────────────────────────────────────
+
+    /// <summary>Width the entry count takes, kept from when it was last shown.</summary>
+    private double _countWidth;
+
+    private void CommandBar_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (e.WidthChanged) FitCommandBar();
+    }
+
+    /// <summary>
+    /// The count is extra, the search field is not: when the bar has no room for both (smallest
+    /// window) the count goes. Runs on resize and whenever the count text changes.
+    /// </summary>
+    private void FitCommandBar()
+    {
+        if (CommandBarPanel.ActualWidth <= 0) return;
+        if (EntryCountText.Visibility == Visibility.Visible)
+        {
+            EntryCountText.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            _countWidth = EntryCountText.DesiredSize.Width;
+        }
+        double others = 0;
+        foreach (var child in CommandBarPanel.Children.OfType<FrameworkElement>())
+        {
+            if (ReferenceEquals(child, SearchBox) || ReferenceEquals(child, EntryCountText) || !child.IsVisible) continue;
+            others += child.ActualWidth + child.Margin.Left + child.Margin.Right;
+        }
+        var searchMin = SearchBox.MinWidth + SearchBox.Margin.Left + SearchBox.Margin.Right;
+        EntryCountText.Visibility = CommandBarPanel.ActualWidth - others - searchMin >= _countWidth
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
 }

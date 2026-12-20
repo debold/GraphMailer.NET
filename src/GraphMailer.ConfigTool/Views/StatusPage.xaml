@@ -11,28 +11,18 @@
 
                 <!-- ── Today ─────────────────────────────────────────────── -->
                 <TextBlock Text="Today" Style="{StaticResource Text.SectionHeader}"/>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="{StaticResource Layout.TileGap}"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="{StaticResource Layout.TileGap}"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="{StaticResource Layout.TileGap}"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="{StaticResource Layout.TileGap}"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <c:StatusTile x:Name="KpiDelivered" Grid.Column="0" Title="Sent today" Icon="{StaticResource Icon.Messages}"
+                <!-- Five in a row; 3 + 2 when a tile would get too narrow for "Stopped". -->
+                <c:TileGrid Style="{StaticResource TileGrid.Kpi}">
+                    <c:StatusTile x:Name="KpiDelivered" Title="Sent today" Icon="{StaticResource Icon.Messages}"
                                   ToolTip="Messages delivered through Microsoft Graph since midnight (UTC)."/>
-                    <c:StatusTile x:Name="KpiQueued" Grid.Column="2" Title="In queue" Icon="{StaticResource Icon.Queue}"
+                    <c:StatusTile x:Name="KpiQueued" Title="In queue" Icon="{StaticResource Icon.Queue}"
                                   ToolTip="Messages waiting in the queue for delivery."/>
-                    <c:StatusTile x:Name="KpiFailed" Grid.Column="4" Title="Failed today" Icon="{StaticResource Icon.Error}"
+                    <c:StatusTile x:Name="KpiFailed" Title="Failed today" Icon="{StaticResource Icon.Error}"
                                   ToolTip="Messages that failed permanently since midnight (UTC)."/>
                     <!-- Malware next to Failed: both answer "what did not go through today". -->
-                    <c:StatusTile x:Name="KpiMalware" Grid.Column="6" Title="Malware" Icon="{StaticResource Icon.Malware}"/>
-                    <c:StatusTile x:Name="KpiUptime" Grid.Column="8" Title="Uptime" Icon="{StaticResource Icon.Status}"/>
-                </Grid>
+                    <c:StatusTile x:Name="KpiMalware" Title="Malware" Icon="{StaticResource Icon.Malware}"/>
+                    <c:StatusTile x:Name="KpiUptime" Title="Uptime" Icon="{StaticResource Icon.Status}"/>
+                </c:TileGrid>
 
                 <!-- ── Service ───────────────────────────────────────────── -->
                 <TextBlock Text="Service" Style="{StaticResource Text.SectionHeader}"/>
@@ -73,25 +63,17 @@
                     <TextBlock Text="System health" Style="{StaticResource Text.SectionHeader}"/>
                     <TextBlock x:Name="HealthCheckedText" Style="{StaticResource Text.SectionMeta}"/>
                 </StackPanel>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="{StaticResource Layout.TileGap}"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="{StaticResource Layout.TileGap}"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="{StaticResource Layout.TileGap}"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <c:StatusTile x:Name="HealthReception" Grid.Column="0" Style="{StaticResource StatusTile.State}"
+                <!-- Four in a row; 2 + 2 when a tile would get too narrow for "Not checked". -->
+                <c:TileGrid Style="{StaticResource TileGrid.State}">
+                    <c:StatusTile x:Name="HealthReception" Style="{StaticResource StatusTile.State}"
                                   Title="Mail reception" Icon="{StaticResource Icon.Server}" Value="Checking…"/>
-                    <c:StatusTile x:Name="HealthDelivery" Grid.Column="2" Style="{StaticResource StatusTile.State}"
+                    <c:StatusTile x:Name="HealthDelivery" Style="{StaticResource StatusTile.State}"
                                   Title="Delivery" Icon="{StaticResource Icon.Cloud}" Value="Checking…"/>
-                    <c:StatusTile x:Name="HealthConfiguration" Grid.Column="4" Style="{StaticResource StatusTile.State}"
+                    <c:StatusTile x:Name="HealthConfiguration" Style="{StaticResource StatusTile.State}"
                                   Title="Configuration" Icon="{StaticResource Icon.Access}" Value="Checking…"/>
-                    <c:StatusTile x:Name="HealthServer" Grid.Column="6" Style="{StaticResource StatusTile.State}"
+                    <c:StatusTile x:Name="HealthServer" Style="{StaticResource StatusTile.State}"
                                   Title="Server" Icon="{StaticResource Icon.Backup}" Value="Checking…"/>
-                </Grid>
+                </c:TileGrid>
 
                 <!-- One card per problem: what is wrong, what to do, and a Resolve button to the place. -->
                 <ItemsControl x:Name="HealthProblems" Margin="0,12,0,0" Focusable="False">

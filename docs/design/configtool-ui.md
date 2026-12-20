@@ -55,6 +55,24 @@ Modelled on the WinUI Gallery:
 3. **Groups** as needed, each with a section header (BodyStrong), 12 px apart.
 4. Content width is limited to about 1000–1100 px; the page scrolls.
 
+### Smallest window (960 × 680)
+
+Every page, list and dialog has to work at the window's minimum size, where the content is only
+about 670 px wide. Check it with the `UI snapshots` workflow (input `size` = `960x680`; the
+baseline renders at the same size).
+- **SettingsCard**: when the control does not fit next to the header (header keeps 200 px), it
+  moves under the description (`IsWrapped`, like the Toolkit card).
+- **Tile rows** (`c:TileGrid`, styles `TileGrid.Kpi` / `TileGrid.State`): break into balanced rows
+  (5 → 3 + 2, 4 → 2 + 2) before a tile gets narrower than its longest value.
+- **Lists**: every stretching column has a `MinWidth` (100 unless the page needs more); columns
+  that matter less hide below a grid width (`h:DataGridFit.HideBelow` on the column,
+  `h:DataGridFit.IsEnabled` on the grid). Fixed columns plus the minimums must fit in ~665 px.
+- **Command bars** hold their buttons in a `WrapPanel`: what does not fit moves to a second row.
+- **Search fields** show just "Search" when the full placeholder does not fit
+  (`h:Placeholder.ShortText`).
+- **Dialogs**: `CardWidth`/`CardHeight` are the preferred size; the card never grows beyond the
+  owner minus its margin, and its content scrolls or lays itself out smaller.
+
 ### Sub-pages vs. tabs
 
 - **Sub-page in the navigation**: its own settings topic that one opens on purpose, and that may
@@ -116,7 +134,11 @@ Lists (`Card.List`, table variant C, Marc 2026-12-12): a card with a command bar
   on all selected rows (`Helpers/ListSelection.Targets`). Double-click edits a row.
 - Lists with an on/off state get Enable/Disable in the command bar after a `CommandBar.Separator`.
 - Last column: row actions (`List.RowAction`, Edit/Remove) that appear only while the pointer is
-  over the row.
+  over the row. Its header uses `List.RowActionHeaderCell` (no separator), so it does not read
+  as an empty column.
+- The columns always share the full width: at least one column stretches (`Width="*"` with a
+  `MinWidth`), and a column that is empty for every row (SMTP users: "Password unreadable") is
+  collapsed until a row needs it.
 - Repeating values (type, encryption, sign-in, "Any address") are pills (`StatusBadge.Cell`).
   Only deviations are coloured; normal values stay Neutral.
 A section header and a one-line description (`Text.SectionDescription`) sit above the card.
@@ -232,10 +254,11 @@ Known exceptions to the rules, on purpose:
 ## Data views (Messages, Logs)
 
 - Page = `Grid Style=DataView.Root` with two columns: the list card (`Card.DataView`) and a
-  details pane (`Card.DetailsPane`, 440 px) that shows only while one row is selected.
+  details pane (`Card.DetailsPane`, 440 px) that shows only while one row is selected. In a
+  narrow window the pane shrinks to 320 px and the list drops more columns (Messages: `FitLayout`).
 - The list card starts with a `CommandBar`: filters as `ComboBox.InCommandBar` on the left,
   then the `c:SearchField` (takes the free width), commands (`c:AppBarButton`) and the
-  count (`Text.CommandBarInfo`) on the right. "Load more" below the list uses `Button.ListFooter`.
+  count (`Text.CommandBarInfo`) on the right. The count gives way first when the bar is too narrow. "Load more" below the list uses `Button.ListFooter`.
 - Lists use `DataGrid.DataView` (virtualised, one line per row with `DataGrid.TextCell.NoWrap`).
   Status/level is a `StatusBadge.Cell`; only what needs a look is coloured (sent and info stay neutral).
 - While the details pane is open, the list hides the columns the pane repeats, so it stays readable.

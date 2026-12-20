@@ -13,7 +13,8 @@
         <Border Grid.Row="0" Style="{StaticResource Card.DataView}">
             <DockPanel>
                 <Border Style="{StaticResource CommandBar}">
-                    <DockPanel>
+                    <!-- In a narrow window the entry count gives way to the search field (code). -->
+                    <DockPanel x:Name="CommandBarPanel" SizeChanged="CommandBar_SizeChanged">
                         <TextBlock x:Name="EntryCountText" DockPanel.Dock="Right" Style="{StaticResource Text.CommandBarInfo}"/>
                         <!-- Live: reload every 5 seconds and jump to the newest entry. Off freezes the
                              view while reading; Refresh still works. -->
@@ -94,11 +95,11 @@
                 </Border>
 
                 <Border Style="{StaticResource CommandBar}">
-                    <StackPanel Orientation="Horizontal">
+                    <WrapPanel>
                         <c:AppBarButton Icon="{StaticResource Icon.Document}" Label="Copy entry"
                                         ToolTip="Copies the whole entry with time, level and error details."
                                         Click="CopyEntry_Click"/>
-                    </StackPanel>
+                    </WrapPanel>
                 </Border>
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
