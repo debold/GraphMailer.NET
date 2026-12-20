@@ -240,7 +240,7 @@ internal static class DemoData
             if (h % 4 == 0)
                 Insert(conn, "INSERT OR IGNORE INTO smtp_rejection_stats (bucket_hour, listener_port, client_ip, reason, count) VALUES ($b,25,$ip,$r,$c)",
                     ("$b", bucket), ("$ip", h % 8 == 0 ? "203.0.113.17" : "198.51.100.4"),
-                    ("$r", h % 8 == 0 ? "ip_blacklisted" : "auth_failed"), ("$c", 1 + h % 5));
+                    ("$r", h % 8 == 0 ? "ip_blacklist" : "auth_failed"), ("$c", 1 + h % 5));
             if (h % 9 == 0)
                 Insert(conn, "INSERT OR IGNORE INTO malware_detections (bucket_hour, listener_port, client_ip, blocked, detected_in, count) VALUES ($b,25,'10.0.3.44',1,'attachment',1)", ("$b", bucket));
             if (h % 3 == 0)

@@ -127,7 +127,7 @@
                             </DockPanel>
                             <DockPanel Style="{StaticResource Dialog.ToggleRow}" Margin="0">
                                 <CheckBox x:Name="TestAuthenticated" DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}"/>
-                                <TextBlock Text="Authenticated" Style="{StaticResource Text.Body}" VerticalAlignment="Center"/>
+                                <TextBlock Text="Signed in" Style="{StaticResource Text.Body}" VerticalAlignment="Center"/>
                             </DockPanel>
                         </StackPanel>
                     </Border>

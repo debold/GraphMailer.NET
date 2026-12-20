@@ -47,7 +47,7 @@ How the SMTP side of the relay is being used:
 | Sessions | SMTP connections in the range (the service's own health probes are excluded). |
 | Aborted | Sessions the client dropped without saying QUIT, and their share. |
 | Rejected | Commands/connections rejected by filters, sign-in or policy. |
-| Encrypted / Signed in | How many sessions were encrypted and how many signed in. |
+| With TLS / Signed in | How many sessions were encrypted and how many signed in. |
 
 - **Aborted sessions by last stage**: at which protocol stage clients disconnect (before HELO,
   after EHLO, after AUTH, after MAIL/RCPT, …). Many aborts right after AUTH are the typical

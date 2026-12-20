@@ -171,7 +171,7 @@
                                                                       Icon="{StaticResource Icon.Prohibited}" Caption="closed before finishing"/>
                                                         <c:StatusTile x:Name="RcRejected" Grid.Column="4" Style="{StaticResource StatusTile.Kpi}" Title="Rejected"
                                                                       Icon="{StaticResource Icon.Prohibited}" Caption="by filter, sign-in or policy"/>
-                                                        <c:StatusTile x:Name="RcTlsShare" Grid.Column="6" Style="{StaticResource StatusTile.Kpi}" Title="Encrypted"
+                                                        <c:StatusTile x:Name="RcTlsShare" Grid.Column="6" Style="{StaticResource StatusTile.Kpi}" Title="With TLS"
                                                                       Icon="{StaticResource Icon.Lock}"/>
                                                         <c:StatusTile x:Name="RcAuthShare" Grid.Column="8" Style="{StaticResource StatusTile.Kpi}" Title="Signed in"
                                                                       Icon="{StaticResource Icon.Access}"/>
