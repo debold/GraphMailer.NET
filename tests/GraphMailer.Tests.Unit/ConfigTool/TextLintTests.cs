@@ -91,7 +91,7 @@ public sealed partial class TextLintTests
                     var limit = Limits.FirstOrDefault(l => l.Attribute == a.Groups["attr"].Value
                         && Regex.IsMatch(name, $"^(?:{l.Tags})$") && Regex.IsMatch(style, $"^(?:{l.Styles})$"));
                     if (limit is null || text.Length <= limit.Max) continue;
-                    if (LengthExceptions.Any(text.StartsWith)) continue;
+                    if (LengthExceptions.Any(x => text.StartsWith(x, StringComparison.Ordinal))) continue;
                     found.Add($"{Path.GetFileName(file)}:{LineOf(xaml, tag.Index)} {limit.Kind} has {text.Length} of {limit.Max} characters: {text}");
                 }
             }
@@ -180,16 +180,16 @@ public sealed partial class TextLintTests
             {
                 var line = lines[i];
                 var trimmed = line.TrimStart();
-                if (trimmed.StartsWith("//") || trimmed.StartsWith('*')) continue;
+                if (trimmed.StartsWith("//", StringComparison.Ordinal) || trimmed.StartsWith('*')) continue;
                 // The log file is for support, not part of the interface. Skip a log call up to
                 // the end of its statement.
-                if (line.Contains("ConfigToolLog.")) inLogCall = true;
+                if (line.Contains("ConfigToolLog.", StringComparison.Ordinal)) inLogCall = true;
                 if (inLogCall)
                 {
                     if (line.TrimEnd().EndsWith(';')) inLogCall = false;
                     continue;
                 }
-                if (CodeExceptions.Any(x => x.File == name && line.Contains(x.Fragment))) continue;
+                if (CodeExceptions.Any(x => x.File == name && line.Contains(x.Fragment, StringComparison.Ordinal))) continue;
                 foreach (Match literal in StringLiteral().Matches(line))
                     foreach (var (term, instead) in Retired)
                         if (term.IsMatch(literal.Groups["text"].Value))
