@@ -172,7 +172,7 @@ public sealed class DetectionRecordReaderTests : IDisposable
 
     [Fact]
     public void Describe_FewerThanTheLimit_ReportsThePlainCount()
-        => DetectionRecordReader.Describe(3, truncated: false).Should().Be("3 detection(s)");
+        => DetectionRecordReader.Describe(3, truncated: false).Should().Be("3 detections");
 
     [Fact]
     public void Describe_AtTheLimit_SaysTheListIsCut()

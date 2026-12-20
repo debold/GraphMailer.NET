@@ -194,7 +194,7 @@ public sealed class MessageTimelineTests
         };
 
         MessageTimeline.Summarize(row, []).Should().Be(
-            "Not delivered yet. 1 attempt(s) failed so far, the last one with: 503 ServiceUnavailable. Next attempt at 10:19.");
+            "Not delivered yet. 1 attempt failed so far, the last one with: 503 ServiceUnavailable. Next attempt at 10:19.");
     }
 
     [Fact]
@@ -208,7 +208,7 @@ public sealed class MessageTimelineTests
 
     [Fact]
     public void Summary_of_a_discarded_message_warns_that_the_sender_believes_it_was_sent()
-        => MessageTimeline.Summarize(Row("m", "discarded"), []).Should().EndWith("the sending device was told it was accepted.");
+        => MessageTimeline.Summarize(Row("m", "discarded"), []).Should().EndWith("The sending device was told it was accepted.");
 
     [Fact]
     public void Copy_text_carries_the_facts_an_answer_needs()

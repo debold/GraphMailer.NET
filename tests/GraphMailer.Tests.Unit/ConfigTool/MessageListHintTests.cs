@@ -18,7 +18,7 @@ public sealed class MessageListHintTests
 
     [Fact]
     public void Switched_off_metrics_explain_the_empty_list()
-        => Hint(metricsEnabled: false).Should().Contain("Metrics are switched off").And.Contain("not archived");
+        => Hint(metricsEnabled: false).Should().Contain("Mail statistics are off").And.Contain("not archived");
 
     [Fact]
     public void Switched_off_metrics_with_archive_do_not_mention_the_archive()

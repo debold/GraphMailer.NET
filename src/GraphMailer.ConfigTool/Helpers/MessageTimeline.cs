@@ -277,7 +277,7 @@ internal static class MessageTimeline
             $"Received: {row.ReceivedAt:yyyy-MM-dd HH:mm:ss}",
         };
         if (row.SentAt is { } sent) lines.Add($"Delivered: {sent:yyyy-MM-dd HH:mm:ss}");
-        lines.Add($"GraphMailer id: {row.MessageId}");
+        lines.Add($"Queue ID: {row.MessageId}");
         return string.Join(Environment.NewLine, lines);
     }
 
