@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.7.1.1236 — 2026-12-20
 
 ### Security
 
