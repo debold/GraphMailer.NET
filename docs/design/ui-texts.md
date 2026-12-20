@@ -65,8 +65,8 @@ addresses and Microsoft 365, and may read protocol terms such as STARTTLS, CIDR,
 | automatic setup | wizard | The Entra ID setup |
 | statistics | metrics database | In sentences; the page is called Metrics |
 
-Sidebar: Status, Recommendations, Mail reception (Listeners, Certificate, SMTP users), Senders
-and content (Sender lists, Recipient lists, Sender validation, IP filtering, Malware scan,
+Sidebar: Status, Recommendations, Mail reception (Listeners, Certificate, SMTP users, IP filtering), Senders
+and content (Sender lists, Recipient lists, Sender validation, Malware scan,
 Message rules), Delivery (Graph API, Sender routing, Mail queue), Operations (Monitoring,
 Notifications, Backup & restore), Activity (Messages, Logs, Metrics), About.
 
