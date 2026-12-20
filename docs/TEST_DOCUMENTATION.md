@@ -2923,7 +2923,7 @@ A semicolon is legal in a Windows folder name, and the data directory can be mov
 | `NotifyIpBlocked_BelowThreshold_DoesNotSend` | 4 IP-blocked events; threshold = 5 | `SendHtmlNotificationAsync` not called |
 | `NotifyEmailDeliveryFailed_Disabled_DoesNotQueue` | `EmailDeliveryFailed.Enabled = false` | Timer not started; Graph API not called |
 | `NotifyBackupResult_Success_Sends_WithSucceededSubject` | Backup succeeded | `SendHtmlNotificationAsync` with subject containing `"backup succeeded"` and the file in the body |
-| `NotifyBackupResult_Failure_Sends_WithFailedSubject` | Backup failed | Subject contains `"FAILED"`, body contains the reason |
+| `NotifyBackupResult_Failure_Sends_WithFailedSubject` | Backup failed | Subject contains `"backup failed"`, body contains the reason |
 | `NotifyBackupResult_TypeDisabled_DoesNotSend` | `BackupResult.Enabled = false` | `SendHtmlNotificationAsync` not called |
 | `NotifyUpdateAvailable_DefaultOptions_DoesNotSend` | Admin notifications enabled, `UpdateAvailable` at its default | `SendHtmlNotificationAsync` not called (the type is opt-in) |
 | `NotifyUpdateAvailable_TypeEnabled_Sends_WithVersionsAndUrl` | `UpdateAvailable.Enabled = true` | Subject contains `"Update available"` + latest version; body contains both versions and the release URL |
