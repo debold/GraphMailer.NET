@@ -16,7 +16,7 @@ public sealed class BackupPasswordRuleTests
         var error = BackupPage.ValidatePasswordRule(scheduleEnabled: true, password: "", confirm: "");
 
         error.Should().NotBeNull("an enabled schedule without a password never runs — the operator must see this");
-        error.Should().Contain("required for scheduled backups");
+        error.Should().Contain("Scheduled backups need a password");
     }
 
     [Fact]

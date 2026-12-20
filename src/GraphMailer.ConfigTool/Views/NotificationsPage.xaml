@@ -20,7 +20,7 @@
                 <TextBlock x:Name="SenderError" Style="{StaticResource Text.CardError}"/>
                 <c:SettingsCard Icon="{StaticResource Icon.Document}"
                                 Header="Subject prefix"
-                                Description="Put in front of every subject, handy for mail rules.">
+                                Description="Put in front of every subject. Useful for inbox rules.">
                     <TextBox x:Name="SubjectPrefix" Style="{StaticResource SettingsCard.TextBox}"
                              h:Placeholder.Text="[GraphMailer]" Text="[GraphMailer]" TextChanged="AnyField_Changed"/>
                 </c:SettingsCard>
@@ -89,7 +89,7 @@
                 </StackPanel>
                 <c:SettingsCard Icon="{StaticResource Icon.Notifications}"
                                 Header="Send admin notifications"
-                                Description="Off stops every alert below. Your choices are kept; reports and NDRs have their own switches.">
+                                Description="Off stops every alert below. Your choices are kept. Reports and non-delivery reports have their own switches.">
                     <CheckBox x:Name="NotifEnabled" Style="{StaticResource ToggleSwitch}"
                               Checked="NotifEnabled_Changed" Unchecked="NotifEnabled_Changed"/>
                 </c:SettingsCard>
@@ -127,7 +127,7 @@
                                       Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
                         </c:SettingsCard>
                         <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
-                                        Header="Graph certificate expiring" Description="Last warning before sign-in to Microsoft 365 stops working." ToolTip="Once it has expired GraphMailer cannot send any mail, so there is no 'expired' alert; that case is logged and shown on the Status page. Only with certificate authentication.">
+                                        Header="Graph certificate expiring" Description="Last warning before sign-in to Microsoft 365 stops working." ToolTip="Only for sign-in with a certificate. Once it has expired, no email can be sent; the Status page shows it.">
                             <CheckBox x:Name="NotifGraphCertExpiring" Style="{StaticResource ToggleSwitch}" IsChecked="True"
                                       Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
                         </c:SettingsCard>
@@ -162,12 +162,12 @@
                                       Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
                         </c:SettingsCard>
                         <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
-                                        Header="Malware detected" Description="Batched. Includes audit-mode detections, which are delivered.">
+                                        Header="Malware detected" Description="Several detections come as one email. Includes detections in Audit mode, which are delivered.">
                             <CheckBox x:Name="NotifMalwareDetected" Style="{StaticResource ToggleSwitch}" IsChecked="True"
                                       Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
                         </c:SettingsCard>
                         <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
-                                        Header="Malware scans failing" Description="Scanning fails open, so affected messages arrive unscanned.">
+                                        Header="Malware scans failing" Description="The affected messages are delivered unscanned.">
                             <CheckBox x:Name="NotifMalwareScanFailure" Style="{StaticResource ToggleSwitch}" IsChecked="True"
                                       Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
                         </c:SettingsCard>
@@ -183,7 +183,7 @@
                         <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
                                         Header="Reminder interval (minutes)"
                                         Description="While a problem lasts. 0 reports it only once."
-                                        ToolTip="Applies to lasting conditions only (disk space, certificates, ports, Graph). One-off events are reported as they happen.">
+                                        ToolTip="Applies to lasting problems only: disk space, certificates, ports and Graph. Single events are reported as they happen.">
                             <StackPanel Orientation="Horizontal">
                                 <TextBox x:Name="RenotifyMinutes" Style="{StaticResource SettingsCard.NumberBox}" Text="1440"
                                          h:NumericField.Min="0" h:NumericField.Max="10080" TextChanged="AnyField_Changed"/>
@@ -217,7 +217,7 @@
                     <StackPanel>
                         <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
                                         Header="Send to the original sender"
-                                        Description="The usual bounce message, from the sender address above.">
+                                        Description="The usual non-delivery report, from the sender address above.">
                             <CheckBox x:Name="NdrNotifySender" Style="{StaticResource ToggleSwitch}" IsChecked="True"
                                       Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
                         </c:SettingsCard>

@@ -29,7 +29,7 @@ public sealed class UserPasswordInputTests
     }
 
     [Theory]
-    [InlineData("short", "short", "Password must be at least 8 characters.")]
+    [InlineData("short", "short", "The password needs at least 8 characters.")]
     [InlineData("long-enough", "different!", "Passwords do not match.")]
     [InlineData("", "only-confirm", "Password is required.")]
     public void Validate_ATypedPassword_IsCheckedAsBefore_EvenWhenOneIsSaved(string password, string confirm, string expected)

@@ -31,7 +31,7 @@ internal sealed record ReportData
     public required DateTimeOffset GeneratedAt { get; init; }
     public required DateOnly PeriodStart { get; init; }
     public required DateOnly PeriodEnd { get; init; }
-    /// <summary>"Weekly Operations Report" / "Monthly Operations Report".</summary>
+    /// <summary>"Weekly operations report" / "Monthly operations report".</summary>
     public required string Title { get; init; }
     /// <summary>"last 7 days" / "last 30 days".</summary>
     public required string PeriodLabel { get; init; }

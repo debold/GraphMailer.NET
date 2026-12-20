@@ -92,7 +92,7 @@ public partial class MailQueuePage : UserControl
     // ── Folder pickers ───────────────────────────────────────────────────────────
 
     private void BrowseQueueDir_Click(object sender, RoutedEventArgs e)
-        => BrowseFolder("Select mail base directory", QueueDir, AppPaths.MailDir);
+        => BrowseFolder("Select the mail folder", QueueDir, AppPaths.MailDir);
 
     private void ClearQueueDir_Click(object sender, RoutedEventArgs e)
         => Clear(QueueDir);

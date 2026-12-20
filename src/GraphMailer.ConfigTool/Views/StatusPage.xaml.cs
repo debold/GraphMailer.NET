@@ -101,8 +101,8 @@ public partial class StatusPage : UserControl
 
         if (kpiErr)
         {
-            SetTile(KpiDelivered, "ERR", Severity.Critical, "Cannot read the metrics database.");
-            SetTile(KpiFailed, "ERR", Severity.Critical, "Cannot read the metrics database.");
+            SetTile(KpiDelivered, "ERR", Severity.Critical, "The statistics could not be read.");
+            SetTile(KpiFailed, "ERR", Severity.Critical, "The statistics could not be read.");
         }
         else if (!File.Exists(DbPath))
         {
@@ -133,8 +133,8 @@ public partial class StatusPage : UserControl
             {
                 { Any: false } => (Severity.Neutral, "No malware found since midnight (UTC)."),
                 { Audited: 0 } => (Severity.Informational, $"{malware.Blocked} malware found and blocked since midnight (UTC)."),
-                { Blocked: 0 } => (Severity.Critical, $"Malware found since midnight (UTC); all {malware.Audited} delivered because scanning is in audit mode."),
-                _ => (Severity.Critical, $"Malware found since midnight (UTC): {malware.Blocked} blocked, {malware.Audited} delivered (audit mode)."),
+                { Blocked: 0 } => (Severity.Critical, $"Malware found since midnight (UTC); all {malware.Audited} delivered because scanning is in Audit mode."),
+                _ => (Severity.Critical, $"Malware found since midnight (UTC): {malware.Blocked} blocked, {malware.Audited} delivered (Audit mode)."),
             };
             SetTile(KpiMalware, malware.Total.ToString(), severity, tip);
         }
@@ -346,7 +346,8 @@ public partial class StatusPage : UserControl
                     "LocalSystem has full control over this server.";
             }
 
-            if (AppMessage.Show(question, "Change the service account?", MessageBoxButton.OKCancel, MessageBoxImage.Warning)
+            if (AppMessage.Show(question, "Change the service account?", MessageBoxButton.OKCancel, MessageBoxImage.Warning,
+                    labels: new MessageLabels("Change account"))
                 != MessageBoxResult.OK)
                 return;
 
@@ -355,7 +356,7 @@ public partial class StatusPage : UserControl
             ConfigToolLog.Info("ServiceAccount",
                 $"Switch {previous} \u2192 {target}: succeeded={result.Succeeded}, reverted={result.Reverted}, running={result.RunningAgain}");
             ShowFeedback(
-                result.Succeeded ? result.Message : result.Message + " See logs\\configtool-*.log for the details.",
+                result.Succeeded ? result.Message : result.Message + " The details are in the Configuration Tool log.",
                 isError: !result.Succeeded);
         }
         catch (Exception ex)
@@ -390,7 +391,7 @@ public partial class StatusPage : UserControl
             // sc.exe queryex gives us the PID when the service is RUNNING
             var (state, _, pid) = Query();
             if (state != "RUNNING") return ("—", "service stopped");
-            if (pid == 0) return ("—", "PID not found");
+            if (pid == 0) return ("—", "not running");
 
             using var proc = Process.GetProcessById((int)pid);
             var elapsed = DateTime.Now - proc.StartTime;
@@ -401,12 +402,12 @@ public partial class StatusPage : UserControl
                     ? $"{(int)elapsed.TotalHours}h {elapsed.Minutes}m"
                     : $"{elapsed.Minutes}m {elapsed.Seconds}s";
 
-            string sub = $"since {proc.StartTime:dd.MM.yyyy HH:mm}";
+            string sub = $"since {proc.StartTime:yyyy-MM-dd HH:mm}";
             return (text, sub);
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
-            return ("—", "process not accessible");
+            return ("—", "start time unknown");
         }
         catch
         {
@@ -509,7 +510,7 @@ public partial class StatusPage : UserControl
 
         void Report(string message)
         {
-            ShowFeedback(message + " See logs\\configtool-*.log for the details.", true);
+            ShowFeedback(message + " The details are in the Configuration Tool log.", true);
             UpdateServiceStatus();
         }
 
@@ -666,7 +667,7 @@ public partial class StatusPage : UserControl
 
             if (!File.Exists(svcExe))
             {
-                ShowFeedback($"GraphMailer.exe not found in:\n{AppContext.BaseDirectory}\n\nBuild the service project first.", true);
+                ShowFeedback($"GraphMailer.exe was not found in:\n{AppContext.BaseDirectory}\n\nRun the GraphMailer setup again.", true);
                 return;
             }
             if (!DotNetRuntimeCheck.IsServiceRuntimeInstalled())
@@ -680,7 +681,7 @@ public partial class StatusPage : UserControl
             {
                 var (createOut, createExit) = RunSc($"create \"{SvcName}\" binPath= \"{svcExe}\" start= auto DisplayName= \"GraphMailer SMTP Relay\"");
                 if (createExit != 0) return ("install_failed", createExit, createOut);
-                RunSc($"description \"{SvcName}\" \"SMTP relay service that delivers emails via Microsoft 365 Graph API\"");
+                RunSc($"description \"{SvcName}\" \"Receives mail over SMTP and delivers it through Microsoft Graph.\"");
                 var (startOut, startExit) = RunSc($"start \"{SvcName}\"");
                 if (startExit != 0 && startExit != 1053) return ("start_failed", startExit, startOut);
                 return ("starting", 0, "");
@@ -705,10 +706,10 @@ public partial class StatusPage : UserControl
         try
         {
             if (AppMessage.Show(
-                "This will stop and remove the GraphMailer Windows Service. Continue?",
-                "Uninstall Service",
+                "The GraphMailer service is stopped and removed. No mail is received until it is installed again.",
+                "Uninstall the Windows service?",
                 MessageBoxButton.YesNo,
-                MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                MessageBoxImage.Warning, labels: new MessageLabels("Uninstall", "Cancel")) != MessageBoxResult.Yes)
                 return;
             SetSvcButtons(false);
             _timer.Stop();
@@ -735,7 +736,7 @@ public partial class StatusPage : UserControl
             if (finalState == "Not Installed")
                 ShowFeedback("Service removed.");
             else
-                ShowFeedback("Service is marked for deletion. It will be fully removed after the next system restart.", true);
+                ShowFeedback("The service is marked for removal. Windows removes it after the next restart.", true);
             UpdateServiceStatus();
         }
         catch (Exception ex)

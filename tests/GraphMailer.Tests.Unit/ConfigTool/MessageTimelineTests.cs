@@ -175,14 +175,14 @@ public sealed class MessageTimelineTests
 
         var text = MessageTimeline.Summarize(row, events);
 
-        text.Should().Be($"Delivered on {row.SentAt:d} at 10:50, 36 minutes after it arrived. " +
+        text.Should().Be($"Delivered on {row.SentAt:yyyy-MM-dd} at 10:50, 36 minutes after it arrived. " +
                          "2 attempts failed before that, the last one with: 504 GatewayTimeout.");
     }
 
     [Fact]
     public void Summary_of_an_on_time_delivery_is_one_sentence()
         => MessageTimeline.Summarize(Row("m", "sent", sent: Received.AddSeconds(3)), [])
-            .Should().Be($"Delivered on {Received:d} at 10:14, 3 seconds after it arrived.");
+            .Should().Be($"Delivered on {Received:yyyy-MM-dd} at 10:14, 3 seconds after it arrived.");
 
     [Fact]
     public void Summary_of_a_waiting_message_names_the_next_attempt()
@@ -194,7 +194,7 @@ public sealed class MessageTimelineTests
         };
 
         MessageTimeline.Summarize(row, []).Should().Be(
-            "Not delivered yet. 1 attempt(s) failed so far, the last one with: 503 ServiceUnavailable. Next attempt at 10:19.");
+            "Not delivered yet. 1 attempt failed so far, the last one with: 503 ServiceUnavailable. Next attempt at 10:19.");
     }
 
     [Fact]
@@ -203,12 +203,12 @@ public sealed class MessageTimelineTests
         var events = new[] { Ev(0, TraceStages.Scan, TraceOutcomes.Failed, "Rejected: malware found in 'invoice.zip'") };
 
         MessageTimeline.Summarize(Row("m", "rejected"), events).Should().Be(
-            "Not accepted. Rejected: malware found in 'invoice.zip'; the sending device got an error reply.");
+            "Not accepted. Rejected: malware found in 'invoice.zip'. The sending device got an error reply.");
     }
 
     [Fact]
     public void Summary_of_a_discarded_message_warns_that_the_sender_believes_it_was_sent()
-        => MessageTimeline.Summarize(Row("m", "discarded"), []).Should().EndWith("the sending device was told it was accepted.");
+        => MessageTimeline.Summarize(Row("m", "discarded"), []).Should().EndWith("The sending device was told it was accepted.");
 
     [Fact]
     public void Copy_text_carries_the_facts_an_answer_needs()
@@ -218,7 +218,7 @@ public sealed class MessageTimelineTests
         var text = MessageTimeline.BuildCopyText(row, "Delivered.");
 
         text.Should().StartWith("Delivered.").And.Contain("Subject:  Scan").And.Contain("From:     scanner@contoso.de")
-            .And.Contain("Delivered: 2026-11-12 10:14:05").And.Contain("GraphMailer id: abc");
+            .And.Contain("Delivered: 2026-11-12 10:14:05").And.Contain("Queue ID: abc");
     }
 
     [Theory]

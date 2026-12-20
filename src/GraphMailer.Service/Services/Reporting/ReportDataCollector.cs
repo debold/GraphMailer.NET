@@ -126,7 +126,7 @@ internal sealed class ReportDataCollector
             GeneratedAt = now,
             PeriodStart = DateOnly.FromDateTime(start.UtcDateTime),
             PeriodEnd = DateOnly.FromDateTime(end.UtcDateTime),
-            Title = monthly ? "Monthly Operations Report" : "Weekly Operations Report",
+            Title = monthly ? "Monthly operations report" : "Weekly operations report",
             PeriodLabel = monthly ? "last 30 days" : "last 7 days",
             Uptime = GetUptime(),
             DiskFreePct = TryDiskFreePercent(),
@@ -434,7 +434,7 @@ internal sealed class ReportDataCollector
             return missing.Count == 0
                 ? new HealthItem(component, HealthStatus.Ok, "All required permissions granted")
                 : new HealthItem(component, HealthStatus.Error,
-                    $"Missing: {GraphPermissions.DetailList(missing)} — re-run the Entra setup wizard");
+                    $"Missing: {GraphPermissions.DetailList(missing)} . Run the automatic setup again on the Graph API page.");
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -548,7 +548,7 @@ internal sealed class ReportDataCollector
             }
 
             var installed = status.CurrentVersion ?? BuildInfo.FileVersion;
-            var stale = status.LastError is null ? "" : " — last check failed, previous result shown";
+            var stale = status.LastError is null ? "" : ", last check failed, previous result shown";
             if (status.UpdateAvailable)
                 return new HealthItem("Software Update", HealthStatus.Warning,
                     $"Update available: {status.LatestVersion} (installed: {installed}){stale}");
@@ -604,7 +604,7 @@ internal sealed class ReportDataCollector
                 return new HealthItem("TLS Certificate", HealthStatus.Error, $"No cert found for '{subject}'");
 
             var daysLeft = (int)(cert.NotAfter.ToUniversalTime() - DateTime.UtcNow).TotalDays;
-            var detail = $"{subject} — expires {cert.NotAfter:yyyy-MM-dd} ({daysLeft}d)";
+            var detail = $"{subject}, expires {cert.NotAfter:yyyy-MM-dd} ({daysLeft}d)";
             return daysLeft < 0 ? new HealthItem("TLS Certificate", HealthStatus.Error, "EXPIRED: " + detail)
                  : daysLeft < _certMon.CurrentValue.WarningThresholdDays ? new HealthItem("TLS Certificate", HealthStatus.Warning, detail)
                  : new HealthItem("TLS Certificate", HealthStatus.Ok, detail);
@@ -632,10 +632,10 @@ internal sealed class ReportDataCollector
             using var cert = GraphClientProvider.TryGetClientCertificate(graph);
             if (cert is null)
                 return new HealthItem("Graph Certificate", HealthStatus.Error,
-                    "Configured certificate not found in the store — Graph authentication will fail");
+                    "The configured certificate is not in the certificate store. Sign-in to Microsoft 365 will fail.");
 
             var daysLeft = (int)(cert.NotAfter.ToUniversalTime() - DateTime.UtcNow).TotalDays;
-            var detail = $"{cert.Subject} — expires {cert.NotAfter:yyyy-MM-dd} ({daysLeft}d)";
+            var detail = $"{cert.Subject}, expires {cert.NotAfter:yyyy-MM-dd} ({daysLeft}d)";
             return daysLeft < 0 ? new HealthItem("Graph Certificate", HealthStatus.Error, "EXPIRED: " + detail)
                  : daysLeft < _certMon.CurrentValue.WarningThresholdDays ? new HealthItem("Graph Certificate", HealthStatus.Warning, detail)
                  : new HealthItem("Graph Certificate", HealthStatus.Ok, detail);

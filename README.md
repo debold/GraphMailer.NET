@@ -16,7 +16,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
 </p>
 
-![The GraphMailer ConfigTool](docs/help/assets/screenshots/overview.png)
+![The GraphMailer Configuration Tool](docs/help/assets/screenshots/overview.png)
 
 Microsoft is retiring Basic Auth for SMTP in Exchange Online. Devices and applications that only speak plain SMTP stop sending. GraphMailer takes their mail on ports 25, 465 and 587 on a Windows machine in your network and delivers it through the Microsoft Graph API with app-only sign-in. Nothing changes on the devices except the server name.
 
@@ -29,9 +29,9 @@ Microsoft is retiring Basic Auth for SMTP in Exchange Online. Devices and applic
   <tr>
     <td width="45%">
       <h3>Set up in minutes, not in the Entra portal</h3>
-      A wizard registers the app in your tenant, grants only the Graph permissions your configuration needs and creates a certificate for sign-in. No secrets to copy, no PowerShell.
+      The automatic setup registers the app in your tenant, grants only the Graph permissions your configuration needs and creates a certificate for sign-in. No secrets to copy, no PowerShell.
     </td>
-    <td><img src="docs/help/assets/screenshots/entra-setup-2.png" alt="Entra ID setup wizard"></td>
+    <td><img src="docs/help/assets/screenshots/entra-setup-2.png" alt="Automatic Entra ID setup"></td>
   </tr>
   <tr>
     <td width="45%"><img src="docs/help/assets/screenshots/graph-api.png" alt="Graph API page"></td>
@@ -51,7 +51,7 @@ Microsoft is retiring Basic Auth for SMTP in Exchange Online. Devices and applic
     <td width="45%"><img src="docs/help/assets/screenshots/metrics.png" alt="Metrics page"></td>
     <td>
       <h3>You know before your users call</h3>
-      Delivery metrics, a timeline for every message from receipt to delivery, and logs in the ConfigTool. Reports by email every day, week or month, and alerts for failed delivery, expiring certificates, a full disk or an unreachable Graph.
+      Delivery metrics, a timeline for every message from receipt to delivery, and logs in the Configuration Tool. Reports by email every day, week or month, and alerts for failed delivery, expiring certificates, a full disk or an unreachable Graph.
     </td>
   </tr>
 </table>
@@ -65,7 +65,7 @@ Microsoft is retiring Basic Auth for SMTP in Exchange Online. Devices and applic
 ## Quick start
 
 1. Download `GraphMailerSetup-<version>.exe` from the [latest release](https://github.com/debold/GraphMailer.NET/releases/latest) and run it. It brings the .NET 10 runtime along.
-2. Open the **GraphMailer ConfigTool** and run the **Entra ID setup** on the Graph API page.
+2. Open the **GraphMailer Configuration Tool** and choose **Sign in and set up** on the Graph API page.
 3. Add the SMTP users or IP ranges that may send, and the addresses they may send as.
 4. Point your devices at the relay. Silent install: `GraphMailerSetup-<version>.exe /quiet /norestart`.
 

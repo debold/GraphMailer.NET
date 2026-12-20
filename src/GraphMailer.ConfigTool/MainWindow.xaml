@@ -4,7 +4,7 @@
         xmlns:views="clr-namespace:GraphMailer.ConfigTool.Views"
         xmlns:h="clr-namespace:GraphMailer.ConfigTool.Helpers"
         xmlns:c="clr-namespace:GraphMailer.ConfigTool.Controls"
-        Title="GraphMailer — Configuration Tool"
+        Title="GraphMailer Configuration Tool"
         Icon="Assets/graphmailer.ico"
         Width="1180"
         Height="860"
@@ -70,7 +70,7 @@
                                 <Image Width="16" Height="16" Margin="12,0,0,0"
                                        Source="Assets/graphmailer-base.png"
                                        RenderOptions.BitmapScalingMode="HighQuality"/>
-                                <TextBlock Text="GraphMailer Config Tool"
+                                <TextBlock Text="GraphMailer Configuration Tool"
                                            Style="{StaticResource CaptionTextBlockStyle}"
                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                            VerticalAlignment="Center"
@@ -268,7 +268,7 @@
                                                 <DockPanel>
                                                         <Path Data="{StaticResource Icon.Filter}"/>
                                                         <DockPanel Tag="NavLabel" Style="{StaticResource NavItem.Label}">
-                                                                <TextBlock Text="IP Filtering" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                                <TextBlock Text="IP filtering" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                                         </DockPanel>
                                                 </DockPanel>
                                         </RadioButton>
@@ -328,7 +328,7 @@
                                                                         ToolTip="Open recommendations apply to a setting on this page.">
                                                                         <TextBlock x:Name="NavMalwareScanRecBadgeText" Text="0"/>
                                                                 </Border>
-                                                                <TextBlock Text="Malware Scan" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                                <TextBlock Text="Malware scan" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                                         </DockPanel>
                                                 </DockPanel>
                                         </RadioButton>
@@ -336,7 +336,7 @@
                                                 <DockPanel>
                                                         <Path Data="{StaticResource Icon.Rules}"/>
                                                         <DockPanel Tag="NavLabel" Style="{StaticResource NavItem.Label}">
-                                                                <TextBlock Text="Message Rules" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                                <TextBlock Text="Message rules" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                                         </DockPanel>
                                                 </DockPanel>
                                         </RadioButton>
@@ -369,7 +369,7 @@
                                                                          ToolTip="A stored secret on this page could not be decrypted."/>
                                                                 <!-- Setup-incomplete marker, shown until a tenant and client id are set. -->
                                                                 <Border x:Name="NavGraphApiSetupBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Critical}" Margin="8,0,0,0" Visibility="Collapsed"
-                                                                        ToolTip="Graph API is not configured yet — mail cannot be delivered until a tenant and client id are set.">
+                                                                        ToolTip="Graph API is not set up yet. Mail cannot be delivered until the tenant ID and client ID are set.">
                                                                         <TextBlock Text="Required"/>
                                                                 </Border>
                                                                 <Border x:Name="NavGraphApiRecBadge" DockPanel.Dock="Right" Style="{StaticResource Badge.Info}" Margin="8,0,0,0" Visibility="Collapsed"
@@ -392,7 +392,7 @@
                                                 <DockPanel>
                                                         <Path Data="{StaticResource Icon.Queue}"/>
                                                         <DockPanel Tag="NavLabel" Style="{StaticResource NavItem.Label}">
-                                                                <TextBlock Text="Mail Queue" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                                <TextBlock Text="Mail queue" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                                         </DockPanel>
                                                 </DockPanel>
                                         </RadioButton>
@@ -448,7 +448,7 @@
                                                                         ToolTip="Open recommendations apply to a setting on this page.">
                                                                         <TextBlock x:Name="NavBackupRecBadgeText" Text="0"/>
                                                                 </Border>
-                                                                <TextBlock Text="Backup &amp; Restore" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                                <TextBlock Text="Backup &amp; restore" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                                         </DockPanel>
                                                 </DockPanel>
                                         </RadioButton>

@@ -88,9 +88,9 @@ public partial class MainWindow : Window
         var migration = ConfigMigrator.MigrateFile(configPath, protector: configProtector);
         if (migration.Incompatible)
             AppMessage.Show(
-                $"This configuration was written by a newer version of GraphMailer (schema v{migration.From}; this tool supports v{ConfigSchema.Current}).\n\n" +
-                "It is shown as-is, but settings added by the newer version are not editable here. Please update GraphMailer.",
-                "Newer configuration", MessageBoxButton.OK, MessageBoxImage.Warning);
+                "This configuration was saved by a newer version of GraphMailer. It is shown, but settings that " +
+                "the newer version added cannot be edited here.\n\nUpdate GraphMailer on this server to edit them.",
+                "Configuration is from a newer version", MessageBoxButton.OK, MessageBoxImage.Warning);
         else if (migration.Migrated)
             new MigrationInfoDialog(migration.From, migration.To, migration.BackupPath!).ShowDialog();
 
@@ -236,8 +236,8 @@ public partial class MainWindow : Window
         {
             ConfigToolLog.Error("MainWindow", ex, "Configuration file could not be read");
             AppMessage.Show(
-                $"The configuration file could not be read:\n{ex.Message}\n\nStarting with defaults.",
-                "Configuration Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                $"The default settings are shown instead.\n\n{ex.Message}",
+                "Configuration file could not be read", MessageBoxButton.OK, MessageBoxImage.Warning);
             return new ConfigDocument();
         }
 
@@ -247,11 +247,10 @@ public partial class MainWindow : Window
         {
             var fields = string.Join("\n", doc.DecryptionFailures.Select(f => $"  • {f}"));
             AppMessage.Show(
-                "The configuration was loaded, but the following encrypted value(s) could not be " +
-                $"decrypted with the current key and are shown blank:\n\n{fields}\n\n" +
-                "Re-enter them and save to re-encrypt with the current key. " +
-                "(This typically happens when the config was restored to a different machine.)",
-                "Configuration", MessageBoxButton.OK, MessageBoxImage.Warning);
+                $"These stored values could not be read and are shown empty:\n\n{fields}\n\n" +
+                "Enter them again and save. This usually happens after the configuration was " +
+                "restored on another server.",
+                "Some passwords or secrets could not be read", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         return doc;
@@ -385,9 +384,8 @@ public partial class MainWindow : Window
             // Keep the in-memory change so the UI stays consistent; the next Save persists it.
             ConfigToolLog.Error("MainWindow", ex, "Could not persist the dismissed recommendations");
             AppMessage.Show(
-                "The hidden-tip preference could not be written to the configuration file:\n\n" +
-                DescribeException(ex) + "\n\nIt is applied for now and will be stored with the next save.",
-                "Recommendations", MessageBoxButton.OK, MessageBoxImage.Warning);
+                DescribeException(ex) + "\n\nYour choice applies for now and is stored with the next save.",
+                "Choice could not be saved", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         RefreshRecommendations();
@@ -479,12 +477,12 @@ public partial class MainWindow : Window
             return state switch
             {
                 "RUNNING"          => ("Service running",   "GraphMailer",                  "SystemFillColorSuccessBrush", pid),
-                "STOPPED"          => ("Service stopped",   "Go to Status page to start",   "SystemFillColorCriticalBrush", 0u),
+                "STOPPED"          => ("Service stopped",   "Start it on the Status page",   "SystemFillColorCriticalBrush", 0u),
                 "START_PENDING"    => ("Service starting…", "",                             "SystemFillColorCautionBrush", 0u),
                 "STOP_PENDING"     => ("Service stopping…", "",                             "SystemFillColorCautionBrush", 0u),
-                "Not Installed"    => ("Not installed",     "Go to Status page to install", "SystemFillColorNeutralBrush", 0u),
-                "Pending Deletion" => ("Pending deletion",  "Removed after next reboot",    "SystemFillColorNeutralBrush", 0u),
-                _                  => ("Unknown",           "sc.exe queryex failed",        "SystemFillColorNeutralBrush", 0u),
+                "Not Installed"    => ("Not installed",     "Install it on the Status page", "SystemFillColorNeutralBrush", 0u),
+                "Pending Deletion" => ("Pending deletion",  "Removed after the next restart",    "SystemFillColorNeutralBrush", 0u),
+                _                  => ("Unknown",           "The service state could not be read",        "SystemFillColorNeutralBrush", 0u),
             };
         }
         catch (Exception ex)
@@ -602,19 +600,19 @@ public partial class MainWindow : Window
         => NavigateTo(NavAbout, "About", "reference/about.html", () => _aboutPage ??= new AboutPage());
 
     private void NavIpFiltering_Click(object s, RoutedEventArgs e)
-        => NavigateTo(NavIpFiltering, "IP Filtering", "configuration/ip-filtering.html", () => _ipFilteringPage!);
+        => NavigateTo(NavIpFiltering, "IP filtering", "configuration/ip-filtering.html", () => _ipFilteringPage!);
 
     private void NavMalwareScan_Click(object s, RoutedEventArgs e)
-        => NavigateTo(NavMalwareScan, "Malware Scan", "configuration/malware-scan.html", () => _malwareScanPage!);
+        => NavigateTo(NavMalwareScan, "Malware scan", "configuration/malware-scan.html", () => _malwareScanPage!);
 
     private void NavMessageRules_Click(object s, RoutedEventArgs e)
-        => NavigateTo(NavMessageRules, "Message Rules", "configuration/message-rules.html", () => _messageRulesPage!);
+        => NavigateTo(NavMessageRules, "Message rules", "configuration/message-rules.html", () => _messageRulesPage!);
 
     private void NavGraphApi_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavGraphApi, "Graph API", "configuration/graph-api.html", () => _graphApiPage!);
 
     private void NavQueue_Click(object s, RoutedEventArgs e)
-        => NavigateTo(NavQueue, "Mail Queue", "configuration/mail-queue.html", () => _queuePage!);
+        => NavigateTo(NavQueue, "Mail queue", "configuration/mail-queue.html", () => _queuePage!);
 
     private void NavMonitoring_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavMonitoring, "Monitoring", "configuration/monitoring.html", () => _monitoringPage!);
@@ -623,7 +621,7 @@ public partial class MainWindow : Window
         => NavigateTo(NavNotifications, "Notifications", "configuration/notifications.html", () => _notificationsPage!);
 
     private void NavBackup_Click(object s, RoutedEventArgs e)
-        => NavigateTo(NavBackup, "Backup & Restore", "configuration/backup-restore.html", () => _backupPage!);
+        => NavigateTo(NavBackup, "Backup & restore", "configuration/backup-restore.html", () => _backupPage!);
 
     private void NavMetrics_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavMetrics, "Metrics", "monitoring/metrics.html", () => _metricsPage ??= new MetricsPage());
@@ -676,9 +674,9 @@ public partial class MainWindow : Window
             if (target is null)
             {
                 AppMessage.Show(
-                    "The help files were not found next to the application. The HTML help ships with " +
-                    "the installed version of GraphMailer (Start menu → \"GraphMailer Help\").",
-                    "Help unavailable", MessageBoxButton.OK, MessageBoxImage.Information);
+                    "The help is installed together with GraphMailer. It is also in the Start menu " +
+                    "under GraphMailer Help.",
+                    "Help not found", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
@@ -687,8 +685,8 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             ConfigToolLog.Error("MainWindow", ex, "Could not open the help");
-            AppMessage.Show($"Could not open the help:\n{ex.Message}",
-                "Help", MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppMessage.Show(ex.Message,
+                "Help could not be opened", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -697,16 +695,16 @@ public partial class MainWindow : Window
         if (NumericField.SubtreeHasErrors(this))
         {
             AppMessage.Show(
-                "One or more fields contain invalid values (highlighted in red).\nPlease correct them before saving.",
-                "Cannot Save", MessageBoxButton.OK, MessageBoxImage.Warning);
+                "Some fields have invalid values. They are marked in red.\nCorrect them, then save again.",
+                "Not saved", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (_backupPage.HasValidationErrors)
         {
             AppMessage.Show(
-                "The Backup & Restore page has invalid settings (shown in red on that page).\nFix them before saving.",
-                "Cannot Save", MessageBoxButton.OK, MessageBoxImage.Warning);
+                "The Backup & restore page has invalid settings. They are marked in red there.\nCorrect them, then save again.",
+                "Not saved", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -715,16 +713,16 @@ public partial class MainWindow : Window
         if (_malwareScanPage.HasValidationErrors)
         {
             AppMessage.Show(
-                "The Malware Scan page has a limit outside its allowed range (shown in red on that page).\nFix it before saving.",
-                "Cannot Save", MessageBoxButton.OK, MessageBoxImage.Warning);
+                "The Malware scan page has a value outside its allowed range. It is marked in red there.\nCorrect it, then save again.",
+                "Not saved", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (_messageRulesPage.HasValidationErrors)
         {
             AppMessage.Show(
-                "The Message Rules page has a limit outside its allowed range (shown in red on that page).\nFix it before saving.",
-                "Cannot Save", MessageBoxButton.OK, MessageBoxImage.Warning);
+                "The Message rules page has a value outside its allowed range. It is marked in red there.\nCorrect it, then save again.",
+                "Not saved", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -747,8 +745,8 @@ public partial class MainWindow : Window
         if (Helpers.SenderAddressRule.Validate(_currentDoc) is { } senderIssue)
         {
             AppMessage.Show(
-                senderIssue + "\n\nSet the sender email address on the Notifications page (or disable the dependent features).",
-                "Cannot Save", MessageBoxButton.OK, MessageBoxImage.Warning);
+                senderIssue + "\n\nSet the sender address on the Notifications page, or switch these features off.",
+                "Not saved", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -761,9 +759,9 @@ public partial class MainWindow : Window
             ConfigToolLog.Error("MainWindow", ex, "Failed to save configuration");
             var logPath = TryWriteErrorLog("save-error", ex.ToString());
             AppMessage.Show(
-                "Failed to save configuration:\n\n" + DescribeException(ex) +
-                (logPath is not null ? $"\n\nFull details (with stack trace) written to:\n{logPath}" : ""),
-                "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                DescribeException(ex) +
+                (logPath is not null ? $"\n\nThe details are in:\n{logPath}" : ""),
+                "Configuration could not be saved", MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
 
@@ -795,8 +793,8 @@ public partial class MainWindow : Window
     private void Discard_Click(object sender, RoutedEventArgs e)
     {
         if (!_isDirty) return;
-        if (AppMessage.Show("Discard all unsaved changes?", "Discard",
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (AppMessage.Show("Every change since the last save is lost.", "Discard the changes?",
+                MessageBoxButton.YesNo, MessageBoxImage.Question, labels: new MessageLabels("Discard", "Cancel")) != MessageBoxResult.Yes)
             return;
 
         ReloadPagesFromDisk();
@@ -845,18 +843,18 @@ public partial class MainWindow : Window
         ["Listeners"] = "The SMTP ports devices and applications connect to, and the limits of a session.",
         ["Certificate"] = "The TLS certificate the listeners use to encrypt mail traffic.",
         ["SMTP users"] = "Accounts that devices and applications sign in with to send mail over SMTP.",
-        ["Sender lists"] = "Which MAIL FROM addresses may send, and which are always rejected.",
+        ["Sender lists"] = "Which sender addresses may send, and which are always rejected.",
         ["Recipient lists"] = "Which recipients mail may go to, and which are always rejected.",
         ["Sender validation"] = "Check senders against the Microsoft 365 tenant while the SMTP session is still open.",
         ["Sender routing"] = "Send as distribution groups, public folders and mail users, which have no mailbox of their own.",
-        ["IP Filtering"] = "Allow or block client addresses before an SMTP session starts.",
-        ["Malware Scan"] = "Scan attachments with Microsoft Defender before a message is delivered.",
-        ["Message Rules"] = "Change, redirect or reject messages that match conditions.",
+        ["IP filtering"] = "Allow or block client addresses before an SMTP session starts.",
+        ["Malware scan"] = "Scan mail with the antivirus product of this server before it is accepted.",
+        ["Message rules"] = "Change, redirect or reject messages that match conditions.",
         ["Graph API"] = "The Entra app registration GraphMailer uses to deliver mail through Microsoft 365.",
-        ["Mail Queue"] = "Where messages wait for delivery and how often delivery is retried.",
+        ["Mail queue"] = "Where messages wait for delivery and how often delivery is retried.",
         ["Monitoring"] = "Logging, health checks, update check and telemetry.",
         ["Notifications"] = "Who is told about failures, and the delivery reports senders receive.",
-        ["Backup & Restore"] = "Scheduled backups of the configuration and restoring an earlier one.",
+        ["Backup & restore"] = "Scheduled backups of the configuration and restoring an earlier one.",
         ["Metrics"] = "Mail volume, delivery times and errors over time.",
         ["Messages"] = "Every message received, with the full path from SMTP to Microsoft 365.",
         ["Logs"] = "The service log, filterable by level and text.",
@@ -1213,10 +1211,11 @@ public partial class MainWindow : Window
         if (_isDirty)
         {
             var result = AppMessage.Show(
-                "There are unsaved changes. Save before closing?",
-                "Unsaved Changes",
+                "Changes you do not save are lost.",
+                "Save the changes before closing?",
                 MessageBoxButton.YesNoCancel,
-                MessageBoxImage.Warning);
+                MessageBoxImage.Warning,
+                labels: new MessageLabels("Save", "Don't save"));
 
             if (result == MessageBoxResult.Yes)
             {

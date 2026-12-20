@@ -190,7 +190,7 @@
                                 <StackPanel Orientation="Horizontal">
                                     <c:AppBarButton x:Name="CreateSmtpCertBtn" Icon="{StaticResource Icon.Add}" Label="Create self-signed"
                                                     Click="CreateSmtpCert_Click"
-                                                    ToolTip="Creates a self-signed certificate (CN=GraphMailer SMTP, RSA 2048, 2 years) in the computer store."/>
+                                                    ToolTip="Creates a self-signed certificate in the computer store. It is valid for 2 years."/>
                                     <c:AppBarButton Icon="{StaticResource Icon.Sync}" Label="Refresh" Click="RefreshTlsCerts_Click"/>
                                 </StackPanel>
                             </Border>
@@ -220,7 +220,7 @@
                     <TextBlock Text="Without a certificate" Style="{StaticResource Text.SectionHeader}"/>
                     <c:SettingsCard Icon="{StaticResource Icon.Lock}"
                                     Header="Keep encrypted listeners closed"
-                                    Description="On: listeners with TLS stay closed until a certificate is available. Off: they start without encryption and log an error. Needs a service restart.">
+                                    Description="On: listeners with TLS stay closed until a certificate is available. Off: they start unencrypted. Needs a service restart.">
                         <CheckBox x:Name="TlsFailClosed" Style="{StaticResource ToggleSwitch}"
                                   Checked="TlsFailClosed_Changed" Unchecked="TlsFailClosed_Changed"/>
                     </c:SettingsCard>

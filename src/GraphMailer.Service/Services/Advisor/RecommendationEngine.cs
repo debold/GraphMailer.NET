@@ -97,15 +97,15 @@ internal static class RecommendationEngine
             RecommendationCategory.Security,
             RecommendationTarget.ServersAndTls,
             "configuration/listeners.html",
-            "Enable TLS on the listeners that accept authentication",
+            "Turn on TLS on the listeners that accept a sign-in",
             i => i.PlaintextAuthListeners.Count > 0,
-            i => $"These listeners accept SMTP authentication but run in plain mode: {string.Join(", ", i.PlaintextAuthListeners)}. "
+            i => $"These listeners accept a sign-in but are not encrypted: {string.Join(", ", i.PlaintextAuthListeners)}. "
                + "Switching a listener to STARTTLS keeps its port and still serves clients that do not "
                + "upgrade, so this is usually a change of one setting rather than a new port.",
             "SMTP passwords travel the network in the clear and can be read by anyone able to observe "
-            + "the traffic — with AUTH PLAIN or LOGIN they are barely encoded, not encrypted. A captured "
+            + "the traffic. With AUTH PLAIN or LOGIN they are only encoded, not encrypted. A captured "
             + "relay password lets an attacker send mail as your organisation.",
-            "Every listener that accepts authentication protects it with TLS.",
+            "Every listener that accepts a sign-in protects it with TLS.",
             // A listener that never sees a password has nothing to protect; without listeners at all
             // the install has a different problem.
             Relevant: i => i.EnabledListenerCount > 0),
@@ -115,15 +115,15 @@ internal static class RecommendationEngine
             RecommendationCategory.Security,
             RecommendationTarget.GraphApi,
             "configuration/graph-api.html",
-            "Authenticate to Graph with a certificate instead of a client secret",
+            "Sign in to Graph with a certificate instead of a client secret",
             i => i.GraphUsesClientSecret && !i.GraphUsesCertificate,
-            "The Entra app currently authenticates with a client secret. A client certificate is bound "
-            + "to this machine's certificate store, can be rotated with both certs registered in Entra, "
+            "GraphMailer currently signs in with a client secret. A certificate is bound "
+            + "to the certificate store of this server, can be replaced while both certificates are registered in Entra, "
             + "and never travels in the configuration file.",
             "A client secret expires on a date Entra picked, and when it lapses every message stops "
             + "going out until someone notices and issues a new one. It is also a reusable password "
-            + "sitting in the config — anyone who obtains it can send mail as your tenant from anywhere.",
-            "Graph authentication uses a client certificate.",
+            + "in the configuration: anyone who obtains it can send mail as your tenant from anywhere.",
+            "GraphMailer signs in to Graph with a certificate.",
             // Before Graph is set up there is no auth method at all to have an opinion about.
             relevant: i => i.GraphConfigured),
 
@@ -139,7 +139,7 @@ internal static class RecommendationEngine
                + "informational events (IP blocked, service start/stop, backup result) that report something "
                + "already over.",
             "Every one of these fails quietly. An expiring Graph client certificate is the worst case: when it "
-            + "lapses, delivery stops completely and GraphMailer can no longer send email — not even to tell "
+            + "lapses, delivery stops completely and GraphMailer can no longer send email, not even to tell "
             + "you why. A full disk, a dead listener port or a Graph outage are equally invisible until "
             + "somebody reports that mail is missing.",
             "The early-warning alerts are all switched on.",
@@ -156,13 +156,13 @@ internal static class RecommendationEngine
             "Switch malware scanning to Enforce",
             i => i.MalwareScanMode.Equals("Audit", StringComparison.OrdinalIgnoreCase),
             "Audit mode is the rollout setting: every message is scanned and recorded, but nothing is "
-            + "blocked. Review the detections under Messages → Blocked, allow anything that turned out to "
+            + "blocked. Review the detections on the Malware scan page, allow anything that turned out to "
             + "be a false positive, then switch the mode to Enforce.",
             "While the mode stays Audit, a message that the scanner flags is delivered anyway. The "
-            + "detection is written to the log and to mail\\blocked\\, so it looks like the filter is "
-            + "working — but nothing is actually stopped, and an installation left this way stays "
+            + "detection is logged and recorded, so it looks like the filter is "
+            + "working. But nothing is stopped, and an installation left this way stays "
             + "unprotected indefinitely.",
-            "Malware scanning is enforcing — flagged messages are rejected during the SMTP session.",
+            "Malware scanning is in Enforce mode: flagged messages are rejected during the SMTP session.",
             // Off is a deliberate choice, not something to nag about; only nudge the half-way state,
             // and only where a provider could actually scan.
             relevant: i => i.MalwareScanProviderPresent
@@ -213,12 +213,12 @@ internal static class RecommendationEngine
             "Install an AMSI-capable antivirus product",
             i => !i.MalwareScanProviderPresent,
             "GraphMailer scans through the Windows Antimalware Scan Interface, which hands the content to "
-            + "whichever antivirus product registered a provider on this machine — Microsoft Defender does "
+            + "whichever antivirus product registered a provider on this server. Microsoft Defender does "
             + "so automatically. No provider means no engine to scan with.",
             "Malware scanning is configured but inactive: nothing is inspected, and every message passes "
             + "as if it had been checked. The scanner cannot tell you this by itself, because a scan "
             + "without a provider returns the same answer as a scan that found nothing.",
-            "An AMSI provider is registered — malware scanning has an engine to work with.",
+            "An AMSI provider is registered. Malware scanning has an engine to work with.",
             // Pointless advice when the operator has deliberately switched scanning off.
             relevant: i => !i.MalwareScanMode.Equals("Off", StringComparison.OrdinalIgnoreCase)),
 
@@ -230,13 +230,13 @@ internal static class RecommendationEngine
             "Require STARTTLS on the listeners that offer it",
             i => i.OptionalStartTlsListeners.Count > 0,
             i => $"These listeners offer STARTTLS but also take mail without it: {string.Join(", ", i.OptionalStartTlsListeners)}. "
-               + "Set their encryption to \"STARTTLS (required)\" once every device sending there is known to use TLS — "
-               + "the session list under Statistics shows for each client whether it does.",
+               + "Set their encryption to STARTTLS (required) once every device that sends there uses TLS. "
+               + "The Metrics page shows under Reception for each client whether it does.",
             "With optional STARTTLS the encryption depends on the client asking for it. A device that is "
             + "configured without TLS, or an attacker who removes the STARTTLS offer on the way, gets a "
             + "plain-text session: the message and, where a sign-in is used without being required, the "
             + "password are readable on the network.",
-            "Every STARTTLS listener refuses mail on a connection that was not encrypted.",
+            "Every STARTTLS listener rejects mail on a connection that is not encrypted.",
             Relevant: i => i.EnabledListenerCount > 0),
 
         Entry(RecommendationIds.SenderValidation,
@@ -246,13 +246,13 @@ internal static class RecommendationEngine
             "configuration/sender-validation.html",
             "Turn on sender validation",
             i => !i.SenderValidationEnabled,
-            "Sender validation checks MAIL FROM against the tenant's users and aliases while the SMTP "
-            + "session is still open, so a bad address is refused with an SMTP error the sending "
+            "Sender validation checks the sender address against the tenant's users and aliases while the SMTP "
+            + "session is still open, so a wrong address is rejected with an SMTP error the sending "
             + "application can see and log.",
             "Without it a message from an address that does not exist in the tenant is accepted, queued, "
-            + "and only fails at the Graph API — long after the sending application was told the mail was "
+            + "and only fails at the Graph API, long after the sending application was told the mail was "
             + "taken. A typo in a scheduled job's sender address then loses mail silently for days.",
-            "Sender validation is on — unknown senders are rejected during the SMTP session.",
+            "Sender validation is on: unknown senders are rejected during the SMTP session.",
             // Resolving the tenant's senders needs Graph (User.Read.All).
             relevant: i => i.GraphConfigured),
 
@@ -264,10 +264,10 @@ internal static class RecommendationEngine
             "Enable automatic configuration backups",
             i => !i.BackupEnabled,
             "Scheduled backups write a password-protected archive of the whole configuration on a fixed "
-            + "rhythm, to a directory you choose and optionally by email.",
+            + "schedule, to a folder you choose and optionally by email.",
             "The configuration holds the Entra registration, every listener, all filter rules and the "
             + "SMTP users with their passwords. Without a backup, a failed disk or a bad edit means "
-            + "reconstructing all of it by hand — including credentials nobody wrote down.",
+            + "rebuilding all of it by hand, including credentials nobody wrote down.",
             "Scheduled configuration backups are on."),
 
         Entry(RecommendationIds.Ndr,
@@ -277,12 +277,12 @@ internal static class RecommendationEngine
             "configuration/notifications.html",
             "Send non-delivery reports",
             i => !i.NdrEnabled,
-            "With NDRs enabled the sender — and optionally the admin — receives a bounce naming the "
-            + "reason when a message is given up on, the same way a normal mail server reports it.",
-            "A message that cannot be delivered is currently moved to mail\\failed\\ without a word. The "
+            "With non-delivery reports on, the sender and optionally the admin receive a report naming the "
+            + "reason when a message is given up, the way a mail server does.",
+            "A message that cannot be delivered is currently moved to the failed folder without a word. The "
             + "sending application believes the mail went out, so an invoice or an alert that never "
             + "arrived is only discovered when somebody asks about it.",
-            "Non-delivery reports are on — senders learn when a message could not be delivered."),
+            "Non-delivery reports are on: senders learn when a message could not be delivered."),
 
         Entry(RecommendationIds.AdminNotifications,
             RecommendationSeverity.Medium,
@@ -291,7 +291,7 @@ internal static class RecommendationEngine
             "configuration/notifications.html",
             "Add a recipient for admin notifications",
             i => !i.HasAdminNotificationRecipients,
-            "One mailbox is enough — a distribution list works. GraphMailer then emails the alerts it "
+            "One mailbox is enough, and a distribution list works too. GraphMailer then emails the alerts it "
             + "already produces, using the sender address configured on the same page.",
             "Alerts about an expiring TLS certificate, a listener that stopped accepting connections, "
             + "low disk space or a Graph API outage currently reach the log file only. Nobody reads a "
@@ -306,8 +306,8 @@ internal static class RecommendationEngine
             "Turn on the update check",
             i => !i.UpdateCheckEnabled,
             "Once a week the service asks github.com whether a newer GraphMailer version exists and "
-            + "shows the result on the Status page — nothing else is transmitted.",
-            "Security fixes and new releases go unnoticed on this machine. A relay that reaches the "
+            + "shows the result on the About page. Nothing else is transmitted.",
+            "Security fixes and new releases go unnoticed on this server. A relay that reaches the "
             + "internet and accepts SMTP from your network is worth keeping patched, and nothing else "
             + "will tell you a fix has shipped.",
             "The weekly update check is on."),
@@ -322,8 +322,8 @@ internal static class RecommendationEngine
             i => !string.Equals(i.LogLevel, RecommendationInput.RecommendedLogLevel, StringComparison.OrdinalIgnoreCase),
             i => DescribeLogLevel(i.LogLevel),
             "Information is the level the rest of the documentation and the troubleshooting steps assume. "
-            + "The level applies immediately — no service restart needed.",
-            "The log level is Information — business events without the per-request noise."),
+            + "The level applies right away, without a service restart.",
+            "The log level is Information: the events that matter, without an entry for every request."),
 
         Entry(RecommendationIds.Telemetry,
             RecommendationSeverity.Low,
@@ -332,12 +332,12 @@ internal static class RecommendationEngine
             "configuration/monitoring.html",
             "Consider sharing anonymous usage telemetry",
             i => !i.TelemetryEnabled,
-            "One daily heartbeat (random install id, version, OS/runtime, aggregated mail counters) and "
-            + "PII-free error reports. Email addresses, IP addresses, hostnames and message content are "
+            "One report a day (random installation ID, version, operating system and runtime, mail counts) and "
+            + "error reports without personal data. Email addresses, IP addresses, host names and message content are "
             + "never transmitted.",
-            "Nothing here affects your installation — it helps decide which platforms and failure modes "
+            "Nothing here affects your installation. It helps decide which platforms and errors "
             + "get attention in future releases, based on real deployments rather than guesswork.",
-            "Anonymous usage telemetry is on — thank you."),
+            "Anonymous usage telemetry is on. Thank you."),
     ];
 
     /// <summary>
@@ -395,9 +395,9 @@ internal static class RecommendationEngine
 
         return isVerbose
             ? $"The log level is currently {level}, which records every connection, filter decision and "
-              + "health probe. That is right while tracking down a problem, but it fills the log directory "
+              + "health probe. That is right while tracking down a problem, but it fills the log folder "
               + "quickly and buries the entries that matter."
-            : $"The log level is currently {level}, so delivered messages, authentications and policy "
+            : $"The log level is currently {level}, so delivered messages, sign-ins and policy "
               + "rejections are never written. When something needs investigating afterwards, that history "
               + "is missing.";
     }

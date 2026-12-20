@@ -25,7 +25,7 @@
                             Click="RunSetup_Click"/>
                 </c:SettingsCard>
                 <c:SettingsCard Icon="{StaticResource Icon.Lock}" Header="Limit the app to the sending mailboxes"
-                                Description="As granted in Entra ID, the app may send as every mailbox of the tenant. A script for Exchange Online limits it to the members of one group.">
+                                Description="As granted in Entra ID, the app may send as every mailbox. A script for Exchange Online limits it to the members of one group.">
                     <Button x:Name="MailboxScopeButton" Content="Create script…" Style="{StaticResource Button.Secondary}"
                             Click="MailboxScope_Click"/>
                 </c:SettingsCard>
@@ -109,7 +109,7 @@
                                      h:Placeholder.Text="00000000-0000-0000-0000-000000000000" TextChanged="AnyField_Changed"/>
                         </c:SettingsCard>
                         <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Mail permissions are assigned in Exchange Online"
-                                        Description="Switch on after limiting the app to the sending mailboxes and removing Mail.Send and Mail.ReadWrite in Entra ID. The permission check then no longer asks for them.">
+                                        Description="Switch on once the app is limited to the sending mailboxes. The check then stops asking for Mail.Send and Mail.ReadWrite.">
                             <CheckBox x:Name="MailAccessScoped" Style="{StaticResource ToggleSwitch.InHeader}"
                                       Checked="MailAccessScoped_Changed" Unchecked="MailAccessScoped_Changed"/>
                         </c:SettingsCard>
@@ -127,11 +127,11 @@
                                                  Placeholder="Secret value" PasswordChanged="ClientSecret_Changed"/>
                             </c:SettingsCard>
                             <TextBlock x:Name="SecretWarning" Style="{StaticResource Text.CardError.Nested}"
-                                       Text="This secret could not be decrypted with the current key and is shown blank. Enter it again and save."/>
+                                       Text="This stored secret could not be read and is shown empty. Enter it again and save."/>
                         </StackPanel>
                         <StackPanel x:Name="CertPanel" Visibility="Collapsed">
                             <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Certificate"
-                                            Description="From the computer store (LocalMachine\My). Upload the same certificate to the app registration.">
+                                            Description="From the computer store. Upload the same certificate to the app registration.">
                                 <Button Style="{StaticResource Button.Subtle}" ToolTip="Refresh the list" Click="RefreshManualCerts_Click">
                                     <Path Style="{StaticResource IconPath}" Data="{StaticResource Icon.Sync}"/>
                                 </Button>
@@ -155,7 +155,7 @@
                                 </ListBox>
                             </Border>
                             <TextBlock x:Name="SelectedThumbprintText" Style="{StaticResource Text.NestedCaption}"
-                                       ToolTip="SHA-1 thumbprint of the selected certificate, saved in graphmailer.json."/>
+                                       ToolTip="Thumbprint of the selected certificate."/>
                         </StackPanel>
                     </StackPanel>
                 </Expander>

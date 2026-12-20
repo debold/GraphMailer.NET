@@ -68,8 +68,8 @@ internal static class HtmlReportRenderer
         AppendHealth(sb, d);
         AppendStatistics(sb, d);
         AppendChart(sb, d);
-        AppendTopTable(sb, "Top Senders", "by sender address", d.TopSenders, Accent);
-        AppendTopTable(sb, "Top Sending Hosts", "by SMTP client (IP)", d.TopHosts, Dark);
+        AppendTopTable(sb, "Top senders", "by sender address", d.TopSenders, Accent);
+        AppendTopTable(sb, "Top sending hosts", "by SMTP client (IP)", d.TopHosts, Dark);
         AppendSystem(sb, d);
         AppendRecommendations(sb, d);
         AppendFooter(sb, d);
@@ -97,7 +97,7 @@ internal static class HtmlReportRenderer
             </td>
             <td align="right" valign="middle" style="font-family:{SansFont};font-size:12px;color:#9da7b3;line-height:18px;">
             <span style="color:#ffffff;font-size:13px;font-weight:600;">{Enc(d.Title)}</span><br>
-            <span class="mono" style="font-family:{MonoFont};color:#9da7b3;">{d.PeriodStart:yyyy-MM-dd} → {d.PeriodEnd:yyyy-MM-dd} UTC</span>
+            <span class="mono" style="font-family:{MonoFont};color:#9da7b3;">{d.PeriodStart:yyyy-MM-dd} to {d.PeriodEnd:yyyy-MM-dd} UTC</span>
             </td></tr></table></td></tr>
             """);
     }
@@ -119,15 +119,15 @@ internal static class HtmlReportRenderer
         {
             bg = DangerBg; border = DangerBorder; bar = DangerFg; fg = DangerFg; sub = DangerDark;
             var parts = new List<string>();
-            if (d.FailedQueueCount > 0) parts.Add($"{d.FailedQueueCount} message(s) in failed queue");
-            if (d.ErrorCount > 0) parts.Add($"{d.ErrorCount} error(s)");
-            if (d.WarningCount > 0) parts.Add($"{d.WarningCount} warning(s)");
-            title = "Attention — " + string.Join(", ", parts);
+            if (d.FailedQueueCount > 0) parts.Add($"{N(d.FailedQueueCount, "message", "messages")} in the failed folder");
+            if (d.ErrorCount > 0) parts.Add(N(d.ErrorCount, "error", "errors"));
+            if (d.WarningCount > 0) parts.Add(N(d.WarningCount, "warning", "warnings"));
+            title = "Attention: " + string.Join(", ", parts);
         }
         else if (d.WarningCount > 0)
         {
             bg = WarnBg; border = WarnBorder; bar = WarnFg; fg = WarnFg; sub = WarnFg;
-            title = $"Operational — {d.WarningCount} warning(s), 0 errors";
+            title = $"Operational: {N(d.WarningCount, "warning", "warnings")}, 0 errors";
         }
         else
         {
@@ -150,7 +150,7 @@ internal static class HtmlReportRenderer
 
     private static void AppendQueueKpis(StringBuilder sb, ReportData d)
     {
-        SectionTitle(sb, "Mail Queue &amp; Backlog", null, "16px 28px 0 28px");
+        SectionTitle(sb, "Mail queue and backlog", null, "16px 28px 0 28px");
         var rate = d.SuccessRatePercent.HasValue ? $"{d.SuccessRatePercent.Value:F1}% success" : "no data";
 
         sb.Append("""<tr><td style="padding:12px 28px 0 28px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>""");
@@ -183,12 +183,12 @@ internal static class HtmlReportRenderer
         if (d.MalwareBlocked == 0 && d.MalwareAuditOnly == 0)
             return;
 
-        SectionTitle(sb, "Malware Scan", null, "20px 28px 0 28px");
+        SectionTitle(sb, "Malware scan", null, "20px 28px 0 28px");
 
         // The audit figure is the interesting one: it is what enforcement would have stopped,
         // and it needs to read as "not protected yet" rather than as a success number.
         var auditNote = d.MalwareAuditOnly > 0
-            ? "delivered — audit mode does not block"
+            ? "delivered, Audit mode does not block"
             : "none";
         var auditFg = d.MalwareAuditOnly > 0 ? DangerFg : Muted;
 
@@ -218,7 +218,7 @@ internal static class HtmlReportRenderer
 
         sb.Append($"""
             <tr><td style="padding:20px 28px 8px 28px;font-family:{SansFont};">
-            <div style="font-size:11px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;color:{DangerFg};border-bottom:1px solid {DangerBorder};padding-bottom:6px;">Failed Queue — Action Required<span style="font-weight:400;text-transform:none;letter-spacing:0;color:{Faint};"> &nbsp;— {d.FailedQueueCount} message(s)</span></div>
+            <div style="font-size:11px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;color:{DangerFg};border-bottom:1px solid {DangerBorder};padding-bottom:6px;">Failed messages: action required<span style="font-weight:400;text-transform:none;letter-spacing:0;color:{Faint};"> &nbsp;— {d.FailedQueueCount} message(s)</span></div>
             </td></tr>
             <tr><td style="padding:0 28px;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid {DangerBorder};">
@@ -247,7 +247,7 @@ internal static class HtmlReportRenderer
 
     private static void AppendHealth(StringBuilder sb, ReportData d)
     {
-        SectionTitle(sb, "Health Checks", null, "24px 28px 8px 28px");
+        SectionTitle(sb, "Health checks", null, "24px 28px 8px 28px");
         sb.Append($"""
             <tr><td style="padding:0 28px;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid {Border};">
@@ -276,7 +276,7 @@ internal static class HtmlReportRenderer
 
     private static void AppendStatistics(StringBuilder sb, ReportData d)
     {
-        SectionTitle(sb, "Email Statistics", $"{DaysLabel(d)}, vs. previous period", "24px 28px 8px 28px");
+        SectionTitle(sb, "Email statistics", $"{DaysLabel(d)}, vs. previous period", "24px 28px 8px 28px");
         sb.Append("""<tr><td style="padding:8px 28px 0 28px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>""");
 
         StatCard(sb, "Delivered", FormatCount(d.Delivered), Delta(d.Delivered, d.PrevDelivered, lowerIsBetter: false), Text, "0 6px 12px 0");
@@ -312,7 +312,7 @@ internal static class HtmlReportRenderer
             </td></tr>
             <tr><td style="padding:14px 28px 0 28px;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid {Border};"><tr><td style="padding:8px;">
-            <img src="cid:{ChartContentId}" width="600" alt="Daily volume — sent vs failed per day" style="display:block;width:100%;max-width:600px;height:auto;border:0;outline:none;text-decoration:none;">
+            <img src="cid:{ChartContentId}" width="600" alt="Daily volume: sent and failed per day" style="display:block;width:100%;max-width:600px;height:auto;border:0;outline:none;text-decoration:none;">
             </td></tr></table></td></tr>
             """);
     }
@@ -348,7 +348,7 @@ internal static class HtmlReportRenderer
 
     private static void AppendSystem(StringBuilder sb, ReportData d)
     {
-        SectionTitle(sb, "System &amp; Performance", null, "24px 28px 8px 28px");
+        SectionTitle(sb, "System and performance", null, "24px 28px 8px 28px");
         var mem = d.MemAvgMb.HasValue ? $"{d.MemAvgMb.Value:F0} MB / {d.MemPeakMb.GetValueOrDefault():F0} MB" : "—";
         var cpu = d.CpuAvgPct.HasValue ? $"{d.CpuAvgPct.Value:F1}% / {d.CpuPeakPct.GetValueOrDefault():F1}%" : "—";
         var disk = d.DiskFreePct.HasValue ? $"{d.DiskFreePct.Value:F1}%" : "—";
@@ -394,12 +394,12 @@ internal static class HtmlReportRenderer
 
             foreach (var r in group)
                 sb.Append($"""
-                    <div style="padding-top:8px;"><span style="font-weight:600;color:{EmailTheme.InfoFg};">{Enc(r.Title)}</span><br>{Enc(r.Detail)}<br><span style="color:{Muted};"><em>Why it matters:</em> {Enc(r.Impact)}</span><br><span style="color:{Muted};">{Enc(r.Category.ToString())} · ConfigTool → {Enc(r.TargetPageName)}</span></div>
+                    <div style="padding-top:8px;"><span style="font-weight:600;color:{EmailTheme.InfoFg};">{Enc(r.Title)}</span><br>{Enc(r.Detail)}<br><span style="color:{Muted};"><em>Why it matters:</em> {Enc(r.Impact)}</span><br><span style="color:{Muted};">{Enc(r.Category.ToString())} · Configuration Tool, {Enc(r.TargetPageName)} page</span></div>
                     """);
         }
 
         sb.Append($"""
-            <div style="padding-top:12px;color:{Muted};">Open the ConfigTool → Recommendations page to act on these, or to hide individual ones permanently.</div>
+            <div style="padding-top:12px;color:{Muted};">Open the Recommendations page in the Configuration Tool to act on these or to hide individual ones.</div>
             </td></tr></table></td></tr>
             """);
     }
@@ -409,7 +409,7 @@ internal static class HtmlReportRenderer
         sb.Append($"""
             <tr><td bgcolor="{PageBg}" style="background-color:{PageBg};border-top:1px solid {Border};padding:16px 28px;font-family:{SansFont};font-size:11px;color:{Faint};line-height:16px;">
             Automatically generated by <span class="mono" style="font-family:{MonoFont};color:{Muted};">GraphMailer v{Enc(d.Version)}</span> on <span class="mono" style="font-family:{MonoFont};color:{Muted};">{Enc(d.Host)}</span>.<br>
-            Reporting schedule and recipients are managed in the ConfigTool → Notifications page. This is an unmonitored mailbox — do not reply.
+            The report schedule and recipients are set on the Notifications page of the Configuration Tool. Replies to this address are not read.
             </td></tr>
             """);
     }
@@ -478,19 +478,22 @@ internal static class HtmlReportRenderer
 
     // ── Formatting helpers ───────────────────────────────────────────────────
 
+    /// <summary>A counted noun: "1 warning", "3 warnings".</summary>
+    private static string N(long count, string one, string many) => $"{count} {(count == 1 ? one : many)}";
+
     private static string Preheader(ReportData d)
     {
         var rate = d.SuccessRatePercent.HasValue ? $"{d.SuccessRatePercent.Value:F1}% success" : "no delivery data";
         return d.FailedQueueCount > 0
-            ? $"{d.FailedQueueCount} message(s) in failed queue (action required) · {FormatCount(d.Delivered)} delivered · {rate}"
-            : $"{FormatCount(d.Delivered)} delivered · {rate} · {d.WarningCount} warning(s)";
+            ? $"{N(d.FailedQueueCount, "message", "messages")} in the failed folder (action needed) · {FormatCount(d.Delivered)} delivered · {rate}"
+            : $"{FormatCount(d.Delivered)} delivered · {rate} · {N(d.WarningCount, "warning", "warnings")}";
     }
 
     private static string BannerDetail(ReportData d)
     {
         var parts = new List<string>();
         if (d.FailedQueueCount > 0)
-            parts.Add($"{d.FailedQueueCount} message(s) exhausted all retries and need manual review (see below).");
+            parts.Add($"{N(d.FailedQueueCount, "message", "messages")} could not be delivered after all retries. See the list below.");
         foreach (var h in d.Health.Where(h => h.Status is HealthStatus.Error or HealthStatus.Warning))
             parts.Add(Enc($"{h.Component}: {h.Detail}"));
         return string.Join(" ", parts.Take(4));

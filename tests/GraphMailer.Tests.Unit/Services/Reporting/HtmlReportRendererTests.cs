@@ -15,7 +15,7 @@ public sealed class HtmlReportRendererTests
         GeneratedAt = new DateTimeOffset(2026, 6, 13, 6, 0, 0, TimeSpan.Zero),
         PeriodStart = new DateOnly(2026, 6, 6),
         PeriodEnd = new DateOnly(2026, 6, 13),
-        Title = "Weekly Operations Report",
+        Title = "Weekly operations report",
         PeriodLabel = "last 7 days",
         QueuedNow = 3,
         FailedQueueCount = failed?.Count ?? 0,
@@ -48,7 +48,7 @@ public sealed class HtmlReportRendererTests
 
         html.Should().StartWith("<!DOCTYPE html>");
         html.Should().Contain("</html>");
-        html.Should().Contain("Weekly Operations Report");
+        html.Should().Contain("Weekly operations report");
         html.Should().Contain("SMTP-RELAY-01");
         html.Should().Contain("4,812");                                  // delivered, thousands-formatted
         html.Should().Contain("Daily Volume");                          // daily chart section present
@@ -63,7 +63,7 @@ public sealed class HtmlReportRendererTests
     {
         var html = HtmlReportRenderer.Render(Sample()).Html;
 
-        html.Should().NotContain("Action Required");
+        html.Should().NotContain("action required");
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class HtmlReportRendererTests
 
         var html = HtmlReportRenderer.Render(Sample(failed)).Html;
 
-        html.Should().Contain("Action Required");
+        html.Should().Contain("action required");
         html.Should().Contain("MailboxNotEnabledForRESTAPI");
     }
 
@@ -121,7 +121,7 @@ public sealed class HtmlReportRendererTests
 
         var html = HtmlReportRenderer.Render(data).Html;
 
-        html.Should().Contain("ConfigTool → Backup &amp; Restore",
+        html.Should().Contain("Configuration Tool, Backup &amp; restore page",
             "the reader needs to know which screen to open, and the page name is HTML-encoded");
         html.Should().Contain("Recommendations page", "the closing line points at the new screen");
     }
@@ -134,7 +134,7 @@ public sealed class HtmlReportRendererTests
             Recommendations =
             [
                 Hint(RecommendationIds.TlsListener, RecommendationCategory.Security,
-                     "Enable TLS on the listeners that accept authentication", "…",
+                     "Turn on TLS on the listeners that accept a sign-in", "…",
                      severity: RecommendationSeverity.High),
                 Hint(RecommendationIds.ConfigBackup, RecommendationCategory.Reliability,
                      "Enable automatic configuration backups", "…",

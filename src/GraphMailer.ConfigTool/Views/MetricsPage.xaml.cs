@@ -114,7 +114,7 @@ public partial class MetricsPage : UserControl
         catch (Exception ex)
         {
             ConfigToolLog.ErrorOnChange("MetricsPage", ex, "Could not read metrics database");
-            NoDataText.Message = $"Could not read metrics database: {ex.Message}";
+            NoDataText.Message = $"The statistics could not be read: {ex.Message}";
             NoDataText.Severity = Severity.Critical;
             NoDataText.IsOpen = true;
         }
@@ -178,12 +178,12 @@ public partial class MetricsPage : UserControl
 
         var volume = QueryLong(conn, "SELECT COALESCE(SUM(size_bytes),0) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
         OvVolume.Value = volume > 0 ? FormatBytes(volume) : "—";
-        OvVolume.Caption = sent > 0 ? $"Ø {FormatBytes(volume / sent)} per mail" : "Ø per mail";
+        OvVolume.Caption = sent > 0 ? $"avg. {FormatBytes(volume / sent)} per message" : "avg. per message";
 
         var avgMs = QueryDouble(conn, "SELECT AVG(duration_ms) FROM email_events WHERE event_type='sent' AND duration_ms > 0 AND occurred_at >= $c", cutoff);
         var maxMs = QueryDouble(conn, "SELECT MAX(duration_ms) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
         OvAvgDelivery.Value = avgMs.HasValue ? FormatMs(avgMs.Value) : "—";
-        OvAvgDelivery.Caption = maxMs.HasValue ? $"max {FormatMs(maxMs.Value)}" : "max —";
+        OvAvgDelivery.Caption = maxMs.HasValue ? $"max {FormatMs(maxMs.Value)}" : "no data yet";
 
         OvSenders.Value = Num(QueryLong(conn, "SELECT COUNT(DISTINCT from_addr) FROM email_events WHERE event_type='sent' AND from_addr<>'' AND occurred_at >= $c", cutoff));
         var topSender = QueryString(conn, "SELECT from_addr FROM email_events WHERE event_type='sent' AND from_addr<>'' AND occurred_at >= $c GROUP BY from_addr ORDER BY COUNT(*) DESC LIMIT 1", cutoff);
@@ -198,7 +198,7 @@ public partial class MetricsPage : UserControl
         {
             { Any: false } => "none found",
             { Audited: 0 } => "blocked before queueing",
-            { Blocked: 0 } => $"all {malware.Audited} delivered (audit mode)",
+            { Blocked: 0 } => $"all {malware.Audited} delivered (Audit mode)",
             _ => $"{malware.Blocked} blocked, {malware.Audited} delivered",
         };
         // Red only when something got through — a blocked finding means the filter worked.
@@ -288,9 +288,9 @@ public partial class MetricsPage : UserControl
         RcAborted.Value = Num(aborted);
         RcAborted.Caption = sessions > 0 ? $"{aborted * 100.0 / sessions:F1} % of sessions" : "";
         RcTlsShare.Value = sessions > 0 ? $"{tls * 100.0 / sessions:F0} %" : "—";
-        RcTlsShare.Caption = sessions > 0 ? $"{Num(tls)} encrypted sessions" : "";
+        RcTlsShare.Caption = sessions > 0 ? $"{Num(tls)} sessions" : "";
         RcAuthShare.Value = sessions > 0 ? $"{auth * 100.0 / sessions:F0} %" : "—";
-        RcAuthShare.Caption = sessions > 0 ? $"{Num(auth)} authenticated" : "";
+        RcAuthShare.Caption = sessions > 0 ? $"{Num(auth)} sessions" : "";
 
         var rejectedTotal = QueryLong(conn, "SELECT COALESCE(SUM(count),0) FROM smtp_rejection_stats WHERE bucket_hour >= $c", cutoffBucket);
         RcRejected.Value = Num(rejectedTotal);
@@ -337,7 +337,7 @@ public partial class MetricsPage : UserControl
                 var abortedForIp = reader.GetInt64(2);
                 var abortedPct = total > 0 ? abortedForIp * 100.0 / total : 0;
                 hosts.Add(new HostRow(ip, Num(total), Num(abortedForIp), Num(mailsByIp.GetValueOrDefault(ip)),
-                    abortedPct >= 25 && total >= 20 ? $"{abortedPct:F0} % aborted — monitoring?" : ""));
+                    abortedPct >= 25 && total >= 20 ? $"{abortedPct:F0} % aborted, monitoring?" : ""));
             }
         }
         RcTopHostsGrid.ItemsSource = hosts;
@@ -396,10 +396,10 @@ public partial class MetricsPage : UserControl
         {
             { Any: false } => "No malware found in this period.",
             { Audited: > 0, Blocked: 0 } =>
-                "Scanning is in audit mode — these messages were flagged and delivered anyway. "
-                + "Review them on the Malware Scan page and switch the mode to Enforce to start blocking.",
+                "Scanning is in Audit mode: these messages were flagged and delivered anyway. "
+                + "Review them on the Malware scan page, then switch the mode to Enforce.",
             { Audited: > 0 } =>
-                "Some findings were delivered because they were recorded while scanning was in audit mode.",
+                "Some findings were delivered because they were recorded while scanning was in Audit mode.",
             _ => "Flagged messages were rejected during the SMTP session; nothing was queued or stored.",
         };
 
@@ -415,9 +415,9 @@ public partial class MetricsPage : UserControl
             ? "No rule matched a message in this period."
             : auditHits > 0
                 // The whole point of audit mode: say plainly that these did nothing yet.
-                ? $"{Num(auditHits)} hit(s) came from rules in audit mode — those messages were "
-                  + "relayed unchanged. Switch a rule to Enforce on the Message Rules page to apply it."
-                : "\"No effect\" counts a rule that matched but whose actions could not run — for "
+                ? $"{Plural.Of(auditHits, "hit", "hits")} came from rules in Audit mode. Those messages were "
+                  + "relayed unchanged. Switch a rule to Enforce on the Message rules page to apply it."
+                : "No effect counts a rule that matched but whose actions could not run, for "
                   + "example a body change on a signed message.";
 
         // Recipients / attachments hint line
@@ -431,7 +431,7 @@ public partial class MetricsPage : UserControl
             cmd.Parameters.AddWithValue("$c", cutoff);
             using var reader = cmd.ExecuteReader();
             RcRecipientsHint.Text = reader.Read() && !reader.IsDBNull(0)
-                ? $"Recipients per mail: Ø {reader.GetDouble(0):F1} To · {reader.GetDouble(1):F1} CC · {reader.GetDouble(2):F1} BCC   ·   Mails with attachments: {reader.GetDouble(3) * 100:F0} %"
+                ? $"Recipients per message: avg. {reader.GetDouble(0):F1} To · {reader.GetDouble(1):F1} Cc · {reader.GetDouble(2):F1} Bcc   ·   Messages with attachments: {reader.GetDouble(3) * 100:F0} %"
                 : "";
         }
     }
@@ -453,23 +453,23 @@ public partial class MetricsPage : UserControl
     private static string ReasonLabel(string reason) => reason switch
     {
         "malware_detected" => "Malware detected",
-        "rule_rejected" => "Refused by a message rule",
-        "ip_blacklist" => "IP blacklist match",
-        "ip_not_whitelisted" => "IP not whitelisted",
-        "ip_blocked" => "IP blocked (repeated failures)",
+        "rule_rejected" => "Rejected by a message rule",
+        "ip_blacklist" => "IP address blocked",
+        "ip_not_whitelisted" => "IP address not allowed",
+        "ip_blocked" => "IP address blocked after repeated failures",
         "connection_limit" => "Too many connections",
         "connection_limit_per_ip" => "Too many connections from one address",
         "tls_required" => "STARTTLS required",
-        "auth_required" => "Authentication required",
-        "auth_failed" => "Authentication failed",
-        "prior_auth_failed" => "Prior auth attempt failed",
+        "auth_required" => "Sign-in required",
+        "auth_failed" => "Sign-in failed",
+        "prior_auth_failed" => "Earlier sign-in failed",
         "from_restriction" => "Sender not allowed for user",
         "blocked_sender" => "Blocked sender",
         "unknown_sender" => "Sender unknown in tenant",
         "sender_validation_unavailable" => "Sender validation unavailable",
         "blocked_recipient" => "Blocked recipient",
         "size_exceeded" => "Message size exceeded",
-        "queue_error" => "Local queue error",
+        "queue_error" => "Message could not be queued",
         _ => reason,
     };
 
@@ -483,7 +483,7 @@ public partial class MetricsPage : UserControl
         var avgMs = QueryDouble(conn, "SELECT AVG(duration_ms) FROM email_events WHERE event_type='sent' AND duration_ms > 0 AND occurred_at >= $c", cutoff);
         var maxMs = QueryDouble(conn, "SELECT MAX(duration_ms) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
         DlAvgTime.Value = avgMs.HasValue ? FormatMs(avgMs.Value) : "—";
-        DlAvgTime.Caption = maxMs.HasValue ? $"max {FormatMs(maxMs.Value)}" : "max —";
+        DlAvgTime.Caption = maxMs.HasValue ? $"max {FormatMs(maxMs.Value)}" : "no data yet";
 
         var firstTry = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND retry_count=0 AND occurred_at >= $c", cutoff);
         DlFirstTry.Value = sent > 0 ? $"{firstTry * 100.0 / sent:F1} %" : "—";
@@ -597,8 +597,8 @@ public partial class MetricsPage : UserControl
         var failMax = Math.Max(Math.Max(permanent, expired), 1);
         E2Failures.ItemsSource = new List<HBarRow>
         {
-            HBar("Rejected by Graph", permanent, failMax, FailedColor),
-            HBar("Expired / other", expired, failMax, FailedColor),
+            HBar("Rejected by Microsoft 365", permanent, failMax, FailedColor),
+            HBar("Retry period ended or other", expired, failMax, FailedColor),
         };
     }
 
@@ -621,7 +621,7 @@ public partial class MetricsPage : UserControl
         {
             var info = new FileInfo(DbPath);
             SrvDbSize.Value = info.Exists ? FormatBytes(info.Length) : "—";
-            SrvDbSize.Caption = "on-disk size";
+            SrvDbSize.Caption = "size on disk";
         }
         catch
         {

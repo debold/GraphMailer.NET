@@ -67,7 +67,7 @@ public partial class IpEntryDialog : ContentDialogWindow
     private static string? ValidateIp(string value)
     {
         if (string.IsNullOrWhiteSpace(value))
-            return "IP address or CIDR must not be empty.";
+            return "Enter an IP address or a range.";
 
         var s = value.Trim();
 
@@ -78,16 +78,16 @@ public partial class IpEntryDialog : ContentDialogWindow
             if (!IsStrictIp(parts[0], out var ip))
                 return $"'{parts[0]}' is not a valid IP address.";
             if (!int.TryParse(parts[1], out var prefix))
-                return "CIDR prefix must be a number.";
+                return "The prefix after the slash must be a number.";
             int maxPrefix = ip!.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 ? 128 : 32;
             if (prefix < 0 || prefix > maxPrefix)
-                return $"CIDR prefix must be between 0 and {maxPrefix}.";
+                return $"The prefix after the slash must be between 0 and {maxPrefix}.";
             return null;
         }
 
         // Plain IP address
         if (!IsStrictIp(s, out _))
-            return $"'{s}' is not a valid IP address or CIDR block.\nExamples: 192.168.1.1 · 10.0.0.0/8 · 2001:db8::1";
+            return $"'{s}' is not a valid IP address or range.\nExamples: 192.168.1.1 · 10.0.0.0/8 · 2001:db8::1";
 
         return null;
     }

@@ -42,7 +42,7 @@ internal static class MessageRuleValidation
     internal static string? ValidateAddress(string? address)
         => EmailValidation.IsValidRecipient(address)
             ? null
-            : "Enter a valid mail address, for example user@example.com.";
+            : "Enter a valid email address, for example user@contoso.com.";
 
     /// <summary>
     /// Validates an address <i>pattern</i>: an exact address, an <c>@domain</c> entry, or a
@@ -57,16 +57,16 @@ internal static class MessageRuleValidation
         var text = pattern?.Trim() ?? string.Empty;
 
         if (text.Length == 0)
-            return "Enter an address, a domain such as @example.com, or a pattern such as *@example.com.";
+            return "Enter an address, a domain such as @contoso.com, or a pattern such as *@contoso.com.";
 
         foreach (var entry in text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             if (!IsValidAddressPatternEntry(entry))
                 return $"'{entry}' is not a valid address, domain or pattern.\n"
                      + "Accepted formats:\n"
-                     + "  user@example.com  — exact address\n"
-                     + "  @example.com      — every address at that domain\n"
-                     + "  *@example.com     — wildcard (* for any text, ? for one character)";
+                     + "  user@contoso.com (one address)\n"
+                     + "  @contoso.com (every address of that domain)\n"
+                     + "  *@contoso.com (pattern: * for any text, ? for one character)";
         }
 
         return null;
@@ -131,7 +131,7 @@ internal static class MessageRuleValidation
                 foreach (var entry in text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                 {
                     if (!entry.StartsWith('@'))
-                        return $"'{entry}' must start with '@', for example @example.com.";
+                        return $"'{entry}' must start with @, for example @contoso.com.";
                     if (!AddressPatternValidator.IsValidPattern(entry))
                         return $"'{entry}' is not a valid domain.";
                 }
@@ -203,13 +203,13 @@ internal static class MessageRuleValidation
                 => MessageRuleEvaluator.DescribeHeaderDeliveryWarning(name),
 
             RuleActionType.PrependBody or RuleActionType.AppendBody when string.IsNullOrWhiteSpace(entry.Html)
-                => "No HTML version given — it will be generated from the text. On a message that has "
+                => "No HTML version given. It is created from the text. On a message that has "
                    + "both a plain-text and an HTML body, only the HTML one is delivered.",
 
             RuleActionType.SetFrom
-                => "This changes the sending mailbox. The sender allow and block lists are checked "
-                   + "again afterwards, but the tenant sender check is not — a sender the directory "
-                   + "does not know will fail at delivery, not here.",
+                => "This changes the sending mailbox. The sender lists are checked again afterwards, "
+                   + "sender validation is not. A sender that the tenant does not know "
+                   + "fails at delivery.",
 
             RuleActionType.Discard
                 => "The sending application is told the message was accepted. Nothing is delivered "

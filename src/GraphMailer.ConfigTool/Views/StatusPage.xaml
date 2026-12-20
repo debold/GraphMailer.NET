@@ -24,11 +24,11 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <c:StatusTile x:Name="KpiDelivered" Grid.Column="0" Title="Sent today" Icon="{StaticResource Icon.Messages}"
-                                  ToolTip="Mails delivered through Microsoft Graph since midnight (UTC)."/>
+                                  ToolTip="Messages delivered through Microsoft Graph since midnight (UTC)."/>
                     <c:StatusTile x:Name="KpiQueued" Grid.Column="2" Title="In queue" Icon="{StaticResource Icon.Queue}"
-                                  ToolTip="Mails waiting in the queue for delivery."/>
+                                  ToolTip="Messages waiting in the queue for delivery."/>
                     <c:StatusTile x:Name="KpiFailed" Grid.Column="4" Title="Failed today" Icon="{StaticResource Icon.Error}"
-                                  ToolTip="Mails that failed permanently since midnight (UTC)."/>
+                                  ToolTip="Messages that failed permanently since midnight (UTC)."/>
                     <!-- Malware next to Failed: both answer "what did not go through today". -->
                     <c:StatusTile x:Name="KpiMalware" Grid.Column="6" Title="Malware" Icon="{StaticResource Icon.Malware}"/>
                     <c:StatusTile x:Name="KpiUptime" Grid.Column="8" Title="Uptime" Icon="{StaticResource Icon.Status}"/>

@@ -40,7 +40,7 @@ public sealed class CaptureWindowTextTests
 
     [Fact]
     public void Tooltip_WindowOpen_WarnsThatAnyPasswordIsAccepted()
-        => CaptureWindowText.Tooltip(true, Now.AddMinutes(10), Now, Window).Should().Contain("ANY password");
+        => CaptureWindowText.Tooltip(true, Now.AddMinutes(10), Now, Window).Should().Contain("any password");
 
     [Fact]
     public void Tooltip_CaptureOff_NamesTheLengthOfTheWindow()

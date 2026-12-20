@@ -79,7 +79,7 @@
                                                 <c:StatusBadge Style="{StaticResource StatusBadge.Cell}" Severity="Critical"
                                                                Text="Password unreadable"
                                                                Visibility="{Binding PasswordWarningVisibility}"
-                                                               ToolTip="This user's password could not be decrypted with the current key and is shown blank. Edit the user to enter it again, then save."/>
+                                                               ToolTip="This user's stored password could not be read and is shown empty. Edit the user to enter it again, then save."/>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -334,7 +334,7 @@
                     <TextBlock Text="Validation" Style="{StaticResource Text.SectionHeader}"/>
                     <c:SettingsCard Icon="{StaticResource Icon.ShieldCheck}"
                                     Header="Validate senders against the Microsoft 365 tenant"
-                                    Description="Unknown MAIL FROM addresses are rejected with 550 while the SMTP session is still open, instead of failing later at delivery. Aliases send as their mailbox. Needs the User.Read.All permission.">
+                                    Description="Rejects unknown sender addresses with 550 during the SMTP session instead of failing later. Needs the User.Read.All permission.">
                         <StackPanel Orientation="Horizontal">
                             <Border x:Name="SenderValidationRecBadge"
                                     Style="{StaticResource Badge.Info}"
@@ -351,7 +351,7 @@
                     </c:SettingsCard>
                     <c:SettingsCard Icon="{StaticResource Icon.Error}"
                                     Header="Reject senders when validation is unavailable"
-                                    Description="Off: when Graph cannot be reached, senders are accepted unvalidated and you get a notification. On: they are rejected with 550, so an Entra outage stops mail acceptance."
+                                    Description="Off: while Microsoft 365 cannot be reached, senders are accepted unchecked and you are notified. On: they are rejected."
                                     IsEnabled="{Binding IsChecked, ElementName=SvEnabled}">
                         <CheckBox x:Name="SvFailClosed" Style="{StaticResource ToggleSwitch}"
                                   Checked="SvField_Changed" Unchecked="SvField_Changed"/>
@@ -381,7 +381,7 @@
                                     Style="{StaticResource Button.Secondary}"
                                     IsEnabled="False"
                                     Margin="0,0,8,0"
-                                    ToolTip="Asks the running service to sync the tenant directory now (picked up within a few seconds).&#x0a;Available while validation is on and the service is running."
+                                    ToolTip="Syncs the tenant directory within a few seconds. Needs validation switched on and a running service."
                                     Click="SvSyncNow_Click"/>
                             <Button x:Name="SvShowDirectory"
                                     Content="Show senders"
@@ -404,7 +404,7 @@
                     </StackPanel>
                     <c:SettingsCard Icon="{StaticResource Icon.Routing}"
                                     Header="Send as recipients that have no mailbox of their own"
-                                    Description="Microsoft 365 only sends from a real mailbox. Mail from distribution groups, public folders and mail users goes out through a mailbox that may send for them; recipients still see the original address.">
+                                    Description="Microsoft 365 only sends from real mailboxes. Other senders go out through a relay mailbox. Recipients still see their address.">
                         <CheckBox x:Name="SrEnabled" Style="{StaticResource ToggleSwitch}"
                                   Checked="SrField_Changed" Unchecked="SrField_Changed"/>
                     </c:SettingsCard>
@@ -483,7 +483,7 @@
                                 <c:InfoBar x:Name="SrRelayMailboxError" Severity="Critical" IsOpen="False" Margin="0,0,0,8"/>
                                 <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
                                                 Header="Accept groups, public folders and mail users as senders"
-                                                ToolTip="Syncs distribution groups, mail-enabled security groups and Microsoft 365 groups into the directory, so they pass MAIL FROM.&#x0a;Mail-enabled public folders and dynamic distribution groups do not exist in Graph at all — for those, an address is accepted when its domain is one the tenant's own mailboxes and groups use.&#x0a;That last part is weaker than an address-exact check: a made-up address in an own domain passes too. Every external sender is still rejected.&#x0a;Requires the Group.Read.All application permission — if the app registration predates it, run the Entra setup again on the Graph API page.">
+                                                ToolTip="Distribution groups, mail-enabled security groups and Microsoft 365 groups are synced and accepted as senders.&#x0a;Public folders and dynamic distribution groups cannot be looked up. Their addresses are accepted when the domain is one of your tenant.&#x0a;A made-up address in one of your domains passes too. Every external sender is still rejected.&#x0a;Needs the Group.Read.All permission. If it is missing, run the automatic setup again on the Graph API page.">
                                     <c:SettingsCard.Description>
                                         <TextBlock x:Name="SrAcceptHint"/>
                                     </c:SettingsCard.Description>
@@ -497,7 +497,7 @@
                     <TextBlock Text="SendAs permission" Style="{StaticResource Text.SectionHeader}"/>
                     <c:SettingsCard Icon="{StaticResource Icon.Script}"
                                     Header="SendAs script"
-                                    Description="A PowerShell script for Exchange Online that lets the relay mailbox send for the groups and folders it relays. Graph can neither set nor check this permission.">
+                                    Description="An Exchange Online script that lets the relay mailbox send for the groups and folders it relays. Graph cannot set this permission.">
                         <Button x:Name="SrGenerateScript"
                                 Content="Generate script"
                                 Style="{StaticResource Button.Secondary}"

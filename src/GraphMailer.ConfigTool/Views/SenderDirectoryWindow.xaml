@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="clr-namespace:GraphMailer.ConfigTool.Controls"
-        Title="Synchronised senders"
+        Title="Synced senders"
         CardWidth="1000"
         CardHeight="680">
     <c:ContentDialogWindow.Footer>
@@ -40,7 +40,7 @@
                                             ElementStyle="{StaticResource DataGrid.TextCell}"/>
                         <DataGridTextColumn Header="Primary address" Binding="{Binding PrimaryAddress}" Width="240"
                                             ElementStyle="{StaticResource DataGrid.TextCell}"/>
-                        <DataGridTextColumn Header="All addresses (primary and aliases)" Binding="{Binding AllAddresses}" Width="*"
+                        <DataGridTextColumn Header="All addresses" Binding="{Binding AllAddresses}" Width="*"
                                             ElementStyle="{StaticResource DataGrid.TextCell}"/>
                     </DataGrid.Columns>
                 </DataGrid>

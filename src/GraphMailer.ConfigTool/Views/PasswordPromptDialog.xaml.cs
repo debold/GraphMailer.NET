@@ -20,7 +20,7 @@ public partial class PasswordPromptDialog : ContentDialogWindow
     {
         if (PwBox.Password.Length == 0)
         {
-            ErrText.Text = "Please enter the password.";
+            ErrText.Text = "Enter the password.";
             ErrText.Visibility = Visibility.Visible;
             return;
         }

@@ -18,7 +18,7 @@ public partial class MigrationInfoDialog : ContentDialogWindow
     {
         InitializeComponent();
         _backupPath = backupPath;
-        MessageLabel.Text = $"The configuration was migrated from schema v{from} to v{to}.";
+        MessageLabel.Text = "The configuration was updated to the format of this version.";
         PathBox.Text = backupPath;
     }
 

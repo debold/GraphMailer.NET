@@ -167,16 +167,16 @@ public partial class RuleTesterWindow : ContentDialogWindow
             ApplyLockState(messageFromFile: true);
 
             ShowBanner(
-                $"Showing {Path.GetFileName(pair.EmlPath!)}. Everything that came from the file is locked — "
-                + "the test runs against the file itself, so its exact structure is preserved. "
+                $"Showing {Path.GetFileName(pair.EmlPath!)}. Everything that came from the file is locked, "
+                + "because the test runs against the file itself. "
                 + "Use “Edit as form” to keep this content and change it."
                 + Environment.NewLine
                 + (metadata is not null
                     ? "Sender, recipients and client IP come from the metadata file, so they are the real SMTP "
-                      + "envelope. Port, TLS and authentication are not stored with a message — set them here."
+                      + "envelope. Port, TLS and sign-in are not stored with a message. Set them here."
                     : "No metadata file was found next to it, so sender and recipients were taken from the "
                       + "message headers. Those can differ from the SMTP envelope, which is what actually "
-                      + "decides delivery — a blind copy, for instance, appears in neither header."));
+                      + "decides delivery. A blind copy, for example, appears in neither header."));
         }
         catch (Exception ex)
         {
@@ -202,8 +202,8 @@ public partial class RuleTesterWindow : ContentDialogWindow
         if (metadata is null)
         {
             AppMessage.Show(this,
-                "This metadata file could not be read, and no message file was found next to it.",
-                "Load message", MessageBoxButton.OK, MessageBoxImage.Warning);
+                "The file could not be read, and no message file was found next to it.",
+                "Message could not be loaded", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -216,8 +216,8 @@ public partial class RuleTesterWindow : ContentDialogWindow
         ApplyLockState(messageFromFile: false, envelopeFromFile: true);
 
         ShowBanner(
-            $"Loaded {Path.GetFileName(metaPath)} — the message file it belongs to is not there. "
-            + "Sender, recipients, client IP and subject come from it and are locked; describe the body, "
+            $"Loaded {Path.GetFileName(metaPath)}. The message file it belongs to is missing. "
+            + "Sender, recipients, client IP and subject come from it and are locked. Describe the body, "
             + "headers and any attachments here. The test then runs against the message built from these fields.");
     }
 
@@ -516,7 +516,7 @@ public partial class RuleTesterWindow : ContentDialogWindow
         sb.AppendLine(outcome.Verdict switch
         {
             RuleVerdict.Reject =>
-                $"  Refused: {outcome.SmtpCode} {outcome.SmtpText}  (rule: {outcome.DecidingRule})",
+                $"  Rejected: {outcome.SmtpCode} {outcome.SmtpText}  (rule: {outcome.DecidingRule})",
             RuleVerdict.Discard =>
                 $"  Discarded: the sending application is told 250, nothing is queued  (rule: {outcome.DecidingRule})",
             _ => "  Accepted and queued.",
@@ -568,7 +568,7 @@ public partial class RuleTesterWindow : ContentDialogWindow
             sb.AppendLine();
             sb.AppendLine("NOT DELIVERED TO");
             sb.AppendLine($"  {string.Join(", ", after.NotDelivered)}");
-            sb.AppendLine("  (named in a header, but not in the envelope — Microsoft 365 drops these)");
+            sb.AppendLine("  (named in a header but not in the envelope: Microsoft 365 drops these)");
         }
 
         // The single most surprising thing about delivery: on a message with both renderings,
@@ -596,7 +596,7 @@ public partial class RuleTesterWindow : ContentDialogWindow
                 foreach (var action in outcome.Actions.Where(a => a.RuleName == rule.Name))
                 {
                     var mark = action.Applied ? "applied" : "would  ";
-                    var skip = action.SkipReason is null ? string.Empty : $"  — skipped: {action.SkipReason}";
+                    var skip = action.SkipReason is null ? string.Empty : $"  · skipped: {action.SkipReason}";
                     sb.AppendLine($"        {mark}  {action.Detail}{skip}");
                 }
                 break;

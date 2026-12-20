@@ -82,10 +82,10 @@
                             </StackPanel>
                         </UniformGrid>
                         <StackPanel Style="{StaticResource Dialog.Field}">
-                            <TextBlock Text="Attachments (one per line, optional size in bytes)" Style="{StaticResource Text.FieldLabel}"/>
+                            <TextBlock Text="Attachments (one per line)" Style="{StaticResource Text.FieldLabel}"/>
                             <TextBox x:Name="TestAttachments" Style="{StaticResource TextBox.TwoLines}"
                                      h:Placeholder.Text="report.pdf | 20480"
-                                     ToolTip="The size is what an attachment-size rule compares against."/>
+                                     ToolTip="Optionally add the size in bytes after a | sign. Attachment-size rules compare against it."/>
                         </StackPanel>
                         <UniformGrid Style="{StaticResource Dialog.FieldPair}" Columns="3">
                             <StackPanel>
@@ -127,7 +127,7 @@
                             </DockPanel>
                             <DockPanel Style="{StaticResource Dialog.ToggleRow}" Margin="0">
                                 <CheckBox x:Name="TestAuthenticated" DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}"/>
-                                <TextBlock Text="Authenticated" Style="{StaticResource Text.Body}" VerticalAlignment="Center"/>
+                                <TextBlock Text="Signed in" Style="{StaticResource Text.Body}" VerticalAlignment="Center"/>
                             </DockPanel>
                         </StackPanel>
                     </Border>

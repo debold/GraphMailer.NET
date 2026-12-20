@@ -49,7 +49,7 @@
                             <Hyperlink Click="UpdReleaseLink_Click">Release notes</Hyperlink>
                         </TextBlock>
                         <Button x:Name="BtnUpdateCheck" Content="Check now" Style="{StaticResource Button.Secondary}"
-                                ToolTip="Asks the running service to query the GitHub releases immediately."
+                                ToolTip="The running service looks for a newer version on GitHub right away."
                                 Click="BtnUpdateCheck_Click"/>
                     </StackPanel>
                 </c:SettingsCard>
@@ -69,7 +69,7 @@
                     <Button Content="Open" Style="{StaticResource Button.Secondary}" Tag="https://github.com/debold/GraphMailer.NET" Click="OpenLink_Click"/>
                 </c:SettingsCard>
                 <c:SettingsCard Icon="{StaticResource Icon.Error}" Header="Report a problem"
-                                Description="Open an issue on GitHub. Please leave out addresses, tenant ids and secrets.">
+                                Description="Open an issue on GitHub. Leave out addresses, tenant IDs and secrets.">
                     <Button Content="Open" Style="{StaticResource Button.Secondary}" Tag="https://github.com/debold/GraphMailer.NET/issues" Click="OpenLink_Click"/>
                 </c:SettingsCard>
 

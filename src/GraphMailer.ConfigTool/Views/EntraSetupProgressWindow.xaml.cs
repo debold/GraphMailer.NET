@@ -166,9 +166,9 @@ public partial class EntraSetupProgressWindow : ContentDialogWindow
         _roles = roles ?? GraphPermissions.All;
         InitializeComponent();
         SubtitleText.Text =
-            "Sign in with an account that holds Application Administrator " +
-            "or Global Administrator. The wizard will check for an existing " +
-            "registration and reuse it if found.";
+            "Sign in with an account that has the Application Administrator " +
+            "or Global Administrator role. An existing registration is found " +
+            "and used again.";
         foreach (var label in SetupSteps.Labels)
             _steps.Add(new SetupStepViewModel { Label = label });
         StepsList.ItemsSource = _steps;
@@ -189,7 +189,7 @@ public partial class EntraSetupProgressWindow : ContentDialogWindow
             SetupResult = await EntraSetupService.RunAsync(
                 _appName, _roles, Report, OnLoginUrl, OnCertDecision, _cts.Token);
 
-            ShowResult("Completed successfully.", isError: false);
+            ShowResult("Setup completed.", isError: false);
         }
         catch (OperationCanceledException)
         {
@@ -275,7 +275,7 @@ public partial class EntraSetupProgressWindow : ContentDialogWindow
 
             certStep.DecisionText = $"An existing certificate is still valid for {daysRemaining} days:\n" +
                                        $"{subject}\nThumbprint: {thumbprint}\n\n" +
-                                       "Keep the existing certificate, or generate a new one?";
+                                       "Keep the existing certificate, or create a new one?";
             certStep.PendingDecision = tcs;
             certStep.DecisionPending = true;
         });

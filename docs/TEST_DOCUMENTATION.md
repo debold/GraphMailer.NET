@@ -630,7 +630,7 @@ Password-based container: PBKDF2-HMAC-SHA256 + AES-256-GCM (header authenticated
 | `PlanTick_NoSenderAddress_ReturnsIdle` | Report enabled but no sender address | `Idle` (paused, warning logged) |
 | `PlanTick_NoRecipients_ReturnsIdle` | Report enabled but no admin recipients | `Idle` (paused, warning logged) |
 | `PlanTick_BeforeSlot_Waits_AtSlot_Runs_ThenReschedules` | Before → at → after scheduled time | `Wait` → `Run` → `Wait` (regression: target held across ticks, not recomputed every tick) |
-| `RunReportAsync_SendsHtmlToRecipients` | Enabled, sender + recipients set | `SendHtmlNotificationAsync` called once with the sender, the recipients, an "Operations Report" subject and an HTML document body |
+| `RunReportAsync_SendsHtmlToRecipients` | Enabled, sender + recipients set | `SendHtmlNotificationAsync` called once with the sender, the recipients, an "operations report" subject and an HTML document body |
 
 ---
 
@@ -2913,7 +2913,7 @@ A semicolon is legal in a Windows folder name, and the data directory can be mov
 |---|---|---|
 | `NotifyCertificateExpiring_Disabled_DoesNotSend` | `Enabled = false` | `SendHtmlNotificationAsync` not called |
 | `NotifyCertificateExpiring_Enabled_SendsHtml` | Notifications enabled, cert expiring | `SendHtmlNotificationAsync` called with subject containing `"expiring"` and an HTML document body containing the cert subject |
-| `NotifyCertificateExpired_Enabled_Sends` | Notifications enabled, cert expired | `SendHtmlNotificationAsync` called with subject containing `"EXPIRED"`, body contains the cert subject |
+| `NotifyCertificateExpired_Enabled_Sends` | Notifications enabled, cert expired | `SendHtmlNotificationAsync` called with subject containing `"Certificate expired"`, body contains the cert subject |
 | `NotifyLowDiskSpace_Enabled_Sends` | Notifications enabled, low disk | `SendHtmlNotificationAsync` called with subject containing `"disk"`, body contains the drive |
 | `NotifyGraphApiError_Enabled_Sends` | Notifications enabled, Graph API error | `SendHtmlNotificationAsync` called with subject containing `"Graph API"`, body contains the error |
 | `NotifyGraphApiRestored_AfterOutage_Sends` | Outage reported first, then Graph API restored | `SendHtmlNotificationAsync` called with subject containing `"restored"` |
@@ -2923,7 +2923,7 @@ A semicolon is legal in a Windows folder name, and the data directory can be mov
 | `NotifyIpBlocked_BelowThreshold_DoesNotSend` | 4 IP-blocked events; threshold = 5 | `SendHtmlNotificationAsync` not called |
 | `NotifyEmailDeliveryFailed_Disabled_DoesNotQueue` | `EmailDeliveryFailed.Enabled = false` | Timer not started; Graph API not called |
 | `NotifyBackupResult_Success_Sends_WithSucceededSubject` | Backup succeeded | `SendHtmlNotificationAsync` with subject containing `"backup succeeded"` and the file in the body |
-| `NotifyBackupResult_Failure_Sends_WithFailedSubject` | Backup failed | Subject contains `"FAILED"`, body contains the reason |
+| `NotifyBackupResult_Failure_Sends_WithFailedSubject` | Backup failed | Subject contains `"backup failed"`, body contains the reason |
 | `NotifyBackupResult_TypeDisabled_DoesNotSend` | `BackupResult.Enabled = false` | `SendHtmlNotificationAsync` not called |
 | `NotifyUpdateAvailable_DefaultOptions_DoesNotSend` | Admin notifications enabled, `UpdateAvailable` at its default | `SendHtmlNotificationAsync` not called (the type is opt-in) |
 | `NotifyUpdateAvailable_TypeEnabled_Sends_WithVersionsAndUrl` | `UpdateAvailable.Enabled = true` | Subject contains `"Update available"` + latest version; body contains both versions and the release URL |

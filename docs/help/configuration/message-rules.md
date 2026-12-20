@@ -1,7 +1,7 @@
-# Message Rules
+# Message rules
 
-This is the **Message Rules** page of the Configuration Tool. It holds an ordered list of rules
-that inspect every incoming message and can change or refuse it before it is queued.
+This is the **Message rules** page of the Configuration Tool. It holds an ordered list of rules
+that inspect every incoming message and can change or reject it before it is queued.
 
 > [!NOTE]
 > Changes on this page apply to the running service **without a restart**.
@@ -13,36 +13,36 @@ malware scan and before anything is written to the queue.
 
 That timing is what makes rules useful:
 
-- A refusal reaches the **sending application** as a real SMTP reply, with the code and text you
-  configured. The application can log it, alert on it, or hold the message — none of which is
+- A rejection reaches the **sending application** as a real SMTP reply, with the code and text you
+  configured. The application can log it, alert on it, or hold the message, none of which is
   possible with a delivery report that arrives hours later.
 - The queued message, the copy in `mail\sent\` and the statistics all show the **same** thing:
   the message as it will actually be delivered. There is no gap between what was received and
   what goes out.
-- A retry re-sends what the rules produced, not the original — the rules are not re-applied and
+- A retry re-sends what the rules produced, not the original. The rules are not re-applied and
   cannot be applied twice.
 
 Rules run **after** the malware scan and never before it. The scanner has to see the message
 exactly as the client sent it; a rule that removes attachments would otherwise delete the very
-part the scan is meant to catch. A malware finding therefore always wins — see
-[Malware Scan](malware-scan.md).
+part the scan is meant to catch. A malware finding therefore always wins. See
+[Malware scan](malware-scan.md).
 
-## Message Rules
+## Message rules
 
 The switch at the top turns the whole rule engine on or off. It is **off** after an upgrade, so
 an update never starts changing mail that flowed the day before.
 
 Below it you see how many rules exist, how many are active, and how many are in Enforce mode. If
-any active rule is in Enforce mode a notice appears — those rules change or refuse live mail.
+any active rule is in Enforce mode a notice appears. Those rules change or reject live mail.
 
 A red panel lists rules that cannot work as written: an invalid pattern, a condition combination
 that can never match, an action missing a required value. These are worth taking seriously,
-because the symptom at runtime is *nothing at all* — the rule sits in the list and never has an
+because the symptom at runtime is *nothing at all*. The rule sits in the list and never has an
 effect.
 
 ## Rules
 
-The grid is the rule list, **in evaluation order**. Rules run from top to bottom, so a rule
+The list shows the rules **in evaluation order**. Rules run from top to bottom, so a rule
 further down sees the message as the rules above it left it.
 
 | Column | Meaning |
@@ -50,19 +50,19 @@ further down sees the message as the rules above it left it.
 | **#** | Position, which is the evaluation order |
 | **Enabled** | A disabled rule is skipped entirely |
 | **Name** | Identifies the rule in the log and in the statistics |
-| **Mode** | `Audit` or `Enforce` — see below |
+| **Mode** | `Audit` or `Enforce`. See below |
 | **When** | How the conditions are combined, or "every message" when there are none |
 | **Actions** | What the rule does, in order. ⚠ marks an action that may not have the effect it sounds like; *then stop processing rules* means no rule below this one runs for a matching message |
 | **Hits (30 days)** | How often the rule has fired in the last 30 days |
 
 Select rules with the check boxes on the left and use the bar above the list: **Add rule**,
 **Edit** (or double-click a row), **Duplicate**, **Remove**, **Enable** / **Disable** (all selected
-rules), **Move up** / **Move down**, **Test rules** and **Refresh hits**. **Duplicate** copies the selected
+rules), **Up** / **Down**, **Test rules** and **Refresh hits**. **Duplicate** copies the selected
 rule as a disabled Audit-mode variant, which is how you try out a change without touching the
 original.
 
-**↺ Refresh hits** re-reads the hit counts. A rule showing **—** has never fired: it is either
-matching nothing or doing nothing. **Test rules…** says which.
+**Refresh hits** re-reads the hit counts. A rule showing **—** has never fired: it is either
+matching nothing or doing nothing. **Test rules** says which.
 
 ### Audit and Enforce
 
@@ -81,8 +81,8 @@ without their changes.
 
 ## Conditions
 
-A rule applies when its conditions match. With **no** conditions it applies to every message —
-that is a deliberate "apply to all", not an oversight.
+A rule applies when its conditions match. With **no** conditions it applies to every message.
+That is a deliberate "apply to all", not an oversight.
 
 The rule dialog combines conditions with *all of them* or *any of them*, and each condition can
 be inverted on its own.
@@ -96,13 +96,13 @@ be inverted on its own.
 | Content | Plain-text body, HTML body |
 | Attachments | Name, extension, size, count |
 | Message | Size, importance, whether it is signed or encrypted |
-| Session | Client IP, listener port, authenticated user, authenticated, TLS |
+| Session | Client IP, listener port, signed-in user, signed in, TLS |
 
 The **envelope** sender and recipients are what the sending application announced with `MAIL
 FROM` and `RCPT TO`. They are not always the same as the `From:` and `To:` headers, and they are
 what decides delivery.
 
-An **attachment extension** matches with or without the leading dot — `xml` and `.xml` both work,
+An **attachment extension** matches with or without the leading dot, `xml` and `.xml` both work,
 as they do in the *Remove attachments* action.
 
 ### How a condition compares
@@ -112,31 +112,31 @@ as they do in the *Remove attachments* action.
 | Equals, Contains, Starts with, Ends with | Case-insensitive unless you tick the box |
 | Matches | Wildcards `*` and `?`; separate alternatives with `;` |
 | Regular expression | .NET syntax; runs under a time limit (see *Limits*) |
-| Domain is | Exact domain, e.g. `@example.com`. **Subdomains do not match** |
-| In IP range | An IP or CIDR range, e.g. `10.20.0.0/16`; several separated by `;` |
+| Domain is | Exact domain, for example `@example.com`. **Subdomains do not match** |
+| In IP range | An IP or CIDR range, for example `10.20.0.0/16`; several separated by `;` |
 | Greater than, Less than | Numeric fields only |
 | Exists, Is empty | Asks about the field itself, not about a value |
-| Is true | For the yes/no fields (TLS, authenticated, signed, encrypted) |
+| Is true | For the yes/no fields (TLS, signed in, signed, encrypted) |
 
 Only the comparisons that make sense for the selected field are offered.
 
 ### Fields that hold several values
 
 Recipients, headers and attachments can hold more than one value. Such a condition is true when
-**any** of them matches — and inverting it therefore means **none** of them match.
+**any** of them matches, and inverting it therefore means **none** of them match.
 
-That is the useful reading. "No recipient outside the company" is written as *envelope recipient
-— domain is — `@yourcompany.com`* with the condition inverted. Read the other way round it would
+That is the useful reading. "No recipient outside the company" is written as *envelope recipient,
+domain is, `@yourcompany.com`* with the condition inverted. Read the other way round it would
 mean "at least one recipient is elsewhere", which is a completely different policy.
 
 ## Actions
 
 Actions run in the order they are listed, and the order can be changed in the rule dialog.
-**Refuse** and **Discard** end the rule — anything listed below them never runs.
+**Reject** and **Discard** end the rule: actions below them never run.
 
 | Action | What it does |
 |---|---|
-| Refuse the message | Rejects it during the SMTP session with your reply code and text |
+| Reject the message | Rejects it during the SMTP session with your reply code and text |
 | Discard silently | Accepts it with `250` and throws it away |
 | Add recipient | Adds an address to To, Cc or Bcc |
 | Remove recipient | Removes matching addresses |
@@ -150,8 +150,8 @@ Actions run in the order they are listed, and the order can be changed in the ru
 
 ### Addresses
 
-Actions that add or set **one** address — *Add recipient*, the new address of *Replace
-recipient*, *Set From*, *Set Reply-To* — take a full address such as `user@example.com`. This is
+Actions that add or set **one** address, *Add recipient*, the new address of *Replace
+recipient*, *Set From*, *Set Reply-To*, take a full address such as `user@example.com`. This is
 the same rule the Notifications, Backup and SMTP user pages apply, so an address one page accepts
 is an address every page accepts.
 
@@ -162,7 +162,7 @@ more:
 |---|---|
 | `user@example.com` | that exact address |
 | `@example.com` | every address at exactly that domain (not subdomains) |
-| `*@example.com` | wildcard — `*` for any text, `?` for one character |
+| `*@example.com` | wildcard, `*` for any text, `?` for one character |
 | `*` | every recipient |
 
 Separate several patterns with `;`.
@@ -173,12 +173,12 @@ Separate several patterns with `;`.
 as typed, including leading and trailing spaces and blank lines.
 
 That is deliberate: a prefix of `[EXTERNAL] ` needs its trailing space, or the subject arrives as
-`[EXTERNAL]Quarterly report`. Everywhere else — addresses, header names, patterns — surrounding
+`[EXTERNAL]Quarterly report`. Everywhere else, addresses, header names, patterns, surrounding
 spaces are removed, because there they are only a typo.
 
 ## What reaches the recipient
 
-GraphMailer does not hand raw message data to Microsoft 365 — Graph rebuilds the message property
+GraphMailer does not hand raw message data to Microsoft 365, Graph rebuilds the message property
 by property. A few consequences are worth knowing before writing a rule.
 
 ### Recipients follow the envelope
@@ -187,24 +187,24 @@ Delivery is decided by the envelope, not by the `To:` and `Cc:` headers. Every r
 therefore changes **both**.
 
 This matters most for removal. Taking a recipient out of the header alone would leave them in the
-envelope, and they would still receive the message — as an invisible blind copy. Adding a **Bcc**
+envelope, and they would still receive the message, as an invisible blind copy. Adding a **Bcc**
 recipient works the other way round: the address goes into the envelope only, because a `Bcc:`
 header would be ignored on delivery *and* would put the blind copy into the archived message.
 
 ### Only `x-…` headers are carried
 
 Microsoft 365 relays custom headers only when their name starts with `x-`, and at most **five**
-per message. Everything else — `List-Unsubscribe`, `Auto-Submitted`, your own `Origin:` — is set
+per message. Everything else, `List-Unsubscribe`, `Auto-Submitted`, your own `Origin:`, is set
 in the message GraphMailer stores but is **not** delivered. The action dialog says so while you
 configure it.
 
 Going over five is worse than losing the new header: Microsoft 365 rejects such a message, and
 the automatic retry then drops **every** custom header and the sender name. The count depends on
-what the incoming message already carries, so it cannot be checked while you configure the rule —
-the service warns in the log when a message ends up over the limit.
+what the incoming message already carries, so it cannot be checked while you configure the rule.
+The service warns in the log when a message ends up over the limit.
 
 `x-ms-exchange…` headers are reserved by Exchange and always dropped. `X-Priority` is not relayed
-as a header either — use the *Set importance* action instead.
+as a header either. Use the *Set importance* action instead.
 
 ### Only one body version is delivered
 
@@ -216,7 +216,7 @@ empty it is generated from the text (escaped, with line breaks preserved), which
 plain banner. Write the HTML yourself when you want formatting or a link.
 
 A body version the message does not have is **never created**. Adding an HTML body to a
-plain-text message would change how every recipient sees it — far more than the rule asked for.
+plain-text message would change how every recipient sees it, far more than the rule asked for.
 If a message has only plain text, the HTML version of your banner is simply not used.
 
 ### Signed and encrypted messages
@@ -224,7 +224,7 @@ If a message has only plain text, the HTML version of your banner is simply not 
 Body and attachment actions are **skipped** on signed and encrypted messages, and the reason is
 written to the log. The signature covers exactly that content.
 
-Everything else still applies — refusing, recipients, subject, headers, importance — because
+Everything else still applies, rejecting, recipients, subject, headers, importance, because
 those sit outside the signature and the encryption.
 
 ### Rewriting the sender
@@ -233,15 +233,15 @@ those sit outside the signature and the encryption.
 blocked sender lists are checked again afterwards, because they ran at `MAIL FROM` against the
 original address; a rule cannot quietly get around them.
 
-The tenant sender check is **not** repeated — it is a lookup against Microsoft 365 and this
+The tenant sender check is **not** repeated. It is a lookup against Microsoft 365 and this
 happens in the middle of an SMTP session. A rewritten sender the directory does not know will
 fail at delivery instead of here.
 
 *Set Reply-To* only sets the reply address and is uncritical.
 
-## Rule Tester
+## Rule tester
 
-**Test rules…** below the rule list opens the tester in its own window. It runs the rules
+**Test rules** above the rule list opens the tester in its own window. It runs the rules
 **exactly as they stand on this page**, saved or not, against a message you describe or an `.eml`
 file you load. It uses the service's own rule engine, so what it reports is what the relay would
 do.
@@ -250,11 +250,11 @@ Nothing is sent, queued or written to disk.
 
 The window is laid out like a mail client: the message properties on top, the message fields on
 the left with the transport settings beside them, and the content in tabs below. Fill in what your
-conditions look at and press **Run test** — the **Result** tab comes forward with the answer.
+conditions look at and press **Run test**. The **Result** tab comes forward with the answer.
 
 **To**, **Cc** and **Bcc** are separate boxes, one address per line, and they behave the way they
 do in delivery: To and Cc go into their headers *and* the envelope, while Bcc goes into the
-envelope only — a blind copy appears in no header, which is exactly what makes it blind. The
+envelope only, a blind copy appears in no header, which is exactly what makes it blind. The
 envelope the rules see is all three together.
 
 The divider between the fields and the tabs can be dragged to give either half more room, and the
@@ -262,20 +262,20 @@ window fits itself to the screen; both halves scroll on their own when space is 
 
 ### Message properties
 
-**Importance** and **Protection** sit at the top because they are properties of the whole message
+**Importance**, **Signed** and **Encrypted** sit at the top because they are properties of the whole message
 rather than fields in it.
 
 *Signed* and *Encrypted* build a message with that structure, which is the only way to try out a
 rule about protected mail without finding a genuinely signed message first. A message is one or
-the other, never both. Remember that body and attachment actions are **skipped** on protected mail
-— that is exactly what these switches let you observe.
+the other, never both. Remember that body and attachment actions are **skipped** on protected mail.
+That is exactly what these switches let you observe.
 
 ### Content tabs
 
 | Tab | What it is for |
 |---|---|
 | **Text body** | The plain-text rendering |
-| **HTML body** | The HTML rendering — leave it empty for a plain-text message |
+| **HTML body** | The HTML rendering. Leave it empty for a plain-text message |
 | **Headers** | One header per line, as `X-Origin: erp` |
 | **Result** | What the rules did. Selected automatically when you run a test |
 
@@ -297,8 +297,8 @@ without one gets a small default. Leave the box empty to test a message with no 
 
 ### Transport
 
-Client IP, port, TLS and authentication sit in their own box beside the message fields, because
-**none of them is part of the message** — they describe how it reached the relay.
+Client IP, port, TLS and sign-in sit in their own box beside the message fields, because
+**none of them is part of the message**: they describe how it reached the relay.
 
 **Port** offers the listeners configured under [Listeners](listeners.md), including
 ones you have added but not yet saved. A port no listener uses cannot occur in practice, so it is
@@ -308,10 +308,10 @@ not offered.
 
 The result shows:
 
-- the **verdict**: queued, refused (with the exact SMTP reply), or discarded;
-- **every rule**, and what became of it — see below;
+- the **verdict**: queued, rejected (with the exact SMTP reply), or discarded;
+- **every rule**, and what became of it. See below;
 - warnings, including anything that was skipped;
-- **changes** — only the fields the rules actually altered, each with its old and new value. When
+- **changes**: only the fields the rules actually altered, each with its old and new value. When
   nothing changed it says so, rather than printing the message twice and leaving you to compare;
 - which body version Microsoft 365 will deliver.
 
@@ -320,7 +320,7 @@ address looks like a recipient in the message and is not one.
 
 ### Why a rule did nothing
 
-The rule list in the result covers **every** rule, not only the ones that fired — that is what
+The rule list in the result covers **every** rule, not only the ones that fired. That is what
 answers "my rule is configured and nothing happens":
 
 | Marker | Meaning |
@@ -328,22 +328,22 @@ answers "my rule is configured and nothing happens":
 | **✓** | The rule matched. Each action is listed with what it did, or would have done in Audit mode. |
 | **✗** | The rule did not match, and the line below names **the condition that failed**. |
 | **–** switched off | The rule is disabled, so it was never evaluated. |
-| **–** not reached | An earlier rule ended the run before this one — check the ■ marker in the rule list. |
+| **–** not reached | An earlier rule ended the run before this one. Check the ■ marker in the rule list. |
 
 A ✗ with a named condition is usually the answer: the rule is fine, but the message does not
-carry what the condition asks for. Compare the condition with what the *Before* block reports —
+carry what the condition asks for. Compare the condition with what the *Before* block reports:
 for an attachment rule, whether the attachment is really there and really has that extension.
 
 ### Testing a real message
 
-**Load .eml…** fills every field from a real message — sender, recipients, subject, both bodies
-and the attachments with their sizes — and tests against **the file itself**, not the form. That
+**Load message** fills every field from a real message (an `.eml` file): sender, recipients, subject, both bodies
+and the attachments with their sizes, and tests against **the file itself**, not the form. That
 keeps the original structure: inline images, nested messages, a signature, anything a form cannot
 express. Running the test again gives the same answer.
 
 The service stores every message as a pair: `{id}.eml` next to `{id}.meta.json` under
 `mail\queue`, `mail\sent` or `mail\failed` (see [Messages](../monitoring/messages.md)). Pick
-either file — the other is found automatically — and the metadata fills in what the message alone
+either file, the other is found automatically, and the metadata fills in what the message alone
 cannot say:
 
 | From the message | From the metadata file |
@@ -355,16 +355,16 @@ envelope is what decides delivery: a blind copy appears in no header at all, and
 can name an address the sender never issued `RCPT TO` for. With the metadata file the test runs
 against the recipients the rules really saw.
 
-Listener port, TLS and authentication are not stored with a message — set those yourself.
+Listener port, TLS and sign-in are not stored with a message. Set those yourself.
 
 Half a pair is fine. A message without its metadata falls back to the headers and says so; a
 metadata file whose message is gone still fills in the envelope, client IP and subject, and leaves
 the body and attachments for you to describe.
 
-While a message is loaded, **every field whose value came from a file is locked** — shown greyed,
+While a message is loaded, **every field whose value came from a file is locked**, shown greyed,
 still selectable so you can copy from it. That is the whole rule, and it explains the transport
 group: the client IP *is* stored in the metadata file, so it locks with the rest; the port, TLS
-and authentication are stored nowhere, so they always stay editable. Varying those against a fixed
+and sign-in are stored nowhere, so they always stay editable. Varying those against a fixed
 message is exactly what you want ("does this rule fire on that port, over TLS?").
 
 **Edit as form** keeps the content and unlocks the fields. From that point the message is rebuilt
@@ -374,17 +374,17 @@ This is the way to take a real message and change one thing about it without ret
 **Treat Audit rules as Enforce** previews what would happen after you switch the rules on, without
 switching them on.
 
-## Limits and Records
+## Limits and records
 
-### Body examined (kB)
+### Body examined (KB)
 
-How much of the message body the content conditions look at. Default **1024 kB**.
+How much of the message body the content conditions look at. Default **1024 KB**.
 
 A longer body is examined up to this point, not skipped. That keeps the behaviour predictable: a
 condition looking for text near the end of a very long message will not find it, but an inverted
 condition will not suddenly fire on every large message either.
 
-### Pattern time limit (ms)
+### Pattern time limit (milliseconds)
 
 How long a regular expression may run against one value. Default **100 ms**.
 
@@ -392,16 +392,16 @@ Patterns are written by you but run against content sent by others, and some pat
 disproportionately long on certain input. A pattern that exceeds the limit counts as **no match**
 and is logged, so a costly expression cannot hold up mail delivery.
 
-### Keep records for (days)
+### Keep records (days)
 
 How long the record of a discarded message is kept. Default **60 days**. Expired records (and a
 stored message, if any) are removed by the [hourly cleanup](mail-queue.md#when-the-cleanup-runs)
 of the mail queue; `0` keeps them forever.
 
-This is deliberately separate from the retention setting on the Malware Scan page, which also
+This is deliberately separate from the retention setting on the Malware scan page, which also
 applies when scanning is switched off entirely.
 
-### Also store the full message when a rule discards it
+### Store the full message
 
 Off by default.
 
@@ -409,8 +409,8 @@ A discarded message leaves no other trace: the sending application was told it w
 nothing was queued. Without the message itself, a silent drop is very hard to investigate. Storing
 every discarded message is a deliberate decision, so it is opt-in.
 
-Records live under `mail\blocked\`, alongside the malware findings but marked as their own kind —
-neither list shows the other's entries.
+Records live under `mail\blocked\`, alongside the malware findings but marked as their own kind.
+Neither list shows the other's entries.
 
 ## When a rule cannot work
 
@@ -422,18 +422,18 @@ The rule engine never takes mail down for a policy problem:
 - A rule that removes every recipient **discards** the message instead of queueing it. Queueing a
   message with nobody to deliver to would only produce a delivery failure and a delivery report to
   a sender who did nothing wrong.
-- If a rule pushes a message over the recipient limit set under [Listeners](listeners.md)
-  page, it is refused during the SMTP session rather than failing at delivery hours later.
+- If a rule pushes a message over the recipient limit set on the [Listeners](listeners.md)
+  page, it is rejected during the SMTP session rather than failing at delivery hours later.
 
 ## Where rule activity shows up
 
-- **Log** — every applied rule at Information level, naming the rule and what it did; audit rules
+- **Logs**: every applied rule at Information level, naming the rule and what it did; audit rules
   say what they would have done. Skipped actions and unusable rules are warnings.
-- **[Metrics](../monitoring/metrics.md)** — a *Message Rules* card counts hits per rule and per
-  mode. A refusal also appears in the rejection breakdown as *Refused by a message rule*. A
+- **[Metrics](../monitoring/metrics.md)**: a *Message rules* card counts hits per rule and per
+  mode. A rejection also appears in the rejection breakdown as *Rejected by a message rule*. A
   discard does not: the sending application was told the message was accepted, so nothing was
-  refused.
-- **The rule grid** — hits over the last 30 days, so a rule that never fires is visible where it
+  rejected.
+- **The rule list**: hits over the last 30 days, so a rule that never fires is visible where it
   is edited.
 
 > [!NOTE]

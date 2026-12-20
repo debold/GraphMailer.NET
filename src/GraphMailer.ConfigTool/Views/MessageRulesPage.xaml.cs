@@ -207,12 +207,12 @@ public partial class MessageRulesPage : UserControl
 
         RuleCountLabel.Text = _rules.Count == 0
             ? "No rules yet"
-            : $"{_rules.Count} rule(s), {enabled} enabled, {enforcing} in Enforce mode";
+            : $"{Plural.Of(_rules.Count, "rule", "rules")}, {enabled} enabled, {enforcing} in Enforce mode";
 
         var active = EnabledBox.IsChecked == true;
         EnforceNotice.IsOpen = active && enforcing > 0;
         EnforceNotice.Message =
-            $"{enforcing} rule(s) change or refuse messages. Audit mode only records what a rule would do.";
+            $"{Plural.Of(enforcing, "rule changes or rejects", "rules change or reject")} messages. Audit mode only records what a rule would do.";
 
         var problems = MessageRuleValidation.FindProblems(CurrentSection());
         ProblemNotice.IsOpen = problems.Count > 0;

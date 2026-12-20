@@ -19,7 +19,7 @@ public sealed class SenderRoutingAdvisorTests
             routingOn: true, relayMailbox: "", routeCount: 1, validationOn: true, acceptOn: false);
 
         state.RelayError.Should().BeNull("a route sends through its own mailbox");
-        state.RelayStatus.Should().Be("Off — routes only");
+        state.RelayStatus.Should().Be("Off, routes only");
         state.RelayTone.Should().Be(RoutingTone.Plain);
         state.RoutesStatus.Should().Be("1 route active");
         state.RoutesTone.Should().Be(RoutingTone.Ok);
@@ -83,8 +83,8 @@ public sealed class SenderRoutingAdvisorTests
         state.Summary.Select(l => l.Lead).Should().Equal(
             "Sender matches a route", "Other groups and public folders", "Everyone else");
         state.Summary[0].Outcome.Should().Contain("Passes sender validation");
-        state.Summary[1].Outcome.Should().Contain("accepted at MAIL FROM").And.Contain(Relay);
-        state.Summary[2].Outcome.Should().Contain(Relay).And.Contain("fallback");
+        state.Summary[1].Outcome.Should().Contain("accepted, then sent through").And.Contain(Relay);
+        state.Summary[2].Outcome.Should().Contain(Relay).And.Contain("is used");
     }
 
     [Fact]
@@ -92,8 +92,8 @@ public sealed class SenderRoutingAdvisorTests
     {
         var state = SenderRoutingAdvisor.Evaluate(true, "", 1, validationOn: true, acceptOn: false);
 
-        state.Summary[1].Outcome.Should().Contain("rejected at MAIL FROM");
-        state.Summary[2].Outcome.Should().NotContain("fallback");
+        state.Summary[1].Outcome.Should().Contain("rejected with 550");
+        state.Summary[2].Outcome.Should().NotContain("is used");
     }
 
     [Fact]

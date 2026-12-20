@@ -37,12 +37,12 @@
                                      h:NumericField.Min="10" h:NumericField.Max="3600" TextChanged="AnyField_Changed"/>
                         </c:SettingsCard>
                         <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Then retry every (seconds)"
-                                        Description="Exchange uses 900 (15 minutes), RFC 5321 suggests 30 minutes or more. 30 to 86400.">
+                                        Description="Exchange uses 900 (15 minutes). 30 to 86400.">
                             <TextBox x:Name="SteadyInterval" Style="{StaticResource SettingsCard.NumberBox}" Text="900"
                                      h:NumericField.Min="30" h:NumericField.Max="86400" TextChanged="AnyField_Changed"/>
                         </c:SettingsCard>
                         <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Give up after (hours)"
-                                        Description="Counted from receipt. Then the sender gets a bounce and the mail moves to the failed folder. 0 gives up on the first error. 0 to 240.">
+                                        Description="After this time the sender gets a non-delivery report and the message counts as failed. 0 gives up on the first error. 0 to 240.">
                             <TextBox x:Name="ExpirationHours" Style="{StaticResource SettingsCard.NumberBox}" Text="24"
                                      h:NumericField.Min="0" h:NumericField.Max="240" TextChanged="AnyField_Changed"/>
                         </c:SettingsCard>
@@ -81,7 +81,7 @@
                 </Expander>
 
                 <TextBlock Text="Archive and cleanup" Style="{StaticResource Text.SectionHeader}"/>
-                <TextBlock Text="An hourly job deletes mail older than these limits."
+                <TextBlock Text="Mail older than these limits is deleted every hour."
                            Style="{StaticResource Text.SectionDescription}"/>
                 <Expander Style="{StaticResource SettingsExpander}">
                     <Expander.Header>

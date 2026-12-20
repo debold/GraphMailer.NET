@@ -268,7 +268,7 @@ function Test-InstalledState([string] $version) {
         Check 'service runs the installed exe' ($svc.PathName.Trim('"') -eq $exe) "path $($svc.PathName)"
     }
 
-    Check 'Start-menu shortcut: ConfigTool' (Test-Path (Join-Path $ShortcutDir 'GraphMailer Configuration.lnk'))
+    Check 'Start-menu shortcut: ConfigTool' (Test-Path (Join-Path $ShortcutDir 'GraphMailer Configuration Tool.lnk'))
     Check 'Start-menu shortcut: help' (Test-Path (Join-Path $ShortcutDir 'GraphMailer Help.lnk'))
     $rule = Get-NetFirewallRule -DisplayName 'GraphMailer SMTP Relay' -ErrorAction SilentlyContinue | Select-Object -First 1
     Check 'firewall rule registered' ([bool]$rule)

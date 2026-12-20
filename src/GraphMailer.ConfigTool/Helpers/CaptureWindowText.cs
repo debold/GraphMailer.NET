@@ -24,12 +24,12 @@ internal static class CaptureWindowText
                    $"Capture stays open for {(int)window.TotalMinutes} minutes.";
 
         if (expiresAt is not { } end)
-            return "Capture mode active \u2013 the next SMTP sign-in sets this user's password. " +
+            return "Capture mode is active. The next SMTP sign-in sets this user's password. " +
                    $"It stays open for {(int)window.TotalMinutes} minutes after saving. Click to cancel.";
 
         return now >= end
             ? "The capture window has ended without a sign-in. The service no longer accepts a new password for this user. Click to switch capture off, then on again to reopen it."
-            : $"Capture mode active until {Clock(end, now)} \u2013 until then ANY password is accepted for this user and stored. Click to cancel.";
+            : $"Capture mode is active until {Clock(end, now)}. Until then any password is accepted for this user and stored. Click to cancel.";
     }
 
     /// <summary>Local time of day, with the date when it is not today.</summary>

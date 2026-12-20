@@ -1,4 +1,4 @@
-using Microsoft.Graph;
+﻿using Microsoft.Graph;
 using Microsoft.Graph.Models;
 using Microsoft.Identity.Client;
 using Microsoft.Kiota.Abstractions.Authentication;
@@ -74,8 +74,8 @@ internal static class GraphRecipientLookup
         {
             var cert = FindCertificate(certThumbprint)
                 ?? throw new InvalidOperationException(
-                    $"Certificate with thumbprint '{certThumbprint}' not found " +
-                    """in LocalMachine\My or CurrentUser\My.""");
+                    $"Certificate with thumbprint '{certThumbprint}' was not found " +
+                    "in the certificate store.");
 
             msal = ConfidentialClientApplicationBuilder
                 .Create(clientId)
@@ -94,7 +94,7 @@ internal static class GraphRecipientLookup
         else
         {
             throw new InvalidOperationException(
-                "No authentication configured. Enter a Client Secret or select a certificate " +
+                "No sign-in method is set. Enter a client secret or select a certificate " +
                 "on the Graph API page first.");
         }
 

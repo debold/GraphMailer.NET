@@ -1,3 +1,4 @@
+using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.ConfigTool.Controls;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -79,7 +80,7 @@ public partial class SendAsScriptDialog : ContentDialogWindow
 
         if (string.IsNullOrWhiteSpace(graph?.TenantId) || string.IsNullOrWhiteSpace(graph.ClientId))
         {
-            LoadStatus.Text = "Configure and save the Graph API credentials first.";
+            LoadStatus.Text = "Set up Graph API and save first.";
             return;
         }
 
@@ -98,7 +99,7 @@ public partial class SendAsScriptDialog : ContentDialogWindow
 
             LoadStatus.Text = groups.Count == 0
                 ? "No mail-enabled groups found."
-                : $"{groups.Count} mail-enabled group(s). Public folders and mail users are not listable — add them below.";
+                : $"{Plural.Of(groups.Count, "mail-enabled group", "mail-enabled groups")}. Public folders and mail users cannot be listed. Add them below.";
         }
         catch (Exception ex)
         {

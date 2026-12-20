@@ -233,7 +233,7 @@ internal static class MessageTimeline
         {
             case TraceStatuses.Sent when row.SentAt is { } sent:
             {
-                var text = $"Delivered on {sent:d} at {sent:HH:mm}, {FormatDelay(sent - row.ReceivedAt)} after it arrived.";
+                var text = $"Delivered on {sent:yyyy-MM-dd} at {sent:HH:mm}, {FormatDelay(sent - row.ReceivedAt)} after it arrived.";
                 if (row.FailedAttempts > 0)
                     text += row.FailedAttempts == 1
                         ? $" The first attempt failed{(lastError is null ? "" : $" ({lastError})")}."
@@ -243,21 +243,21 @@ internal static class MessageTimeline
             case TraceStatuses.Sent:
                 return "Delivered.";
             case TraceStatuses.Queued when row.FailedAttempts > 0:
-                return $"Not delivered yet. {row.FailedAttempts} attempt(s) failed so far"
+                return $"Not delivered yet. {Plural.Of(row.FailedAttempts, "attempt", "attempts")} failed so far"
                        + (lastError is null ? "." : $", the last one with: {lastError}.")
                        + (row.NextRetryAt is { } next ? $" Next attempt at {next:HH:mm}." : string.Empty);
             case TraceStatuses.Queued:
                 return $"Accepted at {row.ReceivedAt:HH:mm} and waiting for delivery.";
             case TraceStatuses.Failed:
                 return "Not delivered. GraphMailer gave up"
-                       + (row.FailedAttempts > 0 ? $" after {row.FailedAttempts} attempt(s)" : string.Empty)
+                       + (row.FailedAttempts > 0 ? $" after {Plural.Of(row.FailedAttempts, "attempt", "attempts")}" : string.Empty)
                        + (lastError is null ? "." : $": {lastError}.");
             case TraceStatuses.Rejected:
-                return $"Not accepted. {events.LastOrDefault(e => e.Outcome == TraceOutcomes.Failed)?.Summary ?? "The message was refused during the SMTP session"}; the sending device got an error reply.";
+                return $"Not accepted. {events.LastOrDefault(e => e.Outcome == TraceOutcomes.Failed)?.Summary ?? "The message was rejected during the SMTP session"}. The sending device got an error reply.";
             case TraceStatuses.Discarded:
-                return $"Not delivered. {events.LastOrDefault(e => e.Outcome == TraceOutcomes.Failed)?.Summary ?? "A rule discarded the message"}; the sending device was told it was accepted.";
+                return $"Not delivered. {events.LastOrDefault(e => e.Outcome == TraceOutcomes.Failed)?.Summary ?? "A rule discarded the message"}. The sending device was told it was accepted.";
             case MessageTraceReader.UnknownStatus:
-                return $"Received on {row.ReceivedAt:d} at {row.ReceivedAt:HH:mm}. Its delivery was not recorded "
+                return $"Received on {row.ReceivedAt:yyyy-MM-dd} at {row.ReceivedAt:HH:mm}. Its delivery was not recorded "
                        + "(handled before GraphMailer 1.6.0, or still under way when the service stopped).";
             default:
                 return string.Empty;
@@ -277,7 +277,7 @@ internal static class MessageTimeline
             $"Received: {row.ReceivedAt:yyyy-MM-dd HH:mm:ss}",
         };
         if (row.SentAt is { } sent) lines.Add($"Delivered: {sent:yyyy-MM-dd HH:mm:ss}");
-        lines.Add($"GraphMailer id: {row.MessageId}");
+        lines.Add($"Queue ID: {row.MessageId}");
         return string.Join(Environment.NewLine, lines);
     }
 

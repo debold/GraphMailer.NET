@@ -46,7 +46,7 @@
                              not be read. Up here rather than in one tab, so it is seen whichever
                              tab is open. -->
                         <c:InfoBar x:Name="NoDataText" Grid.Column="0" Severity="Informational" IsClosable="False"
-                                   Message="No metrics data available. The service must have processed at least one message."
+                                   Message="No data yet. It appears once the service has handled a message."
                                    Style="{StaticResource InfoBar.PageTop}"/>
                 </Grid>
 
@@ -83,7 +83,7 @@
                                                                 <ColumnDefinition Width="*"/>
                                                         </Grid.ColumnDefinitions>
                                                         <c:StatusTile x:Name="OvReceived" Grid.Column="0" Style="{StaticResource StatusTile.Kpi}" Title="Received"
-                                                                      Icon="{StaticResource Icon.Messages}" Caption="mails accepted"/>
+                                                                      Icon="{StaticResource Icon.Messages}" Caption="messages accepted"/>
                                                         <c:StatusTile x:Name="OvDelivered" Grid.Column="2" Style="{StaticResource StatusTile.Kpi}" Title="Delivered"
                                                                       Icon="{StaticResource Icon.Cloud}" Caption="via Graph API"/>
                                                         <c:StatusTile x:Name="OvFailed" Grid.Column="4" Style="{StaticResource StatusTile.Kpi}" Title="Failed"
@@ -93,15 +93,15 @@
                                                              actually stopped — in audit mode nothing was. -->
                                                         <c:StatusTile x:Name="OvMalware" Grid.Column="6" Style="{StaticResource StatusTile.Kpi}" Title="Malware"
                                                                       Icon="{StaticResource Icon.Malware}" Caption="found by the scanner"/>
-                                                        <c:StatusTile x:Name="OvSuccessRate" Grid.Column="8" Style="{StaticResource StatusTile.Kpi}" Title="Success Rate"
-                                                                      Icon="{StaticResource Icon.Success}" Caption="delivered / (delivered + failed)"/>
+                                                        <c:StatusTile x:Name="OvSuccessRate" Grid.Column="8" Style="{StaticResource StatusTile.Kpi}" Title="Success rate"
+                                                                      Icon="{StaticResource Icon.Success}" Caption="share of delivered messages"/>
                                                 </Grid>
 
                                                 <Border Style="{StaticResource Card}"
                                                         Margin="0,0,0,14">
                                                         <StackPanel>
                                                                 <Border Style="{StaticResource CardHeader.Chart}">
-                                                                        <TextBlock Text="Mail Flow per Day"
+                                                                        <TextBlock Text="Mail flow per day"
                                                                                    Style="{StaticResource Text.CardTitle}"/>
                                                                 </Border>
                                                                 <Canvas x:Name="DailyCanvas"
@@ -134,12 +134,12 @@
                                                                 <ColumnDefinition Width="*"/>
                                                         </Grid.ColumnDefinitions>
                                                         <c:StatusTile x:Name="OvVolume" Grid.Column="0" Style="{StaticResource StatusTile.Kpi}" Title="Volume"
-                                                                      Icon="{StaticResource Icon.Document}" Caption="Ø per mail"/>
-                                                        <c:StatusTile x:Name="OvAvgDelivery" Grid.Column="2" Style="{StaticResource StatusTile.Kpi}" Title="Avg. Delivery"
-                                                                      Icon="{StaticResource Icon.Timer}" Caption="max —"/>
-                                                        <c:StatusTile x:Name="OvSenders" Grid.Column="4" Style="{StaticResource StatusTile.Kpi}" Title="Unique Senders"
+                                                                      Icon="{StaticResource Icon.Document}" Caption="avg. per message"/>
+                                                        <c:StatusTile x:Name="OvAvgDelivery" Grid.Column="2" Style="{StaticResource StatusTile.Kpi}" Title="Avg. delivery time"
+                                                                      Icon="{StaticResource Icon.Timer}" Caption="no data yet"/>
+                                                        <c:StatusTile x:Name="OvSenders" Grid.Column="4" Style="{StaticResource StatusTile.Kpi}" Title="Unique senders"
                                                                       Icon="{StaticResource Icon.People}"/>
-                                                        <c:StatusTile x:Name="OvQueuedNow" Grid.Column="6" Style="{StaticResource StatusTile.Kpi}" Title="Queued Now"
+                                                        <c:StatusTile x:Name="OvQueuedNow" Grid.Column="6" Style="{StaticResource StatusTile.Kpi}" Title="Queued now"
                                                                       Icon="{StaticResource Icon.Queue}" Caption="waiting for delivery"/>
                                                 </Grid>
 
@@ -166,14 +166,14 @@
                                                                 <ColumnDefinition Width="*"/>
                                                         </Grid.ColumnDefinitions>
                                                         <c:StatusTile x:Name="RcSessions" Grid.Column="0" Style="{StaticResource StatusTile.Kpi}" Title="Sessions"
-                                                                      Icon="{StaticResource Icon.Server}" Caption="excl. own health probes"/>
+                                                                      Icon="{StaticResource Icon.Server}" Caption="without GraphMailer's own checks"/>
                                                         <c:StatusTile x:Name="RcAborted" Grid.Column="2" Style="{StaticResource StatusTile.Kpi}" Title="Aborted"
-                                                                      Icon="{StaticResource Icon.Prohibited}" Caption="ended without QUIT"/>
+                                                                      Icon="{StaticResource Icon.Prohibited}" Caption="closed before finishing"/>
                                                         <c:StatusTile x:Name="RcRejected" Grid.Column="4" Style="{StaticResource StatusTile.Kpi}" Title="Rejected"
-                                                                      Icon="{StaticResource Icon.Prohibited}" Caption="by filter / auth / policy"/>
-                                                        <c:StatusTile x:Name="RcTlsShare" Grid.Column="6" Style="{StaticResource StatusTile.Kpi}" Title="TLS Share"
+                                                                      Icon="{StaticResource Icon.Prohibited}" Caption="by filter, sign-in or policy"/>
+                                                        <c:StatusTile x:Name="RcTlsShare" Grid.Column="6" Style="{StaticResource StatusTile.Kpi}" Title="With TLS"
                                                                       Icon="{StaticResource Icon.Lock}"/>
-                                                        <c:StatusTile x:Name="RcAuthShare" Grid.Column="8" Style="{StaticResource StatusTile.Kpi}" Title="Auth Share"
+                                                        <c:StatusTile x:Name="RcAuthShare" Grid.Column="8" Style="{StaticResource StatusTile.Kpi}" Title="Signed in"
                                                                       Icon="{StaticResource Icon.Access}"/>
                                                 </Grid>
 
@@ -187,13 +187,13 @@
                                                                 Style="{StaticResource Card}">
                                                                 <StackPanel>
                                                                         <Border Style="{StaticResource CardHeader.Chart}">
-                                                                                <TextBlock Text="Aborted Sessions by Last Stage"
+                                                                                <TextBlock Text="Aborted sessions by last stage"
                                                                                            Style="{StaticResource Text.CardTitle}"/>
                                                                         </Border>
                                                                         <ItemsControl x:Name="RcAbortStages"
                                                                                       ItemTemplate="{StaticResource HBarTemplate}"
                                                                                       Margin="16,10,16,6"/>
-                                                                        <TextBlock Text="Clients disconnecting right after AUTH are typically monitoring probes — see Top Client Hosts."
+                                                                        <TextBlock Text="Clients that disconnect right after AUTH are usually monitoring probes. See Top client hosts."
                                                                                    Style="{StaticResource Text.Caption}"
                                                                                    Margin="16,0,16,12"/>
                                                                 </StackPanel>
@@ -202,7 +202,7 @@
                                                                 Style="{StaticResource Card}">
                                                                 <StackPanel>
                                                                         <Border Style="{StaticResource CardHeader.Chart}">
-                                                                                <TextBlock Text="Rejections by Reason"
+                                                                                <TextBlock Text="Rejections by reason"
                                                                                            Style="{StaticResource Text.CardTitle}"/>
                                                                         </Border>
                                                                         <DataGrid x:Name="RcRejectionsGrid"
@@ -230,7 +230,7 @@
                                                 <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                                                         <StackPanel>
                                                                 <Border Style="{StaticResource CardHeader.Chart}">
-                                                                        <TextBlock Text="Malware Scan"
+                                                                        <TextBlock Text="Malware scan"
                                                                                    Style="{StaticResource Text.CardTitle}"/>
                                                                 </Border>
                                                                 <Grid Margin="16,12,16,14">
@@ -267,7 +267,7 @@
                                                 <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                                                         <StackPanel>
                                                                 <Border Style="{StaticResource CardHeader.Chart}">
-                                                                        <TextBlock Text="Message Rules"
+                                                                        <TextBlock Text="Message rules"
                                                                                    Style="{StaticResource Text.CardTitle}"/>
                                                                 </Border>
                                                                 <StackPanel Margin="16,12,16,14">
@@ -288,7 +288,7 @@
                                                                                         <DataGridTextColumn Header="Changed"
                                                                                                             Binding="{Binding Modified}"
                                                                                                             Width="90"/>
-                                                                                        <DataGridTextColumn Header="Refused"
+                                                                                        <DataGridTextColumn Header="Rejected"
                                                                                                             Binding="{Binding Rejected}"
                                                                                                             Width="90"/>
                                                                                         <DataGridTextColumn Header="Discarded"
@@ -317,7 +317,7 @@
                                                                 Style="{StaticResource Card}">
                                                                 <StackPanel>
                                                                         <Border Style="{StaticResource CardHeader.Chart}">
-                                                                                <TextBlock Text="Top Client Hosts"
+                                                                                <TextBlock Text="Top client hosts"
                                                                                            Style="{StaticResource Text.CardTitle}"/>
                                                                         </Border>
                                                                         <!-- MaxHeight fits the full top-10 plus header without a scrollbar -->
@@ -337,7 +337,7 @@
                                                                                         <DataGridTextColumn Header="Aborted"
                                                                                                             Binding="{Binding Aborted}"
                                                                                                             Width="80"/>
-                                                                                        <DataGridTextColumn Header="Mails"
+                                                                                        <DataGridTextColumn Header="Messages"
                                                                                                             Binding="{Binding Mails}"
                                                                                                             Width="80"/>
                                                                                         <DataGridTextColumn Header="Note"
@@ -356,7 +356,7 @@
                                                                 Style="{StaticResource Card}">
                                                                 <StackPanel>
                                                                         <Border Style="{StaticResource CardHeader.Chart}">
-                                                                                <TextBlock Text="Per Listener"
+                                                                                <TextBlock Text="Per listener"
                                                                                            Style="{StaticResource Text.CardTitle}"/>
                                                                         </Border>
                                                                         <DataGrid x:Name="RcListenersGrid"
@@ -372,13 +372,13 @@
                                                                                         <DataGridTextColumn Header="Sessions"
                                                                                                             Binding="{Binding Sessions}"
                                                                                                             Width="80"/>
-                                                                                        <DataGridTextColumn Header="Mails"
+                                                                                        <DataGridTextColumn Header="Messages"
                                                                                                             Binding="{Binding Mails}"
                                                                                                             Width="80"/>
-                                                                                        <DataGridTextColumn Header="TLS"
+                                                                                        <DataGridTextColumn Header="Encrypted"
                                                                                                             Binding="{Binding TlsShare}"
                                                                                                             Width="70"/>
-                                                                                        <DataGridTextColumn Header="Auth"
+                                                                                        <DataGridTextColumn Header="Signed in"
                                                                                                             Binding="{Binding AuthShare}"
                                                                                                             Width="70"/>
                                                                                 </DataGrid.Columns>
@@ -412,12 +412,12 @@
                                                         </Grid.ColumnDefinitions>
                                                         <c:StatusTile x:Name="DlDelivered" Grid.Column="0" Style="{StaticResource StatusTile.Kpi}" Title="Delivered"
                                                                       Icon="{StaticResource Icon.Cloud}" Caption="via Graph API"/>
-                                                        <c:StatusTile x:Name="DlAvgTime" Grid.Column="2" Style="{StaticResource StatusTile.Kpi}" Title="Avg. Delivery Time"
-                                                                      Icon="{StaticResource Icon.Timer}" Caption="max —"/>
-                                                        <c:StatusTile x:Name="DlFirstTry" Grid.Column="4" Style="{StaticResource StatusTile.Kpi}" Title="First-Try Rate"
+                                                        <c:StatusTile x:Name="DlAvgTime" Grid.Column="2" Style="{StaticResource StatusTile.Kpi}" Title="Avg. delivery time"
+                                                                      Icon="{StaticResource Icon.Timer}" Caption="no data yet"/>
+                                                        <c:StatusTile x:Name="DlFirstTry" Grid.Column="4" Style="{StaticResource StatusTile.Kpi}" Title="First-try rate"
                                                                       Icon="{StaticResource Icon.Success}"/>
-                                                        <c:StatusTile x:Name="DlRetriesPerMail" Grid.Column="6" Style="{StaticResource StatusTile.Kpi}" Title="Retries / Mail"
-                                                                      Icon="{StaticResource Icon.Sync}" Caption="Ø over all delivered"/>
+                                                        <c:StatusTile x:Name="DlRetriesPerMail" Grid.Column="6" Style="{StaticResource StatusTile.Kpi}" Title="Retries per message"
+                                                                      Icon="{StaticResource Icon.Sync}" Caption="avg. over all delivered"/>
                                                 </Grid>
 
                                                 <Grid Margin="0,0,0,14">
@@ -430,7 +430,7 @@
                                                                 Style="{StaticResource Card}">
                                                                 <StackPanel>
                                                                         <Border Style="{StaticResource CardHeader.Chart}">
-                                                                                <TextBlock Text="Delivery Attempts until Success"
+                                                                                <TextBlock Text="Delivery attempts until success"
                                                                                            Style="{StaticResource Text.CardTitle}"/>
                                                                         </Border>
                                                                         <ItemsControl x:Name="DlRetryHistogram"
@@ -442,13 +442,13 @@
                                                                 Style="{StaticResource Card}">
                                                                 <StackPanel>
                                                                         <Border Style="{StaticResource CardHeader.Chart}">
-                                                                                <TextBlock Text="Delivery Variant"
+                                                                                <TextBlock Text="Delivery method"
                                                                                            Style="{StaticResource Text.CardTitle}"/>
                                                                         </Border>
                                                                         <ItemsControl x:Name="DlVariants"
                                                                                       ItemTemplate="{StaticResource HBarTemplate}"
                                                                                       Margin="16,10,16,6"/>
-                                                                        <TextBlock Text="Large attachments (≥ 3 MB) are delivered via draft + upload session (Mail.ReadWrite)."
+                                                                        <TextBlock Text="Messages with attachments from 3 MB are delivered as a draft with upload. This needs Mail.ReadWrite."
                                                                                    Style="{StaticResource Text.Caption}"
                                                                                    Margin="16,0,16,12"/>
                                                                 </StackPanel>
@@ -458,7 +458,7 @@
                                                 <Border Style="{StaticResource Card}">
                                                         <StackPanel>
                                                                 <Border Style="{StaticResource CardHeader.Chart}">
-                                                                        <TextBlock Text="Top Failure Causes"
+                                                                        <TextBlock Text="Top failure causes"
                                                                                    Style="{StaticResource Text.CardTitle}"/>
                                                                 </Border>
                                                                 <!-- MaxHeight fits the full top-10 plus header without a scrollbar -->
@@ -489,7 +489,7 @@
                         </TabItem>
 
                         <!-- ══════════ END-TO-END ══════════ -->
-                        <TabItem Header="End-to-End"
+                        <TabItem Header="End-to-end"
                                  Style="{StaticResource TabItem.Flat}">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto"
                                               HorizontalScrollBarVisibility="Disabled">
@@ -504,13 +504,13 @@
                                                                 <ColumnDefinition Width="12"/>
                                                                 <ColumnDefinition Width="*"/>
                                                         </Grid.ColumnDefinitions>
-                                                        <c:StatusTile x:Name="E2AvgLatency" Grid.Column="0" Style="{StaticResource StatusTile.Kpi}" Title="Queue Latency Ø"
-                                                                      Icon="{StaticResource Icon.Timer}" Caption="receipt → delivered"/>
-                                                        <c:StatusTile x:Name="E2P95Latency" Grid.Column="2" Style="{StaticResource StatusTile.Kpi}" Title="Queue Latency P95"
+                                                        <c:StatusTile x:Name="E2AvgLatency" Grid.Column="0" Style="{StaticResource StatusTile.Kpi}" Title="Avg. time in queue"
+                                                                      Icon="{StaticResource Icon.Timer}" Caption="from receipt to delivery"/>
+                                                        <c:StatusTile x:Name="E2P95Latency" Grid.Column="2" Style="{StaticResource StatusTile.Kpi}" Title="Time in queue (95 %)"
                                                                       Icon="{StaticResource Icon.Timer}" Caption="95 % delivered faster"/>
-                                                        <c:StatusTile x:Name="E2MaxLatency" Grid.Column="4" Style="{StaticResource StatusTile.Kpi}" Title="Queue Latency Max"
+                                                        <c:StatusTile x:Name="E2MaxLatency" Grid.Column="4" Style="{StaticResource StatusTile.Kpi}" Title="Longest time in queue"
                                                                       Icon="{StaticResource Icon.Timer}" Caption="delivered within retry window"/>
-                                                        <c:StatusTile x:Name="E2FirstTry" Grid.Column="6" Style="{StaticResource StatusTile.Kpi}" Title="First-Try Rate"
+                                                        <c:StatusTile x:Name="E2FirstTry" Grid.Column="6" Style="{StaticResource StatusTile.Kpi}" Title="First-try rate"
                                                                       Icon="{StaticResource Icon.Success}" Caption="delivered on the 1st attempt"/>
                                                 </Grid>
 
@@ -524,7 +524,7 @@
                                                                 Style="{StaticResource Card}">
                                                                 <StackPanel>
                                                                         <Border Style="{StaticResource CardHeader.Chart}">
-                                                                                <TextBlock Text="Message Funnel"
+                                                                                <TextBlock Text="Message funnel"
                                                                                            Style="{StaticResource Text.CardTitle}"/>
                                                                         </Border>
                                                                         <ItemsControl x:Name="E2Funnel"
@@ -536,13 +536,13 @@
                                                                 Style="{StaticResource Card}">
                                                                 <StackPanel>
                                                                         <Border Style="{StaticResource CardHeader.Chart}">
-                                                                                <TextBlock Text="Permanent Failures"
+                                                                                <TextBlock Text="Permanent failures"
                                                                                            Style="{StaticResource Text.CardTitle}"/>
                                                                         </Border>
                                                                         <ItemsControl x:Name="E2Failures"
                                                                                       ItemTemplate="{StaticResource HBarTemplate}"
                                                                                       Margin="16,10,16,6"/>
-                                                                        <TextBlock Text="Permanent Graph rejections fail fast with an immediate NDR; everything else retries until the expiration window closes."
+                                                                        <TextBlock Text="A message that Microsoft 365 rejects for good fails at once with a non-delivery report. Everything else is retried until the retry period ends."
                                                                                    Style="{StaticResource Text.Caption}"
                                                                                    Margin="16,0,16,12"/>
                                                                 </StackPanel>
@@ -572,9 +572,9 @@
                                                                       Icon="{StaticResource Icon.Metrics}"/>
                                                         <c:StatusTile x:Name="PerfCpu" Grid.Column="2" Style="{StaticResource StatusTile.Kpi}" Title="CPU (latest)"
                                                                       Icon="{StaticResource Icon.Metrics}"/>
-                                                        <c:StatusTile x:Name="PerfDisk" Grid.Column="4" Style="{StaticResource StatusTile.Kpi}" Title="Disk Free (latest)"
+                                                        <c:StatusTile x:Name="PerfDisk" Grid.Column="4" Style="{StaticResource StatusTile.Kpi}" Title="Disk free (latest)"
                                                                       Icon="{StaticResource Icon.Folder}"/>
-                                                        <c:StatusTile x:Name="SrvDbSize" Grid.Column="6" Style="{StaticResource StatusTile.Kpi}" Title="metrics.db"
+                                                        <c:StatusTile x:Name="SrvDbSize" Grid.Column="6" Style="{StaticResource StatusTile.Kpi}" Title="Statistics database"
                                                                       Icon="{StaticResource Icon.Document}"/>
                                                 </Grid>
 
@@ -611,7 +611,7 @@
                                                                                         SizeChanged="PerfCanvas_SizeChanged"/>
                                                                         </StackPanel>
                                                                         <StackPanel Grid.Column="4">
-                                                                                <TextBlock Text="Disk Free (%)"
+                                                                                <TextBlock Text="Disk free (%)"
                                                                                            Style="{StaticResource Text.ChartTitle}"/>
                                                                                 <Canvas x:Name="DiskCanvas"
                                                                                         Height="100"
@@ -621,7 +621,7 @@
                                                                         </StackPanel>
                                                                 </Grid>
                                                                 <TextBlock x:Name="NoPerfText"
-                                                                           Text="No performance data yet. Enable Performance Metrics in the Monitoring settings."
+                                                                           Text="No performance data yet. Turn on Performance samples on the Monitoring page."
                                                                            Style="{StaticResource Text.Caption}"
                                                                            Margin="16,4,16,12"/>
                                                         </StackPanel>

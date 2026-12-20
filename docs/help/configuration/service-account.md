@@ -58,6 +58,6 @@ started again. Mail reception is interrupted for about half a minute.
 
 ## Related
 
-- [Status](../monitoring/status.md) — where the card is
-- [Certificate](certificate.md) — the TLS certificate the service needs to read
+- [Status](../monitoring/status.md): where the card is
+- [Certificate](certificate.md): the TLS certificate the service needs to read
 - [Recommendations](../monitoring/recommendations.md)

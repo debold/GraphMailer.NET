@@ -54,7 +54,7 @@
                                     Platform="x64"
                                     Property="NET10DESKTOPCHECK" />
     <Launch Condition="Installed OR NET10DESKTOPCHECK = &quot;0&quot;"
-            Message="[ProductName] requires the .NET Desktop Runtime 10 (x64), which is not installed on this machine. Install it from https://dotnet.microsoft.com/download/dotnet/10.0 — or run GraphMailerSetup-[ProductVersion].exe, which installs it for you." />
+            Message="[ProductName] requires the .NET Desktop Runtime 10 (x64), which is not installed on this server. Install it from https://dotnet.microsoft.com/download/dotnet/10.0, or run GraphMailerSetup-[ProductVersion].exe, which installs it for you." />
 
     <!-- Network profiles of the firewall rule (1 = domain, 2 = private, 4 = public, added up).
          A new installation gets domain + private (3). An installation that existed before keeps
@@ -130,7 +130,7 @@
          CloseMessage sends WM_CLOSE (the ConfigTool still honours its unsaved-changes prompt). -->
     <util:CloseApplication Id="CloseConfigTool"
                            Target="GraphMailer.ConfigTool.exe"
-                           Description="Please close the GraphMailer Configuration Tool so setup can update its files."
+                           Description="Close the GraphMailer Configuration Tool so that setup can update its files."
                            CloseMessage="yes"
                            RebootPrompt="no" />
 
@@ -175,7 +175,7 @@
       <ServiceInstall Id="GraphMailerServiceInstall"
                       Name="GraphMailer"
                       DisplayName="GraphMailer SMTP Relay"
-                      Description="SMTP relay service that delivers emails via Microsoft 365 Graph API"
+                      Description="Receives mail over SMTP and delivers it through Microsoft Graph."
                       Type="ownProcess"
                       Start="auto"
                       ErrorControl="normal"
@@ -221,7 +221,7 @@
   <Fragment>
     <Component Id="ConfigToolShortcut" Directory="AppShortcutFolder">
       <Shortcut Id="ConfigToolShortcutFile"
-                Name="GraphMailer Configuration"
+                Name="GraphMailer Configuration Tool"
                 Description="Configure and monitor the GraphMailer SMTP relay"
                 Target="[INSTALLFOLDER]GraphMailer.ConfigTool.exe"
                 WorkingDirectory="INSTALLFOLDER" />

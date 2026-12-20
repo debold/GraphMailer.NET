@@ -48,11 +48,11 @@ internal static class GraphPermissionCheckService
     {
         if (string.IsNullOrWhiteSpace(tenantId) || string.IsNullOrWhiteSpace(clientId))
             return new GraphPermissionCheckResult(
-                GraphPermissionState.Unknown, [], "Tenant ID and Client ID are not configured");
+                GraphPermissionState.Unknown, [], "Tenant ID and client ID are not set");
 
         if (string.IsNullOrWhiteSpace(clientSecret) && string.IsNullOrWhiteSpace(certThumbprint))
             return new GraphPermissionCheckResult(
-                GraphPermissionState.Unknown, [], "No client secret or certificate configured");
+                GraphPermissionState.Unknown, [], "No client secret or certificate is set");
 
         try
         {

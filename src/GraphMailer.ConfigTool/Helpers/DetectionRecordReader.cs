@@ -82,7 +82,7 @@ internal static class DetectionRecordReader
     {
         0 when truncated => $"No detections among the newest {MaxRecordsExamined:N0} records.",
         0 => "No detections recorded.",
-        _ => $"{shown} detection(s)"
+        _ => $"{Plural.Of(shown, "detection", "detections")}"
              + (shown == MaxDetectionsShown || truncated ? " (newest shown)" : string.Empty),
     };
 

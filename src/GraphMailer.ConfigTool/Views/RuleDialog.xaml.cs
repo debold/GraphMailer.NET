@@ -233,7 +233,7 @@ public partial class RuleDialog : ContentDialogWindow
 
         if (name.Length == 0)
         {
-            SetError("Give the rule a name — the log and the statistics identify it by name.");
+            SetError("Give the rule a name. The log and the statistics show it.");
             return;
         }
 
@@ -245,7 +245,7 @@ public partial class RuleDialog : ContentDialogWindow
 
         if (_actions.Count == 0)
         {
-            SetError("Add at least one action — a rule without actions does nothing.");
+            SetError("Add at least one action. A rule without actions does nothing.");
             return;
         }
 

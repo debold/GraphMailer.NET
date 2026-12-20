@@ -330,7 +330,7 @@ public sealed class RecommendationEngineTests
         var detail = RecommendationEngine.Evaluate(Ideal with { LogLevel = "Debug" })
             .Open.Single(r => r.Id == RecommendationIds.LogLevel).Detail;
 
-        detail.Should().Contain("Debug").And.Contain("fills the log directory");
+        detail.Should().Contain("Debug").And.Contain("fills the log folder");
     }
 
     [Fact]

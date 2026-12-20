@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -285,7 +285,7 @@ public partial class MessagesPage : UserControl
         DetailNextRetry.Text = Show(row.NextRetryAt?.ToString("yyyy-MM-dd HH:mm:ss"));
         DetailMessageId.Text = Show(row.SmtpMessageId);
         DetailQueueId.Text = Show(row.MessageId);
-        DetailFile.Text = row.EmlPath ?? "Not stored (only the recorded facts are kept)";
+        DetailFile.Text = row.EmlPath ?? "Not stored. Only the recorded details are kept.";
         OpenFileButton.Visibility = row.HasFile ? Visibility.Visible : Visibility.Collapsed;
 
         // The history is read on every selection change (also by the 5 s refresh restoring the
@@ -343,16 +343,17 @@ public partial class MessagesPage : UserControl
     {
         if (targets.Count == 0) return;
 
-        var what = targets.Count == 1
-            ? (string.IsNullOrWhiteSpace(targets[0].Subject) ? "this failed message" : $"\"{targets[0].Subject}\"")
-            : $"{targets.Count} failed messages";
+        var what = targets.Count == 1 ? "this failed message" : $"{targets.Count} failed messages";
+        var subject = targets.Count == 1 && !string.IsNullOrWhiteSpace(targets[0].Subject)
+            ? $"Subject: {targets[0].Subject}\n\n"
+            : string.Empty;
         var confirm = AppMessage.Show(
-            $"Send {what} back to the queue?\n\n" +
-            "The service tries to deliver " + (targets.Count == 1 ? "it" : "them") + " again within a few seconds, " +
+            subject + "The service tries to deliver " + (targets.Count == 1 ? "it" : "them") + " again within a few seconds, " +
             "with the full retry period. Do this once the cause of the failure is fixed.\n\n" +
             "The sender has already received a non-delivery report. If the delivery works now, the " +
-            "recipients get the message anyway; if it fails again, the sender gets another report.",
-            "Retry delivery", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+            "recipients get the message anyway. If it fails again, the sender gets another report.",
+            $"Send {what} back to the queue?", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No,
+            new MessageLabels("Retry delivery", "Cancel"));
         if (confirm != MessageBoxResult.Yes) return;
 
         RetryButton.IsEnabled = DetailRetryButton.IsEnabled = false;
@@ -369,19 +370,19 @@ public partial class MessagesPage : UserControl
             {
                 const int shown = 10;
                 var lines = result.Problems.Take(shown).ToList();
-                if (result.Problems.Count > shown) lines.Add($"… and {result.Problems.Count - shown} more (see the ConfigTool log).");
+                if (result.Problems.Count > shown) lines.Add($"… and {result.Problems.Count - shown} more (see the Configuration Tool log).");
                 AppMessage.Show(
-                    (result.Requeued > 0 ? $"{result.Requeued} message(s) went back to the queue. " : string.Empty)
+                    (result.Requeued > 0 ? $"{Plural.Of(result.Requeued, "message", "messages")} went back to the queue. " : string.Empty)
                     + (result.Problems.Count == 1 ? "This one stayed where it was:" : "These stayed where they were:")
                     + "\n\n" + string.Join("\n", lines),
-                    "Retry delivery", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    "Not every message could be retried", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
         catch (Exception ex)
         {
             ConfigToolLog.Error("MessagesPage", ex, "Retry delivery failed");
-            AppMessage.Show($"Could not send the messages back to the queue:\n{ex.Message}",
-                "Retry delivery", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessage.Show(ex.Message,
+                "The messages could not be sent back to the queue", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {

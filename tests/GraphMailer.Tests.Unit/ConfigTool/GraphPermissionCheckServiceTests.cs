@@ -35,7 +35,7 @@ public sealed class GraphPermissionCheckServiceTests
             "tenant-id", "  ", "s3cr3t", null, ValidationOff, CancellationToken.None);
 
         result.State.Should().Be(GraphPermissionState.Unknown);
-        result.Reason.Should().Contain("Client ID");
+        result.Reason.Should().Contain("client ID");
     }
 
     [Fact]

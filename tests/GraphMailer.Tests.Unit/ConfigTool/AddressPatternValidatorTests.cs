@@ -64,7 +64,7 @@ public class AddressPatternValidatorTests
 
     [Fact]
     public void Validate_EmptyPattern_ReturnsError()
-        => Allow("   ").Should().Contain("must not be empty");
+        => Allow("   ").Should().Contain("Enter an address");
 
     // ── Invalid format ────────────────────────────────────────────────────
 
@@ -73,7 +73,7 @@ public class AddressPatternValidatorTests
     [InlineData("*")]
     [InlineData("*@domain.com")]
     public void Validate_InvalidFormat_ReturnsFormatError(string pattern)
-        => Allow(pattern).Should().Contain("not a valid address or pattern");
+        => Allow(pattern).Should().Contain("not a valid address or domain");
 
     // ── Duplicate in same list ────────────────────────────────────────────
 
@@ -97,7 +97,7 @@ public class AddressPatternValidatorTests
     [Fact]
     public void Validate_ExactAddressWhenDomainWildcardPresent_ReturnsRedundancyError()
         => Allow("user@domain.com", ["@domain.com"])
-            .Should().Contain("Redundant");
+            .Should().Contain("Not needed");
 
     [Fact]
     public void Validate_DomainWildcardWhenExactAddressPresent_IsNotRedundant()
@@ -110,17 +110,17 @@ public class AddressPatternValidatorTests
     [Fact]
     public void Validate_AllowExact_WhenExactIsBlocked_ReturnsConflictError()
         => Allow("user@domain.com", blockList: ["user@domain.com"])
-            .Should().Contain("block list").And.Contain("takes precedence");
+            .Should().Contain("is blocked").And.Contain("blocked entries win");
 
     [Fact]
     public void Validate_AllowExact_WhenDomainWildcardIsBlocked_ReturnsConflictError()
         => Allow("user@domain.com", blockList: ["@domain.com"])
-            .Should().Contain("are blocked").And.Contain("no effect");
+            .Should().Contain("is blocked").And.Contain("no effect");
 
     [Fact]
     public void Validate_AllowDomainWildcard_WhenSameDomainWildcardIsBlocked_ReturnsConflictError()
         => Allow("@domain.com", blockList: ["@domain.com"])
-            .Should().Contain("block list").And.Contain("takes precedence");
+            .Should().Contain("is blocked").And.Contain("blocked entries win");
 
     [Fact]
     public void Validate_AllowExact_WhenDifferentDomainBlocked_ReturnsNull()
@@ -141,16 +141,16 @@ public class AddressPatternValidatorTests
     public void Validate_BlockDomainWildcard_WhenExactAllowedAddressExists_ReturnsConflictError()
     {
         var error = Block("@domain.com", allowList: ["user@domain.com"]);
-        error.Should().Contain("make the following allow entries ineffective")
-              .And.Contain("'user@domain.com'");
+        error.Should().Contain("switch off these allowed entries")
+              .And.Contain("user@domain.com");
     }
 
     [Fact]
     public void Validate_BlockDomainWildcard_WhenSameDomainWildcardAllowed_ReturnsConflictError()
     {
         var error = Block("@domain.com", allowList: ["@domain.com"]);
-        error.Should().Contain("make the following allow entries ineffective")
-              .And.Contain("'@domain.com'");
+        error.Should().Contain("switch off these allowed entries")
+              .And.Contain("@domain.com");
     }
 
     [Fact]
@@ -208,12 +208,12 @@ public class AddressPatternValidatorTests
     [Fact]
     public void Validate_AllowExact_BlockedWithDifferentCase_ReturnsConflictError()
         => Allow("User@Domain.COM", blockList: ["user@domain.com"])
-            .Should().Contain("block list");
+            .Should().Contain("blocked list");
 
     [Fact]
     public void Validate_ExactRedundancy_DifferentCase_ReturnsRedundancyError()
         => Allow("User@Domain.COM", ["@DOMAIN.COM"])
-            .Should().Contain("Redundant");
+            .Should().Contain("Not needed");
 
     // ── Subdomain boundary (mirrors MailAddressFilter behaviour) ──────────
     //
@@ -247,7 +247,7 @@ public class AddressPatternValidatorTests
     public void Validate_AllowExact_WhenExactSubdomainWildcardBlocked_ReturnsConflictError()
         // @sub.domain.com IS in block list → user@sub.domain.com on allow side is ineffective.
         => Allow("user@sub.domain.com", blockList: ["@sub.domain.com"])
-            .Should().Contain("are blocked").And.Contain("no effect");
+            .Should().Contain("is blocked").And.Contain("no effect");
 
     [Fact]
     public void Validate_BlockParentDomain_WhenSubdomainAddressAllowed_DoesNotFlagAsIneffective()
@@ -260,7 +260,7 @@ public class AddressPatternValidatorTests
     public void Validate_BlockSubdomainWildcard_WhenSubdomainAddressAllowed_ReturnsConflictError()
         // Blocking @sub.domain.com makes user@sub.domain.com on the allow list ineffective.
         => Block("@sub.domain.com", allowList: ["user@sub.domain.com"])
-            .Should().Contain("make the following allow entries ineffective");
+            .Should().Contain("switch off these allowed entries");
 
     [Fact]
     public void Validate_BlockParentDomain_WhenSubdomainWildcardAllowed_DoesNotFlagAsIneffective()
@@ -272,7 +272,7 @@ public class AddressPatternValidatorTests
     public void Validate_ExactSubdomainAddress_WhenSubdomainWildcardInSameList_ReturnsRedundancyError()
         // Same-list redundancy applies to subdomains equally.
         => Allow("user@sub.domain.com", ["@sub.domain.com"])
-            .Should().Contain("Redundant");
+            .Should().Contain("Not needed");
 
     [Fact]
     public void Validate_ExactSubdomainAddress_WhenParentDomainWildcardInSameList_ReturnsNull()

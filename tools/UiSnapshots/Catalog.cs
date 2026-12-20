@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using GraphMailer.ConfigTool;
 using GraphMailer.ConfigTool.Controls;
+using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.ConfigTool.Services;
 using GraphMailer.ConfigTool.Views;
 using GraphMailer.Service.Infrastructure;
@@ -42,20 +43,20 @@ internal static class Catalog
         yield return new Scene("seiten/search", Pages, "Suche in der Titelleiste", SearchScene);
 
         // ── Dialogs ───────────────────────────────────────────────────────────
-        const string senderHint = "Exact address: user@domain.com\nAll addresses at a domain: @domain.com";
+        const string senderHint = "One address: user@contoso.com\nEvery address of a domain: @contoso.com";
         yield return Dialog("pattern", "Absender/Empfänger-Muster", (ctx, s) =>
         {
-            ctx.CaptureDialog(s, new PatternDialog("Add Sender", senderHint, "", _ => null), "add", "Hinzufügen");
-            ctx.CaptureDialog(s, new PatternDialog("Edit Sender", senderHint, "@contoso.de", _ => null), "edit", "Bearbeiten");
-            ctx.CaptureDialog(s, new PatternDialog("Add Sender", senderHint, "", v => v.Contains('@') ? null : "Enter an address (user@domain.com) or a domain (@domain.com)."),
+            ctx.CaptureDialog(s, new PatternDialog("Add sender", senderHint, "", _ => null), "add", "Hinzufügen");
+            ctx.CaptureDialog(s, new PatternDialog("Edit sender", senderHint, "@contoso.de", _ => null), "edit", "Bearbeiten");
+            ctx.CaptureDialog(s, new PatternDialog("Add sender", senderHint, "", v => v.Contains('@') ? null : "contoso is not a valid address or domain.\nEnter one address (user@contoso.com) or a whole domain (@contoso.com)."),
                 "invalid", "Ungültige Eingabe", d => { TypeInto(d, "contoso"); ClickDefault(d); });
         });
         yield return Dialog("ip-entry", "IP-Eintrag", (ctx, s) =>
         {
-            const string desc = "When the whitelist is not empty, only listed IPs/CIDRs may send mail — all others are rejected at MAIL FROM.";
-            ctx.CaptureDialog(s, new IpEntryDialog("Add to Whitelist", desc), "add", "Hinzufügen");
-            ctx.CaptureDialog(s, new IpEntryDialog("Edit Blacklist Entry", "Blacklisted IPs/CIDRs are rejected at MAIL FROM.", "203.0.113.0/24", "Scanner aus dem Internet"), "edit", "Bearbeiten");
-            ctx.CaptureDialog(s, new IpEntryDialog("Add to Whitelist", desc), "invalid", "Ungültige Eingabe",
+            const string desc = "While the allowed list has entries, only these addresses may connect.";
+            ctx.CaptureDialog(s, new IpEntryDialog("Allow address", desc), "add", "Hinzufügen");
+            ctx.CaptureDialog(s, new IpEntryDialog("Edit blocked address", "Connections from blocked addresses are always rejected.", "203.0.113.0/24", "Scanner aus dem Internet"), "edit", "Bearbeiten");
+            ctx.CaptureDialog(s, new IpEntryDialog("Allow address", desc), "invalid", "Ungültige Eingabe",
                 d => { TypeInto(d, "10.0.0.300"); ClickDefault(d); });
         });
         yield return Dialog("listener", "SMTP-Listener", (ctx, s) =>
@@ -86,8 +87,8 @@ internal static class Catalog
             ctx.CaptureDialog(s, new PasswordPromptDialog("Restore backup", "Enter the backup password for:\ngraphmailer-2026-12-11-0300.gmbak")));
         yield return Dialog("sender-route", "Absender-Route", (ctx, s) =>
         {
-            ctx.CaptureDialog(s, new SenderRouteDialog("Add Route", "", "", (_, _) => null), "add", "Hinzufügen");
-            ctx.CaptureDialog(s, new SenderRouteDialog("Edit Route", "@fabrikam.com", "fabrikam-relay@contoso.de", (_, _) => null), "edit", "Bearbeiten");
+            ctx.CaptureDialog(s, new SenderRouteDialog("Add route", "", "", (_, _) => null), "add", "Hinzufügen");
+            ctx.CaptureDialog(s, new SenderRouteDialog("Edit route", "@fabrikam.com", "fabrikam-relay@contoso.de", (_, _) => null), "edit", "Bearbeiten");
         });
         yield return Dialog("rule", "Nachrichtenregel", (ctx, s) =>
         {
@@ -140,7 +141,7 @@ internal static class Catalog
                 st[0].State = SetupStepState.Done; st[0].Detail = "Signed in as admin@contoso.onmicrosoft.com";
                 st[1].State = SetupStepState.Done; st[1].Detail = "Found \"GraphMailer Relay\", reusing it";
                 st[2].State = SetupStepState.Running;
-                st[2].DecisionText = "An existing certificate is still valid for 312 days:\nCN=GraphMailer Relay\nThumbprint: 3F2A…9C1D\n\nKeep the existing certificate, or generate a new one?";
+                st[2].DecisionText = "An existing certificate is still valid for 312 days:\nCN=GraphMailer Relay\nThumbprint: 3F2A…9C1D\n\nKeep the existing certificate, or create a new one?";
                 st[2].DecisionPending = true;
             }), "certificate", "Zertifikat behalten oder ersetzen");
             ctx.CaptureDialog(s, Wizard(st =>
@@ -149,7 +150,7 @@ internal static class Catalog
                 st[0].Detail = "Signed in as admin@contoso.onmicrosoft.com";
                 st[2].State = SetupStepState.Skipped; st[2].Detail = "Kept the existing certificate";
                 st[5].Detail = "Mail.Send, Mail.ReadWrite, User.Read.All, Group.Read.All, Domain.Read.All";
-            }), "done", "Fertig", prepare: w => ((EntraSetupProgressWindow)w).ShowFinished("Completed successfully.", isError: false));
+            }), "done", "Fertig", prepare: w => ((EntraSetupProgressWindow)w).ShowFinished("Setup completed.", isError: false));
             ctx.CaptureDialog(s, Wizard(st =>
             {
                 st[0].State = SetupStepState.Done; st[0].Detail = "Signed in as user@contoso.onmicrosoft.com";
@@ -170,69 +171,82 @@ internal static class Catalog
         var Q = MessageBoxImage.Question;
         var OK = MessageBoxButton.OK;
 
-        yield return Box("start/already-running", "Start: Tool läuft bereits", "GraphMailer Config Tool is already running.", "GraphMailer Config Tool", OK, I);
+        yield return Box("start/already-running", "Start: Tool läuft bereits", "The GraphMailer Configuration Tool is already open.", "GraphMailer Configuration Tool", OK, I);
         yield return Box("start/keyring", "Start: Schlüsselbund nicht erreichbar",
-            "The Data Protection key ring in HKLM\\SOFTWARE\\GraphMailer\\DataProtection could not be read. Start the Config Tool as administrator.\n\nThe Config Tool cannot read or save encrypted settings without the shared key ring and will now close.",
-            "Data Protection key ring unavailable", OK, E);
+            "The Configuration Tool cannot reach the key that protects stored passwords and secrets, so it closes now.\n\nStart it as administrator.",
+            "Passwords and secrets cannot be read", OK, E);
         yield return Box("start/crash", "Unerwarteter Fehler",
-            "Unexpected error:\nInvalidOperationException: Sequence contains no elements\n\nDetails written to:\nC:\\ProgramData\\GraphMailer\\logs\\configtool-crash.log",
-            "Error", OK, E);
+            "Sequence contains no elements\n\nThe details are in:\nC:\\ProgramData\\GraphMailer\\logs\\configtool-crash.log",
+            "Something went wrong", OK, E);
         yield return Box("start/newer-config", "Start: Konfiguration aus neuerer Version",
-            "This configuration was written by a newer version of GraphMailer (schema v6; this tool supports v5).\n\nIt is shown as-is, but settings added by the newer version are not editable here. Please update GraphMailer.",
-            "Newer configuration", OK, W);
+            "This configuration was saved by a newer version of GraphMailer. It is shown, but settings that the newer version added cannot be edited here.\n\nUpdate GraphMailer on this server to edit them.",
+            "Configuration is from a newer version", OK, W);
         yield return Box("start/config-unreadable", "Start: Konfiguration nicht lesbar",
-            "The configuration file could not be read:\n'}' is invalid after a value. Expected either ',', '}', or ']'. LineNumber: 41 | BytePositionInLine: 3.\n\nStarting with defaults.",
-            "Configuration Error", OK, W);
+            "The default settings are shown instead.\n\n'}' is invalid after a value. Expected either ',', '}', or ']'. LineNumber: 41 | BytePositionInLine: 3.",
+            "Configuration file could not be read", OK, W);
         yield return Box("start/undecryptable", "Start: Werte nicht entschlüsselbar",
-            "The configuration was loaded, but the following encrypted value(s) could not be decrypted with the current key and are shown blank:\n\n• GraphApi.ClientSecret\n• Users[0].Password\n\nRe-enter them and save to re-encrypt with the current key. (This typically happens when the config was restored to a different machine.)",
-            "Configuration", OK, W);
+            "These stored values could not be read and are shown empty:\n\n  • GraphApi.ClientSecret\n  • Users[0].Password\n\nEnter them again and save. This usually happens after the configuration was restored on another server.",
+            "Some passwords or secrets could not be read", OK, W);
         yield return Box("save/invalid-fields", "Speichern: ungültige Felder",
-            "One or more fields contain invalid values (highlighted in red).\nPlease correct them before saving.", "Cannot Save", OK, W);
+            "Some fields have invalid values. They are marked in red.\nCorrect them, then save again.", "Not saved", OK, W);
         yield return Box("save/backup-invalid", "Speichern: Backup-Seite ungültig",
-            "The Backup & Restore page has invalid settings (shown in red on that page).\nFix them before saving.", "Cannot Save", OK, W);
+            "The Backup & restore page has invalid settings. They are marked in red there.\nCorrect them, then save again.", "Not saved", OK, W);
         yield return Box("save/malware-invalid", "Speichern: Malware-Seite ungültig",
-            "The Malware Scan page has a limit outside its allowed range (shown in red on that page).\nFix it before saving.", "Cannot Save", OK, W);
+            "The Malware scan page has a value outside its allowed range. It is marked in red there.\nCorrect it, then save again.", "Not saved", OK, W);
         yield return Box("save/rules-invalid", "Speichern: Regel-Seite ungültig",
-            "The Message Rules page has a limit outside its allowed range (shown in red on that page).\nFix it before saving.", "Cannot Save", OK, W);
+            "The Message rules page has a value outside its allowed range. It is marked in red there.\nCorrect it, then save again.", "Not saved", OK, W);
         yield return Box("save/sender-missing", "Speichern: Absenderadresse fehlt",
-            "Emailed backups need a sender address.\n\nSet the sender email address on the Notifications page (or disable the dependent features).", "Cannot Save", OK, W);
+            "A sender address is needed. Without one the service cannot send: emailed backups.\n\nSet the sender address on the Notifications page, or switch these features off.", "Not saved", OK, W);
         yield return Box("save/failed", "Speichern fehlgeschlagen",
-            "Failed to save configuration:\n\nUnauthorizedAccessException: Access to the path 'C:\\ProgramData\\GraphMailer\\config\\graphmailer.json' is denied.\n\nFull details (with stack trace) written to:\nC:\\ProgramData\\GraphMailer\\logs\\configtool-20261212.log",
-            "Save Error", OK, E);
-        yield return Box("save/discard", "Änderungen verwerfen", "Discard all unsaved changes?", "Discard", MessageBoxButton.YesNo, Q);
+            "UnauthorizedAccessException: Access to the path 'C:\\ProgramData\\GraphMailer\\config\\graphmailer.json' is denied.\n\nThe details are in:\nC:\\ProgramData\\GraphMailer\\logs\\configtool-20261212.log",
+            "Configuration could not be saved", OK, E);
+        yield return Box("save/discard", "Änderungen verwerfen", "Every change since the last save is lost.", "Discard the changes?",
+            MessageBoxButton.YesNo, Q, new MessageLabels("Discard", "Cancel"));
         yield return Box("save/unsaved-on-close", "Schließen mit ungespeicherten Änderungen",
-            "There are unsaved changes. Save before closing?", "Unsaved Changes", MessageBoxButton.YesNoCancel, W);
+            "Changes you do not save are lost.", "Save the changes before closing?", MessageBoxButton.YesNoCancel, W,
+            new MessageLabels("Save", "Don't save"));
         yield return Box("recommendations/save-failed", "Empfehlung ausblenden fehlgeschlagen",
-            "The hidden-tip preference could not be written to the configuration file:\n\nIOException: The process cannot access the file because it is being used by another process.\n\nIt is applied for now and will be stored with the next save.",
-            "Recommendations", OK, W);
+            "IOException: The process cannot access the file because it is being used by another process.\n\nYour choice applies for now and is stored with the next save.",
+            "Choice could not be saved", OK, W);
         yield return Box("help/missing", "Hilfe nicht gefunden",
-            "The help files were not found next to the application. The HTML help ships with the installed version of GraphMailer (Start menu → \"GraphMailer Help\").",
-            "Help unavailable", OK, I);
-        yield return Box("help/failed", "Hilfe lässt sich nicht öffnen", "Could not open the help:\nThe system cannot find the file specified.", "Help", OK, W);
-        yield return Box("status/uninstall", "Dienst deinstallieren", "This will stop and remove the GraphMailer Windows Service. Continue?", "Uninstall Service", MessageBoxButton.YesNo, W);
+            "The help is installed together with GraphMailer. It is also in the Start menu under GraphMailer Help.",
+            "Help not found", OK, I);
+        yield return Box("help/failed", "Hilfe lässt sich nicht öffnen", "The system cannot find the file specified.", "Help could not be opened", OK, W);
+        yield return Box("status/uninstall", "Dienst deinstallieren",
+            "The GraphMailer service is stopped and removed. No mail is received until it is installed again.",
+            "Uninstall the Windows service?", MessageBoxButton.YesNo, W, new MessageLabels("Uninstall", "Cancel"));
         yield return Box("smtp/cert-created", "Zertifikat erstellt",
-            "Certificate ‘CN=relay.contoso.local’ has been created and installed.\n\n• LocalMachine\\My — used by the SMTP service\n• LocalMachine\\Root — trusted by all applications on this machine\n\nThe GraphMailer service (LocalSystem) can use the private key as is. If you run the service under a different account, open certlm.msc, right-click the certificate → All Tasks → Manage Private Keys and grant that account Read access.",
+            "The certificate CN=relay.contoso.local is now in the computer store, and the applications on this server trust it.\n\nAs LocalSystem the GraphMailer service can use it right away. Under another account, give that account read access to the private key: in certlm.msc, right-click the certificate, then All Tasks and Manage Private Keys.",
             "Certificate created", OK, I);
-        yield return Box("smtp/cert-failed", "Zertifikat fehlgeschlagen", "Failed to create certificate:\nAccess is denied.", "Error", OK, E);
+        yield return Box("smtp/cert-failed", "Zertifikat fehlgeschlagen", "Access is denied.", "The certificate could not be created", OK, E);
         yield return Box("access/relay-missing", "SendAs-Skript: Relay-Postfach fehlt",
-            "Enter the relay mailbox first — the script grants SendAs to that mailbox.", "Relay mailbox missing", OK, I);
+            "Enter the relay mailbox first. The script grants SendAs to that mailbox.", "Relay mailbox missing", OK, I);
         yield return Box("rules/duplicate-none", "Regel duplizieren ohne Auswahl", "Select the rule to duplicate first.", "Duplicate rule", OK, I);
         yield return Box("rules/tester-load-failed", "Regel-Tester: Datei nicht lesbar",
             "The file could not be read as a mail message.\nUnexpected end of stream.", "Load message", OK, W);
         yield return Box("rules/tester-meta-only", "Regel-Tester: nur Metadaten",
-            "This metadata file could not be read, and no message file was found next to it.", "Load message", OK, W);
+            "The file could not be read, and no message file was found next to it.", "Message could not be loaded", OK, W);
         yield return Box("backup/restore-confirm", "Backup wiederherstellen",
-            "This will OVERWRITE the current configuration.\n\nBackup created: 11.12.2026 03:00\nSource machine: SRV-RELAY01\n\nContinue?",
-            "Restore configuration", MessageBoxButton.YesNo, W);
+            "The backup replaces every current setting.\n\nBackup created: 2026-12-11 03:00\nCreated on: SRV-RELAY01",
+            "Replace the current configuration?", MessageBoxButton.YesNo, W, new MessageLabels("Restore", "Cancel"));
         yield return Box("messages/retry-confirm", "Zustellung wiederholen: Rückfrage",
-            "Send 3 messages back to the queue?\n\nThe service tries to deliver them again within a few seconds, with the full retry period. Do this once the cause of the failure is fixed.\n\nThe sender has already received a non-delivery report. If the delivery works now, the recipients get the message anyway; if it fails again, the sender gets another report.",
-            "Retry delivery", MessageBoxButton.YesNo, Q);
+            "The service tries to deliver them again within a few seconds, with the full retry period. Do this once the cause of the failure is fixed.\n\nThe sender has already received a non-delivery report. If the delivery works now, the recipients get the message anyway. If it fails again, the sender gets another report.",
+            "Send 3 failed messages back to the queue?", MessageBoxButton.YesNo, Q, new MessageLabels("Retry delivery", "Cancel"));
         yield return Box("messages/retry-partial", "Zustellung wiederholen: teilweise",
-            "2 message(s) went back to the queue. This one stayed where it was:\n\n• Rechnung RE-2026-10291 — the message file is missing",
-            "Retry delivery", OK, W);
+            "2 messages went back to the queue. This one stayed where it was:\n\nRechnung RE-2026-10291: its details could not be read (Unexpected end of file).",
+            "Not every message could be retried", OK, W);
         yield return Box("messages/retry-failed", "Zustellung wiederholen: Fehler",
-            "Could not send the messages back to the queue:\nAccess to the path 'C:\\ProgramData\\GraphMailer\\mail\\queue' is denied.",
-            "Retry delivery", OK, E);
+            "Access to the path 'C:\\ProgramData\\GraphMailer\\mail\\queue' is denied.",
+            "The messages could not be sent back to the queue", OK, E);
+        yield return Box("status/account-confirm", "Dienstkonto ändern: Rückfrage",
+            "The service will be stopped, set to run as LocalSystem and started again. Mail reception is interrupted for about half a minute.\n\nLocalSystem has full control over this server.",
+            "Change the service account?", MessageBoxButton.OKCancel, W, new MessageLabels("Change account"));
+        yield return Box("graph/sender-validation", "Automatische Einrichtung: Absenderprüfung anbieten",
+            "With sender validation, mail is accepted only from sender addresses that exist in your Microsoft 365 tenant. Every other sender is rejected with 550. A device that sends from an address without a mailbox, group or alias then no longer gets mail through.\n\nThe setup then also lets the app read the users and domains of the tenant. It takes effect when you save, and you can change it any time on the Sender validation page.",
+            "Turn on sender validation?", MessageBoxButton.YesNo, Q, new MessageLabels("Turn on", "Not now"));
+        yield return Box("smtp/firewall-confirm", "Firewall-Regel einschränken: Rückfrage",
+            "The rule will apply to domain and private networks only.\n\nIf Windows classifies this server's network as public, devices can no longer reach the listeners afterwards. Check with Get-NetConnectionProfile in PowerShell which profile is active.\n\nThe change takes effect immediately and is kept by later updates.",
+            "Limit the firewall rule?", MessageBoxButton.OKCancel, W, new MessageLabels("Limit rule"));
     }
 
     /// <summary>Title-bar search: suggestions, no results, and a chosen setting highlighted.</summary>
@@ -441,9 +455,10 @@ internal static class Catalog
     private static Scene Dialog(string id, string title, Action<SceneContext, Scene> run)
         => new($"dialoge/{id}", Dialogs, title, run);
 
-    private static Scene Box(string id, string title, string text, string caption, MessageBoxButton buttons, MessageBoxImage icon)
+    private static Scene Box(string id, string title, string text, string caption, MessageBoxButton buttons, MessageBoxImage icon,
+        MessageLabels? labels = null)
         => new($"meldungen/{id}", Messages, title, (ctx, s) =>
-            ctx.CaptureDialog(s, GraphMailer.ConfigTool.Helpers.AppMessage.Create(null, text, caption, buttons, icon)));
+            ctx.CaptureDialog(s, GraphMailer.ConfigTool.Helpers.AppMessage.Create(null, text, caption, buttons, icon, labels: labels)));
 
     /// <summary>For a window with tabs: one image per further tab.</summary>
     private static void CaptureTabs(SceneContext ctx, Scene s, Func<Window> factory)

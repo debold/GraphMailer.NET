@@ -174,7 +174,7 @@ public partial class RuleActionDialog : ContentDialogWindow
     private static string Describe(RuleActionType type) => type switch
     {
         RuleActionType.Reject =>
-            "Refuses the message during the SMTP session. The sending application sees the reply "
+            "Rejects the message during the SMTP session. The sending application sees the reply "
             + "code and text below, and nothing is queued.",
         RuleActionType.Discard =>
             "Accepts the message and then throws it away. The sending application is told it was "
@@ -197,7 +197,7 @@ public partial class RuleActionDialog : ContentDialogWindow
         RuleActionType.RemoveHeader =>
             "Removes every occurrence of a header.",
         RuleActionType.RemoveAttachments =>
-            "Removes matching attachments. Images embedded in the message body are kept — "
+            "Removes matching attachments. Images embedded in the message body are kept: "
             + "removing them would leave the body visibly broken.",
         RuleActionType.SetImportance =>
             "Sets the message importance, which Microsoft 365 carries through to the recipient.",

@@ -157,7 +157,7 @@ public partial class AccessControlPage : UserControl
 
         string text;
         if (status?.LastSyncUtc is null)
-            text = "No directory sync yet (service must be running with validation enabled).";
+            text = "No directory sync yet. The service must be running with validation on.";
         else if (status.LastSyncSuccess)
             text = $"Last sync {status.LastSyncUtc.Value.ToLocalTime():HH:mm:ss}: " +
                    $"{status.UserCount} users, {status.GroupCount} groups, " +
@@ -169,7 +169,7 @@ public partial class AccessControlPage : UserControl
         if (!serviceRunning)
             text += "  · service not running";
         if (pending)
-            text += "  — sync requested…";
+            text += "  · sync requested…";
 
         SvSyncStatus.Text = text;
 
@@ -436,7 +436,7 @@ public partial class AccessControlPage : UserControl
 
     private void AddRoute_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new SenderRouteDialog("Add Route", "", "", ValidateRoute)
+        var dlg = new SenderRouteDialog("Add route", "", "", ValidateRoute)
         { Owner = Window.GetWindow(this) };
 
         if (dlg.ShowDialog() == true)
@@ -451,7 +451,7 @@ public partial class AccessControlPage : UserControl
         if (ListSelection.Single<RouteRow>(sender, RoutesGrid) is not { } row) return;
 
         var dlg = new SenderRouteDialog(
-            "Edit Route", row.Sender, row.Mailbox,
+            "Edit route", row.Sender, row.Mailbox,
             (s, m) => ValidateRoute(s, m, ignore: row))
         { Owner = Window.GetWindow(this) };
 
@@ -483,7 +483,7 @@ public partial class AccessControlPage : UserControl
         if (mailbox.Length == 0)
             return "Enter the mailbox the message should be sent through.";
         if (!EmailValidation.IsValidRecipient(mailbox))
-            return "The mailbox must be a valid address, e.g. relay@contoso.com.";
+            return "Enter a valid mailbox address, for example relay@contoso.com.";
 
         return null;
     }
@@ -495,7 +495,7 @@ public partial class AccessControlPage : UserControl
         {
             AppMessage.Show(
                 Window.GetWindow(this),
-                "Enter the relay mailbox first — the script grants SendAs to that mailbox.\n\n" +
+                "Enter the relay mailbox first. The script grants SendAs to that mailbox.\n\n" +
                 "Using routes only? Then grant each route's mailbox SendAs on its sender yourself:\n" +
                 "Add-RecipientPermission -Identity <sender> -Trustee <route mailbox> -AccessRights SendAs",
                 "Relay mailbox missing",
@@ -608,8 +608,8 @@ public partial class AccessControlPage : UserControl
     private void AddSender_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new PatternDialog(
-            title: "Add Sender",
-            description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
+            title: "Add sender",
+            description: "One address: user@contoso.com\nEvery address of a domain: @contoso.com",
             initialValue: "",
             validate: v => ValidatePattern(v, _senders, _blockedSenders, isAllowList: true),
             placeholder: "user@contoso.com or @contoso.com")
@@ -627,8 +627,8 @@ public partial class AccessControlPage : UserControl
         if (ListSelection.Single<PatternRow>(sender, SendersGrid) is not { } row) return;
 
         var dlg = new PatternDialog(
-            title: "Edit Sender",
-            description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
+            title: "Edit sender",
+            description: "One address: user@contoso.com\nEvery address of a domain: @contoso.com",
             initialValue: row.Pattern,
             validate: v => ValidatePattern(v, _senders.Where(x => x != row), _blockedSenders, isAllowList: true),
             placeholder: "user@contoso.com or @contoso.com")
@@ -651,8 +651,8 @@ public partial class AccessControlPage : UserControl
     private void AddRecipient_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new PatternDialog(
-            title: "Add Recipient",
-            description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
+            title: "Add recipient",
+            description: "One address: user@contoso.com\nEvery address of a domain: @contoso.com",
             initialValue: "",
             validate: v => ValidatePattern(v, _recipients, _blockedRecipients, isAllowList: true),
             placeholder: "user@contoso.com or @contoso.com")
@@ -670,8 +670,8 @@ public partial class AccessControlPage : UserControl
         if (ListSelection.Single<PatternRow>(sender, RecipientsGrid) is not { } row) return;
 
         var dlg = new PatternDialog(
-            title: "Edit Recipient",
-            description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
+            title: "Edit recipient",
+            description: "One address: user@contoso.com\nEvery address of a domain: @contoso.com",
             initialValue: row.Pattern,
             validate: v => ValidatePattern(v, _recipients.Where(x => x != row), _blockedRecipients, isAllowList: true),
             placeholder: "user@contoso.com or @contoso.com")
@@ -694,8 +694,8 @@ public partial class AccessControlPage : UserControl
     private void AddBlockedSender_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new PatternDialog(
-            title: "Block Sender",
-            description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
+            title: "Block sender",
+            description: "One address: user@contoso.com\nEvery address of a domain: @contoso.com",
             initialValue: "",
             validate: v => ValidatePattern(v, _blockedSenders, _senders, isAllowList: false),
             placeholder: "user@contoso.com or @contoso.com")
@@ -713,8 +713,8 @@ public partial class AccessControlPage : UserControl
         if (ListSelection.Single<PatternRow>(sender, BlockedSendersGrid) is not { } row) return;
 
         var dlg = new PatternDialog(
-            title: "Edit Blocked Sender",
-            description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
+            title: "Edit blocked sender",
+            description: "One address: user@contoso.com\nEvery address of a domain: @contoso.com",
             initialValue: row.Pattern,
             validate: v => ValidatePattern(v, _blockedSenders.Where(x => x != row), _senders, isAllowList: false),
             placeholder: "user@contoso.com or @contoso.com")
@@ -737,8 +737,8 @@ public partial class AccessControlPage : UserControl
     private void AddBlockedRecipient_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new PatternDialog(
-            title: "Block Recipient",
-            description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
+            title: "Block recipient",
+            description: "One address: user@contoso.com\nEvery address of a domain: @contoso.com",
             initialValue: "",
             validate: v => ValidatePattern(v, _blockedRecipients, _recipients, isAllowList: false),
             placeholder: "user@contoso.com or @contoso.com")
@@ -756,8 +756,8 @@ public partial class AccessControlPage : UserControl
         if (ListSelection.Single<PatternRow>(sender, BlockedRecipientsGrid) is not { } row) return;
 
         var dlg = new PatternDialog(
-            title: "Edit Blocked Recipient",
-            description: "Exact address: user@domain.com\nAll addresses at a domain: @domain.com",
+            title: "Edit blocked recipient",
+            description: "One address: user@contoso.com\nEvery address of a domain: @contoso.com",
             initialValue: row.Pattern,
             validate: v => ValidatePattern(v, _blockedRecipients.Where(x => x != row), _recipients, isAllowList: false),
             placeholder: "user@contoso.com or @contoso.com")

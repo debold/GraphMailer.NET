@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using GraphMailer.ConfigTool.Views;
 
 namespace GraphMailer.ConfigTool.Helpers;
@@ -13,17 +13,17 @@ internal static class AppMessage
 {
     internal static MessageBoxResult Show(string message, string caption = "",
         MessageBoxButton buttons = MessageBoxButton.OK, MessageBoxImage image = MessageBoxImage.None,
-        MessageBoxResult defaultResult = MessageBoxResult.None)
-        => Show(null, message, caption, buttons, image, defaultResult);
+        MessageBoxResult defaultResult = MessageBoxResult.None, MessageLabels? labels = null)
+        => Show(null, message, caption, buttons, image, defaultResult, labels);
 
     internal static MessageBoxResult Show(Window? owner, string message, string caption = "",
         MessageBoxButton buttons = MessageBoxButton.OK, MessageBoxImage image = MessageBoxImage.None,
-        MessageBoxResult defaultResult = MessageBoxResult.None)
+        MessageBoxResult defaultResult = MessageBoxResult.None, MessageLabels? labels = null)
     {
         MessageDialog dialog;
         try
         {
-            dialog = Create(owner, message, caption, buttons, image, defaultResult);
+            dialog = Create(owner, message, caption, buttons, image, defaultResult, labels);
         }
         catch (Exception)
         {
@@ -38,9 +38,10 @@ internal static class AppMessage
 
     /// <summary>Builds the dialog without showing it (also used by the screenshot tool).</summary>
     internal static MessageDialog Create(Window? owner, string message, string caption,
-        MessageBoxButton buttons, MessageBoxImage image, MessageBoxResult defaultResult = MessageBoxResult.None)
+        MessageBoxButton buttons, MessageBoxImage image, MessageBoxResult defaultResult = MessageBoxResult.None,
+        MessageLabels? labels = null)
     {
-        var dialog = new MessageDialog(message, caption, buttons, image, defaultResult);
+        var dialog = new MessageDialog(message, caption, buttons, image, defaultResult, labels);
         owner ??= Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive)
                   ?? Application.Current?.MainWindow;
         if (owner is not null && owner != dialog && owner.IsVisible)
@@ -50,3 +51,10 @@ internal static class AppMessage
         return dialog;
     }
 }
+
+/// <summary>
+/// Button texts for a question, so the buttons repeat the verb of the question ("Discard" /
+/// "Cancel") instead of "Yes" / "No". A text left out keeps the standard one. The results stay
+/// those of the button set: <paramref name="Yes"/> also names the OK button.
+/// </summary>
+internal sealed record MessageLabels(string? Yes = null, string? No = null, string? Cancel = null);

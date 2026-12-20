@@ -16,11 +16,11 @@ public sealed class RecommendationTargetPageNameTests
         [RecommendationTarget.ServersAndTls] = "Mail reception › Listeners",
         [RecommendationTarget.AccessControl] = "Senders and content › Sender validation",
         [RecommendationTarget.GraphApi] = "Graph API",
-        [RecommendationTarget.MailQueue] = "Mail Queue",
+        [RecommendationTarget.MailQueue] = "Mail queue",
         [RecommendationTarget.Monitoring] = "Monitoring",
         [RecommendationTarget.Notifications] = "Notifications",
-        [RecommendationTarget.BackupAndRestore] = "Backup & Restore",
-        [RecommendationTarget.MalwareScan] = "Malware Scan",
+        [RecommendationTarget.BackupAndRestore] = "Backup & restore",
+        [RecommendationTarget.MalwareScan] = "Malware scan",
         [RecommendationTarget.ServiceStatus] = "Status",
     };
 

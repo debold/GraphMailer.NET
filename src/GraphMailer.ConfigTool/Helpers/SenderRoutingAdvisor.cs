@@ -53,7 +53,7 @@ internal static class SenderRoutingAdvisor
         {
             relayStatus = "Not a valid address";
             relayTone = RoutingTone.Error;
-            if (routingOn) relayError = "Enter a valid mailbox address, e.g. relay@contoso.com.";
+            if (routingOn) relayError = "Enter a valid mailbox address, for example relay@contoso.com.";
         }
         else if (relayValid)
         {
@@ -62,7 +62,7 @@ internal static class SenderRoutingAdvisor
         }
         else if (routeCount > 0)
         {
-            relayStatus = "Off — routes only";
+            relayStatus = "Off, routes only";
             relayTone = RoutingTone.Plain;
         }
         else
@@ -70,14 +70,14 @@ internal static class SenderRoutingAdvisor
             relayStatus = "Needed: no route and no relay mailbox";
             relayTone = routingOn ? RoutingTone.Warn : RoutingTone.Plain;
             if (routingOn)
-                relayError = "Add a route above or a relay mailbox here — otherwise nothing can be sent as a group or public folder.";
+                relayError = "Add a route above or a relay mailbox here. Otherwise nothing can be sent as a group or public folder.";
         }
 
         var acceptHint = !canRelay
-            ? "Needs the relay mailbox above: an accepted group would otherwise pass MAIL FROM and then bounce at Microsoft 365. Senders with a route pass sender validation without this option."
+            ? "Needs the relay mailbox above. Without it, a group would be accepted and then rejected by Microsoft 365. Senders with a route pass sender validation without this option."
             : !validationOn
                 ? "Microsoft 365 sender validation is off, so every sender is accepted anyway and this option has no effect. Routing itself works either way."
-                : "Lets groups and mail users pass MAIL FROM; they are then sent through the relay mailbox. Public folders cannot be looked up, so any address in your own domains passes.";
+                : "Groups and mail users are accepted as senders and sent through the relay mailbox. Public folders cannot be looked up, so any address in your own domains passes.";
 
         return new SenderRoutingState(
             routesStatus, routesTone, relayStatus, relayTone, relayError, canRelay, acceptHint,
@@ -92,8 +92,8 @@ internal static class SenderRoutingAdvisor
             return
             [
                 new("Routing is off", validationOn
-                    ? " — every sender is sent as itself. Groups and public folders are rejected at MAIL FROM."
-                    : " — every sender is sent as itself. Groups and public folders are accepted and then bounced by Microsoft 365."),
+                    ? ": every sender is sent as itself. Groups and public folders are rejected during the SMTP session."
+                    : ": every sender is sent as itself. Groups and public folders are accepted and then rejected by Microsoft 365."),
             ];
         }
 
@@ -101,29 +101,29 @@ internal static class SenderRoutingAdvisor
 
         if (routeCount > 0)
             lines.Add(new("Sender matches a route", validationOn
-                ? " → sent through that route's mailbox. Passes sender validation."
-                : " → sent through that route's mailbox."));
+                ? ": sent through that route's mailbox. Passes sender validation."
+                : ": sent through that route's mailbox."));
 
         string others;
         if (canRelay)
         {
             others = !validationOn
-                ? $" → sent through {relay}."
+                ? $": sent through {relay}."
                 : acceptOn
-                    ? $" → accepted at MAIL FROM, then sent through {relay}."
-                    : " → rejected at MAIL FROM (550). Turn on accepting them below, or add a route.";
+                    ? $": accepted, then sent through {relay}."
+                    : ": rejected with 550. Turn on accepting them below, or add a route.";
         }
         else
         {
             others = validationOn
-                ? " → rejected at MAIL FROM (550). Add a route or a relay mailbox."
-                : " → accepted, then bounced by Microsoft 365. Add a route or a relay mailbox.";
+                ? ": rejected with 550. Add a route or a relay mailbox."
+                : ": accepted, then rejected by Microsoft 365. Add a route or a relay mailbox.";
         }
         lines.Add(new(routeCount > 0 ? "Other groups and public folders" : "Groups and public folders", others));
 
         lines.Add(new("Everyone else", canRelay
-            ? $" → sent as their own mailbox, with {relay} as fallback if Microsoft 365 finds no mailbox."
-            : " → sent as their own mailbox."));
+            ? $": sent as their own mailbox. If Microsoft 365 finds no mailbox, {relay} is used."
+            : ": sent as their own mailbox."));
 
         return lines;
     }

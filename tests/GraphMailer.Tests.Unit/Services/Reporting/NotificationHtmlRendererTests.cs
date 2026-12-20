@@ -23,7 +23,7 @@ public sealed class NotificationHtmlRendererTests
         html.Should().Contain("Certificate is expiring soon");
         html.Should().Contain("A certificate used by GraphMailer expires shortly.");
         html.Should().Contain("CN=smtp.contoso.com");
-        html.Should().Contain("System Notification");   // default kicker
+        html.Should().Contain("System notification");   // default kicker
         html.Should().NotContain("<svg");               // SVG is stripped by Outlook — must not be used
     }
 
@@ -114,6 +114,6 @@ public sealed class NotificationHtmlRendererTests
 
         html.Should().Contain("Non-Delivery Report");
         html.Should().Contain("automatically generated Non-Delivery Report");
-        html.Should().NotContain("ConfigTool → Notifications");
+        html.Should().NotContain("Notifications page of the Configuration Tool");
     }
 }
