@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -184,6 +184,7 @@ internal sealed class SceneContext : IDisposable
         ResizeClient(Main, MainSize);
         Pump(400);
         Save(scene, variantId, variant, RenderRoot(Main, MainSize), note);
+        A11yAudit.Run(_outDir, scene.Id + "/" + variantId, Main, Pump);
     }
 
     /// <summary>
@@ -319,6 +320,7 @@ internal sealed class SceneContext : IDisposable
             if (prepare is not null) { prepare(dialog); Pump(400); }
             if (dryRun) return;
             Save(scene, variantId, variant, overMain ? RenderOverMain(dialog) : RenderWithCaption(dialog), note);
+            A11yAudit.Run(_outDir, scene.Id + "/" + variantId, dialog, Pump);
         }
         finally
         {

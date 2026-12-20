@@ -1,0 +1,8 @@
+<!-- Accessibility audit only: Fluent's high-contrast colours merged over the app's themes, i.e.
+     what the ConfigTool would look like if it followed the Windows contrast theme. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.HC.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+</ResourceDictionary>

@@ -43,6 +43,7 @@ env:
 
 jobs:
   render:
+    if: github.ref_name != 'claude/project-thread-mf1eyd'   # a11y audit branch has its own workflow
     runs-on: windows-2022   # Windows 10 base like the oldest target, Server 2019 (no Mica, no Segoe Fluent Icons)
     timeout-minutes: 45
 

@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 
 namespace GraphMailer.UiSnapshots;
@@ -57,7 +57,7 @@ internal static class Program
         Environment.SetEnvironmentVariable("GRAPHMAILER_DATA_DIR", dataDir);
         DemoData.Seed(dataDir);
         Console.WriteLine($"Demo data: {dataDir}");
-        Console.WriteLine($"Screen: {System.Windows.SystemParameters.PrimaryScreenWidth}x{System.Windows.SystemParameters.PrimaryScreenHeight}, work area {System.Windows.SystemParameters.WorkArea}");
+        Console.WriteLine($"Screen: {System.Windows.SystemParameters.PrimaryScreenWidth}x{System.Windows.SystemParameters.PrimaryScreenHeight}, work area {System.Windows.SystemParameters.WorkArea}, high contrast {System.Windows.SystemParameters.HighContrast}");
 
         // Application.Run is never called (see SceneContext.App), so nothing installs the
         // dispatcher's synchronization context — without it every "await" in the pages resumes
