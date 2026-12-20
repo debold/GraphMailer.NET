@@ -218,7 +218,7 @@ public sealed class MessageTimelineTests
         var text = MessageTimeline.BuildCopyText(row, "Delivered.");
 
         text.Should().StartWith("Delivered.").And.Contain("Subject:  Scan").And.Contain("From:     scanner@contoso.de")
-            .And.Contain("Delivered: 2026-11-12 10:14:05").And.Contain("GraphMailer id: abc");
+            .And.Contain("Delivered: 2026-11-12 10:14:05").And.Contain("Queue ID: abc");
     }
 
     [Theory]
