@@ -1,0 +1,78 @@
+# Analysis only (thread "Logging und Betrieb prüfen"), claude/* branch only, never on main.
+# Two independent builds of the same commit; prints the files that differ. Plus an SBOM trial.
+name: Ops repro
+
+on:
+  push:
+    branches: ['claude/project-thread-p3yinw']
+    paths: ['.github/workflows/ops-repro.yml']
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        copy: [a, b]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73   # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: SDKs
+        run: |
+          dotnet --version
+          dotnet --list-sdks
+      - name: Publish (as build-release.ps1 does)
+        shell: pwsh
+        run: ./build-release.ps1
+      - name: Hash
+        shell: pwsh
+        run: |
+          $root = Get-ChildItem 'C:\Build\GraphMailer.NET\Releases' -Directory | Select-Object -First 1
+          Get-ChildItem $root.FullName -File -Recurse | Where-Object { $_.Extension -in '.dll', '.exe' } | ForEach-Object {
+            '{0};{1};{2}' -f $_.FullName.Substring($root.FullName.Length + 1), $_.Length, (Get-FileHash $_.FullName).Hash
+          } | Set-Content hashes.txt
+          New-Item -ItemType Directory out -Force | Out-Null
+          Copy-Item hashes.txt out/hashes-${{ matrix.copy }}.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: hashes-${{ matrix.copy }}
+          path: out/
+          retention-days: 3
+      - name: SBOM (CycloneDX trial)
+        if: matrix.copy == 'a'
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          dotnet tool install --global CycloneDX
+          dotnet-CycloneDX --help | Select-Object -First 40
+          dotnet-CycloneDX src/GraphMailer.Service/GraphMailer.Service.csproj --output sbom --filename service.json --output-format Json --exclude-test-projects
+          $j = Get-Content sbom/service.json -Raw | ConvertFrom-Json
+          "components: $(@($j.components).Count)"
+          $j.components | ForEach-Object { '{0} {1} | {2}' -f $_.name, $_.version, (@($_.licenses | ForEach-Object { if ($_.license.id) { $_.license.id } elseif ($_.license.name) { $_.license.name } elseif ($_.expression) { $_.expression } }) -join ',') } | Sort-Object
+
+  compare:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
+        with:
+          pattern: hashes-*
+          merge-multiple: true
+      - name: Compare
+        run: |
+          wc -l hashes-a.txt hashes-b.txt
+          echo "identical: $(comm -12 <(sort hashes-a.txt) <(sort hashes-b.txt) | wc -l)"
+          echo "--- differing files (a vs b):"
+          diff <(sort hashes-a.txt) <(sort hashes-b.txt) || true

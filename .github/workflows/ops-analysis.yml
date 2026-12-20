@@ -9,6 +9,7 @@ name: Ops analysis
 on:
   push:
     branches: ['claude/project-thread-p3yinw']
+    paths: ['ops-tests/**', '.github/workflows/ops-analysis.yml']
   workflow_dispatch:
 
 permissions:
