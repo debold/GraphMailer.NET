@@ -22,8 +22,22 @@ internal sealed record Scene(string Id, string Group, string Title, Action<Scene
 /// </summary>
 internal sealed class SceneContext : IDisposable
 {
-    /// <summary>The ConfigTool's designed start size (MainWindow.xaml).</summary>
-    public static readonly Size MainSize = new(1180, 860);
+    /// <summary>
+    /// The ConfigTool's designed start size (MainWindow.xaml). <c>UISNAPSHOT_SIZE=960x680</c>
+    /// renders at another size, for example the smallest the window allows, to see whether
+    /// every text still fits.
+    /// </summary>
+    public static readonly Size MainSize = SizeFromEnvironment() ?? new Size(1180, 860);
+
+    private static Size? SizeFromEnvironment()
+    {
+        var parts = (Environment.GetEnvironmentVariable("UISNAPSHOT_SIZE") ?? string.Empty).Split('x');
+        return parts.Length == 2
+               && int.TryParse(parts[0], out var width) && int.TryParse(parts[1], out var height)
+               && width >= 400 && height >= 300
+            ? new Size(width, height)
+            : null;
+    }
 
     private readonly string _outDir;
     private readonly double _scale;

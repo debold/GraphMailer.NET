@@ -24,6 +24,10 @@ on:
         description: 'Commit for "before" (empty: tools/UiSnapshots/baseline.txt)'
         required: false
         default: ''
+      size:
+        description: 'Window size of the current state, e.g. 960x680 for the smallest (empty: 1180x860)'
+        required: false
+        default: ''
 
 permissions:
   contents: write   # pushes the ui-snapshots/<branch> result branch
@@ -95,6 +99,7 @@ jobs:
         timeout-minutes: 20
         env:
           SNAPSHOT_LABEL: ${{ steps.names.outputs.label }}
+          UISNAPSHOT_SIZE: ${{ github.event.inputs.size }}
         run: |
           & "${{ runner.temp }}/bin-after/GraphMailer.UiSnapshots.exe" render --out "${{ runner.temp }}/after" --label "$env:SNAPSHOT_LABEL"
           if ($LASTEXITCODE -ne 0) { throw "render failed ($LASTEXITCODE)" }
