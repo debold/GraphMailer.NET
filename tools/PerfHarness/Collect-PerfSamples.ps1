@@ -293,7 +293,7 @@ function Export-MetricsDb {
     foreach ($suffix in '', '-wal') {
         $f = $db + $suffix
         if (Test-Path -LiteralPath $f) {
-            $src = New-Object IO.FileStream($f, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete)
+            $src = New-Object IO.FileStream($f, ([IO.FileMode]::Open), ([IO.FileAccess]::Read), ([IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete))
             try { $dst = [IO.File]::Create($copy + $suffix); try { $src.CopyTo($dst) } finally { $dst.Dispose() } } finally { $src.Dispose() }
         }
     }

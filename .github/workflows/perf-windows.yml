@@ -41,6 +41,7 @@ jobs:
           Get-Service GraphMailer | Format-List Name, Status, StartType
 
       - name: Measure installed service and ConfigTool
+        if: ${{ !contains(github.event.head_commit.message, '[collector-only]') }}
         shell: pwsh
         run: ./tools/PerfHarness/windows-measure.ps1
 
@@ -51,9 +52,17 @@ jobs:
           Set-ExecutionPolicy -Scope Process Bypass -Force
           .\tools\PerfHarness\Collect-PerfSamples.ps1 -DurationHours 0.05 -IntervalSeconds 5 -OutputDirectory "$env:RUNNER_TEMP\perf-out"
           Get-ChildItem "$env:RUNNER_TEMP\perf-out"
+          # Show what the ZIP holds, so the run log documents the collector output.
+          $z = Get-ChildItem "$env:RUNNER_TEMP\perf-out\graphmailer-perf-*.zip" | Select-Object -First 1
+          Expand-Archive $z.FullName -DestinationPath "$env:RUNNER_TEMP\perf-out\unzipped" -Force
+          Get-ChildItem "$env:RUNNER_TEMP\perf-out\unzipped" | Format-Table Name, Length
+          Get-Content "$env:RUNNER_TEMP\perf-out\unzipped\collector.log"
+          Get-Content "$env:RUNNER_TEMP\perf-out\unzipped\environment.json"
+          Get-Content "$env:RUNNER_TEMP\perf-out\unzipped\samples.csv" -TotalCount 6
+          Get-Content "$env:RUNNER_TEMP\perf-out\unzipped\metrics-db-tables.csv"
 
       - name: Harness on Windows
-        if: always()
+        if: ${{ always() && !contains(github.event.head_commit.message, '[collector-only]') }}
         shell: pwsh
         run: |
           dotnet build tools/PerfHarness -c Release
