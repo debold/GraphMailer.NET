@@ -24,7 +24,7 @@
         <TextBlock Grid.Row="0"
                    Style="{StaticResource Text.Secondary}"
                    Margin="0,0,0,16"
-                   Text="The permissions granted in Entra ID let the app send as every mailbox of the tenant, and read and change its mail. Exchange Online can assign the same permissions for the members of one group only. Copy or save the script below and run it as an Exchange administrator, then follow the steps it prints: the limit holds only after the tenant-wide permissions are removed in Entra ID."/>
+                   Text="As granted in Entra ID, the app may send as every mailbox of the tenant. This script limits it to the members of one group. Run it as an Exchange administrator, then follow the steps it prints."/>
 
         <StackPanel Grid.Row="1" Margin="0,0,0,12">
             <TextBlock Text="Group that contains the sending mailboxes"

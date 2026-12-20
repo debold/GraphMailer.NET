@@ -18,7 +18,7 @@ public sealed class MailboxScopeScriptGeneratorTests
         script.Should().Contain("'Application Mail.Send', 'Application Mail.ReadWrite'");
         script.Should().Contain("New-ManagementScope -Name $ScopeName -RecipientRestrictionFilter $filter");
         script.Should().Contain("MemberOfGroup -eq '$($group.DistinguishedName)'");
-        script.Should().Contain("Generated 2026-12-18 21:00 UTC by GraphMailer ConfigTool 1.8.0.1");
+        script.Should().Contain("Generated 2026-12-18 21:00 UTC by the GraphMailer Configuration Tool 1.8.0.1");
     }
 
     [Fact]

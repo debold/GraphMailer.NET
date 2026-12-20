@@ -33,7 +33,7 @@
                                 <TextBlock Text="{Binding Countdown}" Style="{StaticResource Text.Step.Countdown}" Visibility="{Binding CountdownVisibility}"/>
 
                                 <StackPanel Visibility="{Binding LoginUrlPanelVisibility}" Margin="0,12,0,0">
-                                    <TextBlock Text="If the browser window was closed, use this link:" Style="{StaticResource Text.FieldLabel}"/>
+                                    <TextBlock Text="Sign-in link, if the browser was closed" Style="{StaticResource Text.FieldLabel}"/>
                                     <TextBox Style="{StaticResource TextBox.Path}" Text="{Binding LoginUrl, Mode=OneWay}" MaxHeight="56"
                                              VerticalScrollBarVisibility="Auto"/>
                                     <StackPanel Style="{StaticResource Step.Buttons}">

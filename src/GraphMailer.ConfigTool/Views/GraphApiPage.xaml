@@ -25,7 +25,7 @@
                             Click="RunSetup_Click"/>
                 </c:SettingsCard>
                 <c:SettingsCard Icon="{StaticResource Icon.Lock}" Header="Limit the app to the sending mailboxes"
-                                Description="As granted in Entra ID, the app may send as every mailbox of the tenant. A script for Exchange Online limits it to the members of one group.">
+                                Description="As granted in Entra ID, the app may send as every mailbox. A script for Exchange Online limits it to the members of one group.">
                     <Button x:Name="MailboxScopeButton" Content="Create script…" Style="{StaticResource Button.Secondary}"
                             Click="MailboxScope_Click"/>
                 </c:SettingsCard>
@@ -109,7 +109,7 @@
                                      h:Placeholder.Text="00000000-0000-0000-0000-000000000000" TextChanged="AnyField_Changed"/>
                         </c:SettingsCard>
                         <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Mail permissions are assigned in Exchange Online"
-                                        Description="Switch on after limiting the app to the sending mailboxes and removing Mail.Send and Mail.ReadWrite in Entra ID. The permission check then no longer asks for them.">
+                                        Description="Switch on once the app is limited to the sending mailboxes. The check then stops asking for Mail.Send and Mail.ReadWrite.">
                             <CheckBox x:Name="MailAccessScoped" Style="{StaticResource ToggleSwitch.InHeader}"
                                       Checked="MailAccessScoped_Changed" Unchecked="MailAccessScoped_Changed"/>
                         </c:SettingsCard>

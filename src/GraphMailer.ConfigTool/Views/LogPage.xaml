@@ -18,7 +18,7 @@
                         <!-- Live: reload every 5 seconds and jump to the newest entry. Off freezes the
                              view while reading; Refresh still works. -->
                         <StackPanel DockPanel.Dock="Right" Style="{StaticResource CommandBar.Toggle}"
-                                    ToolTip="Reload the log every 5 seconds and jump to the newest entry. Turn off to freeze the view while reading.">
+                                    ToolTip="Reloads the log every 5 seconds and jumps to the newest entry. Turn off to read undisturbed.">
                             <CheckBox x:Name="AutoScrollCheck" Style="{StaticResource ToggleSwitch}" IsChecked="True"
                                       Checked="AutoScroll_Changed" Unchecked="AutoScroll_Changed"/>
                             <TextBlock Text="Live" Style="{StaticResource Text.CommandBarToggleLabel}"/>

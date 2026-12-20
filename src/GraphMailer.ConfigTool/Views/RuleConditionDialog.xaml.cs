@@ -144,7 +144,7 @@ public partial class RuleConditionDialog : ContentDialogWindow
 
         if (RuleConditionSchema.IsMultiValued(field))
             parts.Add("This field can hold several values. The condition is true when any of them "
-                      + "matches — inverting it therefore means none of them match.");
+                      + "matches. Inverted, it is true when none of them match.");
 
         // Said here because the alternative is discovering it from a rule that never fires.
         if (field == RuleConditionField.AttachmentExtension)

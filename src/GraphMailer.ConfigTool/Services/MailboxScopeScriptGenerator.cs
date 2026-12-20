@@ -32,7 +32,7 @@ internal static class MailboxScopeScriptGenerator
 
         sb.AppendLine("# ---------------------------------------------------------------------------");
         sb.AppendLine("# GraphMailer.NET - limit the app registration to the sending mailboxes");
-        sb.AppendLine($"# Generated {utcNow:yyyy-MM-dd HH:mm} UTC by GraphMailer ConfigTool {version}");
+        sb.AppendLine($"# Generated {utcNow:yyyy-MM-dd HH:mm} UTC by the GraphMailer Configuration Tool {version}");
         sb.AppendLine("#");
         sb.AppendLine("# Run this in Exchange Online PowerShell as an Exchange administrator:");
         sb.AppendLine("#   Install-Module ExchangeOnlineManagement -Scope CurrentUser");

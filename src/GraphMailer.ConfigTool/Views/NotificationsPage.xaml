@@ -127,7 +127,7 @@
                                       Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
                         </c:SettingsCard>
                         <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
-                                        Header="Graph certificate expiring" Description="Last warning before sign-in to Microsoft 365 stops working." ToolTip="After it has expired, GraphMailer cannot send mail, so there is no alert for that. It is logged and shown on the Status page. Only when the sign-in method is a certificate.">
+                                        Header="Graph certificate expiring" Description="Last warning before sign-in to Microsoft 365 stops working." ToolTip="Only for sign-in with a certificate. Once it has expired, no email can be sent; the Status page shows it.">
                             <CheckBox x:Name="NotifGraphCertExpiring" Style="{StaticResource ToggleSwitch}" IsChecked="True"
                                       Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
                         </c:SettingsCard>

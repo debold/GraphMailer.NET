@@ -134,7 +134,7 @@ public partial class MonitoringPage : UserControl
         if (status?.LastHeartbeatUtc is not DateTime last)
             return "No telemetry sent yet.";
 
-        var line = $"Install id {status.InstallId} — last heartbeat {last.ToLocalTime():g}";
+        var line = $"Installation ID {status.InstallId}, last sent {last.ToLocalTime():yyyy-MM-dd HH:mm}";
         return status.LastError is null ? line : $"{line} (failed: {status.LastError})";
     }
 

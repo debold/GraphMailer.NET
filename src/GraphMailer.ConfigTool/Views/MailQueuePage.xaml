@@ -42,7 +42,7 @@
                                      h:NumericField.Min="30" h:NumericField.Max="86400" TextChanged="AnyField_Changed"/>
                         </c:SettingsCard>
                         <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Give up after (hours)"
-                                        Description="Counted from receipt. Then the sender gets a non-delivery report and the message moves to the failed folder. 0 gives up on the first error. 0 to 240.">
+                                        Description="After this time the sender gets a non-delivery report and the message counts as failed. 0 gives up on the first error. 0 to 240.">
                             <TextBox x:Name="ExpirationHours" Style="{StaticResource SettingsCard.NumberBox}" Text="24"
                                      h:NumericField.Min="0" h:NumericField.Max="240" TextChanged="AnyField_Changed"/>
                         </c:SettingsCard>
