@@ -36,6 +36,7 @@
     <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
     <InternalsVisibleTo Include="GraphMailer.ConfigTool" />
     <InternalsVisibleTo Include="GraphMailer.UiSnapshots" />
+    <InternalsVisibleTo Include="GraphMailer.PerfHarness" />
   </ItemGroup>
 
   <ItemGroup>
