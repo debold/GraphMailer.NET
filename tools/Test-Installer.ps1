@@ -369,7 +369,8 @@ try {
         Check 'old version accepts the captured password' ((Test-SmtpAuth $CaptureUser $CapturePassword) -eq 235)
 
         # What the old version remembered for the firewall rule (none before 1.7.1).
-        $script:PreviousFirewallProfiles = [string](Get-ItemProperty 'HKLM:\SOFTWARE\GraphMailer\Install' -Name FirewallProfiles -ErrorAction SilentlyContinue).FirewallProfiles
+        $fw = Get-ItemProperty 'HKLM:\SOFTWARE\GraphMailer\Install' -Name FirewallProfiles -ErrorAction SilentlyContinue
+        $script:PreviousFirewallProfiles = if ($fw -and $fw.PSObject.Properties['FirewallProfiles']) { [string]$fw.FirewallProfiles } else { '' }
 
         $previousMarker = "previous-$([Guid]::NewGuid().ToString('N'))"
         $problem = Send-TestMail $previousMarker
