@@ -570,7 +570,7 @@ public sealed class ConfigMigratorTests : IDisposable
     }
 
     [Fact]
-    public void Migrate_V12_ToV13_IsAdditiveOnly_LeavesTheLogFilesSectionAbsent()
+    public void Migrate_V12_ToV13_IsAdditiveOnly_WritesNoRetentionKeys()
     {
         // v13 introduced LogFiles.RetentionDays / ErrorRetentionDays. The defaults (7 / 30 days)
         // match the fixed retention of earlier versions, so nothing has to be written.
@@ -582,8 +582,11 @@ public sealed class ConfigMigratorTests : IDisposable
         changed.Should().BeTrue();
         ConfigSchema.ReadVersion(root).Should().Be(ConfigSchema.Current);
         root["Serilog"]!["MinimumLevel"]!["Default"]!.GetValue<string>().Should().Be("Debug");
-        root.ContainsKey("LogFiles").Should().BeFalse(
-            "the absent section is valid — the options binder falls back to the defaults");
+        // v18 adds LogFiles.MessageDetails to an existing file; the retention keys stay absent.
+        var logFiles = root["LogFiles"]!.AsObject();
+        logFiles.ContainsKey("RetentionDays").Should().BeFalse(
+            "an absent key is valid — the options binder falls back to the defaults");
+        logFiles.ContainsKey("ErrorRetentionDays").Should().BeFalse();
     }
 
     [Fact]

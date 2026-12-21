@@ -3508,7 +3508,7 @@ Daily opt-in heartbeat scheduler: persists cadence + install id + counter waterm
 | `Migrate_V8_ToV9_NoAdminNotificationsSection_IsLeftAlone` | v8 doc without `AdminNotifications` | Section not created; version stamped to current |
 | `Migrate_V11_ToV12_IsAdditiveOnly_ContentUnchangedExceptVersion` | v11 doc with `SenderValidation.Enabled` | Version stamped, existing content untouched, `SenderRouting` section not created (binder default = routing off) |
 | `Migrate_V11_ToV12_LeavesTheNewSenderValidationFlagAbsent_SoItDefaultsToOff` | v11 doc with `SenderValidation.Enabled` | `AcceptMailboxlessSenders` stays absent — it needs an extra Graph permission, so an upgrade must never turn it on |
-| `Migrate_V12_ToV13_IsAdditiveOnly_LeavesTheLogFilesSectionAbsent` | v12 doc with `Serilog.MinimumLevel` | Version stamped, existing content untouched, `LogFiles` section not created (binder defaults = 7 / 30 days) |
+| `Migrate_V12_ToV13_IsAdditiveOnly_WritesNoRetentionKeys` | v12 doc with `Serilog.MinimumLevel` | Version stamped, existing content untouched, no `RetentionDays` / `ErrorRetentionDays` keys written (binder defaults = 7 / 30 days); `LogFiles` holds only the `MessageDetails` key from v18 |
 | `Migrate_V13_ToV14_IsAdditiveOnly_LeavesTheSmtpTimeoutsAbsent` | v13 doc with `Smtp.MaxRecipients` | Version stamped, content untouched, timeout keys not created (binder defaults = 300 / 600 s) |
 | `Migrate_AlreadyCurrent_IsNoOp` | Doc already at current version | `false` (no change) |
 | `Migrate_Idempotent` | Migrate twice | First `true`, second `false` |
