@@ -31,7 +31,7 @@ public sealed class GraphApiClientTests
     [InlineData(500, "ErrorMessageSizeExceeded")]
     [InlineData(200, "ErrorInvalidUser")]
     public void IsPermanentRejection_PermanentCases_ReturnsTrue(int status, string code)
-        => GraphApiClient.IsPermanentRejection(status, code).Should().BeTrue();
+        => GraphErrorClassifier.IsPermanentRejection(status, code).Should().BeTrue();
 
     [Theory]
     [InlineData(429, "TooManyRequests")]                  // throttling — retry after back-off
@@ -41,7 +41,7 @@ public sealed class GraphApiClientTests
     [InlineData(403, "Authorization_RequestDenied")]      // missing permission — operator can grant it
     [InlineData(408, "Timeout")]
     public void IsPermanentRejection_TransientCases_ReturnsFalse(int status, string code)
-        => GraphApiClient.IsPermanentRejection(status, code).Should().BeFalse();
+        => GraphErrorClassifier.IsPermanentRejection(status, code).Should().BeFalse();
 
     // =========================================================================
     // RebalanceForRequestCap — total-size routing
@@ -58,9 +58,9 @@ public sealed class GraphApiClientTests
     public void Rebalance_TotalUnderCap_MovesNothing()
     {
         var small = new List<FileAttachment> { Att("a", 1_000_000), Att("b", 1_000_000) };
-        var large = new List<GraphApiClient.LargeAttachment>();
+        var large = new List<GraphMessageBuilder.LargeAttachment>();
 
-        var moved = GraphApiClient.RebalanceForRequestCap(bodyLength: 10_000, small, large);
+        var moved = GraphMessageBuilder.RebalanceForRequestCap(bodyLength: 10_000, small, large);
 
         moved.Should().Be(0);
         small.Should().HaveCount(2);
@@ -74,15 +74,15 @@ public sealed class GraphApiClientTests
         // after base64 — the old per-attachment routing sent this directly and Graph
         // rejected it with 413.
         var small = new List<FileAttachment> { Att("big", 2_000_000), Att("mid", 1_000_000), Att("tiny", 500_000) };
-        var large = new List<GraphApiClient.LargeAttachment>();
+        var large = new List<GraphMessageBuilder.LargeAttachment>();
 
-        var moved = GraphApiClient.RebalanceForRequestCap(bodyLength: 10_000, small, large);
+        var moved = GraphMessageBuilder.RebalanceForRequestCap(bodyLength: 10_000, small, large);
 
         moved.Should().BeGreaterThan(0);
         large.Select(a => a.Name).Should().Contain("big", "the largest attachment is moved first");
         // The remaining direct payload must fit the budget.
         var estimate = 10_000 + small.Sum(a => (long)a.ContentBytes!.Length * 4 / 3);
-        estimate.Should().BeLessThanOrEqualTo(GraphApiClient.MaxDirectRequestBytes);
+        estimate.Should().BeLessThanOrEqualTo(GraphMessageBuilder.MaxDirectRequestBytes);
     }
 
     [Fact]
@@ -91,9 +91,9 @@ public sealed class GraphApiClientTests
         // A body that alone exceeds the cap cannot be fixed by rebalancing —
         // the loop must terminate (no infinite loop) with every attachment moved.
         var small = new List<FileAttachment> { Att("a", 100_000) };
-        var large = new List<GraphApiClient.LargeAttachment>();
+        var large = new List<GraphMessageBuilder.LargeAttachment>();
 
-        var moved = GraphApiClient.RebalanceForRequestCap(bodyLength: 5_000_000, small, large);
+        var moved = GraphMessageBuilder.RebalanceForRequestCap(bodyLength: 5_000_000, small, large);
 
         moved.Should().Be(1);
         small.Should().BeEmpty();
@@ -106,9 +106,9 @@ public sealed class GraphApiClientTests
         inline.ContentId = "logo@example.com";
         inline.IsInline = true;
         var small = new List<FileAttachment> { inline };
-        var large = new List<GraphApiClient.LargeAttachment>();
+        var large = new List<GraphMessageBuilder.LargeAttachment>();
 
-        GraphApiClient.RebalanceForRequestCap(bodyLength: 1_000_000, small, large);
+        GraphMessageBuilder.RebalanceForRequestCap(bodyLength: 1_000_000, small, large);
 
         large.Should().ContainSingle();
         large[0].ContentId.Should().Be("logo@example.com");
@@ -212,7 +212,7 @@ public sealed class GraphApiClientTests
     {
         var mime = BaseMime(m => m.Importance = MessageImportance.High);
 
-        var msg = GraphApiClient.BuildMessage(mime, [], ["rcpt@example.com"]);
+        var msg = GraphMessageBuilder.BuildMessage(mime, [], ["rcpt@example.com"]);
 
         msg.Importance.Should().Be(Importance.High);
     }
@@ -222,7 +222,7 @@ public sealed class GraphApiClientTests
     {
         var mime = BaseMime(m => m.XPriority = XMessagePriority.Highest);
 
-        var msg = GraphApiClient.BuildMessage(mime, [], ["rcpt@example.com"]);
+        var msg = GraphMessageBuilder.BuildMessage(mime, [], ["rcpt@example.com"]);
 
         msg.Importance.Should().Be(Importance.High,
             "legacy senders signal priority via X-Priority instead of the Importance header");
@@ -238,7 +238,7 @@ public sealed class GraphApiClientTests
             m.References.Add("thread-root@example.com");
         });
 
-        var msg = GraphApiClient.BuildMessage(mime, [], ["rcpt@example.com"]);
+        var msg = GraphMessageBuilder.BuildMessage(mime, [], ["rcpt@example.com"]);
 
         msg.InternetMessageId.Should().Be("<original-id@example.com>");
         msg.SingleValueExtendedProperties.Should().Contain(p =>
@@ -258,7 +258,7 @@ public sealed class GraphApiClientTests
             m.Headers.Add("Reply-By", "tomorrow");                  // non-x → Graph would reject it
         });
 
-        var msg = GraphApiClient.BuildMessage(mime, [], ["rcpt@example.com"]);
+        var msg = GraphMessageBuilder.BuildMessage(mime, [], ["rcpt@example.com"]);
 
         msg.InternetMessageHeaders.Should().ContainSingle(h => h.Name == "X-Legacy-App" && h.Value == "invoice-system");
         msg.InternetMessageHeaders.Should().NotContain(h => h.Name!.StartsWith("X-MS-Exchange", StringComparison.OrdinalIgnoreCase));
@@ -278,9 +278,9 @@ public sealed class GraphApiClientTests
                 m.Headers.Add($"X-Scanner-{i}", $"value-{i}");
         });
 
-        var msg = GraphApiClient.BuildMessage(mime, [], ["rcpt@example.com"]);
+        var msg = GraphMessageBuilder.BuildMessage(mime, [], ["rcpt@example.com"]);
 
-        msg.InternetMessageHeaders.Should().HaveCount(GraphApiClient.MaxCustomHeaders);
+        msg.InternetMessageHeaders.Should().HaveCount(GraphMessageBuilder.MaxCustomHeaders);
         msg.InternetMessageHeaders.Should().Contain(h => h.Name == "X-Scanner-1",
             "the first headers in message order are the ones kept");
         msg.InternetMessageHeaders.Should().NotContain(h => h.Name == "X-Scanner-9");
@@ -295,8 +295,8 @@ public sealed class GraphApiClientTests
             m.Sender = MailboxAddress.Parse("shared@example.com");
         });
 
-        var msg = GraphApiClient.BuildMessage(mime, [], ["rcpt@example.com"],
-            GraphApiClient.MessageFidelity.WithoutOptionalExtras);
+        var msg = GraphMessageBuilder.BuildMessage(mime, [], ["rcpt@example.com"],
+            GraphMessageBuilder.MessageFidelity.WithoutOptionalExtras);
 
         msg.InternetMessageHeaders.Should().BeNull("the retry after a header rejection must not resend them");
         msg.Sender.Should().BeNull();
@@ -318,7 +318,7 @@ public sealed class GraphApiClientTests
         // PidTagSensitivity is the only carrier for the private/confidential marking.
         var mime = BaseMime(m => m.Headers.Add("Sensitivity", header));
 
-        var msg = GraphApiClient.BuildMessage(mime, [], ["rcpt@example.com"]);
+        var msg = GraphMessageBuilder.BuildMessage(mime, [], ["rcpt@example.com"]);
 
         msg.SingleValueExtendedProperties.Should().Contain(p =>
             p.Id == "Integer 0x0036" && p.Value == expected);
@@ -331,7 +331,7 @@ public sealed class GraphApiClientTests
     {
         var mime = BaseMime(m => { if (header.Length > 0) m.Headers.Add("Sensitivity", header); });
 
-        var msg = GraphApiClient.BuildMessage(mime, [], ["rcpt@example.com"]);
+        var msg = GraphMessageBuilder.BuildMessage(mime, [], ["rcpt@example.com"]);
 
         (msg.SingleValueExtendedProperties ?? []).Should().NotContain(p => p.Id == "Integer 0x0036",
             "normal is Graph's default — the property is omitted rather than set to 0");
@@ -342,7 +342,7 @@ public sealed class GraphApiClientTests
     {
         var mime = BaseMime(m => m.Headers.Add("Disposition-Notification-To", "sender@example.com"));
 
-        var msg = GraphApiClient.BuildMessage(mime, [], ["rcpt@example.com"]);
+        var msg = GraphMessageBuilder.BuildMessage(mime, [], ["rcpt@example.com"]);
 
         msg.IsReadReceiptRequested.Should().BeTrue();
         msg.IsDeliveryReceiptRequested.Should().BeNull("only a read receipt was requested");
@@ -353,7 +353,7 @@ public sealed class GraphApiClientTests
     {
         var mime = BaseMime(m => m.Headers.Add("Return-Receipt-To", "sender@example.com"));
 
-        var msg = GraphApiClient.BuildMessage(mime, [], ["rcpt@example.com"]);
+        var msg = GraphMessageBuilder.BuildMessage(mime, [], ["rcpt@example.com"]);
 
         msg.IsDeliveryReceiptRequested.Should().BeTrue();
     }
@@ -361,7 +361,7 @@ public sealed class GraphApiClientTests
     [Fact]
     public void BuildMessage_NoReceiptHeaders_LeavesFlagsUnset()
     {
-        var msg = GraphApiClient.BuildMessage(BaseMime(), [], ["rcpt@example.com"]);
+        var msg = GraphMessageBuilder.BuildMessage(BaseMime(), [], ["rcpt@example.com"]);
 
         msg.IsReadReceiptRequested.Should().BeNull();
         msg.IsDeliveryReceiptRequested.Should().BeNull();
@@ -372,7 +372,7 @@ public sealed class GraphApiClientTests
     {
         var mime = BaseMime(m => m.Sender = MailboxAddress.Parse("shared@example.com"));
 
-        var msg = GraphApiClient.BuildMessage(mime, [], ["rcpt@example.com"]);
+        var msg = GraphMessageBuilder.BuildMessage(mime, [], ["rcpt@example.com"]);
 
         msg.Sender!.EmailAddress!.Address.Should().Be("shared@example.com");
         msg.From!.EmailAddress!.Address.Should().Be("sender@example.com",
@@ -386,7 +386,7 @@ public sealed class GraphApiClientTests
     {
         var mime = BaseMime(m => m.Priority = priority);
 
-        var msg = GraphApiClient.BuildMessage(mime, [], ["rcpt@example.com"]);
+        var msg = GraphMessageBuilder.BuildMessage(mime, [], ["rcpt@example.com"]);
 
         msg.Importance.Should().Be(expected, "RFC 2156 Priority is the third priority signal after Importance and X-Priority");
     }
@@ -402,7 +402,7 @@ public sealed class GraphApiClientTests
         // must not make the relay invent recipients.
         var mime = BaseMime(m => m.To.Add(MailboxAddress.Parse("never-rcpt@example.com")));
 
-        var msg = GraphApiClient.BuildMessage(mime, [], ["rcpt@example.com"]);
+        var msg = GraphMessageBuilder.BuildMessage(mime, [], ["rcpt@example.com"]);
 
         msg.ToRecipients.Should().ContainSingle()
             .Which.EmailAddress!.Address.Should().Be("rcpt@example.com");
@@ -414,7 +414,7 @@ public sealed class GraphApiClientTests
     {
         var mime = BaseMime(m => m.Cc.Add(MailboxAddress.Parse("cc@example.com")));
 
-        var msg = GraphApiClient.BuildMessage(mime, [],
+        var msg = GraphMessageBuilder.BuildMessage(mime, [],
             ["rcpt@example.com", "cc@example.com", "blind@example.com"]);
 
         msg.ToRecipients.Should().ContainSingle(r => r.EmailAddress!.Address == "rcpt@example.com");
@@ -431,7 +431,7 @@ public sealed class GraphApiClientTests
         // BuildMessage, so this guards against "making it consistent".
         var mime = BaseMime(m => m.ReplyTo.Add(new MailboxAddress("Support Desk", "support@example.com")));
 
-        var msg = GraphApiClient.BuildMessage(mime, [], ["rcpt@example.com"]);
+        var msg = GraphMessageBuilder.BuildMessage(mime, [], ["rcpt@example.com"]);
 
         var replyTo = msg.ReplyTo.Should().ContainSingle().Subject;
         replyTo.EmailAddress!.Address.Should().Be("support@example.com");
@@ -445,7 +445,7 @@ public sealed class GraphApiClientTests
         mime.To.Clear();
         mime.To.Add(new MailboxAddress("Jane Doe", "rcpt@example.com"));
 
-        var msg = GraphApiClient.BuildMessage(mime, [], ["rcpt@example.com"]);
+        var msg = GraphMessageBuilder.BuildMessage(mime, [], ["rcpt@example.com"]);
 
         msg.ToRecipients.Should().ContainSingle()
             .Which.EmailAddress!.Name.Should().Be("Jane Doe",
@@ -461,7 +461,7 @@ public sealed class GraphApiClientTests
             m.Cc.Add(MailboxAddress.Parse("cc@example.com"));
         });
 
-        var dropped = GraphApiClient.FindNonEnvelopeRecipients(mime, ["rcpt@example.com", "cc@example.com"]);
+        var dropped = GraphMessageBuilder.FindNonEnvelopeRecipients(mime, ["rcpt@example.com", "cc@example.com"]);
 
         dropped.Should().BeEquivalentTo(["ghost@example.com"]);
     }
@@ -475,21 +475,21 @@ public sealed class GraphApiClientTests
     [InlineData("ErrorSendAsDenied")]
     [InlineData("ErrorInvalidSender")]
     public void IsOptionalPropertyRejection_RecoverableCodes_ReturnTrue(string code)
-        => GraphApiClient.IsOptionalPropertyRejection(code).Should().BeTrue();
+        => GraphErrorClassifier.IsOptionalPropertyRejection(code).Should().BeTrue();
 
     [Theory]
     [InlineData("ErrorInvalidRecipients")]
     [InlineData("MailboxNotEnabledForRESTAPI")]
     [InlineData(null)]
     public void IsOptionalPropertyRejection_OtherCodes_ReturnFalse(string? code)
-        => GraphApiClient.IsOptionalPropertyRejection(code).Should().BeFalse();
+        => GraphErrorClassifier.IsOptionalPropertyRejection(code).Should().BeFalse();
 
     [Fact]
     public void IsPermanentRejection_TooManyCustomHeaders_IsNotPermanent()
     {
         // Graph returns this as HTTP 400, which the blanket rule would classify permanent —
         // a mail must never be NDR'd because it carried one X-Spam-Level header too many.
-        GraphApiClient.IsPermanentRejection(400, "InvalidInternetMessageHeaderCollection")
+        GraphErrorClassifier.IsPermanentRejection(400, "InvalidInternetMessageHeaderCollection")
             .Should().BeFalse();
     }
 
@@ -501,7 +501,7 @@ public sealed class GraphApiClientTests
     public void Base64Length_MatchesFrameworkEncoding()
     {
         foreach (var size in new[] { 0, 1, 2, 3, 4, 100, 1023 })
-            GraphApiClient.Base64Length(size)
+            GraphMessageBuilder.Base64Length(size)
                 .Should().Be(Convert.ToBase64String(new byte[size]).Length, "size {0}", size);
     }
 
@@ -510,7 +510,7 @@ public sealed class GraphApiClientTests
     {
         var mime = BaseMime(m => m.Body = new TextPart("plain") { Text = "Grüße 😀" });
 
-        var estimate = GraphApiClient.EstimateBodyBytes(MimeMessageSplitter.Split(mime));
+        var estimate = GraphMessageBuilder.EstimateBodyBytes(MimeMessageSplitter.Split(mime));
 
         estimate.Should().Be(System.Text.Encoding.UTF8.GetByteCount("Grüße 😀"))
             .And.BeGreaterThan("Grüße 😀".Length, "the old estimate compared UTF-16 chars against a byte budget");
@@ -535,7 +535,7 @@ public sealed class GraphApiClientTests
         var html = new TextPart("html") { Text = """<img src="cid:logo@example.com">""" };
         mime.Body = new Multipart("related") { html, image };
 
-        var (small, large) = GraphApiClient.CollectAttachments(mime);
+        var (small, large) = GraphMessageBuilder.CollectAttachments(mime);
 
         large.Should().BeEmpty();
         var att = small.Should().ContainSingle().Subject;
@@ -559,7 +559,7 @@ public sealed class GraphApiClientTests
         var html = new TextPart("html") { Text = """<img src="cid:chart@example.com">""" };
         mime.Body = new Multipart("related") { html, image };
 
-        var (small, large) = GraphApiClient.CollectAttachments(mime);
+        var (small, large) = GraphMessageBuilder.CollectAttachments(mime);
 
         large.Should().BeEmpty();
         var att = small.Should().ContainSingle().Subject;
@@ -598,7 +598,7 @@ public sealed class GraphApiClientTests
             """;
         var mime = MimeMessage.Load(new MemoryStream(System.Text.Encoding.ASCII.GetBytes(eml)));
 
-        var (small, large) = GraphApiClient.CollectAttachments(mime);
+        var (small, large) = GraphMessageBuilder.CollectAttachments(mime);
 
         large.Should().BeEmpty();
         var att = small.Should().ContainSingle().Subject;
@@ -607,7 +607,7 @@ public sealed class GraphApiClientTests
         att.ContentBytes.Should().NotBeEmpty();
 
         // …and the body must stay the body: exactly one place per part.
-        var msg = GraphApiClient.BuildMessage(mime, small, ["rcpt@example.com"]);
+        var msg = GraphMessageBuilder.BuildMessage(mime, small, ["rcpt@example.com"]);
         msg.Body!.ContentType.Should().Be(BodyType.Html);
         msg.Body.Content.Should().Contain("Hi");
     }
@@ -626,7 +626,7 @@ public sealed class GraphApiClientTests
         notes.ContentDisposition.FileName = "notes.txt";
         mime.Body = new Multipart("mixed") { new TextPart("plain") { Text = "Body" }, notes };
 
-        var (small, large) = GraphApiClient.CollectAttachments(mime);
+        var (small, large) = GraphMessageBuilder.CollectAttachments(mime);
 
         large.Should().BeEmpty();
         var att = small.Should().ContainSingle().Subject;
@@ -645,12 +645,12 @@ public sealed class GraphApiClientTests
         var html = new TextPart("html") { Text = "<p>Body</p>" };
         mime.Body = new Multipart("mixed") { html, csv };
 
-        var (small, large) = GraphApiClient.CollectAttachments(mime);
+        var (small, large) = GraphMessageBuilder.CollectAttachments(mime);
 
         large.Should().BeEmpty();
         small.Should().ContainSingle().Which.Name.Should().Be("data.csv");
 
-        var msg = GraphApiClient.BuildMessage(mime, small, ["rcpt@example.com"]);
+        var msg = GraphMessageBuilder.BuildMessage(mime, small, ["rcpt@example.com"]);
         msg.Body!.Content.Should().Contain("Body").And.NotContain("a;b;c",
             "a part must end up in exactly one place — attachment, not also body");
     }
@@ -674,7 +674,7 @@ public sealed class GraphApiClientTests
             new MessagePart("rfc822") { Message = inner },
         };
 
-        var (small, large) = GraphApiClient.CollectAttachments(mime);
+        var (small, large) = GraphMessageBuilder.CollectAttachments(mime);
 
         large.Should().BeEmpty();
         var att = small.Should().ContainSingle(
@@ -695,12 +695,12 @@ public sealed class GraphApiClientTests
             new TextPart("html") { Text = "<p>html body</p>" },
         };
 
-        var (small, large) = GraphApiClient.CollectAttachments(mime);
+        var (small, large) = GraphMessageBuilder.CollectAttachments(mime);
 
         small.Should().BeEmpty("alternative renderings of the body are not attachments");
         large.Should().BeEmpty();
 
-        var msg = GraphApiClient.BuildMessage(mime, small, ["rcpt@example.com"]);
+        var msg = GraphMessageBuilder.BuildMessage(mime, small, ["rcpt@example.com"]);
         msg.Body!.ContentType.Should().Be(BodyType.Html, "the richest alternative wins, as in every mail client");
         msg.Body.Content.Should().Contain("html body");
     }
@@ -717,7 +717,7 @@ public sealed class GraphApiClientTests
             new TextPart("plain") { Text = "second" },
         };
 
-        var (small, large) = GraphApiClient.CollectAttachments(mime);
+        var (small, large) = GraphMessageBuilder.CollectAttachments(mime);
 
         large.Should().BeEmpty();
         var att = small.Should().ContainSingle().Subject;
@@ -740,7 +740,7 @@ public sealed class GraphApiClientTests
             new TextPart("calendar") { Text = "BEGIN:VCALENDAR\nEND:VCALENDAR" },
         };
 
-        var (small, _) = GraphApiClient.CollectAttachments(mime);
+        var (small, _) = GraphMessageBuilder.CollectAttachments(mime);
 
         small.Should().ContainSingle()
             .Which.Name.Should().EndWith(".ics");
@@ -765,7 +765,7 @@ public sealed class GraphApiClientTests
             },
         };
 
-        var (small, _) = GraphApiClient.CollectAttachments(mime);
+        var (small, _) = GraphMessageBuilder.CollectAttachments(mime);
 
         small.Should().HaveCount(2);
         small.Select(a => a.Name).Should().OnlyHaveUniqueItems(
@@ -775,8 +775,8 @@ public sealed class GraphApiClientTests
     [Fact]
     public void FallbackFileName_KnownMediaType_GetsMatchingExtension()
     {
-        GraphApiClient.FallbackFileName("text/calendar", 1).Should().Be("invite-1.ics");
-        GraphApiClient.FallbackFileName("image/png", 2).Should().Be("attachment-2.png");
+        GraphMessageBuilder.FallbackFileName("text/calendar", 1).Should().Be("invite-1.ics");
+        GraphMessageBuilder.FallbackFileName("image/png", 2).Should().Be("attachment-2.png");
     }
 
     // =========================================================================
@@ -792,7 +792,7 @@ public sealed class GraphApiClientTests
     [InlineData(404, "ErrorItemNotFound")]             // status alone is enough
     [InlineData(200, "mailboxnotenabledforrestapi")]   // codes are compared case-insensitively
     public void IsMailboxUnavailable_SenderHasNoMailbox_ReturnsTrue(int status, string code)
-        => GraphApiClient.IsMailboxUnavailable(status, code).Should().BeTrue();
+        => GraphErrorClassifier.IsMailboxUnavailable(status, code).Should().BeTrue();
 
     [Theory]
     [InlineData(403, "ErrorSendAsDenied")]             // mailbox exists, permission missing
@@ -801,13 +801,13 @@ public sealed class GraphApiClientTests
     [InlineData(500, "InternalServerError")]
     [InlineData(400, "InvalidInternetMessageHeaderCollection")]
     public void IsMailboxUnavailable_OtherRejections_ReturnsFalse(int status, string code)
-        => GraphApiClient.IsMailboxUnavailable(status, code).Should().BeFalse();
+        => GraphErrorClassifier.IsMailboxUnavailable(status, code).Should().BeFalse();
 
     [Fact]
     public void IsMailboxUnavailable_NoErrorCode_FallsBackToTheHttpStatus()
     {
-        GraphApiClient.IsMailboxUnavailable(404, null).Should().BeTrue();
-        GraphApiClient.IsMailboxUnavailable(500, null).Should().BeFalse();
+        GraphErrorClassifier.IsMailboxUnavailable(404, null).Should().BeTrue();
+        GraphErrorClassifier.IsMailboxUnavailable(500, null).Should().BeFalse();
     }
 
     // =========================================================================
@@ -819,22 +819,22 @@ public sealed class GraphApiClientTests
     [InlineData("ErrorInvalidSender")]
     [InlineData("errorsendasdenied")]
     public void IsSendAsRejection_SendAsCodes_ReturnsTrue(string code)
-        => GraphApiClient.IsSendAsRejection(code).Should().BeTrue();
+        => GraphErrorClassifier.IsSendAsRejection(code).Should().BeTrue();
 
     [Theory]
     [InlineData("InvalidInternetMessageHeaderCollection")]
     [InlineData("ErrorInvalidUser")]
     [InlineData(null)]
     public void IsSendAsRejection_OtherCodes_ReturnsFalse(string? code)
-        => GraphApiClient.IsSendAsRejection(code).Should().BeFalse();
+        => GraphErrorClassifier.IsSendAsRejection(code).Should().BeFalse();
 
     [Fact]
     public void IsSendAsRejection_IsASubsetOfTheOptionalPropertyRejections()
     {
         // The direct path degrades on a rejected From by dropping the optional extras;
         // the relay path treats the same code as a missing Exchange permission instead.
-        GraphApiClient.IsOptionalPropertyRejection("ErrorSendAsDenied").Should().BeTrue();
-        GraphApiClient.IsOptionalPropertyRejection("ErrorInvalidSender").Should().BeTrue();
+        GraphErrorClassifier.IsOptionalPropertyRejection("ErrorSendAsDenied").Should().BeTrue();
+        GraphErrorClassifier.IsOptionalPropertyRejection("ErrorInvalidSender").Should().BeTrue();
     }
 
     [Fact]
@@ -842,6 +842,6 @@ public sealed class GraphApiClientTests
     {
         // Exchange takes up to an hour to replicate a new SendAs grant — NDR-ing immediately
         // would throw away mail the operator is in the middle of fixing.
-        GraphApiClient.IsPermanentRejection(403, "ErrorSendAsDenied").Should().BeFalse();
+        GraphErrorClassifier.IsPermanentRejection(403, "ErrorSendAsDenied").Should().BeFalse();
     }
 }
