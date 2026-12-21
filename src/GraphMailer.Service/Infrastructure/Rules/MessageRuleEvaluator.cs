@@ -251,7 +251,7 @@ internal static class MessageRuleEvaluator
 
     /// <summary>
     /// Attachment names as the delivery path sees them — classified by
-    /// <see cref="MimeMessageSplitter"/>, the same source <c>GraphApiClient.BuildMessage</c> and
+    /// <see cref="MimeMessageSplitter"/>, the same source <c>GraphMessageBuilder.BuildMessage</c> and
     /// the reception statistics use. MimeKit's own <c>Attachments</c> disagrees on named text
     /// parts and on malformed Content-Disposition values.
     /// </summary>
@@ -293,7 +293,7 @@ internal static class MessageRuleEvaluator
            ?? string.Empty;
 
     /// <summary>
-    /// The importance token, resolved exactly the way <c>GraphApiClient.MapImportance</c>
+    /// The importance token, resolved exactly the way <c>GraphMessageBuilder.MapImportance</c>
     /// resolves it — Importance header first, then X-Priority, then RFC 2156 Priority — so a
     /// condition sees the value that will actually be delivered.
     /// </summary>
@@ -449,7 +449,7 @@ internal static class MessageRuleEvaluator
     /// <summary>
     /// Why a header will not reach the recipient, or <see langword="null"/> when it will.
     ///
-    /// Graph does not relay raw MIME — <c>GraphApiClient.BuildMessage</c> rebuilds the message
+    /// Graph does not relay raw MIME — <c>GraphMessageBuilder.BuildMessage</c> rebuilds the message
     /// property by property, and only headers named <c>x-…</c> survive as internet headers, plus
     /// the handful mapped onto Graph properties. Setting anything else changes the archived
     /// message but not the delivered one, which is precisely the kind of thing that has to be

@@ -42,7 +42,7 @@ internal sealed record MessageSnapshot
         var to = message.To.Mailboxes.Select(m => m.Address).ToList();
         var cc = message.Cc.Mailboxes.Select(m => m.Address).ToList();
 
-        // Bcc is derived, never read from a header — exactly the way GraphApiClient.BuildMessage
+        // Bcc is derived, never read from a header — exactly the way GraphMessageBuilder.BuildMessage
         // derives it: every envelope recipient that appears in neither the To nor the Cc header.
         var headerAddresses = new HashSet<string>(to.Concat(cc), StringComparer.OrdinalIgnoreCase);
         var envelope = new HashSet<string>(recipients, StringComparer.OrdinalIgnoreCase);

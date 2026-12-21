@@ -68,17 +68,13 @@ internal sealed class QueueProcessor : BackgroundService
     private readonly string _failedPath;
     private readonly QueueIndex _index;
     private readonly QueueWakeSignal _wakeSignal;
+    private readonly MailboxHolds _holds;
 
-    // Guards _throttledMailboxes and _deliveredPendingCleanup: the delivery workers run in parallel.
+    /// <summary>Retention and orphan cleanup of the mail folders (internal for tests).</summary>
+    internal QueueRetention Retention { get; }
+
+    // Guards _deliveredPendingCleanup and _retryNotBefore: the delivery workers run in parallel.
     private readonly Lock _stateLock = new();
-
-    // Mailboxes Exchange Online is currently throttling or cannot serve (Graph user key → hold).
-    // One such attempt holds back every queued message through that mailbox until the failed
-    // message's own next retry: the condition is per mailbox, so the others would fail the same
-    // way, add load to a mailbox that may already be saturated, and keep a delivery worker busy
-    // for nothing. In-memory only — after a restart the first attempt simply
-    // re-learns it. Guarded by _stateLock.
-    private readonly Dictionary<string, MailboxHold> _throttledMailboxes = new(StringComparer.OrdinalIgnoreCase);
 
     // Messages Graph has accepted whose queue files could not be completed yet (the SentAt marker
     // or the cleanup failed: disk full, a scanner holding the file). The files on disk would make
@@ -91,16 +87,6 @@ internal sealed class QueueProcessor : BackgroundService
     // would send such a message again on every polling tick. Lost on restart, which only costs one
     // early attempt. Guarded by _stateLock.
     private readonly Dictionary<string, DateTime> _retryNotBefore = new(StringComparer.OrdinalIgnoreCase);
-
-    // A hold that keeps being renewed for this long is no longer a blip: from here on the operator
-    // gets one Warning pointing at the usual causes (other clients loading the mailbox, an
-    // Exchange Online incident). Shorter holds stay a single first-hold warning.
-    internal static readonly TimeSpan PersistentHoldThreshold = TimeSpan.FromMinutes(15);
-
-    /// <param name="Until">Hold ends (UTC) — the failed message's next retry.</param>
-    /// <param name="Since">First failure of this uninterrupted hold (UTC).</param>
-    /// <param name="PersistenceReported">The persistent-hold warning has been logged.</param>
-    private readonly record struct MailboxHold(DateTime Until, DateTime Since, bool PersistenceReported);
 
     public QueueProcessor(
         IOptionsMonitor<MailQueueOptions> options,
@@ -135,6 +121,8 @@ internal sealed class QueueProcessor : BackgroundService
         Directory.CreateDirectory(_sentPath);
         Directory.CreateDirectory(_failedPath);
         _index = new QueueIndex(_queuePath);
+        _holds = new MailboxHolds(logger);
+        Retention = new QueueRetention(options, _queuePath, _sentPath, _failedPath, logger);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -145,9 +133,9 @@ internal sealed class QueueProcessor : BackgroundService
 
         try
         {
-            await CleanupOrphanedEmlsAsync(stoppingToken);
-            await CleanupSentEmailsAsync(stoppingToken);   // honour retention policy on startup
-            CleanupFailedEmails(stoppingToken);
+            await Retention.CleanupOrphanedEmlsAsync(stoppingToken);
+            await Retention.CleanupSentEmailsAsync(stoppingToken);   // honour retention policy on startup
+            Retention.CleanupFailedEmails(stoppingToken);
             _blockedRecorder.CleanupExpiredRecords(stoppingToken);
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { return; }
@@ -167,10 +155,10 @@ internal sealed class QueueProcessor : BackgroundService
                 {
                     try
                     {
-                        await CleanupSentEmailsAsync(stoppingToken);
-                        CleanupFailedEmails(stoppingToken);
+                        await Retention.CleanupSentEmailsAsync(stoppingToken);
+                        Retention.CleanupFailedEmails(stoppingToken);
                         _blockedRecorder.CleanupExpiredRecords(stoppingToken);
-                        await CleanupOrphanedEmlsAsync(stoppingToken);
+                        await Retention.CleanupOrphanedEmlsAsync(stoppingToken);
                     }
                     catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { throw; }
                     catch (Exception ex)
@@ -365,7 +353,7 @@ internal sealed class QueueProcessor : BackgroundService
                 mailboxKey = key;
                 if (busyMailboxes.Contains(mailboxKey) || pickedMailboxes.Contains(mailboxKey))
                     continue;
-                if (IsMailboxHeld(mailboxKey, out _)
+                if (_holds.IsHeld(mailboxKey, out _)
                     && !RetrySchedule.HasExpired(entry.ExpirationStart, nowUtc, opts.MessageExpirationHours))
                     continue;
             }
@@ -401,7 +389,7 @@ internal sealed class QueueProcessor : BackgroundService
         var now = DateTime.UtcNow;
         var wakeAt = nextSyncUtc;
         if (_index.NextRetryAfter(now) is { } retry && retry < wakeAt) wakeAt = retry;
-        if (NextHoldEnd(now) is { } holdEnd && holdEnd < wakeAt) wakeAt = holdEnd;
+        if (_holds.NextEnd(now) is { } holdEnd && holdEnd < wakeAt) wakeAt = holdEnd;
         var delay = wakeAt - now;
         if (delay < TimeSpan.Zero) delay = TimeSpan.Zero;
 
@@ -559,7 +547,7 @@ internal sealed class QueueProcessor : BackgroundService
         // Hold back while Exchange throttles the mailbox this message goes through. An expired
         // message still gets its final attempt, so a mailbox that stays saturated for the whole
         // expiration window cannot keep mail from ever reaching the NDR.
-        if (IsMailboxHeld(route.GraphUserKey, out var heldUntil)
+        if (_holds.IsHeld(route.GraphUserKey, out var heldUntil)
             && !RetrySchedule.HasExpired(ExpirationStart(meta), DateTime.UtcNow, opts.MessageExpirationHours))
         {
             _logger.LogDebug(
@@ -644,7 +632,7 @@ internal sealed class QueueProcessor : BackgroundService
             if (delivery.Relayed && !route.IsRelay)
                 _senderRouter.MarkMailboxUnavailable(meta.From);
 
-            if (EndHold(route.GraphUserKey) is { } endedHold)
+            if (_holds.End(route.GraphUserKey) is { } endedHold)
                 _logger.LogInformation(
                     "[QueueProcessor] Mailbox {Mailbox} accepts mail again after {HeldFor} — its held-back messages resume",
                     route.GraphUserKey, FormatDelay(DateTime.UtcNow - endedHold.Since));
@@ -756,7 +744,7 @@ internal sealed class QueueProcessor : BackgroundService
                 meta.RetryCount - meta.RetryCountAtRequeue, opts, now, ExpirationStart(meta), serverRetryAfter);
 
             if (!permanentRejection && ex is GraphDeliveryException { IsThrottled: true } throttled)
-                HoldMailbox(route.GraphUserKey, throttled, nextAttempt, now);
+                _holds.Hold(route.GraphUserKey, throttled, nextAttempt, now);
 
             var attemptEvent = new MessageTraceEvent(now, TraceStages.Graph, TraceOutcomes.Retry,
                 $"Attempt {meta.RetryCount} failed", ex.Message, meta.RetryCount);
@@ -837,7 +825,7 @@ internal sealed class QueueProcessor : BackgroundService
     private static bool IsHopelessSendAs(Exception ex, SenderRoute route)
         => route.RelayUnvouched
            && ex is GraphDeliveryException gde
-           && GraphApiClient.IsSendAsRejection(gde.ErrorCode);
+           && GraphErrorClassifier.IsSendAsRejection(gde.ErrorCode);
 
     /// <summary>
     /// Where the expiration window starts: at receipt, or when an operator last sent the message
@@ -845,95 +833,10 @@ internal sealed class QueueProcessor : BackgroundService
     /// </summary>
     internal static DateTime ExpirationStart(MailMetadata meta) => meta.RequeuedAt ?? meta.ReceivedAt;
 
-    /// <summary>True while <paramref name="mailbox"/> is held back after a throttled attempt.</summary>
-    private bool IsMailboxHeld(string mailbox, out DateTime heldUntil)
-    {
-        MailboxHold hold;
-        lock (_stateLock)
-        {
-            if (!_throttledMailboxes.TryGetValue(mailbox, out hold))
-            {
-                heldUntil = default;
-                return false;
-            }
-        }
-
-        // Hold elapsed: the next message goes out as a probe. The entry stays until a delivery
-        // succeeds, so the recovery is logged once and a failed probe renews the hold quietly.
-        heldUntil = hold.Until;
-        return heldUntil > DateTime.UtcNow;
-    }
-
-    /// <summary>Lifts the hold on <paramref name="mailbox"/> after a delivery went through; returns the ended hold.</summary>
-    private MailboxHold? EndHold(string mailbox)
-    {
-        lock (_stateLock)
-            return _throttledMailboxes.Remove(mailbox, out var hold) ? hold : null;
-    }
-
-    /// <summary>The earliest end of a mailbox hold after <paramref name="nowUtc"/>, if any.</summary>
-    private DateTime? NextHoldEnd(DateTime nowUtc)
-    {
-        lock (_stateLock)
-        {
-            DateTime? earliest = null;
-            foreach (var hold in _throttledMailboxes.Values)
-            {
-                if (hold.Until > nowUtc && (earliest is null || hold.Until < earliest))
-                    earliest = hold.Until;
-            }
-            return earliest;
-        }
-    }
-
     /// <summary>Graph accepted the message, but its queue files could not be completed yet.</summary>
     private bool IsDeliveredPendingCleanup(string messageId)
     {
         lock (_stateLock) return _deliveredPendingCleanup.Contains(messageId);
-    }
-
-    /// <summary>
-    /// Holds back all messages through <paramref name="mailbox"/> until <paramref name="until"/>.
-    /// The first hold is the operator's signal that the problem is the mailbox, not GraphMailer or
-    /// the message — hence a Warning with the error code, worded by what Exchange reported: rate
-    /// limiting, or a mailbox that is briefly unavailable (which says nothing about load). Renewals
-    /// after a failed probe are Debug — the failed attempt itself is already logged — until the
-    /// hold has lasted <see cref="PersistentHoldThreshold"/>; that gets one Warning naming the
-    /// usual causes.
-    /// </summary>
-    private void HoldMailbox(string mailbox, GraphDeliveryException failure, DateTime until, DateTime nowUtc)
-    {
-        lock (_stateLock) HoldMailboxLocked(mailbox, failure, until, nowUtc);
-    }
-
-    private void HoldMailboxLocked(string mailbox, GraphDeliveryException failure, DateTime until, DateTime nowUtc)
-    {
-        if (!_throttledMailboxes.TryGetValue(mailbox, out var hold))
-        {
-            _throttledMailboxes[mailbox] = new MailboxHold(until, nowUtc, PersistenceReported: false);
-            if (failure.IsRateLimited)
-                _logger.LogWarning(
-                    "[QueueProcessor] Mailbox {Mailbox} is throttled by Exchange Online ({ErrorCode}) — holding all its queued messages until {Until:yyyy-MM-dd HH:mm:ss zzz}; other senders are not affected",
-                    mailbox, failure.ErrorCode, ToLocal(until));
-            else
-                _logger.LogWarning(
-                    "[QueueProcessor] Mailbox {Mailbox} is temporarily unavailable in Exchange Online ({ErrorCode}) — holding all its queued messages until {Until:yyyy-MM-dd HH:mm:ss zzz}; other senders are not affected",
-                    mailbox, failure.ErrorCode, ToLocal(until));
-            return;
-        }
-
-        var persistent = !hold.PersistenceReported && nowUtc - hold.Since >= PersistentHoldThreshold;
-        _throttledMailboxes[mailbox] = hold with { Until = until, PersistenceReported = hold.PersistenceReported || persistent };
-
-        if (persistent)
-            _logger.LogWarning(
-                "[QueueProcessor] Mailbox {Mailbox} has not accepted mail for {HeldFor} ({ErrorCode}) — holding its messages until {Until:yyyy-MM-dd HH:mm:ss zzz}. " +
-                "Usual causes: other clients or apps loading this mailbox, or an Exchange Online incident (check Service health)",
-                mailbox, FormatDelay(nowUtc - hold.Since), failure.ErrorCode, ToLocal(until));
-        else
-            _logger.LogDebug(
-                "[QueueProcessor] Mailbox {Mailbox} still not accepting mail ({ErrorCode}) — holding its messages until {Until:yyyy-MM-dd HH:mm:ss zzz}",
-                mailbox, failure.ErrorCode, ToLocal(until));
     }
 
     /// <summary>
@@ -989,7 +892,7 @@ internal sealed class QueueProcessor : BackgroundService
 
     // Queue timestamps are stored in UTC; log lines carry local time with offset, so render
     // them the same way — a UTC "retry after" next to a local log timestamp reads as the past.
-    private static DateTimeOffset ToLocal(DateTime utc) =>
+    internal static DateTimeOffset ToLocal(DateTime utc) =>
         new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)).ToLocalTime();
 
     /// <summary>
@@ -1125,140 +1028,5 @@ internal sealed class QueueProcessor : BackgroundService
         }
 
         File.Delete(metaPath);
-    }
-
-    /// <summary>
-    /// Runs once at startup. Moves any .eml file that has no matching .meta.json
-    /// to mail/failed/ so it does not silently accumulate in the queue directory.
-    /// This can happen if the service crashed between writing the .eml and the .meta.json.
-    /// </summary>
-    /// <summary>
-    /// Deletes file pairs from mail/sent/ that have exceeded the configured retention period.
-    /// Runs on startup and then every hour. No-op when ArchiveSentEmails is false.
-    /// </summary>
-    internal Task CleanupSentEmailsAsync(CancellationToken ct = default)
-    {
-        var opts = _options.CurrentValue;
-        if (!opts.ArchiveSentEmails) return Task.CompletedTask;
-
-        var cutoff = DateTime.UtcNow.AddDays(-opts.SentEmailRetentionDays);
-        var deleted = 0;
-
-        foreach (var metaPath in Directory.GetFiles(_sentPath, "*.meta.json"))
-        {
-            if (ct.IsCancellationRequested) break;
-
-            if (File.GetLastWriteTimeUtc(metaPath) < cutoff)
-            {
-                var messageId = Path.GetFileNameWithoutExtension(metaPath).Replace(".meta", string.Empty);
-                var emlPath = Path.Combine(_sentPath, $"{messageId}.eml");
-
-                File.Delete(metaPath);
-                if (File.Exists(emlPath)) File.Delete(emlPath);
-
-                _logger.LogDebug("[QueueProcessor] Retention: deleted {MessageId} from sent/", messageId);
-                deleted++;
-            }
-        }
-
-        if (deleted > 0)
-            _logger.LogInformation(
-                "[QueueProcessor] Retention cleanup: deleted {Count} sent email(s) older than {Days} day(s)",
-                deleted, opts.SentEmailRetentionDays);
-
-        return Task.CompletedTask;
-    }
-
-    /// <summary>
-    /// Deletes file pairs from mail/failed/ that have exceeded FailedEmailRetentionDays.
-    /// 0 disables the cleanup (keep forever). Runs on startup and then hourly —
-    /// without it, permanently failed mail accumulates unbounded.
-    /// </summary>
-    internal void CleanupFailedEmails(CancellationToken ct = default)
-    {
-        var retentionDays = _options.CurrentValue.FailedEmailRetentionDays;
-        if (retentionDays <= 0) return;
-
-        var cutoff = DateTime.UtcNow.AddDays(-retentionDays);
-        var deleted = 0;
-
-        foreach (var metaPath in Directory.GetFiles(_failedPath, "*.meta.json"))
-        {
-            if (ct.IsCancellationRequested) break;
-
-            if (File.GetLastWriteTimeUtc(metaPath) < cutoff)
-            {
-                var messageId = Path.GetFileNameWithoutExtension(metaPath).Replace(".meta", string.Empty);
-                var emlPath = Path.Combine(_failedPath, $"{messageId}.eml");
-
-                File.Delete(metaPath);
-                if (File.Exists(emlPath)) File.Delete(emlPath);
-
-                _logger.LogDebug("[QueueProcessor] Retention: deleted {MessageId} from failed/", messageId);
-                deleted++;
-            }
-        }
-
-        if (deleted > 0)
-            _logger.LogInformation(
-                "[QueueProcessor] Retention cleanup: deleted {Count} failed email(s) older than {Days} day(s)",
-                deleted, retentionDays);
-    }
-
-    internal async Task CleanupOrphanedEmlsAsync(CancellationToken ct = default)
-    {
-        // Grace period: the queue writer renames the .eml before the .meta.json, so a
-        // scan running exactly between the two renames would see a healthy message as
-        // an orphan. Anything younger than this is left for the next pass (the cleanup
-        // now runs hourly, no longer only at startup).
-        var graceCutoff = DateTime.UtcNow.AddMinutes(-5);
-
-        // Temporary files of a write that never finished (crash, power loss). Their names are
-        // random, so nothing would ever overwrite them — remove the ones clearly abandoned.
-        var staleTempCutoff = DateTime.UtcNow.AddDays(-1);
-        foreach (var tempPath in Directory.GetFiles(_queuePath, "*" + AtomicFile.TempSuffix))
-        {
-            try
-            {
-                if (File.GetLastWriteTimeUtc(tempPath) < staleTempCutoff)
-                    File.Delete(tempPath);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* next pass */ }
-        }
-
-        var emlFiles = Directory.GetFiles(_queuePath, "*.eml");
-
-        foreach (var emlPath in emlFiles)
-        {
-            if (ct.IsCancellationRequested) break;
-
-            var messageId = Path.GetFileNameWithoutExtension(emlPath);
-            var metaPath = Path.Combine(_queuePath, $"{messageId}.meta.json");
-
-            if (!File.Exists(metaPath) && File.GetCreationTimeUtc(emlPath) < graceCutoff)
-            {
-                _logger.LogWarning(
-                    "[QueueProcessor] Orphaned EML found (no matching meta): {MessageId}, moving to failed",
-                    messageId);
-
-                var destEml = Path.Combine(_failedPath, Path.GetFileName(emlPath));
-                File.Move(emlPath, destEml, overwrite: true);
-
-                // Write a minimal meta so the failed/ folder stays consistent
-                var meta = new MailMetadata
-                {
-                    MessageId = messageId,
-                    Status = "failed",
-                    ReceivedAt = DateTime.UtcNow,
-                    LastAttemptAt = DateTime.UtcNow,
-                    LastError = "Orphaned EML without matching meta file (service possibly crashed mid-write)",
-                };
-                var destMeta = Path.Combine(_failedPath, $"{messageId}.meta.json");
-                await File.WriteAllTextAsync(
-                    destMeta,
-                    JsonSerializer.Serialize(meta, MailMetadataJsonContext.Default.MailMetadata),
-                    ct);
-            }
-        }
     }
 }
