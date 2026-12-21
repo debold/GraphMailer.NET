@@ -2,9 +2,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.Service.Services;
 
-namespace GraphMailer.ConfigTool.Helpers;
+namespace GraphMailer.ConfigTool.Data;
 
 /// <summary>
 /// Picks the malware detections out of <c>mail\blocked\</c> for the detection list on the Malware

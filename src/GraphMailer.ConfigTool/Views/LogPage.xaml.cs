@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using GraphMailer.ConfigTool.Data;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.ConfigTool.Services;
 using GraphMailer.Service.Infrastructure;
@@ -349,7 +350,7 @@ public partial class LogPage : UserControl
         }
     }
 
-    // The LogEntry model and the file parsing live in Services/LogFileReader.cs, so the reader
+    // The LogEntry model and the file parsing live in Data/LogFileReader.cs, so the reader
     // can be tested without a WPF page.
 
     // ── Command bar in a narrow window ───────────────────────────────────────

@@ -59,6 +59,15 @@ public sealed class ConfigSchemaBindingTests : IDisposable
     // =========================================================================
 
     [Fact]
+    public void Save_MinFreeDiskSpaceMb_BindsToMailQueueMinFreeDiskSpaceMb()
+    {
+        _sut.Save(new ConfigDocument { MailQueue = new() { MinFreeDiskSpaceMb = 0 } });
+
+        Bind<MailQueueOptions>(LoadServiceConfig(), MailQueueOptions.SectionName)
+            .MinFreeDiskSpaceMb.Should().Be(0);
+    }
+
+    [Fact]
     public void Save_FailedEmailRetentionDays_BindsToMailQueueFailedEmailRetentionDays()
     {
         _sut.Save(new ConfigDocument { MailQueue = new() { FailedEmailRetentionDays = 14 } });
@@ -151,6 +160,21 @@ public sealed class ConfigSchemaBindingTests : IDisposable
             LoadServiceConfig(), PortMonitoringOptions.SectionName);
 
         opts.CheckIntervalMinutes.Should().Be(3);
+    }
+
+    [Fact]
+    public void Save_QueueMonitoring_BindsToQueueMonitoringOptions()
+    {
+        _sut.Save(new ConfigDocument
+        {
+            Monitoring = new() { QueueMonitoringEnabled = false, QueueCheckIntervalMinutes = 7, QueueMaxMessageAgeMinutes = 120 }
+        });
+
+        var opts = Bind<QueueMonitoringOptions>(LoadServiceConfig(), QueueMonitoringOptions.SectionName);
+
+        opts.Enabled.Should().BeFalse();
+        opts.CheckIntervalMinutes.Should().Be(7);
+        opts.MaxMessageAgeMinutes.Should().Be(120);
     }
 
     [Fact]
@@ -1019,6 +1043,24 @@ public sealed class ConfigSchemaBindingTests : IDisposable
         _sut.Save(new ConfigDocument { Notification = new() { NotifMalwareScanFailure = false } });
 
         LoadServiceConfig()["AdminNotifications:NotificationTypes:MalwareScanFailure:Enabled"]
+            .Should().Be("False");
+    }
+
+    [Fact]
+    public void Save_NotifQueueStalled_False_BindsToQueueStalledEnabled_False()
+    {
+        _sut.Save(new ConfigDocument { Notification = new() { NotifQueueStalled = false } });
+
+        Bind<AdminNotificationsOptions>(LoadServiceConfig(), AdminNotificationsOptions.SectionName)
+            .NotificationTypes.QueueStalled.Enabled.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Save_NotifConfigDecryption_False_BindsToConfigDecryptionErrorEnabled_False()
+    {
+        _sut.Save(new ConfigDocument { Notification = new() { NotifConfigDecryption = false } });
+
+        LoadServiceConfig()["AdminNotifications:NotificationTypes:ConfigDecryptionError:Enabled"]
             .Should().Be("False");
     }
 

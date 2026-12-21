@@ -152,6 +152,19 @@ public sealed class GraphApiClientTests
             .Which.IsPermanent.Should().BeTrue();
     }
 
+    [Fact]
+    public async Task SendAsync_UnreadableContent_ThrowsPermanentWithoutGraphCall()
+    {
+        // An empty .eml (a queue file damaged by a power loss) or content MimeKit cannot load
+        // fails the same way on every retry — the sender must get the NDR now, not in 24 hours.
+        var sut = MakeClient(maxRecipients: 10);
+
+        var act = () => sut.SendAsync([], "sender@example.com", ["rcpt@example.com"], "msg-unreadable", saveToSentItems: true);
+
+        (await act.Should().ThrowAsync<GraphDeliveryException>())
+            .Which.IsPermanent.Should().BeTrue();
+    }
+
     [Theory]
     [InlineData(500, 500)]    // exactly at the limit — must pass
     [InlineData(499, 500)]

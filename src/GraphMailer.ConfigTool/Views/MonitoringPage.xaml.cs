@@ -70,6 +70,9 @@ public partial class MonitoringPage : UserControl
         PortMonitoringEnabled.IsChecked = doc.Monitoring.PortMonitoringEnabled;
         PortCheckInterval.Text = doc.Monitoring.PortCheckIntervalMinutes.ToString();
         PortOutageThreshold.Text = doc.Monitoring.PortOutageThresholdMinutes.ToString();
+        QueueMonitoringEnabled.IsChecked = doc.Monitoring.QueueMonitoringEnabled;
+        QueueCheckInterval.Text = doc.Monitoring.QueueCheckIntervalMinutes.ToString();
+        QueueMaxMessageAge.Text = doc.Monitoring.QueueMaxMessageAgeMinutes.ToString();
         GraphMonitoringEnabled.IsChecked = doc.Monitoring.GraphMonitoringEnabled;
         GraphCheckInterval.Text = doc.Monitoring.GraphCheckIntervalMinutes.ToString();
         UpdateCheckEnabled.IsChecked = doc.Monitoring.UpdateCheckEnabled;
@@ -102,6 +105,9 @@ public partial class MonitoringPage : UserControl
         doc.Monitoring.PortMonitoringEnabled = PortMonitoringEnabled.IsChecked == true;
         doc.Monitoring.PortCheckIntervalMinutes = int.TryParse(PortCheckInterval.Text, out var pc) ? pc : 5;
         doc.Monitoring.PortOutageThresholdMinutes = int.TryParse(PortOutageThreshold.Text, out var po) ? po : 10;
+        doc.Monitoring.QueueMonitoringEnabled = QueueMonitoringEnabled.IsChecked == true;
+        doc.Monitoring.QueueCheckIntervalMinutes = int.TryParse(QueueCheckInterval.Text, out var qc) ? qc : 5;
+        doc.Monitoring.QueueMaxMessageAgeMinutes = int.TryParse(QueueMaxMessageAge.Text, out var qa) ? qa : 60;
         doc.Monitoring.GraphMonitoringEnabled = GraphMonitoringEnabled.IsChecked == true;
         doc.Monitoring.GraphCheckIntervalMinutes = int.TryParse(GraphCheckInterval.Text, out var gc) ? gc : 15;
         doc.Monitoring.UpdateCheckEnabled = UpdateCheckEnabled.IsChecked == true;

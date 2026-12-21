@@ -94,11 +94,20 @@ Toggle which conditions raise an alert email. Sensible defaults are pre-set:
 | Low disk space | On |
 | Graph API unreachable | On |
 | SMTP port not reachable | On |
+| Mail queue not moving | On |
 | Service started or stopped | **Off** |
 | Backup result | On |
 | New version available | **Off** |
 | Malware detected | On |
 | Malware scans failing | On |
+| Secrets cannot be read | On |
+
+**Delivery failed** is batched: each failure waits 5 minutes for more, so a burst arrives as one
+email. While failures keep coming, the email still goes out at the latest 15 minutes after the
+first one. Failures that are still waiting when the service stops are sent at once.
+
+**Mail queue not moving** comes from the [mail queue check](monitoring.md#mail-queue) on the
+Monitoring page: queue processing has stopped, or mail has waited longer than its limit.
 
 The two malware alerts relate to the [Malware scan](malware-scan.md) page:
 

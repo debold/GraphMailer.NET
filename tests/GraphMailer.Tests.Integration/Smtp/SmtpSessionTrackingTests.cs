@@ -465,6 +465,43 @@ public class SmtpSessionTrackingTests
         await smtp.SendAsync("QUIT", "221");
     }
 
+    [Fact]
+    public async Task Data_ContentThatIsNoMailMessage_IsRejectedWith554AndNotQueued()
+    {
+        // Content MimeKit cannot load can never be delivered through Graph. Accepting it with 250
+        // would only produce a non-delivery report a day later; 554 tells the sending program now.
+        await using var host = await SmtpTestHost.StartAsync();
+
+        await using var smtp = await RawSmtp.ConnectAsync(host.Port);
+        await smtp.SendAsync("HELO client.example", "250");
+        await smtp.SendAsync("MAIL FROM:<sender@example.com>", "250");
+        await smtp.SendAsync("RCPT TO:<rcpt@example.com>", "250");
+        await smtp.SendAsync("DATA", "354");
+        await smtp.WriteLineAsync("This is not a mail message");
+        await smtp.WriteLineAsync("");
+        await smtp.WriteLineAsync("body");
+        await smtp.SendAsync(".", "554");
+        await smtp.SendAsync("QUIT", "221");
+
+        Directory.GetFiles(host.QueueDirectory).Should().BeEmpty("a refused message must leave nothing in the queue");
+    }
+
+    [Fact]
+    public async Task MailFrom_LessFreeDiskSpaceThanTheReserve_IsRefusedWith452AndClientCanRetry()
+    {
+        // A reserve no build disk can meet. 452 is temporary: the client keeps the message and
+        // tries again later, instead of the queue filling the disk until nothing can be written.
+        await using var host = await SmtpTestHost.StartAsync(minFreeDiskSpaceMb: int.MaxValue);
+
+        await using var smtp = await RawSmtp.ConnectAsync(host.Port);
+        await smtp.SendAsync("HELO client.example", "250");
+        await smtp.SendAsync("MAIL FROM:<sender@example.com>", "452");
+        await smtp.SendAsync("QUIT", "221");
+
+        (Directory.Exists(host.QueueDirectory) ? Directory.GetFiles(host.QueueDirectory) : [])
+            .Should().BeEmpty();
+    }
+
     /// <summary>Minimal line-based SMTP client for sessions MailKit cannot produce (stalls, RSET).</summary>
     /// <summary>A line-based SMTP client over TLS (STARTTLS or implicit), for reading the server's
     /// own replies without sending a command first.</summary>

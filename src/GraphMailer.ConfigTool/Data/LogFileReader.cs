@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.RegularExpressions;
 
-namespace GraphMailer.ConfigTool.Services;
+namespace GraphMailer.ConfigTool.Data;
 
 /// <summary>One parsed log line plus any continuation lines (stack traces) that followed it.</summary>
 public record LogEntry(string TimeLocal, string Level, string Component, string Message, string RawLine)

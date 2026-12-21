@@ -70,7 +70,7 @@ so no country, region or city is recorded either.
 
 ## Health checks
 
-The four cards under **Health checks** all work the same way and expose the same controls: an **on/off switch** in the card header, a
+The five cards under **Health checks** all work the same way and expose the same controls: an **on/off switch** in the card header, a
 **check interval**, and, where it applies, a **threshold** for what counts as a problem. All three
 take effect without restarting the service.
 
@@ -110,6 +110,27 @@ accepting connections.
 | Port connectivity (switch) | On | — | Master switch for the port check. |
 | Check interval (minutes) | `5` | 1–1440 | How often each listener port is probed. |
 | Outage threshold (minutes) | `10` | 1–1440 | How long a port must stay unreachable before it is reported. Keeps a brief service restart from raising an alert. |
+
+## Mail queue
+
+Watches the queue itself. The service can keep running while mail stops leaving: queue processing
+has stopped after an unexpected error, or Microsoft 365 keeps refusing or throttling the mail.
+
+| Setting | Default | Range | Meaning |
+|---|---|---|---|
+| Mail queue (switch) | On | — | Master switch for the queue check. |
+| Check interval (minutes) | `5` | 1–1440 | How often the queue is checked. |
+| Maximum wait (minutes) | `60` | 5–10080 | Report mail that has waited in the queue longer than this, counted from when it was received. |
+
+The check reports two problems, as the *Mail queue not moving* [notification](notifications.md):
+
+- **Queue processing has stopped:** no sign of activity for 20 minutes. One send can take up to 15
+  minutes (a large attachment), so a shorter gap is never reported. Restart the service and check
+  the error log.
+- **Mail is waiting in the queue:** at least one message has waited longer than *Maximum wait*.
+  The [Messages](../monitoring/messages.md) page shows the last error of each message.
+
+Both are also logged as an error, once each time the problem starts.
 
 ## Graph API
 

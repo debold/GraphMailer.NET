@@ -23,10 +23,8 @@ docs/help/_site/
 CLAUDE.local.md
 
 # ── Internal working documents (local only, not published) ────────────────────
-# CLAUDE.md must stay at the repo root (agent tooling loads it from there),
-# so it is ignored in place instead of moved into internal/.
+# CLAUDE.md is published; personal agent notes go to CLAUDE.local.md (ignored above).
 internal/
-CLAUDE.md
 # Scratch list of incoming ideas; the tracked counterpart lives in internal/.
 FeatureRequests.md
 

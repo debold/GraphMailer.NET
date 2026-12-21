@@ -189,6 +189,7 @@ try
     builder.Services.Configure<CertificateMonitoringOptions>(builder.Configuration.GetSection(CertificateMonitoringOptions.SectionName));
     builder.Services.Configure<DiskSpaceMonitoringOptions>(builder.Configuration.GetSection(DiskSpaceMonitoringOptions.SectionName));
     builder.Services.Configure<PortMonitoringOptions>(builder.Configuration.GetSection(PortMonitoringOptions.SectionName));
+    builder.Services.Configure<QueueMonitoringOptions>(builder.Configuration.GetSection(QueueMonitoringOptions.SectionName));
     builder.Services.Configure<GraphApiMonitoringOptions>(builder.Configuration.GetSection(GraphApiMonitoringOptions.SectionName));
     builder.Services.Configure<UpdateCheckOptions>(builder.Configuration.GetSection(UpdateCheckOptions.SectionName));
     builder.Services.Configure<TelemetryOptions>(builder.Configuration.GetSection(TelemetryOptions.SectionName));
@@ -235,6 +236,7 @@ try
 
     // Phase 2 – SmtpServer handler registrations (resolved by SmtpServer’s IServiceProvider)
     builder.Services.AddSingleton<IUserAuthenticator, SmtpUserAuthenticator>();
+    builder.Services.AddSingleton<QueueStorageGuard>();
     builder.Services.AddSingleton<IMailboxFilter, SmtpMailboxFilter>();
     builder.Services.AddSingleton<IMessageStore, SmtpMessageStore>();
 
@@ -255,11 +257,16 @@ try
     // connects. SmtpServer picks the listener factory up from the service provider.
     builder.Services.AddSingleton<ConnectionGate>();
     builder.Services.AddSingleton<SmtpServer.Net.IEndpointListenerFactory, GuardedEndpointListenerFactory>();
+    // Registered before the SMTP and queue services on purpose: hosted services stop in reverse
+    // order, so this one stops after them and also sends the batched notifications for failures
+    // that happened while they were shutting down.
+    builder.Services.AddHostedService<NotificationFlushOnStop>();
     builder.Services.AddHostedService<SmtpRelayService>();
 
     // Phase 3 – Graph API delivery
     builder.Services.AddSingleton<GraphClientProvider>();
     builder.Services.AddSingleton<IGraphApiClient, GraphApiClient>();
+    builder.Services.AddSingleton<QueueActivity>();
     builder.Services.AddHostedService<QueueProcessor>();
 
     // Phase 3 – Tenant sender validation (MAIL FROM against tenant directory)
@@ -299,6 +306,7 @@ try
     builder.Services.AddHostedService<CertificateMonitoringService>();
     builder.Services.AddHostedService<DiskSpaceMonitoringService>();
     builder.Services.AddHostedService<PortMonitoringService>();
+    builder.Services.AddHostedService<QueueMonitoringService>();
     builder.Services.AddHostedService<GraphApiMonitoringService>();
 
     // Opt-in weekly GitHub release check (status file for the ConfigTool + optional admin mail)

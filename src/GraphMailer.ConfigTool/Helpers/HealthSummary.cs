@@ -168,6 +168,10 @@ internal static class HealthSummary
                     "Check the connection settings on the Graph API page.", "NavGraphApi",
                     "Delivery through Graph fails");
 
+            case "Mail Queue" when detail.Contains(", oldest waiting ", StringComparison.Ordinal):
+                return Item(HealthArea.Delivery, "Failed messages", detail,
+                    "Check the last error of the waiting messages on the Messages page.", "NavMessages",
+                    "Mail is waiting in the queue");
             case "Mail Queue":
                 return Item(HealthArea.Delivery, "Failed messages", detail,
                     "Check the reason and retry them on the Messages page.", "NavMessages",
@@ -179,6 +183,10 @@ internal static class HealthSummary
                     "Enter the affected values again and save.", null,
                     "Some secrets cannot be read");
 
+            case "Disk Space" when detail.EndsWith("new mail is refused", StringComparison.Ordinal):
+                return Item(HealthArea.Server, "Disk space", detail,
+                    "Free up space on the drive, or lower the disk space reserve on the Mail queue page.", "NavQueue",
+                    "New mail is refused: disk almost full");
             case "Disk Space":
                 return Item(HealthArea.Server, "Disk space", detail,
                     "Free up space on the drive that holds the mail and data folders.", null,

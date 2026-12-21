@@ -56,7 +56,6 @@ public sealed class AdminNotificationTypesOptions
     /// email could be sent — that case is logged and shown in the operations report instead.
     /// </summary>
     public NotificationTypeOptions GraphCertificateExpiringWarning { get; init; } = new();
-    public ThresholdNotificationTypeOptions AuthenticationFailureAlert { get; init; } = new();
 
     /// <summary>
     /// Covers both Graph API faults reported by <see cref="Services.GraphApiMonitoringService"/>:
@@ -67,6 +66,12 @@ public sealed class AdminNotificationTypesOptions
     public NotificationTypeOptions LowDiskSpaceWarning { get; init; } = new();
     public ThresholdNotificationTypeOptions IpBlockedAlert { get; init; } = new() { FailureThreshold = 10 };
     public NotificationTypeOptions PortMonitoringAlert { get; init; } = new();
+
+    /// <summary>
+    /// The queue monitor found mail not leaving: queue processing has stopped, or mail has waited
+    /// longer than <see cref="QueueMonitoringOptions.MaxMessageAgeMinutes"/>.
+    /// </summary>
+    public NotificationTypeOptions QueueStalled { get; init; } = new();
     /// <summary>
     /// A message the malware scan flagged — blocked in Enforce mode, delivered in Audit mode.
     /// Batched so a malware wave does not generate one mail per message, but with a shorter

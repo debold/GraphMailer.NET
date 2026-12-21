@@ -2,7 +2,30 @@
 
 ## Unreleased
 
+### Added
+
+- **Disk space reserve for the mail queue (*Mail queue → Disk space reserve (MB)*,
+  `MailQueue.MinFreeDiskSpaceMb`, default 1024).** When less space is free on the drive of the
+  mail folder, new mail is refused at `MAIL FROM` with `452 4.3.1 Insufficient system storage`.
+  The reply is temporary, so the sending program keeps the message and tries again later. Until
+  now the queue filled the disk until it could no longer write retry times, failed mail or
+  notifications. `0` turns the reserve off. The refusal is counted on the Metrics page as *Not
+  enough disk space*, and the Status page shows it as a problem.
+- **Mail queue check (*Monitoring → Mail queue*).** It reports when queue processing has stopped
+  (no activity for 20 minutes) or when mail has waited longer than *Maximum wait* (default 60
+  minutes), as the new notification *Mail queue not moving* (subject *Mail queue processing
+  stopped* or *Mail waiting in the queue*, and *Mail queue moving again* when it clears). Before,
+  a stopped queue was visible only in the log while the service looked healthy. The Status page
+  shows mail waiting longer than the limit.
+
 ### Changed
+
+- **Messages whose content is not a readable mail message are refused with `554 5.6.0`.** Until
+  now GraphMailer accepted them with `250`, retried them for the whole expiration window and then
+  sent a non-delivery report, because a message that cannot be read can never be handed to
+  Microsoft 365. The sending program now gets the error at once. The refusal is counted on the
+  Metrics page as *Message could not be read*. Such a message already in the queue fails at the
+  next attempt with a non-delivery report instead of being retried.
 
 - **The texts of the Configuration Tool were reviewed from end to end.** Pages, dialogs, messages,
   the settings search, the recommendations, the emails GraphMailer sends and the installer now use
@@ -14,7 +37,7 @@
   *Mail queue* and *Backup & restore*. No setting changed its meaning or its place.
 - **Some subject lines of the notification emails changed. Check inbox rules that filter on
   them.** `Certificate EXPIRED: …` is now `Certificate expired: …`, `Configuration backup FAILED`
-  is now `Configuration backup failed`, `Auth failures from …` is now `Failed sign-ins from …`,
+  is now `Configuration backup failed`,
   `Config secrets cannot be decrypted` is now `Encrypted settings cannot be decrypted`, and
   `NDR: …` on the administrator's copy is now `Non-delivery report: …`. The report arrives as
   `Weekly operations report: 2026-12-14 to 2026-12-20` (formerly `Weekly Operations Report — …`),
@@ -25,8 +48,44 @@
   elsewhere has to be pinned again.
 - **The help follows the new wording** and names every setting as the Configuration Tool shows it.
 
+- **The Notifications page has a switch for *Secrets cannot be read*.** The service already sent
+  this alert when a stored password or secret no longer decrypts (for example after a restore on
+  another server), but it could only be turned off in `graphmailer.json`. The *All* switch now
+  also covers the two malware scan alerts.
+
+### Removed
+
+- **The unused setting `AdminNotifications.NotificationTypes.AuthenticationFailureAlert`.** No
+  code ever sent this alert. Failed SMTP sign-ins are still reported by the IP block alert. An
+  existing value in `graphmailer.json` is ignored.
+
 ### Fixed
 
+- **A delivered message is no longer sent a second time when its queue file cannot be updated.**
+  If the queue file could not be marked as sent right after Microsoft 365 accepted the message (a
+  full disk, or a virus scanner or backup agent holding the file), the next pass sent the message
+  again. The service now remembers delivered messages until their files are gone and removes the
+  files from the queue even when the archive copy in `mail\sent` cannot be written. Replacing a
+  file that another process holds for a moment is retried briefly.
+- **Stopping or restarting the service no longer cuts off a message that is being sent.** The send
+  in progress may finish for up to 20 seconds. Before, the request was cancelled immediately,
+  and a message Microsoft 365 had already accepted was sent again after the restart.
+- **A non-delivery report is no longer lost when the service stops while a message is given up.**
+  The message was moved to the failed folder, but the report to the sender and the administrator
+  notification were skipped. Both are now sent, and a failure to create them is logged as an
+  error instead of stopping the queue pass.
+- **The *Delivery failed* notification is no longer postponed for as long as failures keep
+  coming.** Every new failure restarted the 5-minute wait, so during an outage with failures more
+  often than that, the email was never sent. It now goes out at the latest 15 minutes after the
+  first failure. Failures still waiting when the service stops are sent at once instead of being
+  lost, and a batch that falls due within a minute of the previous one is sent a little later
+  instead of being dropped.
+- **A full disk no longer sends a failed message to Microsoft 365 on every queue pass.** When the
+  new retry time could not be saved, the old one, already elapsed, made the next pass a few
+  seconds later try again. The retry time is now kept in memory as well, and the rest of the
+  queue pass goes on.
+- **Queue files are written to disk before they count as stored.** A power loss right after the
+  `250` reply could leave an empty or incomplete message file behind.
 - **The Configuration Tool fits its smallest window size (960 × 680).** Lists no longer break
   names letter by letter: they hide less important columns instead (*When* and *Hits* in Message
   rules, *Attempts* in Messages), and the message details pane gets narrower. Command bars put
@@ -45,6 +104,19 @@
   some clients took as success. GraphMailer now enforces both limits itself; a client still
   uploading a message when the session limit is reached is disconnected without a reply, and the
   partial message is not queued. Sessions ended this way are logged with `outcome=cancelled`.
+- **The Status, Metrics and About pages follow a moved mail or backup folder.** They read the
+  default folder under `%ProgramData%\GraphMailer` even when *Mail queue → Mail folder* or the
+  backup folder pointed elsewhere, so the queue count, the disk check and the folder buttons
+  showed the wrong folder.
+- **The health checks on the Status page use the thresholds from *Monitoring*.** The disk space
+  check warned at a fixed 10 % free and the certificate check at a fixed 14 days, whatever was
+  set. Disk space now warns below the configured threshold and turns red below half of it. The
+  certificate check now uses the configured store and the same exact name match as the service.
+- **The help and the README were corrected where they described something GraphMailer does not
+  do:** reports are weekly or monthly (not daily), records are kept for 1 to 3650 days (0 is not
+  allowed), the status colours on the Messages page, the installation steps for servers without
+  internet access, and failed messages are reported by the *Delivery failed* notification (there
+  is no separate alert for the failed folder).
 
 ## 1.7.1.1236 — 2026-12-20
 

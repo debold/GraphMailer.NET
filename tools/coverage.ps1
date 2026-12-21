@@ -34,6 +34,10 @@
 .PARAMETER Top
     Number of files in the gap list. Default 25.
 
+.PARAMETER NoBuild
+    Run the suites on the existing Debug build (dotnet test --no-build), as CI does after its
+    own build step.
+
 .PARAMETER IncludeUi
     Also list WPF code-behind (*.xaml.cs, *.xaml) in the gap list. Off by default: that code is not
     realistically unit-testable and would crowd out the actionable gaps. It is always part
@@ -47,7 +51,8 @@ param(
     [string] $OutputDir = 'C:\Build\GraphMailer.NET\Coverage',
     [switch] $IncludeLive,
     [int]    $Top = 25,
-    [switch] $IncludeUi
+    [switch] $IncludeUi,
+    [switch] $NoBuild
 )
 
 Set-StrictMode -Version Latest
@@ -65,8 +70,10 @@ New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
 foreach ($suite in $suites) {
     Write-Host "Running $suite tests with coverage ..." -ForegroundColor Cyan
     $project = Join-Path $repoRoot "tests\GraphMailer.Tests.$suite"
-    $output = & dotnet test $project -c Debug --collect:'XPlat Code Coverage' `
-        --results-directory (Join-Path $OutputDir $suite) 2>&1
+    $testArgs = @('test', $project, '-c', 'Debug', '--collect:XPlat Code Coverage', '--logger', 'trx',
+        '--results-directory', (Join-Path $OutputDir $suite))
+    if ($NoBuild) { $testArgs += '--no-build' }
+    $output = & dotnet @testArgs 2>&1
     if ($LASTEXITCODE -ne 0) {
         $output | Select-Object -Last 30 | Write-Host
         throw "$suite tests failed (exit $LASTEXITCODE) - fix the suite before measuring coverage."

@@ -51,7 +51,7 @@ Microsoft is retiring Basic Auth for SMTP in Exchange Online. Devices and applic
     <td width="45%"><img src="docs/help/assets/screenshots/metrics.png" alt="Metrics page"></td>
     <td>
       <h3>You know before your users call</h3>
-      Delivery metrics, a timeline for every message from receipt to delivery, and logs in the Configuration Tool. Reports by email every day, week or month, and alerts for failed delivery, expiring certificates, a full disk or an unreachable Graph.
+      Delivery metrics, a timeline for every message from receipt to delivery, and logs in the Configuration Tool. Reports by email every week or month, and alerts for failed delivery, expiring certificates, a full disk or an unreachable Graph.
     </td>
   </tr>
 </table>

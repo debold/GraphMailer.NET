@@ -82,11 +82,13 @@ public partial class NotificationsPage : UserControl
         NotifDiskSpace.IsChecked = doc.Notification.NotifDiskSpace;
         NotifGraphDown.IsChecked = doc.Notification.NotifGraphDown;
         NotifPortDown.IsChecked = doc.Notification.NotifPortDown;
+        NotifQueueStalled.IsChecked = doc.Notification.NotifQueueStalled;
         NotifServiceStartStop.IsChecked = doc.Notification.NotifServiceStartStop;
         NotifBackup.IsChecked = doc.Notification.NotifBackup;
         NotifUpdateAvailable.IsChecked = doc.Notification.NotifUpdateAvailable;
         NotifMalwareDetected.IsChecked = doc.Notification.NotifMalwareDetected;
         NotifMalwareScanFailure.IsChecked = doc.Notification.NotifMalwareScanFailure;
+        NotifConfigDecryption.IsChecked = doc.Notification.NotifConfigDecryption;
         NdrEnabled.IsChecked = doc.Ndr.NdrEnabled;
         NdrNotifySender.IsChecked = doc.Ndr.NdrNotifySender;
         NdrNotifyAdmin.IsChecked = doc.Ndr.NdrNotifyAdmin;
@@ -172,11 +174,13 @@ public partial class NotificationsPage : UserControl
         doc.Notification.NotifDiskSpace = NotifDiskSpace.IsChecked == true;
         doc.Notification.NotifGraphDown = NotifGraphDown.IsChecked == true;
         doc.Notification.NotifPortDown = NotifPortDown.IsChecked == true;
+        doc.Notification.NotifQueueStalled = NotifQueueStalled.IsChecked == true;
         doc.Notification.NotifServiceStartStop = NotifServiceStartStop.IsChecked == true;
         doc.Notification.NotifBackup = NotifBackup.IsChecked == true;
         doc.Notification.NotifUpdateAvailable = NotifUpdateAvailable.IsChecked == true;
         doc.Notification.NotifMalwareDetected = NotifMalwareDetected.IsChecked == true;
         doc.Notification.NotifMalwareScanFailure = NotifMalwareScanFailure.IsChecked == true;
+        doc.Notification.NotifConfigDecryption = NotifConfigDecryption.IsChecked == true;
         doc.Ndr.NdrEnabled = NdrEnabled.IsChecked == true;
         doc.Ndr.NdrNotifySender = NdrNotifySender.IsChecked == true;
         doc.Ndr.NdrNotifyAdmin = NdrNotifyAdmin.IsChecked == true;
@@ -213,8 +217,9 @@ public partial class NotificationsPage : UserControl
     private CheckBox[] EventCheckBoxes =>
     [
         NotifIpBlocked, NotifDeliveryFailed, NotifCertExpiring, NotifCertExpired,
-        NotifGraphCertExpiring, NotifDiskSpace, NotifGraphDown, NotifPortDown,
-        NotifServiceStartStop, NotifBackup, NotifUpdateAvailable,
+        NotifGraphCertExpiring, NotifDiskSpace, NotifGraphDown, NotifPortDown, NotifQueueStalled,
+        NotifServiceStartStop, NotifBackup, NotifUpdateAvailable, NotifMalwareDetected,
+        NotifMalwareScanFailure, NotifConfigDecryption,
     ];
 
     /// <summary>

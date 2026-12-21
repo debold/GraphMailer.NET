@@ -151,6 +151,11 @@
                                       Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
                         </c:SettingsCard>
                         <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                        Header="Mail queue not moving" Description="Queue processing stopped, or mail has waited longer than the limit on the Monitoring page.">
+                            <CheckBox x:Name="NotifQueueStalled" Style="{StaticResource ToggleSwitch}" IsChecked="True"
+                                      Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
+                        </c:SettingsCard>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
                                         Header="Service started or stopped" Description="Every start and stop of the GraphMailer service.">
                             <CheckBox x:Name="NotifServiceStartStop" Style="{StaticResource ToggleSwitch}" IsChecked="False"
                                       Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
@@ -173,6 +178,11 @@
                         <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
                                         Header="Malware scans failing" Description="The affected messages are delivered unscanned.">
                             <CheckBox x:Name="NotifMalwareScanFailure" Style="{StaticResource ToggleSwitch}" IsChecked="True"
+                                      Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
+                        </c:SettingsCard>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}"
+                                        Header="Secrets cannot be read" Description="A stored password or secret no longer decrypts, for example after a restore on another server.">
+                            <CheckBox x:Name="NotifConfigDecryption" Style="{StaticResource ToggleSwitch}" IsChecked="True"
                                       Checked="AnyCheckbox_Changed" Unchecked="AnyCheckbox_Changed"/>
                         </c:SettingsCard>
                     </StackPanel>

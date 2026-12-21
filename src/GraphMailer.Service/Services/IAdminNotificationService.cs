@@ -24,6 +24,9 @@ internal interface IAdminNotificationService
     Task SendNdrAsync(MailMetadata meta, string deliveryError, CancellationToken ct = default);
 
     Task NotifyEmailDeliveryFailedAsync(string messageId, string error, CancellationToken ct = default);
+
+    /// <summary>Sends the batched notifications still waiting in memory, now (on service stop).</summary>
+    Task FlushPendingAsync(CancellationToken ct = default);
     Task NotifyCertificateExpiringAsync(string certSubject, DateTime notAfter, CancellationToken ct = default);
     Task NotifyCertificateExpiredAsync(string certSubject, DateTime notAfter, CancellationToken ct = default);
 
@@ -40,7 +43,6 @@ internal interface IAdminNotificationService
     Task NotifyLowDiskSpaceAsync(string drivePath, double freePercent, CancellationToken ct = default);
     Task NotifyDiskSpaceRecoveredAsync(string drivePath, double freePercent, CancellationToken ct = default);
     Task NotifyIpBlockedAsync(string ip, CancellationToken ct = default);
-    Task NotifyAuthFailureAsync(string ip, string username, CancellationToken ct = default);
     Task NotifyGraphApiErrorAsync(string error, CancellationToken ct = default);
 
     /// <summary>
@@ -92,6 +94,13 @@ internal interface IAdminNotificationService
 
     Task NotifyPortOutageAsync(int port, string reason, CancellationToken ct = default);
     Task NotifyPortRestoredAsync(int port, CancellationToken ct = default);
+
+    /// <summary>
+    /// Mail is not leaving the queue. <paramref name="problem"/> names the condition
+    /// (<see cref="QueueProblem"/>); a change of problem is reported again at once.
+    /// </summary>
+    Task NotifyQueueStalledAsync(QueueProblem problem, string detail, CancellationToken ct = default);
+    Task NotifyQueueRecoveredAsync(CancellationToken ct = default);
     Task NotifyServiceStartedAsync(CancellationToken ct = default);
     Task NotifyServiceStoppedAsync(CancellationToken ct = default);
 }

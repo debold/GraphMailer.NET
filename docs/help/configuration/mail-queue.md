@@ -80,6 +80,23 @@ read-only):
 Each message is stored as an `{id}.eml` file plus an `{id}.meta.json` sidecar. You can browse these
 folders from the [Messages](../monitoring/messages.md) page.
 
+### Disk space reserve
+
+| Setting | Default | Range | Meaning |
+|---|---|---|---|
+| Disk space reserve (MB) | `1024` | 0–1048576 | Free space the drive of the mail folder must keep. Below it, new mail is refused. `0` turns the reserve off. |
+
+While less space is free, every sender gets `452 4.3.1 Insufficient system storage` at `MAIL FROM`.
+The reply is temporary: the sending program keeps the message and tries again later, so nothing
+is lost. The reserve leaves room for what the queue still has to write: retry times, failed
+mail and notifications. Free space is measured at most every 10 seconds. The change applies
+without a restart.
+
+The log shows one error when GraphMailer starts refusing mail (*“Refusing new mail with 452”*) and
+one information line when it accepts mail again. Each refused session is counted on the
+[Metrics](../monitoring/metrics.md) page as *Not enough disk space*. The
+[disk space check](monitoring.md#disk-space) warns earlier, at a percentage you choose.
+
 > [!TIP]
 > Moving the mail folder to a dedicated drive can help on a busy relay. Remember it requires a
 > restart, and the [service account](service-account.md) must be able to write to the new location.
@@ -114,7 +131,7 @@ The service deletes expired mail itself. There is no Windows scheduled task to s
 - **Archiving switched off:** the cleanup no longer touches `sent\` at all. Messages that were
   archived before you switched it off stay there until you delete them by hand.
 - **Keep failed mail `0`:** `failed\` is never cleaned up. Keep an eye on its size (the
-  [failed-queue alert](notifications.md) and [disk-space monitoring](monitoring.md) help).
+  *Delivery failed* [notification](notifications.md) and [disk-space monitoring](monitoring.md) help).
 
 The same hourly run also moves stray `.eml` files without a matching `.meta.json` (left behind by a
 crash while a message was being written, and older than 5 minutes) from `queue\` to `failed\`, and
@@ -130,5 +147,5 @@ and the next hourly run tries again.
 ## Related
 
 - [Messages](../monitoring/messages.md): browse the queue, sent and failed folders
-- [Notifications](notifications.md): non-delivery reports and failed-queue alerts
+- [Notifications](notifications.md): non-delivery reports and the *Delivery failed* alert
 - [Monitoring](monitoring.md): disk-space monitoring for the mail folder
