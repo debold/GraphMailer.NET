@@ -2162,6 +2162,8 @@ Keeps the rules of docs/design/configtool-ui.md ("Keyboard and screen readers") 
 | `Clickable_things_are_controls_the_keyboard_can_reach` | Every `Views/*.xaml` plus `MainWindow.xaml` | No mouse button event handler on a `Border`, `TextBlock`, panel, shape or image; failures list file, line, element and event |
 | `Field_errors_are_announced` | Style `Text.FieldError` in `Themes/Components.xaml` | Sets `AutomationProperties.LiveSetting`, so validation messages reach screen readers |
 | `The_app_registers_automatic_screen_reader_names` | `App.xaml.cs` | Calls `AccessibleNames.Register()` |
+| `Count_badges_are_read_after_the_label` | Visible texts of a navigation entry such as `2, Recommendations` | Numbers move behind the label (`Recommendations, 2`); texts without a pure number stay as they are |
+| `Icon_glyphs_are_not_names` | Icon-font glyphs (private use area), words, empty and null | Only glyph-only text counts as a glyph, so a button showing just a glyph is named by its tooltip |
 
 ---
 

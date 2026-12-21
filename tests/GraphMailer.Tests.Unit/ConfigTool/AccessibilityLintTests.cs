@@ -63,4 +63,21 @@ public sealed partial class AccessibilityLintTests
         File.ReadAllText(Path.Combine(ConfigToolDir(), "App.xaml.cs"))
             .Should().Contain("AccessibleNames.Register()");
     }
+
+    [Theory]
+    [InlineData("2, Recommendations", "Recommendations, 2")]
+    [InlineData("Status", "Status")]
+    [InlineData("1, Mail reception", "Mail reception, 1")]
+    [InlineData("Listeners, 3 open", "Listeners, 3 open")]
+    public void Count_badges_are_read_after_the_label(string visible, string expected)
+        => GraphMailer.ConfigTool.Helpers.AccessibleNames.CountLast(visible).Should().Be(expected);
+
+    [Theory]
+    [InlineData("\uE894", true)]
+    [InlineData(" \uE711 ", true)]
+    [InlineData("Help", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void Icon_glyphs_are_not_names(string? text, bool expected)
+        => GraphMailer.ConfigTool.Helpers.AccessibleNames.IsGlyph(text).Should().Be(expected);
 }

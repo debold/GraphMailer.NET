@@ -97,6 +97,7 @@
                                 <TextBox x:Name="SearchBox"
                                          Style="{StaticResource SearchBox}"
                                          h:Placeholder.Text="Search settings"
+                                         AutomationProperties.Name="Search settings"
                                          TextChanged="SearchBox_TextChanged"
                                          PreviewKeyDown="SearchBox_PreviewKeyDown"
                                          LostKeyboardFocus="SearchBox_LostKeyboardFocus"/>

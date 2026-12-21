@@ -56,7 +56,8 @@ internal static class AccessibleNames
 
     private static void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (!ReferenceEquals(sender, e.OriginalSource)) return;
+        // Loaded is a direct event, so sender is the element itself. (e.Source is the root of
+        // the subtree that was loaded, not the element: do not filter on it.)
         if (sender is Control control) Apply(control);
         if (sender is FrameworkElement fe && AutomationProperties.GetLiveSetting(fe) != AutomationLiveSetting.Off)
             HookLive(fe);
@@ -103,13 +104,19 @@ internal static class AccessibleNames
             case ButtonBase button:
             {
                 var own = button.Content as string;
+                if (IsGlyph(own))
+                {
+                    // An icon-font glyph is no name. The Fluent TextBox's clear button is one.
+                    var tip = ToolTipText(button);
+                    return tip ?? (button.TemplatedParent is TextBoxBase ? "Clear" : null);
+                }
                 if (string.IsNullOrWhiteSpace(own))
                 {
                     // An expander header shows a whole card: its header is the name.
                     if (button is ToggleButton && VisualTreeWalk.Descendants<SettingsCard>(button).FirstOrDefault() is { } inner
                         && HeaderText(inner) is { } innerHeader)
                         return innerHeader;
-                    var text = VisibleText(button);
+                    var text = CountLast(VisibleText(button));
                     return string.IsNullOrWhiteSpace(text) ? ToolTipText(button) : text;
                 }
                 // "Open", "Resolve", "Browse…" in a card: say which card.
@@ -216,6 +223,22 @@ internal static class AccessibleNames
         _ => content.ToString(),
     };
 
+    /// <summary>
+    /// "2, Recommendations" → "Recommendations, 2": a count badge drawn before the label is read
+    /// after it, so the name starts with what the button is.
+    /// </summary>
+    internal static string CountLast(string text)
+    {
+        var parts = text.Split(", ");
+        if (parts.Length < 2) return text;
+        var counts = parts.Where(p => p.All(char.IsDigit)).ToList();
+        return counts.Count == 0 ? text : string.Join(", ", parts.Where(p => !p.All(char.IsDigit)).Concat(counts));
+    }
+
+    /// <summary>True for text made only of icon-font glyphs (Unicode private use area).</summary>
+    internal static bool IsGlyph(string? text)
+        => !string.IsNullOrWhiteSpace(text) && text.Trim().All(ch => ch is >= '\uE000' and <= '\uF8FF');
+
     private static string? NullIfEmpty(string s) => string.IsNullOrWhiteSpace(s) ? null : s;
 
     private static string? ToolTipText(FrameworkElement element) => element.ToolTip switch
@@ -244,7 +267,7 @@ internal static class AccessibleNames
             parts.Add(marker);
         if (d is TextBlock tb)
         {
-            if (!string.IsNullOrWhiteSpace(tb.Text)) parts.Add(tb.Text.Trim());
+            if (!IsGlyph(tb.Text) && !string.IsNullOrWhiteSpace(tb.Text)) parts.Add(tb.Text.Trim());
             return;
         }
         var count = d is Visual ? VisualTreeHelper.GetChildrenCount(d) : 0;
