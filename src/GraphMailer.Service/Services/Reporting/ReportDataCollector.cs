@@ -3,6 +3,7 @@ using System.Net.NetworkInformation;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using GraphMailer.Service.Configuration;
+using GraphMailer.Service.Infrastructure.Certificates;
 using GraphMailer.Service.Infrastructure;
 using GraphMailer.Service.Infrastructure.Encryption;
 using GraphMailer.Service.Infrastructure.Metrics;
@@ -585,16 +586,21 @@ internal sealed class ReportDataCollector
     {
         try
         {
-            var subject = _cert.CurrentValue.SubjectName;
+            var options = _cert.CurrentValue;
+            var subject = options.SubjectName;
             if (string.IsNullOrEmpty(subject))
                 return new HealthItem("TLS Certificate", HealthStatus.Unknown, "SubjectName not configured");
 
-            using var store = new X509Store(StoreName.My, StoreLocation.LocalMachine);
+            // Same store and the same exact name match as the SMTP listener's certificate
+            // selection (CertificateStoreService), so the report describes the certificate in use.
+            var location = Enum.TryParse<StoreLocation>(options.StoreLocation, true, out var l) ? l : StoreLocation.LocalMachine;
+            var name = Enum.TryParse<StoreName>(options.StoreName, true, out var n) ? n : StoreName.My;
+            using var store = new X509Store(name, location);
             store.Open(OpenFlags.ReadOnly);
             var cert = store.Certificates
                 .Cast<X509Certificate2>()
-                .Where(c => c.Subject.Contains(subject, StringComparison.OrdinalIgnoreCase)
-                         || c.GetNameInfo(X509NameType.DnsName, false).Contains(subject, StringComparison.OrdinalIgnoreCase))
+                .Where(c => CertificateStoreService.SubjectMatches(c, subject)
+                         && (string.IsNullOrWhiteSpace(options.Issuer) || CertificateStoreService.IssuerMatches(c, options.Issuer)))
                 .OrderByDescending(c => c.NotAfter)
                 .FirstOrDefault();
 

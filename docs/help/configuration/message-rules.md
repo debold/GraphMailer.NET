@@ -378,7 +378,7 @@ switching them on.
 
 ### Body examined (KB)
 
-How much of the message body the content conditions look at. Default **1024 KB**.
+How much of the message body the content conditions look at, 1 to 102400 KB. Default **1024 KB**.
 
 A longer body is examined up to this point, not skipped. That keeps the behaviour predictable: a
 condition looking for text near the end of a very long message will not find it, but an inverted
@@ -386,7 +386,7 @@ condition will not suddenly fire on every large message either.
 
 ### Pattern time limit (milliseconds)
 
-How long a regular expression may run against one value. Default **100 ms**.
+How long a regular expression may run against one value, 1 to 10000 ms. Default **100 ms**.
 
 Patterns are written by you but run against content sent by others, and some patterns take
 disproportionately long on certain input. A pattern that exceeds the limit counts as **no match**

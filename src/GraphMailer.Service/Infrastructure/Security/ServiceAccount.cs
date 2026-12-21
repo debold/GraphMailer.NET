@@ -29,7 +29,7 @@ internal enum ServiceAccountKind
 /// </summary>
 internal static class ServiceAccount
 {
-    internal const string ServiceName = "GraphMailer";
+    internal const string ServiceName = ServiceRegistration.Name;
     internal const string LocalSystemName = "LocalSystem";
     /// <summary>Same account <see cref="AccessHardening"/> grants access to; "NT SERVICE" is not translated by Windows.</summary>
     internal const string VirtualAccountName = @"NT SERVICE\GraphMailer";

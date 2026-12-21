@@ -8,7 +8,7 @@ using Microsoft.Win32;
 
 namespace GraphMailer.ConfigTool.Views;
 
-public partial class MailQueuePage : UserControl
+public partial class MailQueuePage : UserControl, ISettingsPage
 {
     private readonly Action _markDirty;
 
@@ -121,4 +121,9 @@ public partial class MailQueuePage : UserControl
 
     private void Clear(TextBox target)
     { target.Text = ""; _markDirty(); }
+
+    // ── ISettingsPage ─────────────────────────────────────────────────────
+
+    void ISettingsPage.LoadFrom(ConfigDocument doc) => LoadFrom(doc);
+    void ISettingsPage.CollectTo(ConfigDocument doc) => CollectTo(doc);
 }

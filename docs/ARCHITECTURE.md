@@ -83,8 +83,9 @@ registered in `Program.cs`.
 ## ConfigTool structure
 
 - `MainWindow`: shell with navigation, title-bar settings search (`SettingsIndex`), save bar and
-  service status. Pages live in `Views/` (code-behind, no MVVM) and implement `LoadFrom` and
-  `CollectTo` for their part of `ConfigDocument`.
+  service status. Pages live in `Views/` (code-behind, no MVVM); the ten settings pages
+  implement `ISettingsPage` (`LoadFrom`, `CollectTo`, `SaveBlocker`) for their part of
+  `ConfigDocument`, and the main window loads, checks and saves them in one loop.
 - `Controls/` and `Themes/`: own components on top of the WPF Fluent theme (see
   `docs/design/configtool-ui.md`).
 - `Data/`: read-only access to what the service writes: mail folders, logs, `metrics.db`

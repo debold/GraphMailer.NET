@@ -10,7 +10,7 @@ namespace GraphMailer.ConfigTool.Helpers;
 /// </summary>
 internal static class ServiceControl
 {
-    public const string ServiceName = "GraphMailer";
+    public const string ServiceName = GraphMailer.Service.Infrastructure.ServiceRegistration.Name;
 
     /// <summary>ERROR_SERVICE_REQUEST_TIMEOUT — the service is starting but slow to report ready.</summary>
     public const int ErrorServiceRequestTimeout = 1053;

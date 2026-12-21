@@ -23,7 +23,7 @@ namespace GraphMailer.ConfigTool.Views;
 /// The tester lives in its own window (<see cref="RuleTesterWindow"/>) — its output is long, and
 /// this page is already tall enough.
 /// </summary>
-public partial class MessageRulesPage : UserControl
+public partial class MessageRulesPage : UserControl, ISettingsPage
 {
     // Kept in sync with the h:NumericField bounds in the XAML; used for the save-blocking check,
     // which must hold even for a page the user never opened (and which therefore has no visual
@@ -407,4 +407,13 @@ public partial class MessageRulesPage : UserControl
         };
         tester.ShowDialog();
     }
+
+    // ── ISettingsPage ─────────────────────────────────────────────────────
+
+    void ISettingsPage.LoadFrom(ConfigDocument doc) => LoadFrom(doc);
+    void ISettingsPage.CollectTo(ConfigDocument doc) => CollectTo(doc);
+
+    string? ISettingsPage.SaveBlocker => HasValidationErrors
+        ? "The Message rules page has a value outside its allowed range. It is marked in red there.\nCorrect it, then save again."
+        : null;
 }
