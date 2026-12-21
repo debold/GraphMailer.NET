@@ -86,6 +86,10 @@ public sealed class MessageRow
 
         bool Contains(string value) => value.Contains(term, StringComparison.OrdinalIgnoreCase);
     }
+
+    /// <summary>What a screen reader says for the row: the visible columns, not the type name.</summary>
+    public override string ToString()
+        => $"{StatusLabel}, {ReceivedAt:yyyy-MM-dd HH:mm:ss}, from {From}, to {To}, {Subject}";
 }
 
 /// <param name="Rows">Matching rows, newest first.</param>

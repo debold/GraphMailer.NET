@@ -54,6 +54,7 @@
                         Visibility="Collapsed" Click="LoadMore_Click"/>
 
                 <DataGrid x:Name="LogGrid" Style="{StaticResource DataGrid.DataView}" SelectionMode="Single"
+                          AutomationProperties.Name="Log entries"
                           ContextMenuOpening="LogGrid_ContextMenuOpening"
                           SelectionChanged="LogGrid_SelectionChanged">
                     <!-- Filled in on opening, from the addresses in the row under the cursor.

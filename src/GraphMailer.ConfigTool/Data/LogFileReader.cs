@@ -8,6 +8,12 @@ public record LogEntry(string TimeLocal, string Level, string Component, string 
 {
     public string LevelShort => LogFileReader.ShortLevel(Level);
 
+    /// <summary>
+    /// What a screen reader says for the row and its cells: the visible columns. The record's
+    /// generated ToString would read out "LogEntry { TimeLocal = … }" with the raw line.
+    /// </summary>
+    public override string ToString() => $"{TimeLocal}, {Level}, {Component}, {Message}";
+
     /// <summary>Colour of the level pill: only warnings and errors stand out.</summary>
     public GraphMailer.ConfigTool.Controls.Severity LevelSeverity => Level switch
     {

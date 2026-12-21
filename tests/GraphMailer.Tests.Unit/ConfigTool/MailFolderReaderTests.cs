@@ -395,4 +395,16 @@ public sealed class MailFolderReaderTests : IDisposable
     {
         new MessageRow { From = "app@contoso.com" }.Matches("fabrikam").Should().BeFalse();
     }
+
+    [Fact]
+    public void ToString_Row_ReadsTheVisibleColumns()
+    {
+        // Screen readers name a table row by its item's ToString.
+        var row = new MessageRow
+        {
+            Status = "failed", ReceivedAt = new DateTime(2026, 12, 21, 10, 0, 0),
+            From = "app@contoso.com", To = "user@contoso.com", Subject = "Report",
+        };
+        row.ToString().Should().Be("Failed, 2026-12-21 10:00:00, from app@contoso.com, to user@contoso.com, Report");
+    }
 }

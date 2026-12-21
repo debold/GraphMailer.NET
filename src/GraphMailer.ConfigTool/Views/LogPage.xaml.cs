@@ -146,7 +146,7 @@ public partial class LogPage : UserControl
         var selected = LogGrid.SelectedItem as LogEntry;
         var widths = LogGrid.Columns.Select(c => c.Width).ToList();
 
-        LogGrid.ItemsSource = result;
+        ListKeyboard.ReplaceRows(LogGrid, () => LogGrid.ItemsSource = result);
 
         for (int i = 0; i < widths.Count; i++)
             LogGrid.Columns[i].Width = widths[i];

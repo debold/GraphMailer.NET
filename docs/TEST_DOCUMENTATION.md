@@ -2186,6 +2186,7 @@ The ConfigTool runs elevated, and a browser it started directly would be elevate
 | `Matches_TermInNoField_ReturnsFalse` | Term in no field | `false` |
 | `ReadFolder_StoredMessageFile_IsReportedWithItsPath` | One message with its `.eml`, one with only the `.meta.json` | `EmlPath`/`HasFile` set only for the stored one — drives the envelope icon and "Stored file" |
 | `StatusPill_ColoursOnlyWhatNeedsALook` | Statuses sent, sent after 2 failed attempts, queued, failed, rejected, unknown | Neutral / Warning / Informational / Critical / Critical / Neutral — normal delivered mail stays grey; an unknown status falls back to neutral instead of crashing the grid |
+| `ToString_Row_ReadsTheVisibleColumns` | Row with status, time, addresses and subject | Status label, time, from, to and subject, as a screen reader reads the row |
 
 ---
 
@@ -2386,6 +2387,7 @@ lines, so an entry from three days ago was both unreachable and unsearchable.
 | `Matches_EmptyTerm_MatchesEverything` | Whitespace-only search | `true` |
 | `Matches_TermInMessageOrComponent_ReturnsTrue` (Theory) | Term in message / component, wrong case | `true` for each |
 | `Matches_TermNowhere_ReturnsFalse` | Term in no field | `false` |
+| `ToString_Entry_ReadsTheVisibleColumns` | Entry with time, level, component and message | The four visible columns, not the record's generated text with the raw line |
 
 ---
 

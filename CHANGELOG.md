@@ -22,8 +22,9 @@
   stop (arrow keys move inside it), so Tab reaches the page after at most a few steps; F6 jumps
   between search, navigation, page and save bar. New shortcuts: Ctrl+S (save), Ctrl+F (settings
   search), Alt+Left (back), F5 (refresh). Lists are one Tab stop; Enter edits and Delete removes
-  the selected entry. Dialogs start in their first field and put OK/Cancel last. Info bars, field
-  errors and "Unsaved changes" are announced. The update badge and the recommendation badges
+  the selected entry. Logs and Messages keep the keyboard focus when they refresh. Dialogs
+  start in their first field and put OK/Cancel last. Info bars, field errors and "Unsaved
+  changes" are announced. The update badge and the recommendation badges
   work with the keyboard.
 - **Get started on the Status page.** Until the first setup is complete, the Status page lists
   its five steps in order (Graph API, certificate, listeners, SMTP users, service), each marked
@@ -107,6 +108,8 @@
 
 ### Fixed
 
+- **Configuration Tool: the minimise button in the title bar is visible again.** Its line was
+  drawn thinner than one pixel and almost disappeared at 100 % display scaling.
 - **A backup made by an older version is brought up to date when it is restored.** Until now the
   configuration was restored as it was, without the conversions an update applies. Settings
   added since that version then missed the values an update gives them: for example, a listener

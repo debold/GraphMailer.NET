@@ -224,4 +224,12 @@ public sealed class LogFileReaderTests : IDisposable
     {
         new LogEntry("t", "Information", "SmtpRelay", "msg", "raw").Matches("fabrikam").Should().BeFalse();
     }
+
+    [Fact]
+    public void ToString_Entry_ReadsTheVisibleColumns()
+    {
+        // Screen readers name a table row by its item's ToString.
+        new LogEntry("2026-12-21 10:00:00", "Warning", "SmtpRelay", "Rejected", "raw line")
+            .ToString().Should().Be("2026-12-21 10:00:00, Warning, SmtpRelay, Rejected");
+    }
 }
