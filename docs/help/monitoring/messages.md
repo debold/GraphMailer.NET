@@ -46,8 +46,8 @@ The filter in the bar above the list chooses what is shown:
 | Rejected | Not accepted during the SMTP session (malware, a rule, a queue problem), or discarded by a rule. |
 | Sent | Delivered to Exchange Online. |
 
-The **Status** column marks each message: *Queued* and *Sent late* (amber), *Sent* (blue), *Failed*,
-*Rejected* and *Discarded* (red). The list reloads itself every few seconds while the page is open.
+The **Status** column marks each message: *Queued* (blue), *Sent late* (amber), *Sent* (grey),
+*Failed*, *Rejected* and *Discarded* (red). The list reloads itself every few seconds while the page is open.
 
 ## How much is loaded, and searching
 

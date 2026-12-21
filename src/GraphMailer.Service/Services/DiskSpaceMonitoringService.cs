@@ -67,8 +67,7 @@ internal sealed class DiskSpaceMonitoringService : BackgroundService
     {
         try
         {
-            var mailDirOpt = _queueOptions.CurrentValue.MailDir;
-            var mailDir = string.IsNullOrEmpty(mailDirOpt) ? AppPaths.MailDir : mailDirOpt;
+            var mailDir = AppPaths.ResolveMailDir(_queueOptions.CurrentValue.MailDir);
             var driveRoot = Path.GetPathRoot(Path.GetFullPath(mailDir)) ?? mailDir;
             var drive = new DriveInfo(driveRoot);
 

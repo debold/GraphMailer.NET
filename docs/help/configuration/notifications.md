@@ -99,6 +99,7 @@ Toggle which conditions raise an alert email. Sensible defaults are pre-set:
 | New version available | **Off** |
 | Malware detected | On |
 | Malware scans failing | On |
+| Secrets cannot be read | On |
 
 The two malware alerts relate to the [Malware scan](malware-scan.md) page:
 

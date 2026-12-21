@@ -56,7 +56,6 @@ public sealed class AdminNotificationTypesOptions
     /// email could be sent — that case is logged and shown in the operations report instead.
     /// </summary>
     public NotificationTypeOptions GraphCertificateExpiringWarning { get; init; } = new();
-    public ThresholdNotificationTypeOptions AuthenticationFailureAlert { get; init; } = new();
 
     /// <summary>
     /// Covers both Graph API faults reported by <see cref="Services.GraphApiMonitoringService"/>:
