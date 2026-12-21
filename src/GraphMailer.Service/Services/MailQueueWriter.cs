@@ -78,12 +78,16 @@ internal sealed class MailQueueWriter
 {
     private readonly ILogger<MailQueueWriter> _logger;
     private readonly string _queuePath;
+    private readonly QueueWakeSignal? _wake;
 
+    /// <param name="wake">Wakes the queue processor for each new message; null where nothing delivers (tests).</param>
     public MailQueueWriter(
         IOptionsMonitor<MailQueueOptions> options,
-        ILogger<MailQueueWriter> logger)
+        ILogger<MailQueueWriter> logger,
+        QueueWakeSignal? wake = null)
     {
         _logger = logger;
+        _wake = wake;
         var mailDir = AppPaths.ResolveMailDir(options.CurrentValue.MailDir);
         _queuePath = Path.Combine(mailDir, "queue");
         Directory.CreateDirectory(_queuePath);
@@ -147,6 +151,7 @@ internal sealed class MailQueueWriter
 
             File.Move(tmpEml, finalEml, overwrite: false);
             File.Move(tmpMeta, finalMeta, overwrite: false);
+            _wake?.MessageQueued(messageId);
 
             // Attachment count at Information level, mirroring the "Delivered" line:
             // a mismatch between the two is visible from the default log alone.

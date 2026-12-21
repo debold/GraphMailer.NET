@@ -10,11 +10,14 @@ using Microsoft.Extensions.Options;
 namespace GraphMailer.Service.Services;
 
 /// <summary>
-/// Background service that polls the on-disk mail queue and delivers messages
-/// via the Graph API client.
+/// Background service that delivers the on-disk mail queue via the Graph API client.
 ///
 /// Processing rules:
-///   - Reads up to <see cref="MailQueueOptions.BatchSize"/> *.meta.json files per tick.
+///   - Keeps an in-memory index of the queue folder (<see cref="QueueIndex"/>), woken at once for
+///     each newly queued message and listing the folder again every
+///     <see cref="MailQueueOptions.PollingIntervalSeconds"/>.
+///   - Delivers in arrival order, up to <see cref="MaxParallelSends"/> messages at a time and at
+///     most one per sender mailbox (see <see cref="DispatchAsync"/>).
 ///   - Skips messages whose <see cref="MailMetadata.NextRetryAt"/> is still in the future.
 ///   - On success: deletes both files (or archives to mail/sent/ if configured).
 ///   - On failure: increments RetryCount and schedules the next attempt — at the server's
@@ -41,6 +44,15 @@ internal sealed class QueueProcessor : BackgroundService
     /// </summary>
     internal TimeSpan ShutdownSendGrace { get; set; } = TimeSpan.FromSeconds(20);
 
+    /// <summary>
+    /// Deliveries at the same time, each through a different mailbox. Graph allows four concurrent
+    /// requests per mailbox and app, Exchange Online about 30 messages per minute per mailbox;
+    /// one request per mailbox stays well inside both, and four workers lift the ceiling of a
+    /// sequential queue (one message per Graph round trip) without loading the tenant. Every
+    /// worker can hold one message in memory, so large attachments cost up to four times as much.
+    /// </summary>
+    internal int MaxParallelSends { get; set; } = 4;
+
     private readonly IOptionsMonitor<MailQueueOptions> _options;
     private readonly IOptionsMonitor<GraphApiOptions> _graphOptions;
     private readonly IGraphApiClient _graphClient;
@@ -54,25 +66,30 @@ internal sealed class QueueProcessor : BackgroundService
     private readonly string _queuePath;
     private readonly string _sentPath;
     private readonly string _failedPath;
+    private readonly QueueIndex _index;
+    private readonly QueueWakeSignal _wakeSignal;
+
+    // Guards _throttledMailboxes and _deliveredPendingCleanup: the delivery workers run in parallel.
+    private readonly Lock _stateLock = new();
 
     // Mailboxes Exchange Online is currently throttling or cannot serve (Graph user key → hold).
     // One such attempt holds back every queued message through that mailbox until the failed
     // message's own next retry: the condition is per mailbox, so the others would fail the same
-    // way, add load to a mailbox that may already be saturated, and stall the sequential queue
-    // for every other sender. In-memory only — after a restart the first attempt simply
-    // re-learns it. Touched only from the (sequential) polling loop, so no locking.
+    // way, add load to a mailbox that may already be saturated, and keep a delivery worker busy
+    // for nothing. In-memory only — after a restart the first attempt simply
+    // re-learns it. Guarded by _stateLock.
     private readonly Dictionary<string, MailboxHold> _throttledMailboxes = new(StringComparer.OrdinalIgnoreCase);
 
     // Messages Graph has accepted whose queue files could not be completed yet (the SentAt marker
     // or the cleanup failed: disk full, a scanner holding the file). The files on disk would make
     // them look undelivered; this set keeps them from being sent again for as long as the process
-    // runs. An entry is dropped once the files are gone. Touched only from the polling loop.
+    // runs. An entry is dropped once the files are gone. Guarded by _stateLock.
     private readonly HashSet<string> _deliveredPendingCleanup = new(StringComparer.OrdinalIgnoreCase);
 
     // Next attempt of messages whose new retry time could not be written to their meta file (disk
     // full, a scanner holding the file). Without it the old, already elapsed NextRetryAt on disk
     // would send such a message again on every polling tick. Lost on restart, which only costs one
-    // early attempt. Touched only from the polling loop.
+    // early attempt. Guarded by _stateLock.
     private readonly Dictionary<string, DateTime> _retryNotBefore = new(StringComparer.OrdinalIgnoreCase);
 
     // A hold that keeps being renewed for this long is no longer a blip: from here on the operator
@@ -94,8 +111,10 @@ internal sealed class QueueProcessor : BackgroundService
         IAdminNotificationService notify,
         BlockedMessageRecorder blockedRecorder,
         QueueActivity activity,
-        ILogger<QueueProcessor> logger)
+        ILogger<QueueProcessor> logger,
+        QueueWakeSignal? wakeSignal = null)
     {
+        _wakeSignal = wakeSignal ?? new QueueWakeSignal();
         _options = options;
         _graphOptions = graphOptions;
         _graphClient = graphClient;
@@ -115,12 +134,14 @@ internal sealed class QueueProcessor : BackgroundService
         Directory.CreateDirectory(_queuePath);
         Directory.CreateDirectory(_sentPath);
         Directory.CreateDirectory(_failedPath);
+        _index = new QueueIndex(_queuePath);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _logger.LogInformation("[QueueProcessor] Started, polling every {Interval}s",
-            _options.CurrentValue.PollingIntervalSeconds);
+        _logger.LogInformation(
+            "[QueueProcessor] Started: up to {Workers} deliveries at a time (one per mailbox), queue folder checked every {Interval}s",
+            MaxParallelSends, _options.CurrentValue.PollingIntervalSeconds);
 
         try
         {
@@ -136,29 +157,7 @@ internal sealed class QueueProcessor : BackgroundService
             _logger.LogError(ex, "[QueueProcessor] Startup cleanup failed — continuing with queue processing");
         }
 
-        using var pollingTimer = new PeriodicTimer(
-            TimeSpan.FromSeconds(_options.CurrentValue.PollingIntervalSeconds));
         using var cleanupTimer = new PeriodicTimer(TimeSpan.FromHours(1));
-
-        // Each tick is individually guarded: one faulted batch (e.g. an IO error while
-        // enumerating the queue) must not end queue processing for the rest of the
-        // process lifetime — the next tick simply tries again.
-        async Task PollingLoop()
-        {
-            try
-            {
-                while (await pollingTimer.WaitForNextTickAsync(stoppingToken))
-                {
-                    try { await ProcessBatchAsync(stoppingToken); }
-                    catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { throw; }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "[QueueProcessor] Queue batch failed — retrying on the next polling tick");
-                    }
-                }
-            }
-            catch (OperationCanceledException) { }
-        }
 
         async Task CleanupLoop()
         {
@@ -183,55 +182,246 @@ internal sealed class QueueProcessor : BackgroundService
             catch (OperationCanceledException) { }
         }
 
-        await Task.WhenAll(PollingLoop(), CleanupLoop());
+        await Task.WhenAll(DispatchAsync(attemptBudget: null, stoppingToken), CleanupLoop());
 
         _logger.LogInformation("[QueueProcessor] Stopped");
     }
 
-    // internal so that unit tests can invoke a single batch without the timer
-    internal async Task ProcessBatchAsync(CancellationToken ct = default)
+    /// <summary>
+    /// Runs one pass the way the service delivers, without the timers: reads the queue folder,
+    /// then starts messages until <see cref="MailQueueOptions.BatchSize"/> have been attempted or
+    /// nothing more is due, and returns once every started delivery has finished. internal so
+    /// that unit tests can drive the queue step by step.
+    /// </summary>
+    internal Task ProcessBatchAsync(CancellationToken ct = default)
+        => DispatchAsync(attemptBudget: _options.CurrentValue.BatchSize, ct);
+
+    /// <summary>A delivery in flight: which message, and the mailbox it occupies.</summary>
+    private readonly record struct Delivery(string MessageId, string MailboxKey);
+
+    /// <summary>
+    /// Starts deliveries in arrival order, up to <see cref="MaxParallelSends"/> at a time and never
+    /// two through the same mailbox: messages of one sender still leave in the order they came,
+    /// and Exchange's per-mailbox limits see one request at a time from us. A slow message (a large
+    /// upload, a mailbox that answers slowly) no longer holds up every other sender.
+    ///
+    /// With <paramref name="attemptBudget"/> null this runs until <paramref name="ct"/> stops the
+    /// service: it wakes for a newly queued message (<see cref="QueueWakeSignal"/>), a finished
+    /// delivery, the next retry that falls due, and every polling interval for a full look at the
+    /// queue folder, which picks up changes made outside the service. After a stop it starts
+    /// nothing new and waits for the deliveries in flight (each has its shutdown grace).
+    /// </summary>
+    private async Task DispatchAsync(int? attemptBudget, CancellationToken ct)
     {
-        _activity.Beat();
-        if (!_graphOptions.CurrentValue.IsConfigured)
+        var continuous = attemptBudget is null;
+        var running = new Dictionary<Task<bool>, Delivery>();
+        var busyMailboxes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // Messages handled since the last full look: attempted, or turned down by the worker (back-off
+        // or a mailbox hold it saw and the index did not yet). Not offered again until then, so a
+        // message that fails with a retry due at once cannot spin — one attempt per polling interval.
+        var turnedDown = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var attempted = 0;
+        OperationCanceledException? cutShort = null;
+        var nextSync = DateTime.MinValue;
+        var synchronizedOnce = false;
+
+        try
         {
-            _logger.LogDebug("[QueueProcessor] Graph API not configured – skipping batch");
-            return;
+            while (true)
+            {
+                _activity.Beat();   // the queue monitor's sign of life: every wake, every finished delivery
+                var opts = _options.CurrentValue;
+                var configured = _graphOptions.CurrentValue.IsConfigured;
+                var now = DateTime.UtcNow;
+
+                if (!configured && !continuous)
+                {
+                    _logger.LogDebug("[QueueProcessor] Graph API not configured – skipping batch");
+                    return;
+                }
+
+                if (!ct.IsCancellationRequested && (continuous ? now >= nextSync : !synchronizedOnce))
+                {
+                    nextSync = now.AddSeconds(Math.Max(1, opts.PollingIntervalSeconds));
+                    synchronizedOnce = true;
+                    turnedDown.Clear();
+                    try
+                    {
+                        // Without Graph settings nothing is delivered; the folder is read once they arrive.
+                        if (configured) _index.Synchronize();
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        _logger.LogError(ex,
+                            "[QueueProcessor] Cannot read the queue folder — trying again in {Interval}s",
+                            opts.PollingIntervalSeconds);
+                    }
+                }
+
+                // Newly queued messages: add them without listing the whole folder.
+                while (_wakeSignal.TryTake(out var queuedId))
+                    RefreshIndex(queuedId);
+
+                if (configured && !ct.IsCancellationRequested)
+                {
+                    var budgetLeft = attemptBudget is { } budget ? budget - attempted - running.Count : int.MaxValue;
+                    List<Delivery> picks;
+                    try
+                    {
+                        picks = PickDeliveries(now, Math.Min(MaxParallelSends - running.Count, budgetLeft),
+                            busyMailboxes, running.Values, turnedDown, opts);
+                    }
+                    catch (Exception ex)
+                    {
+                        // Never let one bad entry end delivery for the rest of the process lifetime.
+                        _logger.LogError(ex,
+                            "[QueueProcessor] Choosing the next messages to deliver failed — trying again in {Interval}s",
+                            opts.PollingIntervalSeconds);
+                        picks = [];
+                        if (!continuous && running.Count == 0) return;
+                    }
+                    foreach (var delivery in picks)
+                    {
+                        busyMailboxes.Add(delivery.MailboxKey);
+                        running.Add(ProcessMessageAsync(
+                            Path.Combine(_queuePath, delivery.MessageId + ".meta.json"), opts, ct), delivery);
+                    }
+                }
+
+                if (running.Count == 0 && (!continuous || ct.IsCancellationRequested))
+                {
+                    // A single pass reports a send the stop cut short to its caller.
+                    if (!continuous && cutShort is not null) throw cutShort;
+                    return;
+                }
+
+                await WaitForWorkAsync(running.Keys, continuous, nextSync, ct);
+
+                foreach (var (task, delivery) in running.Where(r => r.Key.IsCompleted).ToList())
+                {
+                    running.Remove(task);
+                    busyMailboxes.Remove(delivery.MailboxKey);
+                    turnedDown.Add(delivery.MessageId);
+                    try
+                    {
+                        if (await task) attempted++;
+                    }
+                    catch (OperationCanceledException oce) when (ct.IsCancellationRequested) { cutShort = oce; }
+                    catch (Exception ex)
+                    {
+                        // One faulted delivery (an IO error around the queue files) must not end queue
+                        // processing: the message is offered again after the next full look.
+                        _logger.LogError(ex,
+                            "[QueueProcessor] Processing {MessageId} failed — trying again on the next pass",
+                            delivery.MessageId);
+                    }
+                    RefreshIndex(delivery.MessageId);
+                }
+            }
         }
-
-        var opts = _options.CurrentValue;
-
-        // Process up to BatchSize messages that are actually *attempted* this tick.
-        // Messages still in their back-off window are skipped and must NOT count against
-        // the budget — otherwise a prefix of back-off messages (enumeration is by GUID
-        // filename, not by readiness) blocks every later message forever (head-of-line
-        // blocking: newly queued mail never gets a first attempt).
-        // FIFO: enumeration by GUID filename is effectively random order — sort by the
-        // .eml file's creation time (written once at receipt, never rewritten) so mail
-        // leaves in arrival order. Processing stays deliberately sequential: parallel
-        // sends would break this ordering again.
-        var processed = 0;
-        foreach (var metaPath in Directory.EnumerateFiles(_queuePath, "*.meta.json")
-                     .OrderBy(QueueOrderKey))
+        finally
         {
-            if (ct.IsCancellationRequested) break;
-            if (processed >= opts.BatchSize) break;
-            if (await ProcessMessageAsync(metaPath, opts, ct))
-                processed++;
-            _activity.Beat();
+            // Only reached with deliveries in flight when something above threw: never leave a
+            // send running unobserved while the service shuts down.
+            if (running.Count > 0)
+            {
+                try { await Task.WhenAll(running.Keys); }
+                catch (Exception) { /* logged by the delivery itself */ }
+            }
         }
     }
 
-    /// <summary>Receipt time of the message: creation time of the .eml (falls back to the meta file).</summary>
-    private DateTime QueueOrderKey(string metaPath)
+    /// <summary>
+    /// The next messages to start, in arrival order: due, not already in flight or turned down,
+    /// and through a mailbox that is neither busy with another of our deliveries nor held after a
+    /// throttled attempt (an expired message still gets its final attempt).
+    /// </summary>
+    private List<Delivery> PickDeliveries(
+        DateTime nowUtc, int slots, HashSet<string> busyMailboxes, IEnumerable<Delivery> inFlight,
+        HashSet<string> turnedDown, MailQueueOptions opts)
     {
-        var emlPath = Path.Combine(_queuePath, Path.GetFileName(metaPath).Replace(".meta.json", ".eml"));
+        var picks = new List<Delivery>();
+        if (slots <= 0) return picks;
+
+        var inFlightIds = new HashSet<string>(inFlight.Select(d => d.MessageId), StringComparer.OrdinalIgnoreCase);
+        var pickedMailboxes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var keyBySender = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var entry in _index.InOrder())
+        {
+            if (!entry.IsDue(nowUtc) || inFlightIds.Contains(entry.Id) || turnedDown.Contains(entry.Id))
+                continue;
+
+            string mailboxKey;
+            if (!entry.Readable || entry.Delivered || IsDeliveredPendingCleanup(entry.Id))
+            {
+                // Nothing is sent: a damaged file is quarantined, a delivered one cleaned up.
+                mailboxKey = "\0" + entry.Id;
+            }
+            else
+            {
+                if (!keyBySender.TryGetValue(entry.From, out var key))
+                    keyBySender[entry.From] = key = _senderRouter.Resolve(entry.From).GraphUserKey;
+                mailboxKey = key;
+                if (busyMailboxes.Contains(mailboxKey) || pickedMailboxes.Contains(mailboxKey))
+                    continue;
+                if (IsMailboxHeld(mailboxKey, out _)
+                    && !RetrySchedule.HasExpired(entry.ExpirationStart, nowUtc, opts.MessageExpirationHours))
+                    continue;
+            }
+
+            pickedMailboxes.Add(mailboxKey);
+            picks.Add(new Delivery(entry.Id, mailboxKey));
+            if (picks.Count >= slots) break;
+        }
+        return picks;
+    }
+
+    /// <summary>
+    /// Waits until a delivery finishes or, when running continuously, until a message is queued,
+    /// a retry or a mailbox hold falls due, or the next full look at the queue folder is due.
+    /// </summary>
+    private async Task WaitForWorkAsync(
+        IEnumerable<Task<bool>> deliveries, bool continuous, DateTime nextSyncUtc, CancellationToken ct)
+    {
+        var waits = new List<Task>(deliveries);
+        if (!continuous)
+        {
+            await Task.WhenAny(waits);
+            return;
+        }
+
+        if (ct.IsCancellationRequested)
+        {
+            // Stopping: only the deliveries in flight are left to wait for.
+            await Task.WhenAny(waits);
+            return;
+        }
+
+        var now = DateTime.UtcNow;
+        var wakeAt = nextSyncUtc;
+        if (_index.NextRetryAfter(now) is { } retry && retry < wakeAt) wakeAt = retry;
+        if (NextHoldEnd(now) is { } holdEnd && holdEnd < wakeAt) wakeAt = holdEnd;
+        var delay = wakeAt - now;
+        if (delay < TimeSpan.Zero) delay = TimeSpan.Zero;
+
+        using var waitCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        waits.Add(_wakeSignal.WaitAsync(waitCts.Token));
+        waits.Add(Task.Delay(delay, waitCts.Token));
+        await Task.WhenAny(waits);
+        await waitCts.CancelAsync();
+    }
+
+    /// <summary>Updates the index entry of one message; a failure here only delays it to the next full look.</summary>
+    private void RefreshIndex(string messageId)
+    {
         try
         {
-            return File.GetCreationTimeUtc(File.Exists(emlPath) ? emlPath : metaPath);
+            _index.Refresh(messageId);
         }
-        catch
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return DateTime.MaxValue;   // unreadable entry sorts last; ProcessMessageAsync quarantines it
+            _logger.LogDebug(ex, "[QueueProcessor] Could not re-read the queue files of {MessageId}", messageId);
         }
     }
 
@@ -248,6 +438,14 @@ internal sealed class QueueProcessor : BackgroundService
             var json = await File.ReadAllTextAsync(metaPath, ct);
             meta = JsonSerializer.Deserialize(json, MailMetadataJsonContext.Default.MailMetadata)
                    ?? throw new InvalidOperationException("Deserialized MailMetadata is null");
+        }
+        catch (FileNotFoundException)
+        {
+            // Gone since the queue was last listed: delivered and cleaned up, or deleted or sent
+            // elsewhere by an operator. Nothing to do — this is not a damaged message.
+            _logger.LogDebug("[QueueProcessor] {File} is no longer in the queue — skipping",
+                Path.GetFileName(metaPath));
+            return false;
         }
         catch (Exception ex)
         {
@@ -295,7 +493,7 @@ internal sealed class QueueProcessor : BackgroundService
         // earlier attempt, but the process was interrupted (crash, shutdown) before the
         // queue files were removed. Finish the cleanup — never send again: Graph sendMail
         // is not idempotent and a re-send duplicates the mail at the recipient.
-        if (meta.SentAt.HasValue || _deliveredPendingCleanup.Contains(meta.MessageId))
+        if (meta.SentAt.HasValue || IsDeliveredPendingCleanup(meta.MessageId))
         {
             if (meta.SentAt.HasValue)
                 _logger.LogWarning(
@@ -329,7 +527,10 @@ internal sealed class QueueProcessor : BackgroundService
         }
 
         // A retry time that only lives in memory because the meta file could not be updated.
-        if (_retryNotBefore.TryGetValue(meta.MessageId, out var notBefore))
+        DateTime notBefore;
+        bool hasNotBefore;
+        lock (_stateLock) hasNotBefore = _retryNotBefore.TryGetValue(meta.MessageId, out notBefore);
+        if (hasNotBefore)
         {
             if (notBefore > DateTime.UtcNow)
             {
@@ -337,7 +538,7 @@ internal sealed class QueueProcessor : BackgroundService
                     meta.MessageId, ToLocal(notBefore));
                 return false;
             }
-            _retryNotBefore.Remove(meta.MessageId);
+            lock (_stateLock) _retryNotBefore.Remove(meta.MessageId);
         }
 
         // Honour exponential back-off window
@@ -443,7 +644,7 @@ internal sealed class QueueProcessor : BackgroundService
             if (delivery.Relayed && !route.IsRelay)
                 _senderRouter.MarkMailboxUnavailable(meta.From);
 
-            if (_throttledMailboxes.Remove(route.GraphUserKey, out var endedHold))
+            if (EndHold(route.GraphUserKey) is { } endedHold)
                 _logger.LogInformation(
                     "[QueueProcessor] Mailbox {Mailbox} accepts mail again after {HeldFor} — its held-back messages resume",
                     route.GraphUserKey, FormatDelay(DateTime.UtcNow - endedHold.Since));
@@ -452,7 +653,7 @@ internal sealed class QueueProcessor : BackgroundService
             // earlier failed attempts (LastAttemptAt/LastError stay as history).
             meta.SentAt = DateTime.UtcNow;
             meta.NextRetryAt = null;
-            _deliveredPendingCleanup.Add(meta.MessageId);
+            lock (_stateLock) _deliveredPendingCleanup.Add(meta.MessageId);
 
             // Commit phase — Graph has accepted the message; from here on it must never
             // be sent again. Persist the SentAt marker first (a crash mid-commit is then
@@ -614,7 +815,7 @@ internal sealed class QueueProcessor : BackgroundService
                     // The attempt counts, but the file still holds the old retry time. Keep the
                     // new one in memory so the message waits as scheduled instead of going to
                     // Graph again on every tick, and let the rest of the batch go on.
-                    _retryNotBefore[meta.MessageId] = nextAttempt;
+                    lock (_stateLock) _retryNotBefore[meta.MessageId] = nextAttempt;
                     _logger.LogError(writeEx,
                         "[QueueProcessor] Could not save the retry time of {MessageId} — keeping it in memory until {RetryAt:yyyy-MM-dd HH:mm:ss zzz}",
                         meta.MessageId, ToLocal(nextAttempt));
@@ -647,16 +848,48 @@ internal sealed class QueueProcessor : BackgroundService
     /// <summary>True while <paramref name="mailbox"/> is held back after a throttled attempt.</summary>
     private bool IsMailboxHeld(string mailbox, out DateTime heldUntil)
     {
-        if (!_throttledMailboxes.TryGetValue(mailbox, out var hold))
+        MailboxHold hold;
+        lock (_stateLock)
         {
-            heldUntil = default;
-            return false;
+            if (!_throttledMailboxes.TryGetValue(mailbox, out hold))
+            {
+                heldUntil = default;
+                return false;
+            }
         }
 
         // Hold elapsed: the next message goes out as a probe. The entry stays until a delivery
         // succeeds, so the recovery is logged once and a failed probe renews the hold quietly.
         heldUntil = hold.Until;
         return heldUntil > DateTime.UtcNow;
+    }
+
+    /// <summary>Lifts the hold on <paramref name="mailbox"/> after a delivery went through; returns the ended hold.</summary>
+    private MailboxHold? EndHold(string mailbox)
+    {
+        lock (_stateLock)
+            return _throttledMailboxes.Remove(mailbox, out var hold) ? hold : null;
+    }
+
+    /// <summary>The earliest end of a mailbox hold after <paramref name="nowUtc"/>, if any.</summary>
+    private DateTime? NextHoldEnd(DateTime nowUtc)
+    {
+        lock (_stateLock)
+        {
+            DateTime? earliest = null;
+            foreach (var hold in _throttledMailboxes.Values)
+            {
+                if (hold.Until > nowUtc && (earliest is null || hold.Until < earliest))
+                    earliest = hold.Until;
+            }
+            return earliest;
+        }
+    }
+
+    /// <summary>Graph accepted the message, but its queue files could not be completed yet.</summary>
+    private bool IsDeliveredPendingCleanup(string messageId)
+    {
+        lock (_stateLock) return _deliveredPendingCleanup.Contains(messageId);
     }
 
     /// <summary>
@@ -669,6 +902,11 @@ internal sealed class QueueProcessor : BackgroundService
     /// usual causes.
     /// </summary>
     private void HoldMailbox(string mailbox, GraphDeliveryException failure, DateTime until, DateTime nowUtc)
+    {
+        lock (_stateLock) HoldMailboxLocked(mailbox, failure, until, nowUtc);
+    }
+
+    private void HoldMailboxLocked(string mailbox, GraphDeliveryException failure, DateTime until, DateTime nowUtc)
     {
         if (!_throttledMailboxes.TryGetValue(mailbox, out var hold))
         {
@@ -776,7 +1014,7 @@ internal sealed class QueueProcessor : BackgroundService
             File.Delete(emlPath);
         }
 
-        _deliveredPendingCleanup.Remove(meta.MessageId);
+        lock (_stateLock) _deliveredPendingCleanup.Remove(meta.MessageId);
     }
 
     /// <summary>

@@ -922,6 +922,7 @@ rule that already governed SAN matching applies to the CN too.
 | `WriteAsync_BccDerivation_IsCaseInsensitive` | Envelope address differs from To header only by case | `BccCount` = 0 — matching ignores case |
 | `WriteAsync_UnreadableContent_IsRefusedAndNothingIsQueued` | Empty message bytes (MimeKit cannot load them) | `UnreadableMessageException`; no file left in the queue — SMTP answers 554 instead of queueing a message that can never be delivered |
 | `WriteAsync_HeaderlessBodyOnly_IsStillQueued` | Body text without any header | Queued — only content MimeKit cannot load at all is refused |
+| `WriteAsync_WithWakeSignal_SignalsTheQueuedMessageId` | Writer constructed with a `QueueWakeSignal` | The new message id is signalled, and only after both files are in place |
 
 ---
 
@@ -1120,6 +1121,22 @@ Backs the ConfigTool's **Test scanner** button. The vector now lives in `AmsiSel
 
 ---
 
+### QueueIndex (`Services/QueueIndexTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Synchronize_OrdersMessagesByEmlCreationTime` | "zzz" created before "aaa" | Index lists them in arrival order |
+| `Synchronize_ReadsSenderRetryAndDeliveredState` | One message in back-off, one with `SentAt` | Sender and retry time read; back-off entry not due until its retry, delivered entry due for cleanup |
+| `Synchronize_UnchangedMetaFile_IsNotReadAgain` | Second listing while the meta file is held open without sharing | Entry stays readable: an unchanged file is not read again |
+| `Synchronize_ChangedMetaFile_IsReadAgain` | Meta file rewritten with a retry time | New retry time picked up |
+| `Synchronize_RemovedMessage_IsDropped` | Meta file deleted between two listings | Entry dropped, the other stays |
+| `Synchronize_CorruptMetaFile_StaysDueAsUnreadable` | Meta file is not JSON | Entry unreadable and due, so the delivery attempt quarantines it |
+| `Refresh_NewMessage_IsAddedWithoutAFullListing` | Message written after the listing, then `Refresh` | Entry added |
+| `Refresh_FilesGone_DropsTheEntry` | Meta file deleted, then `Refresh` | Entry dropped |
+| `NextRetryAfter_ReturnsTheEarliestFutureRetry` | Retries in 10 min, in 2 min and one overdue | The 2-minute retry |
+
+---
+
 ### QueueProcessor (`Services/QueueProcessorTests.cs`)
 
 | Test | Scenario | Expected result |
@@ -1186,6 +1203,12 @@ Backs the ConfigTool's **Test scanner** button. The vector now lives in `AmsiSel
 | `ProcessMessage_RequeuedWindowExpired_MovesToFailedAgain` | Sent back 25 h ago, 24 h expiration, delivery fails | Moved to `mail/failed/` again |
 | `ProcessMessage_MetaNamesAnotherMessageId_IsQuarantinedAndTheOtherFileIsNotTouched` | Two planted meta files whose `MessageId` is `..\secret` (one unsent, one with `SentAt` set), a `secret.eml` outside the queue | `secret.eml` untouched, nothing sent; both metas moved to `mail/failed/` under their own file name with `LastError` "different message id" — a meta file must not make the service read, send or delete another file |
 | `CleanupOrphanedEmls_StaleTempFile_IsRemovedAndAFreshOneIsKept` | Two `*.eml.*.tmp` files in the queue, one last written 2 days ago | Stale one deleted (older than 1 day); fresh one kept — a write may still be in progress |
+| `ProcessBatch_TwoSenders_AreDeliveredAtTheSameTime` | Two messages from two senders, sends block until both started | Both sends run at the same time (regression: the queue sent strictly one after the other) |
+| `ProcessBatch_SameSender_NeverTwoAtOnceAndInArrivalOrder` | Three messages from one sender | Never two sends through that mailbox at once; sent in arrival order |
+| `ProcessBatch_MoreSendersThanWorkers_ConcurrencyCappedAtMaxParallelSends` | Five senders, `MaxParallelSends = 2` | At most two sends at a time; all five delivered |
+| `ProcessBatch_RetryDueAtOnce_AttemptedOncePerPass` | Non-throttled failure with a retry interval of 0 | Exactly one attempt in the pass, no tight retry loop |
+| `ProcessBatch_MessageRemovedSinceListing_SkippedWithoutQuarantine` | Second message of a sender deleted while the first is sent | Skipped: nothing in `failed/`, no delivery-failed notification |
+| `ExecuteAsync_MessageQueued_DeliveredWithoutWaitingForThePollingInterval` | Service running with a 1-hour polling interval, message written through `MailQueueWriter` with the shared `QueueWakeSignal` | Delivered within seconds (regression: new mail waited for the next polling tick) |
 
 ---
 

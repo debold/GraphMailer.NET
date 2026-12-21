@@ -20,6 +20,16 @@
 
 ### Changed
 
+- **Mail is delivered faster.** New mail goes out at once instead of waiting for the next check
+  of the queue folder (up to 5 seconds), and up to four messages are delivered at the same time,
+  each through a different sender mailbox. Messages from one sender still go out one after the
+  other, in the order they arrived. Before, the queue sent one message after the other: at most
+  about two messages per second, and one large upload held up every other sender. A large
+  backlog no longer costs noticeable CPU, because the service keeps the queue in memory instead of
+  reading every waiting message on each check. The *Polling interval* now only sets how often the
+  queue folder is read again for changes made outside the service, such as *Retry delivery* on the
+  Messages page.
+
 - **Messages whose content is not a readable mail message are refused with `554 5.6.0`.** Until
   now GraphMailer accepted them with `250`, retried them for the whole expiration window and then
   sent a non-delivery report, because a message that cannot be read can never be handed to

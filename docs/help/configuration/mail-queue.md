@@ -14,13 +14,18 @@ is lost if delivery is briefly impossible (a Microsoft 365 or network outage).
 
 ## Delivery
 
+GraphMailer delivers up to four messages at the same time, each through a different sender
+mailbox. Messages from one sender go out one after the other, in the order they arrived, so
+Exchange Online sees one request at a time per mailbox. A slow message, such as one with large
+attachments, no longer holds up the other senders.
+
 GraphMailer uses a two-phase, time-based retry policy modelled on Microsoft Exchange: a message is
 retried quickly a few times (for transient blips), then at a steady interval, until its expiration
 time elapses, measured from when it was **received**.
 
 | Setting | Default | Range | Meaning |
 |---|---|---|---|
-| Polling interval (seconds) | `5` | 1–1440 | How often the queue is scanned for new messages. A lower value picks mail up faster and uses more CPU. |
+| Polling interval (seconds) | `5` | 1–1440 | How often the whole queue folder is read again. New mail goes out at once and retries start when they are due, so this only matters for changes made outside the service, such as a message sent back with *Retry delivery* on the Messages page. |
 | Fast retries (count) | `6` | 0–20 | Fast initial retries before switching to the longer interval. |
 | Wait between fast retries (seconds) | `300` | 10–3600 | Wait between the fast retries (5 min). |
 | Then retry every (seconds) | `900` | 30–86400 | Retry interval after the fast retries (15 min). |
