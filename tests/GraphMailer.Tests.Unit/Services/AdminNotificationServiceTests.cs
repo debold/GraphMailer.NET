@@ -292,6 +292,68 @@ public sealed class AdminNotificationServiceTests : IDisposable
         await AssertNothingSent();
     }
 
+    private static AdminNotificationsOptions BatchOptions(int batchDelaySeconds) => new()
+    {
+        Enabled = true,
+        SenderAddress = "admin@contoso.com",
+        RecipientAddresses = ["ops@contoso.com"],
+        NotificationTypes = new() { EmailDeliveryFailed = new() { Enabled = true, BatchDelaySeconds = batchDelaySeconds } },
+    };
+
+    [Fact]
+    public async Task NotifyEmailDeliveryFailed_FailuresFasterThanBatchDelay_SentWithinMaxBatchWait()
+    {
+        // Each failure restarts the batch delay. Failures that keep coming faster than that must
+        // not postpone the mail for ever: it goes out once the first one has waited MaxBatchWait.
+        var svc = CreateService(BatchOptions(batchDelaySeconds: 1));
+        svc.MaxBatchWait = TimeSpan.FromMilliseconds(1500);
+
+        for (var i = 0; i < 12; i++)
+        {
+            await svc.NotifyEmailDeliveryFailedAsync($"msg-{i}", "HTTP 503");
+            await Task.Delay(300);
+        }
+
+        await AssertSentTimes(1);
+    }
+
+    [Fact]
+    public async Task FlushPending_FailureWaitingForBatch_IsSentAtOnce()
+    {
+        // Called when the service stops: the batch lives in memory only.
+        var svc = CreateService(BatchOptions(batchDelaySeconds: 300));
+        await svc.NotifyEmailDeliveryFailedAsync("msg-1", "HTTP 503");
+
+        await svc.FlushPendingAsync();
+
+        await AssertSentTimes(1);
+    }
+
+    [Fact]
+    public async Task FlushPending_NothingWaiting_SendsNothing()
+    {
+        var svc = CreateService(BatchOptions(batchDelaySeconds: 300));
+
+        await svc.FlushPendingAsync();
+
+        await AssertNothingSent();
+    }
+
+    [Fact]
+    public async Task NotifyEmailDeliveryFailed_BatchDueInsideAntiFloodGap_IsKeptNotDropped()
+    {
+        var svc = CreateService(BatchOptions(batchDelaySeconds: 1));
+        await svc.NotifyEmailDeliveryFailedAsync("msg-1", "HTTP 503");
+        await svc.FlushPendingAsync();                           // first mail: the gap starts
+
+        await svc.NotifyEmailDeliveryFailedAsync("msg-2", "HTTP 503");
+        await Task.Delay(2000);                                  // its timer fires inside the gap
+        await AssertSentTimes(1);
+
+        await svc.FlushPendingAsync();
+        await AssertSentTimes(2);
+    }
+
     // ── Uniform repeat/recovery cadence for state-based alerts ────────────────
     //
     // These cover the rule itself once; the per-condition tests above only check that each
@@ -310,6 +372,48 @@ public sealed class AdminNotificationServiceTests : IDisposable
         _graph.Received(times).SendHtmlNotificationAsync(
             Arg.Any<string>(), Arg.Any<IEnumerable<string>>(), Arg.Any<string>(), Arg.Any<string>(),
             Arg.Any<GraphInlineImage?>(), Arg.Any<CancellationToken>());
+
+    [Fact]
+    public async Task NotifyQueueStalled_ProblemChanges_IsReportedAgain()
+    {
+        var svc = CreateService(StateAlertOptions());
+
+        await svc.NotifyQueueStalledAsync(QueueProblem.MailWaiting, "1 message(s) waiting");
+        await svc.NotifyQueueStalledAsync(QueueProblem.MailWaiting, "2 message(s) waiting");
+        await svc.NotifyQueueStalledAsync(QueueProblem.ProcessingStopped, "No queue activity");
+
+        await AssertSentTimes(2);
+    }
+
+    [Fact]
+    public async Task NotifyQueueRecovered_AfterStall_SendsRecovery()
+    {
+        var svc = CreateService(StateAlertOptions());
+
+        await svc.NotifyQueueRecoveredAsync();                   // nothing was raised: silent
+        await svc.NotifyQueueStalledAsync(QueueProblem.MailWaiting, "1 message(s) waiting");
+        await svc.NotifyQueueRecoveredAsync();
+
+        await AssertSentTimes(2);
+    }
+
+    [Fact]
+    public async Task NotifyQueueStalled_TypeDisabled_DoesNotSend()
+    {
+        var opts = StateAlertOptions();
+        opts = new AdminNotificationsOptions
+        {
+            Enabled = true,
+            SenderAddress = opts.SenderAddress,
+            RecipientAddresses = opts.RecipientAddresses,
+            NotificationTypes = new() { QueueStalled = new() { Enabled = false } },
+        };
+        var svc = CreateService(opts);
+
+        await svc.NotifyQueueStalledAsync(QueueProblem.ProcessingStopped, "No queue activity");
+
+        await AssertNothingSent();
+    }
 
     [Fact]
     public async Task StateAlert_ConditionPersists_SendsOnlyOnceWithinRepeatInterval()

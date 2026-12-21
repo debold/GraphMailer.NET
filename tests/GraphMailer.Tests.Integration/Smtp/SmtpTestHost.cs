@@ -1,4 +1,5 @@
 using GraphMailer.Service.Configuration;
+using GraphMailer.Service.Infrastructure;
 using GraphMailer.Service.Infrastructure.Certificates;
 using GraphMailer.Service.Infrastructure.Encryption;
 using GraphMailer.Service.Infrastructure.Metrics;
@@ -101,7 +102,8 @@ internal sealed class SmtpTestHost : IAsyncDisposable
         bool connectionGate = true,
         bool requireTls = false,
         int? maxConnections = null,
-        int? maxConnectionsPerIp = null)
+        int? maxConnectionsPerIp = null,
+        int minFreeDiskSpaceMb = 0)
     {
         var port = GetFreePort();
         var workDir = Path.Combine(Path.GetTempPath(), $"gm-test-{Guid.NewGuid():N}");
@@ -115,6 +117,8 @@ internal sealed class SmtpTestHost : IAsyncDisposable
             // Without this, MailQueueWriter falls back to AppPaths.MailDir and the
             // tests would write into the machine's REAL ProgramData queue directory.
             ["MailQueue:MailDir"] = Path.Combine(workDir, "mail"),
+            // Off unless a test opts in, so a nearly full build disk cannot fail other suites.
+            ["MailQueue:MinFreeDiskSpaceMb"] = minFreeDiskSpaceMb.ToString(),
             ["Servers:0:Name"] = "TestServer",
             ["Servers:0:Port"] = port.ToString(),
             ["Servers:0:Mode"] = mode,
@@ -225,6 +229,7 @@ internal sealed class SmtpTestHost : IAsyncDisposable
                 services.AddSingleton(senderDirectory ?? new PermissiveSenderDirectory());
                 services.AddSingleton(senderRouter ?? new PassthroughSenderRouter());
                 services.AddSingleton<IUserAuthenticator, SmtpUserAuthenticator>();
+                services.AddSingleton<QueueStorageGuard>();
                 services.AddSingleton<IMailboxFilter, SmtpMailboxFilter>();
                 services.AddSingleton<IMessageStore, SmtpMessageStore>();
                 services.AddSingleton<MailQueueWriter>();

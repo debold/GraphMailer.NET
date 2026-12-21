@@ -46,4 +46,11 @@ public sealed class MailQueueOptions
     /// diagnostic material, but without a bound the folder grows indefinitely.
     /// </summary>
     public int FailedEmailRetentionDays { get; init; } = 60;
+
+    /// <summary>
+    /// Free disk space the mail folder's drive must keep, in MB. Below it new mail is refused with
+    /// <c>452 4.3.1</c> (temporary, so senders try again later) and the queue keeps the room it
+    /// needs for retry times, failed mail and notifications. 0 = no reserve.
+    /// </summary>
+    public int MinFreeDiskSpaceMb { get; init; } = 1024;
 }

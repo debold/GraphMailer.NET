@@ -98,6 +98,8 @@ internal sealed class ConfigDocument
         public int SentEmailRetentionDays { get; set; } = 7;
         /// <summary>Days failed mail is kept in mail/failed/; 0 = keep forever.</summary>
         public int FailedEmailRetentionDays { get; set; } = 60;
+        /// <summary>Free MB the mail drive must keep; below it new mail gets 452. 0 = off.</summary>
+        public int MinFreeDiskSpaceMb { get; set; } = 1024;
     }
 
     internal sealed class AccessSection
@@ -169,6 +171,10 @@ internal sealed class ConfigDocument
         public bool PortMonitoringEnabled { get; set; } = true;
         public int PortCheckIntervalMinutes { get; set; } = 5;
         public int PortOutageThresholdMinutes { get; set; } = 10;
+
+        public bool QueueMonitoringEnabled { get; set; } = true;
+        public int QueueCheckIntervalMinutes { get; set; } = 5;
+        public int QueueMaxMessageAgeMinutes { get; set; } = 60;
 
         public bool GraphMonitoringEnabled { get; set; } = true;
         public int GraphCheckIntervalMinutes { get; set; } = 15;
@@ -387,6 +393,7 @@ internal sealed class ConfigDocument
         public bool NotifMalwareScanFailure { get; set; } = true;
         /// <summary>A stored secret no longer decrypts with this server's key ring.</summary>
         public bool NotifConfigDecryption { get; set; } = true;
+        public bool NotifQueueStalled { get; set; } = true;
 
         // ── Periodic operations report (sent to RecipientAddresses above) ──
         public bool ReportEnabled { get; set; } = false;

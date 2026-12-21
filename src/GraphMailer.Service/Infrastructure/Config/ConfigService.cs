@@ -361,6 +361,7 @@ internal sealed class ConfigService
             ArchiveSentEmails = s["ArchiveSentEmails"]?.GetValue<bool>() ?? false,
             SentEmailRetentionDays = s["SentEmailRetentionDays"]?.GetValue<int>() ?? 7,
             FailedEmailRetentionDays = s["FailedEmailRetentionDays"]?.GetValue<int>() ?? 60,
+            MinFreeDiskSpaceMb = s["MinFreeDiskSpaceMb"]?.GetValue<int>() ?? 1024,
         };
     }
 
@@ -480,6 +481,7 @@ internal sealed class ConfigService
         o["ArchiveSentEmails"] = s.ArchiveSentEmails;
         o["SentEmailRetentionDays"] = s.SentEmailRetentionDays;
         o["FailedEmailRetentionDays"] = s.FailedEmailRetentionDays;
+        o["MinFreeDiskSpaceMb"] = s.MinFreeDiskSpaceMb;
     }
 
     private static void WriteAccess(JsonObject root, ConfigDocument.AccessSection s)
@@ -538,6 +540,7 @@ internal sealed class ConfigService
         var disk = root["DiskSpaceMonitoring"] as JsonObject ?? new JsonObject();
         var port = root["PortMonitoring"] as JsonObject ?? new JsonObject();
         var graph = root["GraphApiMonitoring"] as JsonObject ?? new JsonObject();
+        var queue = root["QueueMonitoring"] as JsonObject ?? new JsonObject();
         var update = root["UpdateCheck"] as JsonObject ?? new JsonObject();
         var telemetry = root["Telemetry"] as JsonObject ?? new JsonObject();
         return new ConfigDocument.MonitoringSection
@@ -551,6 +554,9 @@ internal sealed class ConfigService
             PortMonitoringEnabled = port["Enabled"]?.GetValue<bool>() ?? true,
             PortCheckIntervalMinutes = port["CheckIntervalMinutes"]?.GetValue<int>() ?? 5,
             PortOutageThresholdMinutes = port["OutageAlertThresholdMinutes"]?.GetValue<int>() ?? 10,
+            QueueMonitoringEnabled = queue["Enabled"]?.GetValue<bool>() ?? true,
+            QueueCheckIntervalMinutes = queue["CheckIntervalMinutes"]?.GetValue<int>() ?? 5,
+            QueueMaxMessageAgeMinutes = queue["MaxMessageAgeMinutes"]?.GetValue<int>() ?? 60,
             GraphMonitoringEnabled = graph["Enabled"]?.GetValue<bool>() ?? true,
             GraphCheckIntervalMinutes = graph["CheckIntervalMinutes"]?.GetValue<int>() ?? 15,
             UpdateCheckEnabled = update["Enabled"]?.GetValue<bool>() ?? false,
@@ -596,6 +602,7 @@ internal sealed class ConfigService
             NotifMalwareDetected = GetTypeEnabled(types, "MalwareDetected", true),
             NotifMalwareScanFailure = GetTypeEnabled(types, "MalwareScanFailure", true),
             NotifConfigDecryption = GetTypeEnabled(types, "ConfigDecryptionError", true),
+            NotifQueueStalled = GetTypeEnabled(types, "QueueStalled", true),
             ReportEnabled = report["Enabled"]?.GetValue<bool>() ?? false,
             ReportFrequency = Str(report, "Frequency") ?? "Weekly",
             ReportTimeOfDay = Str(report, "TimeOfDay") ?? "07:00",
@@ -635,6 +642,11 @@ internal sealed class ConfigService
         port["CheckIntervalMinutes"] = s.PortCheckIntervalMinutes;
         port["OutageAlertThresholdMinutes"] = s.PortOutageThresholdMinutes;
 
+        var queue = EnsureSection(root, "QueueMonitoring");
+        queue["Enabled"] = s.QueueMonitoringEnabled;
+        queue["CheckIntervalMinutes"] = s.QueueCheckIntervalMinutes;
+        queue["MaxMessageAgeMinutes"] = s.QueueMaxMessageAgeMinutes;
+
         var graph = EnsureSection(root, "GraphApiMonitoring");
         graph["Enabled"] = s.GraphMonitoringEnabled;
         graph["CheckIntervalMinutes"] = s.GraphCheckIntervalMinutes;
@@ -671,6 +683,7 @@ internal sealed class ConfigService
         SetTypeEnabled(types, "MalwareDetected", s.NotifMalwareDetected);
         SetTypeEnabled(types, "MalwareScanFailure", s.NotifMalwareScanFailure);
         SetTypeEnabled(types, "ConfigDecryptionError", s.NotifConfigDecryption);
+        SetTypeEnabled(types, "QueueStalled", s.NotifQueueStalled);
 
         var report = EnsureSection(o, "ScheduledReport");
         report["Enabled"] = s.ReportEnabled;

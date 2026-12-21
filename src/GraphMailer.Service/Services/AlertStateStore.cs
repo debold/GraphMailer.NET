@@ -19,6 +19,9 @@ internal static class AlertKeys
     internal const string GraphPermissions = "graph-permissions";
 
     internal static string Port(int port) => $"port-{port}";
+
+    /// <summary>Queue processing stopped or mail waiting too long; the problem is the detail.</summary>
+    internal const string Queue = "queue";
 }
 
 /// <summary>

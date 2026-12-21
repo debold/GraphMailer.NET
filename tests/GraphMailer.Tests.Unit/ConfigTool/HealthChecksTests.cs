@@ -32,6 +32,35 @@ public sealed class HealthChecksTests
     public void CertificateStatus_FollowsConfiguredWarningDays(double daysLeft, int warnDays, string expected)
         => HealthChecks.CertificateStatus(daysLeft, warnDays).Should().Be(expected);
 
+    [Theory]
+    [InlineData(2000L, 1024, false)]
+    [InlineData(1024L, 1024, false)]
+    [InlineData(1023L, 1024, true)]
+    [InlineData(10L, 0, false)]
+    public void BelowReserve_FollowsConfiguredDiskSpaceReserve(long freeMb, int reserveMb, bool expected)
+        => HealthChecks.BelowReserve(freeMb, reserveMb).Should().Be(expected);
+
+    [Theory]
+    [InlineData(0, 10.0, 60, "OK")]
+    [InlineData(0, 61.0, 60, "Warning")]
+    [InlineData(0, 600.0, 0, "OK")]
+    [InlineData(2, 0.0, 60, "Warning")]
+    public void QueueStatus_FailedMailOrLongWait_IsAWarning(int failed, double oldestMinutes, int maxWait, string expected)
+        => HealthChecks.QueueStatus(failed, oldestMinutes, maxWait).Should().Be(expected);
+
+    [Fact]
+    public void Settings_FromConfig_QueueCheckOff_DoesNotLimitTheWait()
+    {
+        var doc = new ConfigDocument();
+        doc.Monitoring.QueueMonitoringEnabled = false;
+        doc.MailQueue.MinFreeDiskSpaceMb = 2048;
+
+        var s = HealthCheckSettings.From(doc);
+
+        s.QueueMaxMessageAgeMinutes.Should().Be(0);
+        s.MinFreeDiskSpaceMb.Should().Be(2048);
+    }
+
     [Fact]
     public void Settings_FromConfig_UseConfiguredFolderAndThresholds()
     {

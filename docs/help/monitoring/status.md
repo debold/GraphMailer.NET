@@ -55,7 +55,10 @@ grouped into four areas: **Mail reception** (service, listeners, TLS certificate
 The checks follow the saved configuration: they count the messages in the configured
 [mail folder](../configuration/mail-queue.md#folders), and the disk space and TLS certificate checks
 warn at the thresholds set on the [Monitoring](../configuration/monitoring.md) page, the same values
-the service alerts on. Disk space below half the threshold counts as a problem.
+the service alerts on. Disk space below half the threshold counts as a problem, and so does less
+free space than the [disk space reserve](../configuration/mail-queue.md#disk-space-reserve), below
+which new mail is refused. Mail that has waited longer than the
+[mail queue check](../configuration/monitoring.md#mail-queue) allows needs attention.
 
 Below the tiles there is one card for every check that needs attention: what is wrong, what to do,
 and a **Resolve** button that opens the page where you fix it (highlighted for errors). Checks that

@@ -31,6 +31,7 @@ internal sealed class SmtpMailboxFilter : MailboxFilter
     private readonly ITenantSenderDirectory _senderDirectory;
     private readonly ISenderRouter _senderRouter;
     private readonly IMetricsService _metrics;
+    private readonly QueueStorageGuard _storage;
     private readonly ILogger<SmtpMailboxFilter> _logger;
 
     public SmtpMailboxFilter(
@@ -42,6 +43,7 @@ internal sealed class SmtpMailboxFilter : MailboxFilter
         ITenantSenderDirectory senderDirectory,
         ISenderRouter senderRouter,
         IMetricsService metrics,
+        QueueStorageGuard storage,
         ILogger<SmtpMailboxFilter> logger)
     {
         _ipBlocking = ipBlocking;
@@ -52,6 +54,7 @@ internal sealed class SmtpMailboxFilter : MailboxFilter
         _senderDirectory = senderDirectory;
         _senderRouter = senderRouter;
         _metrics = metrics;
+        _storage = storage;
         _logger = logger;
 
         // Log the active filter rules once at startup so operators immediately
@@ -251,6 +254,19 @@ internal sealed class SmtpMailboxFilter : MailboxFilter
                 await RecordRejectionSafeAsync(RejectionReasons.SenderValidationUnavailable, remoteIp, listenerPort);
                 return false;
             }
+        }
+
+        // Last, so only a sender that passed every rule learns about the disk. 452 is temporary:
+        // the client keeps the message and tries again, while the queue keeps the space it needs
+        // to write retry times, move failed mail and send notifications.
+        if (!_storage.HasRoom(out var freeMb))
+        {
+            _logger.LogWarning(
+                "[SmtpFilter] MAIL FROM from {Ip} refused with 452: only {FreeMb} MB free disk space for the mail folder",
+                remoteIp, freeMb);
+            await RecordRejectionSafeAsync(RejectionReasons.InsufficientStorage, remoteIp, listenerPort);
+            throw new SmtpResponseException(new SmtpResponse(
+                SmtpReplyCode.InsufficientStorage, "4.3.1 Insufficient system storage, try again later"));
         }
 
         _logger.LogDebug("[SmtpFilter] Sender {Address} accepted from {Ip}", address, remoteIp);
