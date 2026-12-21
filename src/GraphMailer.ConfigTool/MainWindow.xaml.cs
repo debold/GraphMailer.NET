@@ -1095,18 +1095,37 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Tab (or Shift+Tab) into the navigation pane lands on the open page's entry, not on the
-    /// first one. Only for keyboard focus from outside the pane: a click keeps its target.
+    /// The navigation pane is one Tab stop ("roving tab stop"): only one entry is a tab stop, the
+    /// open page's entry or the one last focused with the arrow keys. Tab into the pane lands
+    /// there, the next Tab leaves the pane. KeyboardNavigation "Once" alone does not do this for
+    /// the pane's nested scroll area.
     /// </summary>
     private void TrackNavTabStop()
     {
         NavPane.AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, e) =>
         {
-            if (e.OldFocus is DependencyObject old && IsInside(old, NavPane)) return;
-            if (InputManager.Current.MostRecentInputDevice is not KeyboardDevice) return;
-            if (CurrentNavEntry() is { } entry && !ReferenceEquals(entry, e.NewFocus))
-                Dispatcher.BeginInvoke(() => entry.Focus(), DispatcherPriority.Input);
+            if (e.NewFocus is ButtonBase entry && IsInside(entry, NavPane)) SetNavTabStop(entry);
         }));
+        NavPane.AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler((_, e) =>
+        {
+            if (e.OriginalSource is RadioButton entry) SetNavTabStop(entry);
+        }));
+        // Group entries expand and collapse: keep exactly one visible tab stop.
+        NavPane.LayoutUpdated += (_, _) =>
+        {
+            if (!NavEntries().Any(b => KeyboardNavigation.GetIsTabStop(b)) && CurrentNavEntry() is { } current)
+                SetNavTabStop(current);
+        };
+        Loaded += (_, _) => { if (CurrentNavEntry() is { } current) SetNavTabStop(current); };
+    }
+
+    private void SetNavTabStop(ButtonBase keep)
+    {
+        foreach (var entry in VisualTreeWalk.Descendants<ButtonBase>(NavPane))
+        {
+            var isStop = ReferenceEquals(entry, keep);
+            if (KeyboardNavigation.GetIsTabStop(entry) != isStop) KeyboardNavigation.SetIsTabStop(entry, isStop);
+        }
     }
 
     private static bool IsInside(DependencyObject element, DependencyObject container)
