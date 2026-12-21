@@ -37,6 +37,15 @@ public sealed class SettingDefaultsTests
 
     private static bool IsSimple(Type t) => t.IsPrimitive || t == typeof(string) || t.IsEnum;
 
+    /// <summary>Some sections prefix their properties with the page (NdrEnabled, SvEnabled, SrEnabled).</summary>
+    private static readonly string[] SectionPrefixes = ["Ndr", "Sv", "Sr"];
+
+    private static PropertyInfo? OptionsProperty(Type options, string docName)
+        => options.GetProperty(docName)
+           ?? SectionPrefixes.Where(prefix => docName.Length > prefix.Length && docName.StartsWith(prefix, StringComparison.Ordinal))
+                .Select(prefix => options.GetProperty(docName[prefix.Length..]))
+                .FirstOrDefault(p => p is not null);
+
     [Theory]
     [MemberData(nameof(SectionsWithMatchingNames))]
     public void ConfigDocument_and_options_have_the_same_defaults(string section, object docSection, object options)
@@ -44,7 +53,7 @@ public sealed class SettingDefaultsTests
         var compared = 0;
         foreach (var p in docSection.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
-            var o = options.GetType().GetProperty(p.Name);
+            var o = OptionsProperty(options.GetType(), p.Name);
             if (o is null || o.PropertyType != p.PropertyType || !IsSimple(p.PropertyType)) continue;
             compared++;
             p.GetValue(docSection).Should().Be(o.GetValue(options), $"{section}.{p.Name} has one default");
