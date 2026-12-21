@@ -570,7 +570,7 @@ public sealed class ConfigMigratorTests : IDisposable
     }
 
     [Fact]
-    public void Migrate_V12_ToV13_IsAdditiveOnly_LeavesTheLogFilesSectionAbsent()
+    public void Migrate_V12_ToV13_IsAdditiveOnly_WritesNoRetentionKeys()
     {
         // v13 introduced LogFiles.RetentionDays / ErrorRetentionDays. The defaults (7 / 30 days)
         // match the fixed retention of earlier versions, so nothing has to be written.
@@ -582,8 +582,11 @@ public sealed class ConfigMigratorTests : IDisposable
         changed.Should().BeTrue();
         ConfigSchema.ReadVersion(root).Should().Be(ConfigSchema.Current);
         root["Serilog"]!["MinimumLevel"]!["Default"]!.GetValue<string>().Should().Be("Debug");
-        root.ContainsKey("LogFiles").Should().BeFalse(
-            "the absent section is valid — the options binder falls back to the defaults");
+        // v18 adds LogFiles.MessageDetails to an existing file; the retention keys stay absent.
+        var logFiles = root["LogFiles"]!.AsObject();
+        logFiles.ContainsKey("RetentionDays").Should().BeFalse(
+            "an absent key is valid — the options binder falls back to the defaults");
+        logFiles.ContainsKey("ErrorRetentionDays").Should().BeFalse();
     }
 
     [Fact]
@@ -720,7 +723,7 @@ public sealed class ConfigMigratorTests : IDisposable
     public void Migrate_Current_IsNotMigratedAgain()
     {
         var root = JsonNode.Parse("""
-            { "SchemaVersion": 17, "Servers": [ { "Port": 587, "Mode": "StartTls", "AuthMode": "Required" } ] }
+            { "SchemaVersion": 18, "Servers": [ { "Port": 587, "Mode": "StartTls", "AuthMode": "Required" } ] }
             """)!.AsObject();
 
         ConfigSchema.Migrate(root).Should().BeFalse();
@@ -734,10 +737,44 @@ public sealed class ConfigMigratorTests : IDisposable
 
         ConfigSchema.Migrate(root).Should().BeTrue();
 
-        ConfigSchema.ReadVersion(root).Should().Be(17);
+        ConfigSchema.ReadVersion(root).Should().Be(ConfigSchema.Current);
         root["MailQueue"]!.AsObject().ContainsKey("MinFreeDiskSpaceMb").Should().BeFalse(
             "the new settings are additive: the defaults apply without a key");
         root.ContainsKey("QueueMonitoring").Should().BeFalse();
+    }
+
+    // ── v18: subject and recipients in the log ───────────────────────────────
+
+    [Fact]
+    public void Migrate_V17_TurnsMessageDetailsOnSoTheLogStaysAsItWas()
+    {
+        var root = JsonNode.Parse("""{ "SchemaVersion": 17, "LogFiles": { "RetentionDays": 14 } }""")!.AsObject();
+
+        ConfigSchema.Migrate(root).Should().BeTrue();
+
+        ConfigSchema.ReadVersion(root).Should().Be(18);
+        root["LogFiles"]!["MessageDetails"]!.GetValue<bool>().Should().BeTrue();
+        root["LogFiles"]!["RetentionDays"]!.GetValue<int>().Should().Be(14);
+    }
+
+    [Fact]
+    public void Migrate_V17_WithoutLogFilesSection_CreatesItWithMessageDetailsOn()
+    {
+        var root = JsonNode.Parse("""{ "SchemaVersion": 17 }""")!.AsObject();
+
+        ConfigSchema.Migrate(root);
+
+        root["LogFiles"]!["MessageDetails"]!.GetValue<bool>().Should().BeTrue();
+    }
+
+    [Fact]
+    public void Migrate_V17_HandWrittenMessageDetails_IsKept()
+    {
+        var root = JsonNode.Parse("""{ "SchemaVersion": 17, "LogFiles": { "MessageDetails": false } }""")!.AsObject();
+
+        ConfigSchema.Migrate(root);
+
+        root["LogFiles"]!["MessageDetails"]!.GetValue<bool>().Should().BeFalse();
     }
 
     // ── v16: SMTP passwords as hashes ────────────────────────────────────────

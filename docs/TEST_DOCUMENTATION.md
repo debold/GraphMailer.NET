@@ -903,6 +903,9 @@ rule that already governed SAN matching applies to the CN too.
 | Test | Scenario | Expected result |
 |---|---|---|
 | `WriteAsync_CreatesEmlAndMetaFiles` | Write one message | Exactly one `.eml` and one `.meta.json` in `mail/queue/` |
+| `WriteAsync_MessageDetailsOff_QueuedLineHasRecipientCountButNoAddressOrSubject` | `MessageDetails = false`, two recipients | `Queued` line names the sender and `Recipients: 2`; no recipient address, no subject |
+| `WriteAsync_MessageDetailsOn_QueuedLineNamesRecipientsAndSubject` | `MessageDetails = true` | `Queued` line lists both recipients and the subject (the log before 1.7.2) |
+| `WriteAsync_NoLogFilesOptions_LeavesSubjectOutOfTheLog` | Writer built without the option | Subject appears in no log line |
 | `WriteAsync_EmlContainsCorrectBytes` | Write known byte array | `.eml` file byte content matches input exactly |
 | `WriteAsync_MetaContainsCorrectFields` | Write with known sender, recipients, IP | `.meta.json` contains sender, all recipients, source IP, `"Status": "queued"` |
 | `WriteAsync_MultipleMessages_EachGetUniqueId` | Write two messages | Two `.eml` and two `.meta.json` files with distinct names |
@@ -1141,6 +1144,8 @@ Backs the ConfigTool's **Test scanner** button. The vector now lives in `AmsiSel
 
 | Test | Scenario | Expected result |
 |---|---|---|
+| `ProcessBatch_MessageDetailsOff_DeliveredLineHasRecipientCountButNoAddressOrSubject` | `MessageDetails = false`, one message delivered | `Delivered` line names the sender and `Recipients: 1`; no recipient address, no subject |
+| `ProcessBatch_MessageDetailsOn_DeliveredLineNamesRecipientsAndSubject` | `MessageDetails = true` | `Delivered` line names the recipient and the subject |
 | `ProcessBatch_GraphApiNotConfigured_DoesNotProcessFiles` | Graph API credentials not set, message in queue | Both files remain in `mail/queue/`, `IGraphApiClient.SendAsync` not called |
 | `ProcessBatch_EmptyQueue_DoesNotCallGraphClient` | `mail/queue/` is empty | `IGraphApiClient.SendAsync` not called |
 | `ProcessMessage_DeliverySucceeds_DeletesBothFiles` | Delivery succeeds, `ArchiveSentEmails = false` | Both `.eml` and `.meta.json` deleted from `mail/queue/` |
@@ -1663,6 +1668,7 @@ synced when it is.
 | Test | Scenario | Expected |
 |---|---|---|
 | `Defaults_MatchTheFixedRetentionOfEarlierVersions` | New options | 7 and 30 days |
+| `Defaults_LeaveSubjectAndRecipientsOutOfTheLog` | New options | `MessageDetails == false` |
 | `TimeLimit_IsTheClampedNumberOfDays` | −5, 0, 1, 14, 3650, 99999 | Clamped to 1 – 3650 days |
 | `FileCountLimit_AllowsFourSizeRolledFilesPerRetainedDay` | 0, 7, 30 | 4, 28, 120 files |
 
@@ -1786,6 +1792,7 @@ synced when it is.
 
 | Test | Scenario | Expected result |
 |---|---|---|
+| `EnsureProvisioned_NoFile_LeavesSubjectAndRecipientsOutOfTheLog` | No `graphmailer.json` | Seeded file is at the current schema (no migration runs) and `Logging.MessageDetails == false` |
 | `EnsureProvisioned_NoFile_SeedsListenersWhitelistAndCert` | No `graphmailer.json`; cert step returns a subject | File seeded with 25/465/587 listeners, private-range whitelist (+comments), and bound `Certificate.SubjectName` |
 | `EnsureProvisioned_CertUnavailable_StillSeedsButLeavesSubjectUnset` | No file; cert step returns null (e.g. non-elevated) | Listeners/whitelist seeded; `SubjectName` left null (runtime plain fallback applies) |
 | `EnsureProvisioned_ExistingFile_IsNoOp` | `graphmailer.json` already exists | No-op; existing content untouched, no listeners seeded |
@@ -3024,6 +3031,8 @@ comes from actual `RCPT TO` commands rather than a literal in the test. No tenan
 | `BlockedRecipient_RecordsBlockedRecipientRejection` | RCPT TO a blocked recipient | `RecordRejectionAsync("blocked_recipient", …)` exactly once |
 | `ReceivedMail_RecordsListenerAuthAndTlsContext` | Authenticated mail on a plain listener | `ReceivedEmailEvent` carries listener port, client IP, `Authenticated=true`, the auth user and `Tls=false` |
 | `AbortedSession_LogsSummaryWithOutcomeAndStage` | Authenticated client drops without QUIT | One Information log line `Session ended … outcome=aborted … last stage=auth` (the operator's in-log abort signal) |
+| `Session_EveryLineCarriesTheSessionIdAndTheSummaryListsTheQueuedMessage` | One message sent over one connection | `Connection accepted`, `Queued` and `Session ended` carry the same `(session xxxxxxxx)` scope; the summary contains `messages=<queue id>` |
+| `Session_NothingQueued_SummarySaysMessagesNone` | Connect and QUIT without a message | Summary contains `messages=none` |
 | `Session_LogsSummaryWithClientAnnouncedHeloName` | Client greets with `LocalDomain = legacy-app.example.local` | Summary line contains `helo=legacy-app.example.local` (distinguishes clients behind one IP) |
 | `Session_ClientNeverGreets_LogsSummaryWithHeloNone` | Raw client sends QUIT without HELO/EHLO | Summary line contains `helo=(none)` instead of an empty field |
 | `OneSession_TwoMessagesToDifferentRecipients_BothQueued` | MailKit sends two messages on one connection, the second to two recipients | Two `.eml` in the queue; summary lists `MAIL,RCPT,DATA,MAIL,RCPT,RCPT,DATA,QUIT` |
@@ -3374,6 +3383,18 @@ release of its own repository, the filter is an allow-list of exactly that — h
 
 ---
 
+### SMTP session log id (`Infrastructure/Smtp/SmtpSessionLogTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Id_IsTheFirstEightHexDigitsOfTheSessionGuid` | Session GUID `3f2a9c1e-…` | `3f2a9c1e` |
+| `Begin_OpensAScopeWithTheSessionSuffix` | Scope opened for that session | `BeginScope` with `SmtpSession = " (session 3f2a9c1e)"` |
+| `QueuedMessages_NoneQueued_ReturnsNone` | Fresh session | `none` |
+| `QueuedMessages_TwoQueued_ListsBothInOrder` | Two queue ids added | `aaa,bbb` |
+| `FileOutputTemplate_KeepsTheLinePrefixTheLogReaderParses` | The log file template | Starts with `timestamp [LVL] message`, which the Configuration Tool's log reader parses |
+
+---
+
 ### SMTP session watchdog (`Infrastructure/Smtp/SessionWatchdogTests.cs`)
 
 | Test | Scenario | Expected result |
@@ -3520,7 +3541,7 @@ Daily opt-in heartbeat scheduler: persists cadence + install id + counter waterm
 | `Migrate_V8_ToV9_NoAdminNotificationsSection_IsLeftAlone` | v8 doc without `AdminNotifications` | Section not created; version stamped to current |
 | `Migrate_V11_ToV12_IsAdditiveOnly_ContentUnchangedExceptVersion` | v11 doc with `SenderValidation.Enabled` | Version stamped, existing content untouched, `SenderRouting` section not created (binder default = routing off) |
 | `Migrate_V11_ToV12_LeavesTheNewSenderValidationFlagAbsent_SoItDefaultsToOff` | v11 doc with `SenderValidation.Enabled` | `AcceptMailboxlessSenders` stays absent — it needs an extra Graph permission, so an upgrade must never turn it on |
-| `Migrate_V12_ToV13_IsAdditiveOnly_LeavesTheLogFilesSectionAbsent` | v12 doc with `Serilog.MinimumLevel` | Version stamped, existing content untouched, `LogFiles` section not created (binder defaults = 7 / 30 days) |
+| `Migrate_V12_ToV13_IsAdditiveOnly_WritesNoRetentionKeys` | v12 doc with `Serilog.MinimumLevel` | Version stamped, existing content untouched, no `RetentionDays` / `ErrorRetentionDays` keys written (binder defaults = 7 / 30 days); `LogFiles` holds only the `MessageDetails` key from v18 |
 | `Migrate_V13_ToV14_IsAdditiveOnly_LeavesTheSmtpTimeoutsAbsent` | v13 doc with `Smtp.MaxRecipients` | Version stamped, content untouched, timeout keys not created (binder defaults = 300 / 600 s) |
 | `Migrate_AlreadyCurrent_IsNoOp` | Doc already at current version | `false` (no change) |
 | `Migrate_Idempotent` | Migrate twice | First `true`, second `false` |
@@ -3546,8 +3567,13 @@ Daily opt-in heartbeat scheduler: persists cadence + install id + counter waterm
 | `Migrate_V14_ListenerThatAlreadyHasRequireTls_IsLeftAlone` | v14 StartTls/Required listener that already has `RequireTls: false` | Stays `false` |
 | `Migrate_V14_CaptureAlreadySwitchedOn_StaysOpenForAnotherDay` | v14 doc with one user armed for password capture, one not | Armed user gets `CaptureExpiresAt` ≈ now + 24 h; the other gets none and its `ENC[...]` password is unchanged |
 | `Migrate_V14_WithoutServersOrUsers_OnlyStampsTheVersion` | v14 doc with only `Smtp.Banner` | Version stamped to current; no `MaxConnections` key written (defaults apply without it) |
-| `Migrate_V16_AddsNoKeysForTheDiskReserveAndQueueMonitor` | v16 doc with `MailQueue.BatchSize` | Version 17; no `MinFreeDiskSpaceMb` or `QueueMonitoring` keys written (defaults apply) |
-| `Migrate_Current_IsNotMigratedAgain` | v16 doc with a StartTls/Required listener | `false`; no `RequireTls` added |
+| `Migrate_V16_AddsNoKeysForTheDiskReserveAndQueueMonitor` | v16 doc with `MailQueue.BatchSize` | Version current; no `MinFreeDiskSpaceMb` or `QueueMonitoring` keys written (defaults apply) |
+| `Migrate_Current_IsNotMigratedAgain` | v18 doc with a StartTls/Required listener | `false`; no `RequireTls` added |
+| `Migrate_V17_TurnsMessageDetailsOnSoTheLogStaysAsItWas` | v17 doc with `LogFiles.RetentionDays = 14` | Version 18; `LogFiles.MessageDetails = true`, retention kept — an updated installation keeps subject and recipients in its log |
+| `Migrate_V17_WithoutLogFilesSection_CreatesItWithMessageDetailsOn` | v17 doc without `LogFiles` | `LogFiles.MessageDetails = true` |
+| `Migrate_V17_HandWrittenMessageDetails_IsKept` | v17 doc with `LogFiles.MessageDetails = false` | Stays `false` |
+| `Save_DocumentFromNewerVersion_ThrowsAndLeavesTheFileUnchanged` (ConfigServiceTests) | File and document at `Current + 1` with an unknown section | `ConfigSchemaTooNewException` with `Found = Current + 1`; file byte-for-byte unchanged — after a downgrade, saving would lose the newer version's settings |
+| `Save_OlderDocumentOverNewerFile_IsAllowed` (ConfigServiceTests) | File at `Current + 1`, a new document saved | Saved and stamped current — restoring an older backup stays the way back |
 | `MigrateTo16_EncryptedPassword_BecomesAHashOfTheSamePassword` | v15 user with an `ENC[...]` password, key ring available | Password replaced by a hash of the same password; version 16 — the device keeps signing in |
 | `MigrateTo16_PasswordTypedIntoTheFile_IsHashedToo` | v15 user with a plaintext password | Hashed |
 | `MigrateTo16_PasswordThatCannotBeDecrypted_IsLeftAsItIs` | One undecryptable `ENC[...]` password, one valid | Broken one unchanged (stays visible as undecryptable instead of a hash of nothing); valid one hashed |
@@ -3604,7 +3630,8 @@ Verifies that every JSON key written by the service (`graphmailer.json`) is corr
 | `Load_Metrics_Enabled_False_AppearsInDocMetricsEnabled_False` | `Metrics.Enabled = false` | `doc.Metrics.Enabled == false` |
 | `Load_Metrics_RetentionDays_AppearsInDocMetricsRetentionDays` | `Metrics.RetentionDays = 30` | `doc.Metrics.RetentionDays == 30` |
 | `Load_LogFiles_RetentionDays_AppearInDocLogging` | `LogFiles.RetentionDays = 14`, `ErrorRetentionDays = 90` | `doc.Logging.RetentionDays == 14`, `ErrorRetentionDays == 90` |
-| `Load_LogFiles_Absent_FallsBackToTheDefaults` | No `LogFiles` section | `doc.Logging.RetentionDays == 7`, `ErrorRetentionDays == 30` |
+| `Load_LogFiles_Absent_FallsBackToTheDefaults` | No `LogFiles` section | `doc.Logging.RetentionDays == 7`, `ErrorRetentionDays == 30`, `MessageDetails == false` |
+| `Load_LogFiles_MessageDetails_AppearsInDocLogging` | `LogFiles.MessageDetails = true` | `doc.Logging.MessageDetails == true` |
 | `Load_Metrics_CleanupIntervalHours_AppearsInDocMetricsCleanupIntervalHours` | `Metrics.CleanupIntervalHours = 12` | `doc.Metrics.CleanupIntervalHours == 12` |
 | `Load_Metrics_PerformanceMetrics_Enabled_False_AppearsInDocMetricsPerfMetricsEnabled_False` | `Metrics.PerformanceMetrics.Enabled = false` | `doc.Metrics.PerfMetricsEnabled == false` |
 | `Load_Metrics_PerformanceMetrics_MemoryIntervalSeconds_AppearsInDocMetricsPerfMemoryIntervalSeconds` | `PerformanceMetrics.MemoryIntervalSeconds = 120` | `doc.Metrics.PerfMemoryIntervalSeconds == 120` |
@@ -3708,6 +3735,7 @@ Verifies that `ConfigService.Save()` writes the correct JSON keys so that `Micro
 | `Save_MetricsEnabled_False_BindsToMetricsOptionsEnabled_False` | `Metrics.Enabled = false` | `MetricsOptions.Enabled == false` |
 | `Save_MetricsRetentionDays_BindsToMetricsOptionsRetentionDays` | `Metrics.RetentionDays = 30` | `MetricsOptions.RetentionDays == 30` |
 | `Save_LoggingRetentionDays_BindsToLogFilesOptions` | `doc.Logging.RetentionDays = 21`, `ErrorRetentionDays = 120` saved | `LogFilesOptions.RetentionDays == 21`, `ErrorRetentionDays == 120` |
+| `Save_LoggingMessageDetails_BindsToLogFilesOptions` | `doc.Logging.MessageDetails = true` saved | `LogFilesOptions.MessageDetails == true` |
 | `Save_MetricsCleanupIntervalHours_BindsToMetricsOptionsCleanupIntervalHours` | `Metrics.CleanupIntervalHours = 12` | `MetricsOptions.CleanupIntervalHours == 12` |
 | `Save_MetricsPerfEnabled_False_BindsToPerformanceMetricsOptionsEnabled_False` | `Metrics.PerfMetricsEnabled = false` | `PerformanceMetricsOptions.Enabled == false` |
 | `Save_MetricsPerfMemoryIntervalSeconds_BindsToPerformanceMetricsOptionsMemoryIntervalSeconds` | `PerfMemoryIntervalSeconds = 120` | `PerformanceMetricsOptions.MemoryIntervalSeconds == 120` |

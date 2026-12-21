@@ -240,6 +240,13 @@ internal sealed class ConfigService
         // Start from the original document so any unknown keys survive the round-trip.
         var root = doc.RawSource?.DeepClone() as JsonObject ?? new JsonObject();
 
+        // Never write a newer version's document back with this build's schema stamp: see
+        // ConfigSchemaTooNewException. Only the document being saved counts, so restoring an
+        // older backup over a newer file (the way back after a downgrade) stays possible.
+        var stored = ConfigSchema.ReadVersion(root);
+        if (stored > ConfigSchema.Current)
+            throw new ConfigSchemaTooNewException(stored, ConfigSchema.Current);
+
         // Stamp the current schema version on every save.
         root[ConfigSchema.VersionKey] = ConfigSchema.Current;
 
@@ -1093,6 +1100,7 @@ internal sealed class ConfigService
             DefaultLevel = level ?? "Information",
             RetentionDays = files["RetentionDays"]?.GetValue<int>() ?? LogFilesOptions.DefaultRetentionDays,
             ErrorRetentionDays = files["ErrorRetentionDays"]?.GetValue<int>() ?? LogFilesOptions.DefaultErrorRetentionDays,
+            MessageDetails = files["MessageDetails"]?.GetValue<bool>() ?? false,
         };
     }
 
@@ -1101,6 +1109,7 @@ internal sealed class ConfigService
         var files = EnsureSection(root, LogFilesOptions.SectionName);
         files["RetentionDays"] = s.RetentionDays;
         files["ErrorRetentionDays"] = s.ErrorRetentionDays;
+        files["MessageDetails"] = s.MessageDetails;
 
         // When no MinimumLevel is configured yet, don't materialize one just to store
         // the default — graphmailer.json is loaded after appsettings.json and the new

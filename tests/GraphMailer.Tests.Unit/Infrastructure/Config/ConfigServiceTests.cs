@@ -839,6 +839,34 @@ public sealed class ConfigServiceTests : IDisposable
     }
 
     [Fact]
+    public void Save_DocumentFromNewerVersion_ThrowsAndLeavesTheFileUnchanged()
+    {
+        // After a downgrade, saving would stamp this build's version on a newer file and drop
+        // what this build cannot read (for example stored password hashes it would re-encrypt).
+        var newer = ConfigSchema.Current + 1;
+        var json = $$"""{ "SchemaVersion": {{newer}}, "Smtp": { "Banner": "FromNewer" }, "FutureSection": { "A": 1 } }""";
+        File.WriteAllText(_filePath, json);
+        var doc = _sut.Load();
+
+        var act = () => _sut.Save(doc);
+
+        act.Should().Throw<ConfigSchemaTooNewException>()
+           .Which.Found.Should().Be(newer);
+        File.ReadAllText(_filePath).Should().Be(json);
+    }
+
+    [Fact]
+    public void Save_OlderDocumentOverNewerFile_IsAllowed()
+    {
+        // Restoring a backup from before the update is the way back after a downgrade.
+        File.WriteAllText(_filePath, $$"""{ "SchemaVersion": {{ConfigSchema.Current + 1}} }""");
+
+        _sut.Save(new ConfigDocument());
+
+        _sut.Load().SchemaVersion.Should().Be(ConfigSchema.Current);
+    }
+
+    [Fact]
     public void RoundTrip_EncryptedClientSecret_StableOverMultipleSaveCycles()
     {
         var doc = new ConfigDocument { GraphApi = new() { ClientSecret = "stable-secret" } };

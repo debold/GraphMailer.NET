@@ -77,6 +77,7 @@ internal sealed partial class MailMetadataJsonContext : JsonSerializerContext { 
 internal sealed class MailQueueWriter
 {
     private readonly ILogger<MailQueueWriter> _logger;
+    private readonly IOptionsMonitor<LogFilesOptions>? _logFiles;
     private readonly string _queuePath;
     private readonly QueueWakeSignal? _wake;
 
@@ -84,10 +85,12 @@ internal sealed class MailQueueWriter
     public MailQueueWriter(
         IOptionsMonitor<MailQueueOptions> options,
         ILogger<MailQueueWriter> logger,
-        QueueWakeSignal? wake = null)
+        QueueWakeSignal? wake = null,
+        IOptionsMonitor<LogFilesOptions>? logFiles = null)
     {
         _logger = logger;
         _wake = wake;
+        _logFiles = logFiles;
         var mailDir = AppPaths.ResolveMailDir(options.CurrentValue.MailDir);
         _queuePath = Path.Combine(mailDir, "queue");
         Directory.CreateDirectory(_queuePath);
@@ -155,9 +158,16 @@ internal sealed class MailQueueWriter
 
             // Attachment count at Information level, mirroring the "Delivered" line:
             // a mismatch between the two is visible from the default log alone.
-            _logger.LogInformation(
-                "[MailQueue] Queued {MessageId} | From: {From} | To: {Recipients} | Subject: {Subject} | Attachments: {AttachmentCount} (IP: {Ip})",
-                messageId, from, string.Join(", ", recipients), info.Subject, info.AttachmentCount, clientIp);
+            // Subject and recipient addresses only when the operator asked for them
+            // (LogFiles.MessageDetails); the message history holds them in any case.
+            if (_logFiles?.CurrentValue.MessageDetails == true)
+                _logger.LogInformation(
+                    "[MailQueue] Queued {MessageId} | From: {From} | To: {Recipients} | Subject: {Subject} | Attachments: {AttachmentCount} (IP: {Ip})",
+                    messageId, from, string.Join(", ", recipients), info.Subject, info.AttachmentCount, clientIp);
+            else
+                _logger.LogInformation(
+                    "[MailQueue] Queued {MessageId} | From: {From} | Recipients: {RecipientCount} | Attachments: {AttachmentCount} (IP: {Ip})",
+                    messageId, from, recipients.Count, info.AttachmentCount, clientIp);
 
             return meta;
         }

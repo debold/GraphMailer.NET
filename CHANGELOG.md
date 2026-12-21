@@ -32,6 +32,14 @@
   *Failed* filter, and *Resolve* on a mail queue problem opens it with the *Failed* or *Queue*
   filter set.
 
+- **Session id in the log.** Every log line written for an SMTP connection ends with
+  `(session …)`, a short id of that connection, so the lines of several connections from the same
+  program can be told apart. The `Session ended` line also lists the queue ids of the messages the
+  connection handed over (`messages=…`), which connects it to the `Queued` and `Delivered` lines.
+- **Subject and recipients in the log (*Monitoring → Subject and recipients in the log*,
+  `LogFiles.MessageDetails`, config schema v18).** Decides whether the `Queued` and `Delivered`
+  lines name the subject and every recipient address. Applies without a restart.
+
 ### Changed
 
 - **Mail is delivered faster.** New mail goes out at once instead of waiting for the next check
@@ -47,6 +55,17 @@
   themes (they were white on white). Grey badges, chart labels and placeholders have more
   contrast. The window can be made as low as 480 px, so it fits 1366 × 768 at 125 % and Full HD
   at 200 % scaling; it stays sharp when moved between screens with different scaling.
+- **New installations no longer write subjects and recipient addresses to the log.** The `Queued`
+  and `Delivered` lines name the sender and the number of recipients; the Messages page keeps the
+  full details. Installations updated from an earlier version keep logging them (the update turns
+  *Subject and recipients in the log* on), so their log reads as before.
+- **A configuration saved by a newer version is protected after a downgrade.** The service still
+  runs with it, but now reports it in the main log and the Windows event log, not only in the
+  start-up log. The Configuration Tool shows it and refuses to save, because saving would lose the
+  settings and stored passwords of the newer version; it also refuses to restore a backup made by
+  a newer version. Problems with the configuration file found at start (a damaged file set aside,
+  a migration) are also written to the main log now.
+
 - **Messages whose content is not a readable mail message are refused with `554 5.6.0`.** Until
   now GraphMailer accepted them with `250`, retried them for the whole expiration window and then
   sent a non-delivery report, because a message that cannot be read can never be handed to

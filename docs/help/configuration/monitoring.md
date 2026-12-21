@@ -177,9 +177,10 @@ Periodically samples the service's resource usage (memory, CPU, disk) into the s
 | Log level | `Information` | Minimum level written to the log files. Lower it to `Debug` for detailed per-request troubleshooting; raise it to `Warning` to log only problems. |
 | Log retention (days) | `7` | How long `graphmailer-*.log` is kept, 1–3650 days. Config key `LogFiles.RetentionDays`. |
 | Error log retention (days) | `30` | How long `error-*.log` (errors only) is kept, 1–3650 days. Config key `LogFiles.ErrorRetentionDays`. |
+| Subject and recipients in the log | Off (on for installations updated from 1.7.1 or older) | On: the *Queued* and *Delivered* lines name the subject and every recipient address. Off: they name the sender and the number of recipients only. The [Messages](../monitoring/messages.md) page shows the full details either way. Applies right away. Config key `LogFiles.MessageDetails`. |
 
 > [!NOTE]
-> The log level changes **immediately**, no restart needed. Microsoft and System framework logs are
+> The log level and *Subject and recipients in the log* change **immediately**, no restart needed. Microsoft and System framework logs are
 > always kept at `Warning` regardless of this setting, to keep the logs readable. View the files on
 > the [Logs](../monitoring/logs.md) page.
 

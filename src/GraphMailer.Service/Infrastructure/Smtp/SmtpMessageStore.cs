@@ -60,6 +60,7 @@ internal sealed class SmtpMessageStore : MessageStore
         ReadOnlySequence<byte> buffer,
         CancellationToken cancellationToken)
     {
+        using var sessionScope = SmtpSessionLog.Begin(_logger, context);
         var receivedAt = DateTime.UtcNow;
         var remoteIp = IpFilterService.GetRemoteIp(context) ?? "unknown";
         var listenerPort = GetListenerPort(context);
@@ -170,6 +171,8 @@ internal sealed class SmtpMessageStore : MessageStore
             // the mail — silent mail loss on a temporary local condition.
             return new SmtpResponse(SmtpReplyCode.Aborted, "Requested action aborted: local error in processing");
         }
+
+        SmtpSessionLog.AddQueuedMessage(context, meta.MessageId);
 
         // The message is durably queued — the SMTP response is decided. Metrics are
         // telemetry only and must not turn an accepted message into an error reply

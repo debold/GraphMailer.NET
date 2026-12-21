@@ -663,6 +663,14 @@ public sealed class ConfigSchemaBindingTests : IDisposable
     }
 
     [Fact]
+    public void Save_LoggingMessageDetails_BindsToLogFilesOptions()
+    {
+        _sut.Save(new ConfigDocument { Logging = new() { MessageDetails = true } });
+
+        Bind<LogFilesOptions>(LoadServiceConfig(), LogFilesOptions.SectionName).MessageDetails.Should().BeTrue();
+    }
+
+    [Fact]
     public void Save_MetricsRetentionDays_BindsToMetricsOptionsRetentionDays()
     {
         _sut.Save(new ConfigDocument { Metrics = new() { RetentionDays = 30 } });

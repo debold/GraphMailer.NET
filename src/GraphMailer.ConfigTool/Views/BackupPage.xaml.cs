@@ -304,6 +304,12 @@ public partial class BackupPage : UserControl, ISettingsPage
         {
             _backup.Restore(bytes, pwDialog.Password);
         }
+        catch (ConfigSchemaTooNewException ex)
+        {
+            ConfigToolLog.Error("BackupPage", ex, "Restore refused: backup from a newer version");
+            ShowFeedback("Not restored: a newer version of GraphMailer created this backup. Install that version to restore it.", isError: true);
+            return;
+        }
         catch (Exception ex)
         {
             ConfigToolLog.Error("BackupPage", ex, "Restore failed");

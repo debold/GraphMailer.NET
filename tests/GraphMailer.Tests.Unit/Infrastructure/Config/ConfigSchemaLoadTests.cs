@@ -634,6 +634,15 @@ public sealed class ConfigSchemaLoadTests : IDisposable
 
         logging.RetentionDays.Should().Be(7);
         logging.ErrorRetentionDays.Should().Be(30);
+        logging.MessageDetails.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Load_LogFiles_MessageDetails_AppearsInDocLogging()
+    {
+        WriteJson("""{ "LogFiles": { "MessageDetails": true } }""");
+
+        _sut.Load().Logging.MessageDetails.Should().BeTrue();
     }
 
     [Fact]

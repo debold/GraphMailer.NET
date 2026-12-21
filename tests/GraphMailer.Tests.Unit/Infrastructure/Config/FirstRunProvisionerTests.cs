@@ -41,6 +41,16 @@ public sealed class FirstRunProvisionerTests : IDisposable
     }
 
     [Fact]
+    public void EnsureProvisioned_NoFile_LeavesSubjectAndRecipientsOutOfTheLog()
+    {
+        FirstRunProvisioner.EnsureProvisioned(_filePath, _protector, () => "GraphMailer SMTP");
+
+        var doc = new ConfigService(_filePath, _protector).Load();
+        doc.SchemaVersion.Should().Be(ConfigSchema.Current, "a migration step would turn the details on");
+        doc.Logging.MessageDetails.Should().BeFalse();
+    }
+
+    [Fact]
     public void EnsureProvisioned_CertUnavailable_StillSeedsButLeavesSubjectUnset()
     {
         FirstRunProvisioner.EnsureProvisioned(_filePath, _protector, () => null);
