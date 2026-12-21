@@ -79,6 +79,8 @@ through `ConfigService`. For every added, renamed or removed setting:
 
 ## Build and test
 
+- `global.json` pins the .NET 10 SDK (newest installed 10.0 feature band), so a newer SDK on the
+  machine or a CI runner does not build the release. Change it together with the target framework.
 - `.\build-debug.ps1` (Debug output `C:\Build\GraphMailer.NET\Debug\`; a plain `dotnet build`
   without `-c Debug` misses the redirect). Stop the service and close the ConfigTool first.
 - After every change: `dotnet test tests/GraphMailer.Tests.Unit` and `…Tests.Integration`.
