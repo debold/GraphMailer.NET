@@ -1,16 +1,12 @@
-# Accessibility audit (analysis only, thread "Barrierefreiheit und Bedienbarkeit prüfen").
-# Renders the ConfigTool with tools/UiSnapshots in several accessibility settings and pushes each
-# render (PNG files, manifest.json, a11y.jsonl) to the branch a11y/<key>. Never runs on main.
+# Accessibility audit (docs/design/configtool-ui.md, "Keyboard and screen readers").
+# Renders the ConfigTool with tools/UiSnapshots in several accessibility settings (standard, Windows
+# high contrast, Fluent high contrast, 125 % and 200 % scaling at the smallest window) and pushes
+# each render (PNG files, manifest.json, a11y.jsonl with the UI Automation tree and the Tab order)
+# to the branch a11y/<key>. Start it by hand for the branch to check.
 
 name: A11y audit
 
 on:
-  push:
-    branches: ['claude/project-thread-mf1eyd']
-    paths:
-      - 'src/GraphMailer.ConfigTool/**'
-      - 'tools/UiSnapshots/**'
-      - '.github/workflows/a11y-audit.yml'
   workflow_dispatch:
 
 permissions:

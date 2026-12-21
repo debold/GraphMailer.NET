@@ -254,7 +254,8 @@ keeps its own palette.
   `AutomationProperties.LiveSetting`; Narrator reads them when they appear.
 - **High contrast**: Windows contrast themes replace the Fluent colours. Anything with its own
   fill (badges, logo) needs a `SystemParameters.HighContrast` trigger that switches to
-  `SystemColors` (Highlight/HighlightText, WindowText). Check with the `A11y audit` workflow.
+  `SystemColors` (Highlight/HighlightText, WindowText). Check with the `A11y audit` workflow
+  (started by hand; it also records every control's screen reader name and the Tab order).
 - **Contrast**: text at least 4.5:1, so secondary text uses `TextFillColorSecondaryBrush`, not
   tertiary; no text below 11 px.
 - **DPI**: the manifest declares PerMonitorV2, so the window stays sharp when moved between
