@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace GraphMailer.ConfigTool.Helpers;
+namespace GraphMailer.ConfigTool.Data;
 
 /// <summary>Whichever halves of a stored message were found on disk.</summary>
 /// <param name="EmlPath">The message file, or <see langword="null"/> when only the sidecar exists.</param>

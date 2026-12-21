@@ -23,7 +23,7 @@ dotnet_diagnostic.CA2007.severity = none
 
 # LoggerMessage delegates / guarding expensive log arguments: a performance optimisation for
 # hot logging paths. At a relay's mail volume the gain is not measurable, and the structured
-# templates (CLAUDE.md, "Logging conventions") stay readable as they are.
+# templates (CLAUDE.md, "Logging") stay readable as they are.
 dotnet_diagnostic.CA1848.severity = none
 dotnet_diagnostic.CA1873.severity = none
 

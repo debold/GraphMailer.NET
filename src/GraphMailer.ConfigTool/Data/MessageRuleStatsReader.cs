@@ -2,7 +2,7 @@ using System.IO;
 using Microsoft.Data.Sqlite;
 using GraphMailer.Service.Infrastructure.Metrics;
 
-namespace GraphMailer.ConfigTool.Helpers;
+namespace GraphMailer.ConfigTool.Data;
 
 /// <summary>
 /// Reads the message-rule counters from <c>metrics.db</c>. Shared by the Message Rules page (the
