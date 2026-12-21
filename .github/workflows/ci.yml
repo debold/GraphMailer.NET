@@ -84,11 +84,22 @@ jobs:
       - name: Build
         run: dotnet build GraphMailer.sln -c Debug --no-restore -warnaserror
 
-      - name: Unit tests
-        run: dotnet test tests/GraphMailer.Tests.Unit -c Debug --no-build --logger trx --results-directory TestResults/Unit
+      # Unit and integration tests with coverage (tools/coverage.ps1). The per-assembly and
+      # per-folder figures and the files with the most uncovered lines go to the run summary.
+      # Coverage finds untested code; no threshold fails the run.
+      - name: Unit and integration tests with coverage
+        shell: pwsh
+        run: ./tools/coverage.ps1 -NoBuild -OutputDir TestResults
 
-      - name: Integration tests
-        run: dotnet test tests/GraphMailer.Tests.Integration -c Debug --no-build --logger trx --results-directory TestResults/Integration
+      - name: Coverage summary
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path TestResults/summary.txt) {
+            "## Code coverage`n``````text" | Add-Content $env:GITHUB_STEP_SUMMARY
+            Get-Content TestResults/summary.txt | Add-Content $env:GITHUB_STEP_SUMMARY
+            '```' | Add-Content $env:GITHUB_STEP_SUMMARY
+          }
 
       # Renders every help page and fails on broken relative links (Test-HelpLinks).
       - name: Build help

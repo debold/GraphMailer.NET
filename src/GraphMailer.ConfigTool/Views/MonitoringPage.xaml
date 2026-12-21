@@ -150,6 +150,30 @@
                 </Expander>
                 <Expander Style="{StaticResource SettingsExpander}">
                     <Expander.Header>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Header}" Icon="{StaticResource Icon.Queue}"
+                                        Header="Mail queue"
+                                        Description="Checks that queue processing runs and that no mail waits too long.">
+                            <StackPanel Orientation="Horizontal">
+                                <CheckBox x:Name="QueueMonitoringEnabled" Style="{StaticResource ToggleSwitch.InHeader}"
+                                          Checked="AnyCheckBox_Changed" Unchecked="AnyCheckBox_Changed"/>
+                            </StackPanel>
+                        </c:SettingsCard>
+                    </Expander.Header>
+                    <StackPanel>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Check interval (minutes)"
+                                        Description="How often the queue is checked. 1 to 1440.">
+                            <TextBox x:Name="QueueCheckInterval" Style="{StaticResource SettingsCard.NumberBox}" Text="5"
+                                     h:NumericField.Min="1" h:NumericField.Max="1440" TextChanged="AnyField_Changed"/>
+                        </c:SettingsCard>
+                        <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Maximum wait (minutes)"
+                                        Description="Report mail that has waited in the queue longer than this. 5 to 10080.">
+                            <TextBox x:Name="QueueMaxMessageAge" Style="{StaticResource SettingsCard.NumberBox}" Text="60"
+                                     h:NumericField.Min="5" h:NumericField.Max="10080" TextChanged="AnyField_Changed"/>
+                        </c:SettingsCard>
+                    </StackPanel>
+                </Expander>
+                <Expander Style="{StaticResource SettingsExpander}">
+                    <Expander.Header>
                         <c:SettingsCard Style="{StaticResource SettingsCard.Header}" Icon="{StaticResource Icon.Cloud}"
                                         Header="Graph API"
                                         Description="Signs in to Microsoft 365 to check the credentials and the granted permissions.">
