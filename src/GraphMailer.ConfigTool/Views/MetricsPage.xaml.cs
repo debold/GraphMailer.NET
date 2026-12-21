@@ -101,15 +101,15 @@ public partial class MetricsPage : UserControl
 
         try
         {
-            var cutoff = DateTime.UtcNow.AddDays(-_rangeDays).ToString("O");
-            var cutoffBucket = DateTime.UtcNow.AddDays(-_rangeDays).ToString("yyyy-MM-dd'T'HH");
+            var window = MetricsWindow.LastDays(_rangeDays, DateTime.UtcNow);
+            var cutoff = window.FromIso;
 
             using var conn = new SqliteConnection(MetricsDatabase.ConnectionString(DbPath, readOnly: true));
             conn.Open();
 
-            LoadOverview(conn, cutoff);
-            TrySection(() => LoadReception(conn, cutoff, cutoffBucket));
-            TrySection(() => LoadDelivery(conn, cutoff));
+            LoadOverview(conn, window);
+            TrySection(() => LoadReception(conn, window));
+            TrySection(() => LoadDelivery(conn, window));
             TrySection(() => LoadEndToEnd(conn, cutoff));
             LoadServer(conn);
 
@@ -169,35 +169,33 @@ public partial class MetricsPage : UserControl
 
     // ── Overview ─────────────────────────────────────────────────────────────
 
-    private void LoadOverview(SqliteConnection conn, string cutoff)
+    private void LoadOverview(SqliteConnection conn, MetricsWindow window)
     {
-        var received = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='received' AND occurred_at >= $c", cutoff);
-        var sent = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
-        var failed = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='failed' AND occurred_at >= $c", cutoff);
+        // Same figures as the weekly report, from the same queries.
+        var summary = MetricsQueries.ReadSummary(conn, window);
+        var (received, sent, failed) = (summary.Received, summary.Sent, summary.Failed);
 
         OvReceived.Value = Num(received);
         OvDelivered.Value = Num(sent);
         OvFailed.Value = Num(failed);
         OvFailed.Severity = failed > 0 ? Severity.Critical : Severity.Neutral;
-        OvSuccessRate.Value = sent + failed > 0 ? $"{sent * 100.0 / (sent + failed):F1} %" : "—";
+        OvSuccessRate.Value = summary.SuccessRatePercent is { } rate ? $"{rate:F1} %" : "—";
 
-        var volume = QueryLong(conn, "SELECT COALESCE(SUM(size_bytes),0) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
+        var volume = summary.VolumeBytes;
         OvVolume.Value = volume > 0 ? FormatBytes(volume) : "—";
         OvVolume.Caption = sent > 0 ? $"avg. {FormatBytes(volume / sent)} per message" : "avg. per message";
 
-        var avgMs = QueryDouble(conn, "SELECT AVG(duration_ms) FROM email_events WHERE event_type='sent' AND duration_ms > 0 AND occurred_at >= $c", cutoff);
-        var maxMs = QueryDouble(conn, "SELECT MAX(duration_ms) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
-        OvAvgDelivery.Value = avgMs.HasValue ? FormatMs(avgMs.Value) : "—";
-        OvAvgDelivery.Caption = maxMs.HasValue ? $"max {FormatMs(maxMs.Value)}" : "no data yet";
+        OvAvgDelivery.Value = summary.AvgDurationMs is { } avgMs ? FormatMs(avgMs) : "—";
+        OvAvgDelivery.Caption = summary.MaxDurationMs is { } maxMs ? $"max {FormatMs(maxMs)}" : "no data yet";
 
-        OvSenders.Value = Num(QueryLong(conn, "SELECT COUNT(DISTINCT from_addr) FROM email_events WHERE event_type='sent' AND from_addr<>'' AND occurred_at >= $c", cutoff));
-        var topSender = QueryString(conn, "SELECT from_addr FROM email_events WHERE event_type='sent' AND from_addr<>'' AND occurred_at >= $c GROUP BY from_addr ORDER BY COUNT(*) DESC LIMIT 1", cutoff);
+        OvSenders.Value = Num(summary.DistinctSenders);
+        var topSender = MetricsQueries.TopSenders(conn, window, 1).Select(t => t.Name).FirstOrDefault();
         OvSenders.Caption = topSender is not null ? $"top: {topSender}" : "";
 
         OvQueuedNow.Value = Num(CountQueueFiles());
 
         // Same figures as the Reception card and the Status tile, from the same query.
-        var malware = MalwareStatsReader.Read(conn, DateTime.UtcNow.AddDays(-_rangeDays));
+        var malware = MetricsQueries.MalwareDetections(conn, window);
         OvMalware.Value = Num(malware.Total);
         OvMalware.Caption = malware switch
         {
@@ -210,37 +208,18 @@ public partial class MetricsPage : UserControl
         // Only malware that got through (audit mode) needs a look; blocked malware is the scanner working.
         OvMalware.Severity = malware.Audited > 0 ? Severity.Critical : Severity.Neutral;
 
-        var permanentFailed = TryQueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='failed' AND permanent=1 AND occurred_at >= $c", cutoff);
+        var permanentFailed = MetricsQueries.CountPermanentFailures(conn, window);
         OvFailed.Caption = permanentFailed.HasValue ? $"{permanentFailed.Value} rejected permanently" : "permanently failed";
 
         // Daily chart: hourly buckets for the 24 h range, daily buckets otherwise.
-        _dailyBars = ReadFlowBars(conn, cutoff);
+        _dailyBars = ReadFlowBars(conn, window);
         Dispatcher.InvokeAsync(DrawDailyChart, DispatcherPriority.Render);
     }
 
-    private List<DailyBar> ReadFlowBars(SqliteConnection conn, string cutoff)
+    private List<DailyBar> ReadFlowBars(SqliteConnection conn, MetricsWindow window)
     {
         var hourly = _rangeDays <= 1;
-        var keyLen = hourly ? 13 : 10;   // 'yyyy-MM-ddTHH' vs 'yyyy-MM-dd'
-
-        var sent = new Dictionary<string, long>();
-        var failed = new Dictionary<string, long>();
-        using (var cmd = conn.CreateCommand())
-        {
-            cmd.CommandText = $"""
-                SELECT substr(occurred_at,1,{keyLen}) AS bucket, event_type, COUNT(*)
-                FROM email_events
-                WHERE event_type IN ('sent','failed') AND occurred_at >= $c
-                GROUP BY bucket, event_type
-                """;
-            cmd.Parameters.AddWithValue("$c", cutoff);
-            using var reader = cmd.ExecuteReader();
-            while (reader.Read())
-            {
-                var map = reader.GetString(1) == "sent" ? sent : failed;
-                map[reader.GetString(0)] = reader.GetInt64(2);
-            }
-        }
+        var counts = MetricsQueries.CountsPerBucket(conn, window, hourly);
 
         // Fill gaps so quiet periods show as empty slots, not missing slots.
         var bars = new List<DailyBar>();
@@ -250,7 +229,8 @@ public partial class MetricsPage : UserControl
             for (var t = nowUtc.AddHours(-23); t <= nowUtc; t = t.AddHours(1))
             {
                 var key = t.ToString("yyyy-MM-dd'T'HH");
-                bars.Add(new DailyBar(t.ToLocalTime().ToString("HH"), sent.GetValueOrDefault(key), failed.GetValueOrDefault(key)));
+                var c = counts.GetValueOrDefault(key);
+                bars.Add(new DailyBar(t.ToLocalTime().ToString("HH"), c.Sent, c.Failed));
             }
         }
         else
@@ -258,7 +238,8 @@ public partial class MetricsPage : UserControl
             for (var d = DateOnly.FromDateTime(nowUtc.AddDays(-_rangeDays + 1)); d <= DateOnly.FromDateTime(nowUtc); d = d.AddDays(1))
             {
                 var key = d.ToString("yyyy-MM-dd");
-                bars.Add(new DailyBar(d.ToString("MM-dd"), sent.GetValueOrDefault(key), failed.GetValueOrDefault(key)));
+                var c = counts.GetValueOrDefault(key);
+                bars.Add(new DailyBar(d.ToString("MM-dd"), c.Sent, c.Failed));
             }
         }
         return bars;
@@ -266,8 +247,10 @@ public partial class MetricsPage : UserControl
 
     // ── Reception ────────────────────────────────────────────────────────────
 
-    private void LoadReception(SqliteConnection conn, string cutoff, string cutoffBucket)
+    private void LoadReception(SqliteConnection conn, MetricsWindow window)
     {
+        var cutoff = window.FromIso;
+        var cutoffBucket = window.FromBucket;
         long sessions = 0, aborted = 0, tls = 0, auth = 0;
         using (var cmd = conn.CreateCommand())
         {
@@ -394,7 +377,7 @@ public partial class MetricsPage : UserControl
         RcListenersGrid.ItemsSource = listeners;
 
         // Malware findings for the same window, from their own table.
-        var malware = MalwareStatsReader.Read(conn, DateTime.UtcNow.AddDays(-_rangeDays));
+        var malware = MetricsQueries.MalwareDetections(conn, window);
         RcMalwareBlocked.Text = Num(malware.Blocked);
         RcMalwareAudited.Text = Num(malware.Audited);
         RcMalwareHint.Text = malware switch
@@ -482,15 +465,15 @@ public partial class MetricsPage : UserControl
 
     // ── Delivery ─────────────────────────────────────────────────────────────
 
-    private void LoadDelivery(SqliteConnection conn, string cutoff)
+    private void LoadDelivery(SqliteConnection conn, MetricsWindow window)
     {
-        var sent = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
+        var cutoff = window.FromIso;
+        var summary = MetricsQueries.ReadSummary(conn, window);
+        var sent = summary.Sent;
         DlDelivered.Value = Num(sent);
 
-        var avgMs = QueryDouble(conn, "SELECT AVG(duration_ms) FROM email_events WHERE event_type='sent' AND duration_ms > 0 AND occurred_at >= $c", cutoff);
-        var maxMs = QueryDouble(conn, "SELECT MAX(duration_ms) FROM email_events WHERE event_type='sent' AND occurred_at >= $c", cutoff);
-        DlAvgTime.Value = avgMs.HasValue ? FormatMs(avgMs.Value) : "—";
-        DlAvgTime.Caption = maxMs.HasValue ? $"max {FormatMs(maxMs.Value)}" : "no data yet";
+        DlAvgTime.Value = summary.AvgDurationMs is { } avgMs ? FormatMs(avgMs) : "—";
+        DlAvgTime.Caption = summary.MaxDurationMs is { } maxMs ? $"max {FormatMs(maxMs)}" : "no data yet";
 
         var firstTry = QueryLong(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent' AND retry_count=0 AND occurred_at >= $c", cutoff);
         DlFirstTry.Value = sent > 0 ? $"{firstTry * 100.0 / sent:F1} %" : "—";
@@ -908,12 +891,6 @@ public partial class MetricsPage : UserControl
         return result is long l ? l : 0;
     }
 
-    private static long? TryQueryLong(SqliteConnection conn, string sql, string cutoff)
-    {
-        try { return QueryLong(conn, sql, cutoff); }
-        catch (SqliteException) { return null; }
-    }
-
     private static double? QueryDouble(SqliteConnection conn, string sql, string cutoff)
     {
         using var cmd = conn.CreateCommand();
@@ -926,14 +903,6 @@ public partial class MetricsPage : UserControl
             long l => l,
             _ => null,
         };
-    }
-
-    private static string? QueryString(SqliteConnection conn, string sql, string cutoff)
-    {
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = sql;
-        cmd.Parameters.AddWithValue("$c", cutoff);
-        return cmd.ExecuteScalar() as string;
     }
 
     private sealed record DailyBar(string Label, long Sent, long Failed);

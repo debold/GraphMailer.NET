@@ -1,21 +1,14 @@
 using System.Diagnostics;
 using System.IO;
-using System.Linq;
-using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Data.Sqlite;
 using GraphMailer.ConfigTool.Controls;
-using GraphMailer.ConfigTool.Data;
 using GraphMailer.ConfigTool.Helpers;
-using GraphMailer.ConfigTool.Services;
 using GraphMailer.Service.Infrastructure;
 using GraphMailer.Service.Infrastructure.Config;
 using GraphMailer.Service.Infrastructure.Metrics;
-using GraphMailer.Service.Services;
 using GraphMailer.Service.Infrastructure.Security;
 using static GraphMailer.ConfigTool.Helpers.ServiceControl;
 
@@ -70,7 +63,8 @@ public partial class StatusPage : UserControl
     private async Task LoadDataAsync()
     {
         // ── KPIs from SQLite (fast — keep on background thread) ──────────
-        var today = DateTime.UtcNow.Date.ToString("O");
+        // Since midnight UTC, like the malware tile below.
+        var today = new MetricsWindow(DateTime.SpecifyKind(DateTime.UtcNow.Date, DateTimeKind.Utc));
         var now = DateTime.UtcNow;
 
         var settings = HealthCheckSettings.From(_currentConfig?.Invoke() ?? new ConfigDocument());
@@ -87,8 +81,8 @@ public partial class StatusPage : UserControl
                 {
                     using var conn = new SqliteConnection(MetricsDatabase.ConnectionString(DbPath, readOnly: true));
                     conn.Open();
-                    d = QueryScalar(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='sent'   AND occurred_at >= $d", today);
-                    f = QueryScalar(conn, "SELECT COUNT(*) FROM email_events WHERE event_type='failed' AND occurred_at >= $d", today);
+                    d = MetricsQueries.CountEvents(conn, MetricsQueries.Sent, today);
+                    f = MetricsQueries.CountEvents(conn, MetricsQueries.Failed, today);
                 }
                 catch { err = true; }
             }
@@ -116,7 +110,7 @@ public partial class StatusPage : UserControl
         SetTile(KpiQueued, queued.ToString(), queued > 0 ? Severity.Informational : Severity.Neutral);
 
         // Same UTC day as the other KPI cards.
-        var malware = await Task.Run(() => MalwareStatsReader.Read(DbPath, DateTime.UtcNow.Date));
+        var malware = await Task.Run(() => ReadMalware(today));
         if (!File.Exists(DbPath))
         {
             SetTile(KpiMalware, "—", Severity.Neutral, "No data yet.");
@@ -226,13 +220,23 @@ public partial class StatusPage : UserControl
         (Window.GetWindow(this) as MainWindow)?.OpenNavItem(target);
     }
 
-    private static long QueryScalar(SqliteConnection conn, string sql, string param)
+    /// <summary>
+    /// Malware findings since <paramref name="window"/> began. Zeros when the database cannot be
+    /// read: a service that has never scanned anything is the normal case, not an error.
+    /// </summary>
+    private static MalwareCounts ReadMalware(MetricsWindow window)
     {
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = sql;
-        cmd.Parameters.AddWithValue("$d", param);
-        var result = cmd.ExecuteScalar();
-        return result is long l ? l : 0;
+        if (!File.Exists(DbPath)) return default;
+        try
+        {
+            using var conn = new SqliteConnection(MetricsDatabase.ConnectionString(DbPath, readOnly: true));
+            conn.Open();
+            return MetricsQueries.MalwareDetections(conn, window);
+        }
+        catch (Exception)
+        {
+            return default;
+        }
     }
 
     // ── Service Control ──────────────────────────────────────────────────

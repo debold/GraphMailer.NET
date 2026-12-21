@@ -1,9 +1,7 @@
 using System.Diagnostics;
 using System.IO;
-using System.Linq;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
-using System.Threading;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Data.Sqlite;
 using GraphMailer.ConfigTool.Services;
@@ -446,20 +444,13 @@ internal static class HealthChecks
 
             using var conn = new SqliteConnection(MetricsDatabase.ConnectionString(DbPath, readOnly: true));
             conn.Open();
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT MAX(occurred_at) FROM email_events WHERE event_type='sent'";
-            var result = cmd.ExecuteScalar();
-
-            if (result is null or DBNull)
+            // Same query and wording as the Graph API row of the weekly report.
+            var lastSent = MetricsQueries.LastSentUtc(conn);
+            if (lastSent is null)
                 return new HealthRow("Graph API", "Unknown", "No deliveries recorded", checkTime);
 
-            var lastSent = DateTime.Parse((string)result, null,
-                System.Globalization.DateTimeStyles.RoundtripKind);
-            var ago = now - lastSent;
-            var agoStr = ago.TotalDays >= 1 ? $"{(int)ago.TotalDays}d ago"
-                       : ago.TotalHours >= 1 ? $"{(int)ago.TotalHours}h ago"
-                                             : $"{(int)ago.TotalMinutes}m ago";
-            return new HealthRow("Graph API", "OK", $"Last delivery: {agoStr}", checkTime);
+            return new HealthRow("Graph API", "OK",
+                $"Last delivery: {MetricsQueries.FormatAgo(now - lastSent.Value)}", checkTime);
         }
         catch (Exception ex)
         {
