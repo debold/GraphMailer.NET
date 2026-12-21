@@ -37,7 +37,16 @@ internal static class AccessibleNames
         if (_registered) return;
         _registered = true;
         ListKeyboard.Register();
-        foreach (var type in new[] { typeof(Control), typeof(TextBlock) })
+        // Registered per type, not only on Control: a class handler on a base class does not
+        // reach every derived control (the A11y audit showed buttons, toggles and combo boxes
+        // never getting it). Double calls are harmless: Apply is idempotent.
+        foreach (var type in new[]
+                 {
+                     typeof(Control), typeof(TextBlock),
+                     typeof(ButtonBase), typeof(Button), typeof(ToggleButton), typeof(RadioButton), typeof(CheckBox),
+                     typeof(Selector), typeof(ComboBox), typeof(ListBox), typeof(TabControl), typeof(DataGrid),
+                     typeof(TextBoxBase), typeof(TextBox), typeof(PasswordBox), typeof(Slider),
+                 })
         {
             EventManager.RegisterClassHandler(type, FrameworkElement.LoadedEvent, new RoutedEventHandler(OnLoaded));
         }
@@ -67,8 +76,10 @@ internal static class AccessibleNames
         // the subtree that was loaded, not the element: do not filter on it.)
         if (sender is Control control)
         {
+            var first = !(bool)control.GetValue(SeenProperty);
             control.SetValue(SeenProperty, true);
             Apply(control);
+            if (!first && control.IsLoaded) return;
             // Texts, tooltips and visibility often settle after Loaded (navigation labels, code
             // that sets a tooltip): name again once layout is done and whenever it shows.
             control.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, () => Apply(control));
