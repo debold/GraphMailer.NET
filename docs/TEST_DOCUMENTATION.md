@@ -1,6 +1,6 @@
 # GraphMailer.NET – Test Documentation
 
-**Total: 2598 tests** (2480 unit · 118 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-12-20
+**Total: 2608 tests** (2489 unit · 119 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-12-21
 
 > **Maintenance rule**: Every new test must be documented in this file before the PR/commit is considered complete.  
 > Add a row to the matching section. If a new section is needed, follow the existing heading pattern.
@@ -132,6 +132,7 @@ intact, the temporary file must have an unpredictable name (one no other account
 | `WriteAllText_OverwriteFalseAndTargetExists_ThrowsAndCleansUp` | `overwrite: false`, target exists | `IOException`; old content kept and no temp file left |
 | `TempPathFor_IsDifferentEveryTimeAndStaysNextToTheTarget` | 50 temp paths for one target | All unique, in the target's folder, `<target>.<random>.tmp` |
 | `WriteAllText_FileWaitingUnderTheFixedTempName_IsLeftAlone` | A file planted as `<target>.tmp` beforehand | Planted file untouched, target written — a prepared fixed-name temp file is never used |
+| `WriteAllText_TargetBrieflyHeldByAnotherProcess_SucceedsAfterItIsReleased` | Target opened with `FileShare.None`, released after 120 ms | Write succeeds after the short retries — a scanner or backup agent holding the queue's meta file must not fail it |
 | `WriteTempAsync_ThenCommit_MovesTheFileIntoPlace` | Write the temp file, then `Commit` | Nothing under the final name before the commit; afterwards the content is there and the temp file gone |
 | `WriteAllBytesAsync_WritesTheContent` | Write bytes `1 2 3` asynchronously | File holds `1 2 3` |
 
@@ -892,7 +893,8 @@ rule that already governed SAN matching applies to the CN too.
 | `WriteAsync_NoAttachments_CountsZero` | MIME message without attachments | `AttachmentCount` = 0, `AttachmentBytes` = 0 |
 | `WriteAsync_DerivesCcAndBccFromHeadersAndEnvelope` | To + Cc headers; envelope has one extra recipient | `CcCount` = 1; `BccCount` = 1 (envelope recipient in no header was blind-copied) |
 | `WriteAsync_BccDerivation_IsCaseInsensitive` | Envelope address differs from To header only by case | `BccCount` = 0 — matching ignores case |
-| `WriteAsync_UnparsableMime_DegradesToZeroCountsAndStillQueues` | Empty/broken message bytes | Counts degrade to 0; the message is still queued (statistics parse never fails the write) |
+| `WriteAsync_UnreadableContent_IsRefusedAndNothingIsQueued` | Empty message bytes (MimeKit cannot load them) | `UnreadableMessageException`; no file left in the queue — SMTP answers 554 instead of queueing a message that can never be delivered |
+| `WriteAsync_HeaderlessBodyOnly_IsStillQueued` | Body text without any header | Queued — only content MimeKit cannot load at all is refused |
 
 ---
 
@@ -1117,6 +1119,12 @@ Backs the ConfigTool's **Test scanner** button. The vector now lives in `AmsiSel
 | `ProcessMessage_MetaAlreadyMarkedSent_CompletesCleanupWithoutResending` | Meta in queue with `SentAt` set (previous run crashed after Graph accepted the message) | `SendAsync` NOT called; queue emptied (regression: idempotency guard against duplicate delivery) |
 | `ProcessMessage_MetaMarkedSentAndEmlAlreadyGone_ResumedArchiveCommitCompletes` | Archive mode; `SentAt` set, `.eml` already moved by the interrupted commit | `SendAsync` NOT called; meta lands in `mail/sent/`, queue emptied (re-entrant commit) |
 | `ProcessMessage_ShutdownStartsDuringSend_CommitStillCompletes` | Shutdown token cancelled while `SendAsync` is in flight | Queue emptied anyway (regression: post-send commit runs on `CancellationToken.None`, not the shutdown token) |
+| `ProcessMessage_ShutdownDuringSend_SendInFlightMayFinish` | Shutdown requested while `SendAsync` still runs for 300 ms | Send completes within the grace period and is committed (regression: the request was cancelled at once and the message re-sent after the restart) |
+| `ProcessMessage_ShutdownGraceExceeded_MessageStaysQueuedWithoutCountingAFailure` | Grace 100 ms, send needs 30 s | `OperationCanceledException`; meta unchanged (`RetryCount` 0, no `SentAt`) |
+| `ProcessMessage_SentMarkerCannotBeWritten_MessageIsNeverSentAgain` | Meta path blocked during the send, old meta restored before the second pass | One `SendAsync` call; the second pass completes the cleanup (regression: duplicate delivery) |
+| `ProcessMessage_ArchiveCannotBeWritten_QueueFilesAreRemovedWithoutCopy` | Archiving on, archive target blocked | One `SendAsync` call; queue emptied without the archive copy |
+| `ProcessMessage_ShutdownDuringPermanentFailure_NdrIsStillSent` | Shutdown requested, then a permanent Graph rejection | NDR and admin notification sent once, message in `failed/` (regression: both were skipped) |
+| `ProcessMessage_NdrCannotBeCreated_MessageIsStillQuarantined` | `SendNdrAsync` throws | Message moved to `failed/`, queue empty, no exception out of the batch |
 | `ProcessMessage_MetricsFailAfterSend_MessageIsStillCompletedAndNotRetried` | `RecordEmailSentAsync` throws after a successful send | Exactly one `SendAsync`; queue emptied; no retry scheduled (metrics are telemetry only) |
 | `ProcessMessage_PermanentGraphRejection_FailsImmediatelyAndSendsNdr` | `GraphDeliveryException(IsPermanent: true)`, expiration window NOT reached | Message moved to `failed/` on the first attempt; NDR sent (no 24 h retry churn) |
 | `ProcessMessage_TransientGraphRejection_IsRetriedNotFailed` | `GraphDeliveryException(IsPermanent: false)` | Message stays in queue; `RetryCount = 1`, `NextRetryAt` set |
@@ -1207,6 +1215,7 @@ Backs the ConfigTool's **Test scanner** button. The vector now lives in `AmsiSel
 | `Rebalance_HugeBodyAloneOverCap_MovesAllAttachmentsAndStops` | 5 MB body, one small attachment | Loop terminates; all attachments moved (body alone cannot be fixed) |
 | `Rebalance_MovedInlineAttachment_KeepsContentIdAndInlineFlag` | Inline attachment moved to the upload-session path | `ContentId` and `IsInline` survive the move (cid: reference keeps working) |
 | `SendAsync_TooManyRecipients_ThrowsPermanentWithoutGraphCall` | 11 envelope recipients against a configured `Smtp.MaxRecipients` of 10 | `GraphDeliveryException` with `IsPermanent == true`, thrown before any Graph call; the non-default limit proves the option is read instead of a hard-coded 500 |
+| `SendAsync_UnreadableContent_ThrowsPermanentWithoutGraphCall` | Empty `.eml` bytes | `GraphDeliveryException` with `IsPermanent == true` before any Graph call — the NDR comes now instead of after the expiration window |
 | `EnsureRecipientLimit_WithinConfiguredLimit_DoesNotThrow` (Theory, 4 cases) | 500/500, 499/500, 700/800 (tenant raised `RecipientLimits`), 1/1 | No throw — mail the tenant accepts must not be rejected here |
 | `EnsureRecipientLimit_AboveConfiguredLimit_ThrowsPermanent` (Theory, 3 cases) | 501/500, 200/100 (tenant lowered the limit), 1001/1000 | `GraphDeliveryException` with `IsPermanent == true` — fail fast instead of a doomed Graph call |
 | `BuildMessage_HighImportance_IsMapped` | MIME `Importance: high` | Graph `Importance.High` |
@@ -2901,6 +2910,7 @@ comes from actual `RCPT TO` commands rather than a literal in the test. No tenan
 | `Session_LogsSummaryWithClientAnnouncedHeloName` | Client greets with `LocalDomain = legacy-app.example.local` | Summary line contains `helo=legacy-app.example.local` (distinguishes clients behind one IP) |
 | `Session_ClientNeverGreets_LogsSummaryWithHeloNone` | Raw client sends QUIT without HELO/EHLO | Summary line contains `helo=(none)` instead of an empty field |
 | `OneSession_TwoMessagesToDifferentRecipients_BothQueued` | MailKit sends two messages on one connection, the second to two recipients | Two `.eml` in the queue; summary lists `MAIL,RCPT,DATA,MAIL,RCPT,RCPT,DATA,QUIT` |
+| `Data_ContentThatIsNoMailMessage_IsRejectedWith554AndNotQueued` | Raw session whose DATA starts with a line that is no header | `554` after the final dot; queue empty |
 | `OneSession_RsetBetweenTransactions_NextMessageQueued` | Raw client: MAIL, RSET, MAIL, RCPT, DATA | One message queued, outcome clean |
 | `IdleClient_IsClosedAfterIdleTimeout_AndLoggedWithReason` | Idle timeout 2 s; client sends HELO + MAIL FROM, then waits | Server answers `421 4.4.2 … Timeout: no command for 2 seconds …` and closes; Information summary `outcome=cancelled`, `commands=HELO,MAIL`, `reason=idle timeout … 2 s` |
 | `LongSession_IsEndedAtSessionTimeout_AndLoggedWithReason` | Session timeout 2 s, idle 30 s; client waits after MAIL FROM | Server answers `421 4.4.2 … Session time limit of 2 seconds reached …` (the library sent nothing); Information summary `outcome=cancelled … reason=session time limit of 2 s` |
