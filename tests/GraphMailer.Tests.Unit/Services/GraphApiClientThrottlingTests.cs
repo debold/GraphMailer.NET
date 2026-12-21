@@ -36,7 +36,7 @@ public sealed class GraphApiClientThrottlingTests
     [InlineData(500, "ErrorServerBusy")]                  // code-based regardless of status
     [InlineData(0, "MailboxConcurrency")]
     public void IsThrottlingRejection_BusyMailboxOrService_ReturnsTrue(int status, string code)
-        => GraphApiClient.IsThrottlingRejection(status, code).Should().BeTrue();
+        => GraphErrorClassifier.IsThrottlingRejection(status, code).Should().BeTrue();
 
     [Theory]
     [InlineData(429, "TooManyRequests", true)]
@@ -50,7 +50,7 @@ public sealed class GraphApiClientThrottlingTests
     [InlineData(504, "UnknownError", false)]
     [InlineData(500, "InternalServerError", false)]
     public void IsRateLimitRejection_OnlyActualRateLimitsCount(int status, string code, bool expected)
-        => GraphApiClient.IsRateLimitRejection(status, code).Should().Be(expected);
+        => GraphErrorClassifier.IsRateLimitRejection(status, code).Should().Be(expected);
 
     // =========================================================================
     // ParseRetryAfter
@@ -64,7 +64,7 @@ public sealed class GraphApiClientThrottlingTests
     [InlineData("120", 120)]
     [InlineData("5 | 30", 5)]                             // repeated header, joined by Header() — first wins
     public void ParseRetryAfter_DelaySeconds_ReturnsThatDelay(string value, int expectedSeconds)
-        => GraphApiClient.ParseRetryAfter(value, serverDate: null, Now)
+        => GraphErrorClassifier.ParseRetryAfter(value, serverDate: null, Now)
             .Should().Be(TimeSpan.FromSeconds(expectedSeconds));
 
     [Theory]
@@ -73,25 +73,25 @@ public sealed class GraphApiClientThrottlingTests
     [InlineData("soon")]
     [InlineData("-5")]
     public void ParseRetryAfter_MissingOrUnreadable_ReturnsNull(string? value)
-        => GraphApiClient.ParseRetryAfter(value, serverDate: null, Now).Should().BeNull();
+        => GraphErrorClassifier.ParseRetryAfter(value, serverDate: null, Now).Should().BeNull();
 
     [Fact]
     public void ParseRetryAfter_HttpDate_IsMeasuredAgainstTheServersDate()
     {
         // Local clock 10 min ahead of the server: measuring against it would turn 30 s into "now".
         var localNow = Now.AddMinutes(10);
-        GraphApiClient.ParseRetryAfter("Mon, 12 Oct 2026 09:16:10 GMT", "Mon, 12 Oct 2026 09:15:40 GMT", localNow)
+        GraphErrorClassifier.ParseRetryAfter("Mon, 12 Oct 2026 09:16:10 GMT", "Mon, 12 Oct 2026 09:15:40 GMT", localNow)
             .Should().Be(TimeSpan.FromSeconds(30));
     }
 
     [Fact]
     public void ParseRetryAfter_HttpDateWithoutServerDate_IsMeasuredAgainstLocalTime()
-        => GraphApiClient.ParseRetryAfter("Mon, 12 Oct 2026 09:16:10 GMT", serverDate: null, Now)
+        => GraphErrorClassifier.ParseRetryAfter("Mon, 12 Oct 2026 09:16:10 GMT", serverDate: null, Now)
             .Should().Be(TimeSpan.FromSeconds(30));
 
     [Fact]
     public void ParseRetryAfter_HttpDateInThePast_MeansNow()
-        => GraphApiClient.ParseRetryAfter("Mon, 12 Oct 2026 09:00:00 GMT", serverDate: null, Now)
+        => GraphErrorClassifier.ParseRetryAfter("Mon, 12 Oct 2026 09:00:00 GMT", serverDate: null, Now)
             .Should().Be(TimeSpan.Zero);
 
     [Fact]
@@ -111,8 +111,8 @@ public sealed class GraphApiClientThrottlingTests
             rc => rc.Options.Add(GraphApiClient.MailboxWriteRetryOption()));
 
         var thrown = (await send.Should().ThrowAsync<ODataError>()).Which;
-        GraphApiClient.TryReadApiFailure(thrown, out var failure).Should().BeTrue();
-        GraphApiClient.ParseRetryAfter(failure.RetryAfter, failure.ServerDate, DateTimeOffset.UtcNow)
+        GraphErrorClassifier.TryReadApiFailure(thrown, out var failure).Should().BeTrue();
+        GraphErrorClassifier.ParseRetryAfter(failure.RetryAfter, failure.ServerDate, DateTimeOffset.UtcNow)
             .Should().Be(TimeSpan.FromSeconds(45));
     }
 
@@ -123,7 +123,7 @@ public sealed class GraphApiClientThrottlingTests
     [InlineData(404, "ErrorInvalidUser")]
     [InlineData(401, "InvalidAuthenticationToken")]
     public void IsThrottlingRejection_OtherFailures_ReturnsFalse(int status, string code)
-        => GraphApiClient.IsThrottlingRejection(status, code).Should().BeFalse();
+        => GraphErrorClassifier.IsThrottlingRejection(status, code).Should().BeFalse();
 
     // =========================================================================
     // TryReadApiFailure
@@ -145,13 +145,13 @@ public sealed class GraphApiClientThrottlingTests
         var aggregate = await CaptureAsync(new RetryHandlerOption(), responses);
 
         aggregate.Should().BeOfType<AggregateException>("this is the shape the SDK throws after its retries");
-        GraphApiClient.TryReadApiFailure(aggregate!, out var failure).Should().BeTrue();
+        GraphErrorClassifier.TryReadApiFailure(aggregate!, out var failure).Should().BeTrue();
 
         failure.Status.Should().Be(503);
         failure.Code.Should().Be("ErrorDirectoryConcurrencyLimit");
         failure.Message.Should().Be("Directory Concurrency Limit Reached");
-        GraphApiClient.IsThrottlingRejection(failure.Status, failure.Code).Should().BeTrue();
-        GraphApiClient.IsPermanentRejection(failure.Status, failure.Code).Should().BeFalse();
+        GraphErrorClassifier.IsThrottlingRejection(failure.Status, failure.Code).Should().BeTrue();
+        GraphErrorClassifier.IsPermanentRejection(failure.Status, failure.Code).Should().BeFalse();
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public sealed class GraphApiClientThrottlingTests
             Enumerable.Range(0, 4).Select(_ => Response(HttpStatusCode.GatewayTimeout, GatewayTimeoutBody)));
         var aggregate = await CaptureAsync(new RetryHandlerOption(), responses);
 
-        GraphApiClient.TryReadApiFailure(aggregate!, out var failure).Should().BeTrue();
+        GraphErrorClassifier.TryReadApiFailure(aggregate!, out var failure).Should().BeTrue();
 
         failure.Status.Should().Be(504);
         failure.Code.Should().Be("UnknownError");
@@ -182,16 +182,16 @@ public sealed class GraphApiClientThrottlingTests
             },
         };
 
-        GraphApiClient.TryReadApiFailure(error, out var failure).Should().BeTrue();
+        GraphErrorClassifier.TryReadApiFailure(error, out var failure).Should().BeTrue();
 
-        failure.Should().Be(new GraphApiClient.ApiFailure(503, "CommandConcurrencyLimitReached", "busy", "req-1"));
+        failure.Should().Be(new GraphErrorClassifier.ApiFailure(503, "CommandConcurrencyLimitReached", "busy", "req-1"));
     }
 
     [Fact]
     public void TryReadApiFailure_NonHttpFailure_ReturnsFalse()
     {
-        GraphApiClient.TryReadApiFailure(new HttpRequestException("network down"), out _).Should().BeFalse();
-        GraphApiClient.TryReadApiFailure(new AggregateException(new IOException("x")), out _).Should().BeFalse();
+        GraphErrorClassifier.TryReadApiFailure(new HttpRequestException("network down"), out _).Should().BeFalse();
+        GraphErrorClassifier.TryReadApiFailure(new AggregateException(new IOException("x")), out _).Should().BeFalse();
     }
 
     // =========================================================================
@@ -257,9 +257,9 @@ public sealed class GraphApiClientThrottlingTests
 
         var thrown = (await send.Should().ThrowAsync<ODataError>()).Which;
         stub.Calls.Should().Be(1);
-        GraphApiClient.TryReadApiFailure(thrown, out var failure).Should().BeTrue();
+        GraphErrorClassifier.TryReadApiFailure(thrown, out var failure).Should().BeTrue();
         failure.Code.Should().Be("ErrorDirectoryConcurrencyLimit");
-        GraphApiClient.IsThrottlingRejection(failure.Status, failure.Code).Should().BeTrue();
+        GraphErrorClassifier.IsThrottlingRejection(failure.Status, failure.Code).Should().BeTrue();
     }
 
     // =========================================================================
@@ -291,7 +291,7 @@ public sealed class GraphApiClientThrottlingTests
             GraphApiClient.DeliveryRequest("3f2a6b1c0d4e4f5a9b8c7d6e5f4a3b2c"));
 
         var thrown = (await send.Should().ThrowAsync<ODataError>()).Which;
-        GraphApiClient.TryReadApiFailure(thrown, out var failure).Should().BeTrue();
+        GraphErrorClassifier.TryReadApiFailure(thrown, out var failure).Should().BeTrue();
 
         failure.RetryAfter.Should().Be("30");
         failure.ClientRequestId.Should().Be("3f2a6b1c-0d4e-4f5a-9b8c-7d6e5f4a3b2c");
@@ -315,7 +315,7 @@ public sealed class GraphApiClientThrottlingTests
         var aggregate = await CaptureAsync(new RetryHandlerOption { MaxRetry = 1 }, responses);
 
         aggregate.Should().BeOfType<AggregateException>();
-        GraphApiClient.TryReadApiFailure(aggregate!, out var failure).Should().BeTrue();
+        GraphErrorClassifier.TryReadApiFailure(aggregate!, out var failure).Should().BeTrue();
 
         failure.Status.Should().Be(429);
         failure.RetryAfter.Should().Be("0");
@@ -347,7 +347,7 @@ public sealed class GraphApiClientThrottlingTests
 
     [Fact]
     public void DescribeHeaders_NoHeaders_IsADash()
-        => new GraphApiClient.ApiFailure(503, "x", "y", "n/a").DescribeHeaders().Should().Be("-");
+        => new GraphErrorClassifier.ApiFailure(503, "x", "y", "n/a").DescribeHeaders().Should().Be("-");
 
     // =========================================================================
     // Helpers

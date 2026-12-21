@@ -3,6 +3,7 @@ using Azure.Identity;
 using Microsoft.Graph;
 using Microsoft.Extensions.Logging;
 using GraphMailer.Service.Configuration;
+using GraphMailer.Service.Infrastructure.Certificates;
 
 namespace GraphMailer.Service.Services;
 
@@ -129,6 +130,11 @@ internal sealed class GraphClientProvider : IDisposable
     /// </summary>
     private static X509Certificate2? LoadClientCertificate(GraphApiOptions opts)
     {
+        // --- Path 1: exact thumbprint match (recommended for Azure AD client certs) ---
+        if (!string.IsNullOrWhiteSpace(opts.ClientCertificateThumbprint))
+            return CertificateStoreService.FindByThumbprint(opts.ClientCertificateThumbprint);
+
+        // --- Path 2: SubjectName + optional Issuer (auto-selects newest matching cert) ---
         foreach (var (location, name) in new[]
         {
             (StoreLocation.LocalMachine, StoreName.My),
@@ -139,21 +145,6 @@ internal sealed class GraphClientProvider : IDisposable
             try { store.Open(OpenFlags.ReadOnly | OpenFlags.OpenExistingOnly); }
             catch { continue; }
 
-            // --- Path 1: exact thumbprint match (recommended for Azure AD client certs) ---
-            if (!string.IsNullOrWhiteSpace(opts.ClientCertificateThumbprint))
-            {
-                var thumbprint = opts.ClientCertificateThumbprint.Replace(" ", "").ToUpperInvariant();
-                var byThumbprint = store.Certificates
-                    .Find(X509FindType.FindByThumbprint, thumbprint, validOnly: false)
-                    .FirstOrDefault();
-
-                if (byThumbprint is not null)
-                    return byThumbprint;
-
-                continue; // thumbprint configured but not in this store → try next store
-            }
-
-            // --- Path 2: SubjectName + optional Issuer (auto-selects newest matching cert) ---
             var now = DateTime.UtcNow;
             var match = store.Certificates
                 .Where(c => c.NotBefore.ToUniversalTime() <= now && c.NotAfter.ToUniversalTime() >= now)

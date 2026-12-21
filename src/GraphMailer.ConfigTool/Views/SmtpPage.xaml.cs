@@ -16,7 +16,7 @@ namespace GraphMailer.ConfigTool.Views;
 /// <summary>The Servers &amp; TLS sub-pages in the navigation.</summary>
 internal enum SmtpSection { Listeners, Certificate }
 
-public partial class SmtpPage : UserControl
+public partial class SmtpPage : UserControl, ISettingsPage
 {
     private readonly Action _markDirty;
     private readonly ObservableCollection<ListenerRow> _listeners = [];
@@ -422,6 +422,11 @@ public partial class SmtpPage : UserControl
             return false; // Key exists but access is denied
         }
     }
+
+    // ── ISettingsPage ─────────────────────────────────────────────────────
+
+    void ISettingsPage.LoadFrom(ConfigDocument doc) => LoadFrom(doc);
+    void ISettingsPage.CollectTo(ConfigDocument doc) => CollectTo(doc);
 }
 
 // ── Data models ──────────────────────────────────────────────────────────────

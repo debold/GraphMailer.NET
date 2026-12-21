@@ -1,6 +1,6 @@
 # GraphMailer.NET – Test Documentation
 
-**Total: 2617 tests** (2497 unit · 120 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-12-21
+**Total: 2716 tests** (2596 unit · 120 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-12-21
 
 > **Maintenance rule**: Every new test must be documented in this file before the PR/commit is considered complete.  
 > Add a row to the matching section. If a new section is needed, follow the existing heading pattern.
@@ -100,6 +100,16 @@ the earlier `ENC[…]`, so the configuration only allows checking a presented pa
 | `Verify_UsesTheIterationsStoredWithTheHash` | Hash made with 2500 iterations, password with umlauts | Value contains `$2500$` and verifies — raising the default later must not lock out passwords stored with the old figure |
 | `IsHash_AnythingElse_IsFalse_AndNeverVerifies` (Theory) | `null`, empty, plain text, `ENC[abc]`, bare `PBKDF2$`, `sha1` algorithm, 12 iterations (below the 1,000 minimum), salt that is not base64, hash of the wrong length | `IsHash` = `false` and `Verify` = `false` — a malformed or foreign value never counts as a match |
 | `IsHash_OwnOutput_IsTrue` | Output of `Create` | `IsHash` = `true` |
+
+---
+
+### ServiceRegistration — the service as installed without the MSI (`Infrastructure/ServiceRegistrationTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Name_display_name_and_description_match_the_msi` | `ServiceInstall` in `installer/Package.wxs` | Same name, display name and description as `ServiceRegistration` |
+| `Recovery_actions_match_the_msi` | `util:ServiceConfig` in `installer/Package.wxs` | Three restarts with the same delay and reset period as the sc.exe `failure` arguments used by `--install` and the Install button |
+| `CreateArguments_quote_the_path_and_start_automatically` | Path with spaces | Quoted `binPath`, `start= auto`, display name |
 
 ---
 
@@ -850,6 +860,7 @@ Password-based container: PBKDF2-HMAC-SHA256 + AES-256-GCM (header authenticated
 
 | Test | Scenario | Expected result |
 |---|---|---|
+| `FindByThumbprint_UnknownThumbprint_ReturnsNull` | Thumbprint no certificate has | `null` after searching LocalMachine\My and CurrentUser\My — the one thumbprint lookup for service and Configuration Tool |
 | `IsConfigured_NoSelector_ReturnsFalse` | `CertificateOptions` with no `SubjectName` / `FriendlyName` | `IsConfigured()` = `false` |
 | `IsConfigured_WithSubjectName_ReturnsTrue` | `SubjectName` set | `IsConfigured()` = `true` |
 | `LoadCertificate_NoSelector_ReturnsNull` | No selector configured | `null` |
@@ -911,6 +922,7 @@ rule that already governed SAN matching applies to the CN too.
 | `WriteAsync_BccDerivation_IsCaseInsensitive` | Envelope address differs from To header only by case | `BccCount` = 0 — matching ignores case |
 | `WriteAsync_UnreadableContent_IsRefusedAndNothingIsQueued` | Empty message bytes (MimeKit cannot load them) | `UnreadableMessageException`; no file left in the queue — SMTP answers 554 instead of queueing a message that can never be delivered |
 | `WriteAsync_HeaderlessBodyOnly_IsStillQueued` | Body text without any header | Queued — only content MimeKit cannot load at all is refused |
+| `WriteAsync_WithWakeSignal_SignalsTheQueuedMessageId` | Writer constructed with a `QueueWakeSignal` | The new message id is signalled, and only after both files are in place |
 
 ---
 
@@ -1109,6 +1121,22 @@ Backs the ConfigTool's **Test scanner** button. The vector now lives in `AmsiSel
 
 ---
 
+### QueueIndex (`Services/QueueIndexTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Synchronize_OrdersMessagesByEmlCreationTime` | "zzz" created before "aaa" | Index lists them in arrival order |
+| `Synchronize_ReadsSenderRetryAndDeliveredState` | One message in back-off, one with `SentAt` | Sender and retry time read; back-off entry not due until its retry, delivered entry due for cleanup |
+| `Synchronize_UnchangedMetaFile_IsNotReadAgain` | Second listing while the meta file is held open without sharing | Entry stays readable: an unchanged file is not read again |
+| `Synchronize_ChangedMetaFile_IsReadAgain` | Meta file rewritten with a retry time | New retry time picked up |
+| `Synchronize_RemovedMessage_IsDropped` | Meta file deleted between two listings | Entry dropped, the other stays |
+| `Synchronize_CorruptMetaFile_StaysDueAsUnreadable` | Meta file is not JSON | Entry unreadable and due, so the delivery attempt quarantines it |
+| `Refresh_NewMessage_IsAddedWithoutAFullListing` | Message written after the listing, then `Refresh` | Entry added |
+| `Refresh_FilesGone_DropsTheEntry` | Meta file deleted, then `Refresh` | Entry dropped |
+| `NextRetryAfter_ReturnsTheEarliestFutureRetry` | Retries in 10 min, in 2 min and one overdue | The 2-minute retry |
+
+---
+
 ### QueueProcessor (`Services/QueueProcessorTests.cs`)
 
 | Test | Scenario | Expected result |
@@ -1175,6 +1203,27 @@ Backs the ConfigTool's **Test scanner** button. The vector now lives in `AmsiSel
 | `ProcessMessage_RequeuedWindowExpired_MovesToFailedAgain` | Sent back 25 h ago, 24 h expiration, delivery fails | Moved to `mail/failed/` again |
 | `ProcessMessage_MetaNamesAnotherMessageId_IsQuarantinedAndTheOtherFileIsNotTouched` | Two planted meta files whose `MessageId` is `..\secret` (one unsent, one with `SentAt` set), a `secret.eml` outside the queue | `secret.eml` untouched, nothing sent; both metas moved to `mail/failed/` under their own file name with `LastError` "different message id" — a meta file must not make the service read, send or delete another file |
 | `CleanupOrphanedEmls_StaleTempFile_IsRemovedAndAFreshOneIsKept` | Two `*.eml.*.tmp` files in the queue, one last written 2 days ago | Stale one deleted (older than 1 day); fresh one kept — a write may still be in progress |
+| `ProcessBatch_TwoSenders_AreDeliveredAtTheSameTime` | Two messages from two senders, sends block until both started | Both sends run at the same time (regression: the queue sent strictly one after the other) |
+| `ProcessBatch_SameSender_NeverTwoAtOnceAndInArrivalOrder` | Three messages from one sender | Never two sends through that mailbox at once; sent in arrival order |
+| `ProcessBatch_MoreSendersThanWorkers_ConcurrencyCappedAtMaxParallelSends` | Five senders, `MaxParallelSends = 2` | At most two sends at a time; all five delivered |
+| `ProcessBatch_RetryDueAtOnce_AttemptedOncePerPass` | Non-throttled failure with a retry interval of 0 | Exactly one attempt in the pass, no tight retry loop |
+| `ProcessBatch_MessageRemovedSinceListing_SkippedWithoutQuarantine` | Second message of a sender deleted while the first is sent | Skipped: nothing in `failed/`, no delivery-failed notification |
+| `ExecuteAsync_MessageQueued_DeliveredWithoutWaitingForThePollingInterval` | Service running with a 1-hour polling interval, message written through `MailQueueWriter` with the shared `QueueWakeSignal` | Delivered within seconds (regression: new mail waited for the next polling tick) |
+
+---
+
+### MailboxHolds — per-mailbox hold after throttling (`Services/MailboxHoldsTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `IsHeld_NoHold_ReturnsFalse` | Mailbox never held | `false`, no end time |
+| `IsHeld_HoldInTheFuture_ReturnsTrueWithEnd` | Hold 5 minutes ahead, queried in other letter case | `true` with the end time |
+| `IsHeld_HoldElapsed_ReturnsFalseSoTheNextMessageProbes` | Hold end in the past | `false`: the next message goes out as a probe |
+| `End_AfterHold_RemovesItAndReturnsTheStart` | Delivery went through after a hold | Returns the hold with its start; a second call returns `null` |
+| `NextEnd_SeveralHolds_ReturnsTheEarliestFutureEnd` | Holds ending in 10 min, 3 min and in the past | 3 minutes |
+| `NextEnd_NoHolds_ReturnsNull` | No holds | `null` |
+| `Hold_FirstHold_LogsOneWarningNamingTheCause` | First hold for a rate-limited and an unavailable mailbox | One Warning each: "throttled" and "temporarily unavailable" |
+| `Hold_RenewedPastThreshold_WarnsOnceAboutPersistence` | Hold renewed before and after `PersistentHoldThreshold` | One first-hold Warning and one persistence Warning; the hold keeps its start |
 
 ---
 
@@ -1700,6 +1749,16 @@ synced when it is.
 
 ---
 
+### SettingDefaults — one default per setting (`Infrastructure/Config/SettingDefaultsTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `ConfigDocument_and_options_have_the_same_defaults` | 13 `ConfigDocument` sections against their `*Options` class, every same-named simple property (13 cases) | Equal defaults, and at least one shared property per section |
+| `Monitoring_defaults_match_the_monitoring_options` | Monitoring section against the four monitoring options classes (renamed properties) | Equal defaults |
+| `Appsettings_values_match_the_options_defaults` | Every value in the shipped `appsettings.json` for those sections (13 cases) | Equal to the options default — the file a fresh install starts with says what the code says |
+
+---
+
 ### DefaultConfiguration — shared first-run array defaults (`Infrastructure/Config/DefaultConfigurationTests.cs`)
 
 | Test | Scenario | Expected result |
@@ -1921,6 +1980,17 @@ Builds the Exchange Online PowerShell script that limits the app registration's 
 | `Generate_SaysThatEntraStillHasToBeChanged` | Any input | Says "The limit is NOT in effect yet" and to remove Mail.Send and Mail.ReadWrite; contains no `Remove-MgServicePrincipalAppRoleAssignment` — the script changes nothing in Entra ID |
 | `Generate_NoGroupYet_LeavesAPlaceholder` | Blank group | `$ScopeGroup = 'graphmailer-senders@contoso.com'` |
 | `Generate_QuoteInAGroupName_CannotEndTheString` | Group `o'brien@contoso.com'; Remove-Mailbox x; '` | Every `'` doubled inside the single-quoted literal — the injected command stays text |
+
+---
+
+### RestartSnapshot — restart badge (`ConfigTool/RestartSnapshotTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Of_SameSettings_ReturnsSameFingerprint` | Two equal documents | Same fingerprint |
+| `Of_SettingReadAtStartChanged_ReturnsDifferentFingerprint` (Theory) | Each of banner, size limit, both SMTP timeouts, certificate subject and fail-closed, mail folder, polling interval, both log retentions, listener port, listener enabled, listener added | Fingerprint changes |
+| `Of_LogLevelChanged_ReturnsSameFingerprint` | Log level changed (hot-reloaded) | Same fingerprint |
+| `Of_ListenersInOtherOrder_ReturnsSameFingerprint` | Same listeners in reverse order | Same fingerprint |
 
 ---
 
@@ -2225,6 +2295,24 @@ Keeps the rules of docs/design/configtool-ui.md ("Keyboard and screen readers") 
 | `Every_target_has_a_page` | Every `RecommendationTarget` | Maps to a ConfigTool page class |
 | `Unknown_recommendation_has_no_anchor` | An id not in the catalogue | `null` — the page then opens at the top |
 | `Targets_map_to_distinct_sidebar_entries` | All targets | No two targets share a sidebar entry |
+
+---
+
+### SettingRanges — number fields, descriptions and help agree (`ConfigTool/SettingRangesTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Number_settings_match_their_help` | Every settings card with a `NumericField` box on the ten settings pages (hour boxes exempt) | The help page has a row or `###` section with the card's name that states the field's range (`min–max` or `min to max`) and, where the help names one, the same default as the field |
+| `Card_descriptions_name_the_field_range` | Card descriptions that state a range ("1 to 1440") | The range is the one the field enforces |
+
+---
+
+### SettingsPage — every settings page is loaded and saved (`ConfigTool/SettingsPageTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Every_view_that_loads_and_collects_the_config_is_a_settings_page` | Views with `LoadFrom` and `CollectTo(ConfigDocument)` | All implement `ISettingsPage` |
+| `The_main_window_holds_every_settings_page` | `ISettingsPage` types against the main window's fields | Ten pages, each held by the main window |
 
 ---
 
@@ -2804,7 +2892,7 @@ the two things a sending application and an operator actually observe.
 
 The only place the whole chain runs together: a real SMTP session queues the message, the
 queued `.eml` + `.meta.json` are read back from disk, and the result goes through the same
-`GraphApiClient.BuildMessage` translation the queue processor uses. The envelope therefore
+`GraphMessageBuilder.BuildMessage` translation the queue processor uses. The envelope therefore
 comes from actual `RCPT TO` commands rather than a literal in the test. No tenant required.
 
 | Test | Scenario | Expected result |
@@ -3006,6 +3094,35 @@ A semicolon is legal in a Windows folder name, and the data directory can be mov
 | `ConnectionString_Default_OpensReadWriteCreate` | No `readOnly` argument | Mode `ReadWriteCreate` (the service creates the file on first use) |
 | `ConnectionString_ReadOnly_OpensReadOnly` | `readOnly: true` | Mode `ReadOnly` (statistics pages and reports never modify the file) |
 | `MetricsService_BasePathWithSemicolon_WritesEventsThatReadOnlyConnectionsCanRead` | `MetricsService` with a `BasePath` containing `;`, one received event | The event is written and read back through a read-only connection |
+
+---
+
+### MetricsQueries — shared statistics queries (`Infrastructure/Metrics/MetricsQueriesTests.cs`)
+
+The read queries the weekly report, the Status page and the Metrics page share. Each test builds an
+in-memory database with the real schema (`MetricsSchema.Apply`).
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `ReadSummary_EventsInsideAndOutsideWindow_CountsOnlyTheWindow` | Received, sent and failed events in the window, one sent event the day before | Counts, volume, average and peak duration and distinct senders cover the window only; success rate 66.67 % |
+| `ReadSummary_EmptyDatabase_ReturnsZerosAndNoDurations` | No events | All counts 0, durations and success rate `null` |
+| `ReadSummary_ZeroDuration_LeftOutOfTheAverage` | Deliveries with 0 ms and 500 ms | Average 500 ms (0 means not measured) |
+| `CountEvents_EventAtUpperBound_IsExcluded` | Event exactly at the window end | Not counted in `[from, to)`; counted in an open window |
+| `TopSenders_MoreSendersThanLimit_ReturnsBusiestFirst` | Three senders and an empty sender, limit 2 | The two busiest, most first; empty sender ignored |
+| `TopClientIps_ReceivedEvents_CountsPerAddress` | Received events from two addresses, one sent event | Counts per address from received events only |
+| `TopClientIps_DatabaseWithoutClientIpColumn_ReturnsEmpty` | Table from an old build without `client_ip` | Empty list, no exception |
+| `CountPermanentFailures_DatabaseWithoutPermanentColumn_ReturnsNull` | Table without `permanent` | `null`, no exception |
+| `CountPermanentFailures_MixedFailures_CountsOnlyPermanent` | One permanent and one transient failure | 1 |
+| `CountsPerBucket_Daily_GroupsSentAndFailedPerDay` | Sent and failed events on two days, one received | Two day keys with sent/failed counts; received ignored |
+| `CountsPerBucket_Hourly_GroupsPerHour` | Events in two hours | Keys `yyyy-MM-ddTHH` with the counts per hour |
+| `PerfStats_Samples_ReturnsAverageAndPeak` | Two memory samples and a CPU sample | Memory average 150, peak 200 |
+| `PerfStats_NoSamples_ReturnsNulls` | No samples | `(null, null)` |
+| `MalwareDetections_FindingsInsideAndOutsideWindow_SplitsBlockedAndAudited` | Findings in the window and on both sides of it | 2 blocked, 1 audited; buckets outside ignored |
+| `MalwareDetections_DatabaseWithoutTable_ReturnsZeros` | No `malware_detections` table | Zeros, no exception |
+| `LastSentUtc_SeveralDeliveries_ReturnsTheLatest` | Two deliveries and a later failure | Time of the later delivery |
+| `LastSentUtc_NoDeliveries_ReturnsNull` | Only a failure | `null` |
+| `FormatAgo_Minutes_UsesLargestWholeUnit` (Theory) | 0, 59, 60, 1439, 1440 and −5 minutes | `0m ago`, `59m ago`, `1h ago`, `23h ago`, `1d ago`, `0m ago` |
+| `MetricsWindow_Bounds_UseStoredTimestampAndBucketFormats` | Window 05:00 to next midnight | Round-trip timestamp and hourly bucket strings; open window has no upper bound |
 
 ---
 

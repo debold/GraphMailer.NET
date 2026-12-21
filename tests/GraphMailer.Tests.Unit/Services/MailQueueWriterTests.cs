@@ -29,6 +29,23 @@ public sealed class MailQueueWriterTests : IDisposable
     }
 
     [Fact]
+    public async Task WriteAsync_WithWakeSignal_SignalsTheQueuedMessageId()
+    {
+        var monitor = Substitute.For<IOptionsMonitor<MailQueueOptions>>();
+        monitor.CurrentValue.Returns(new MailQueueOptions { MailDir = _workDir });
+        var wake = new QueueWakeSignal();
+        var sut = new MailQueueWriter(monitor, NullLogger<MailQueueWriter>.Instance, wake);
+
+        var meta = await sut.WriteAsync("sender@example.com", ["rcpt@example.com"], "127.0.0.1",
+            "Subject: Test\r\n\r\nHello"u8.ToArray());
+
+        wake.TryTake(out var signalled).Should().BeTrue();
+        signalled.Should().Be(meta.MessageId);
+        File.Exists(Path.Combine(_workDir, "queue", signalled + ".meta.json")).Should().BeTrue(
+            "the signal comes only once both files are in place");
+    }
+
+    [Fact]
     public async Task WriteAsync_CreatesEmlAndMetaFiles()
     {
         var sut = CreateSut();

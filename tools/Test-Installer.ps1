@@ -20,7 +20,7 @@
 
     Upgrade (-PreviousSetup):
       Installs -PreviousSetup first and gives it state worth keeping: a marker in the SMTP banner,
-      an SMTP user whose password the service captures and stores as ENC[...] (encrypted with the
+      an SMTP user whose password the service captures and stores (ENC[...] encrypted with the
       machine key ring), and a queued message. After installing -Setup over it, it additionally
       checks that the installation was replaced rather than duplicated, the banner marker is
       served (configuration kept and read by the new version), the captured password still
@@ -80,6 +80,8 @@ $CapturePassword = 'Ci-' + [Guid]::NewGuid().ToString('N')
 $BannerMarker    = 'GraphMailer-CI-' + [Guid]::NewGuid().ToString('N').Substring(0, 8)
 
 $script:Failures = [System.Collections.Generic.List[string]]::new()
+$script:PreviousFirewallProfiles = ''
+$script:PreviousPasswordKind = ''
 
 # -- Reporting --------------------------------------------------------------------------------
 
@@ -273,19 +275,23 @@ function Test-InstalledState([string] $version) {
     $rule = Get-NetFirewallRule -DisplayName 'GraphMailer SMTP Relay' -ErrorAction SilentlyContinue | Select-Object -First 1
     Check 'firewall rule registered' ([bool]$rule)
     if ($rule) {
-        # A new installation is limited to domain and private networks; an update keeps what the
-        # previous version had (every profile), so no existing server becomes unreachable.
+        # A new installation is limited to domain and private networks. An update keeps what the
+        # previous version had: the value it remembered (1.7.1 and later), or every profile when
+        # it predates that, so no existing server becomes unreachable.
         $profiles = [string]$rule.Profile
-        if ($PreviousSetup) {
-            Check 'firewall rule keeps every profile after an update' ($profiles -eq 'Any' -or $profiles -match 'Public') "profile $profiles"
+        $limited = $profiles -notmatch 'Public' -and $profiles -ne 'Any' -and $profiles -match 'Domain' -and $profiles -match 'Private'
+        if (-not $PreviousSetup) {
+            Check 'firewall rule of a new installation excludes public networks' $limited "profile $profiles"
+        } elseif ($script:PreviousFirewallProfiles -eq '3') {
+            Check 'firewall rule keeps the domain and private profiles of the previous version' $limited "profile $profiles"
         } else {
-            Check 'firewall rule of a new installation excludes public networks' ($profiles -notmatch 'Public' -and $profiles -ne 'Any' -and $profiles -match 'Domain' -and $profiles -match 'Private') "profile $profiles"
+            Check 'firewall rule keeps every profile after an update' ($profiles -eq 'Any' -or $profiles -match 'Public') "profile $profiles"
         }
     }
-    # The profiles are remembered for the next update: 3 (domain + private) for a new installation,
-    # 2147483647 (every profile) for one that existed before.
+    # The profiles are remembered for the next update: 3 (domain + private) for a new installation;
+    # an update keeps the previous version's value, or 2147483647 (every profile) when it had none.
     $remembered = (Get-ItemProperty 'HKLM:\SOFTWARE\GraphMailer\Install' -Name FirewallProfiles -ErrorAction SilentlyContinue).FirewallProfiles
-    $expectedProfiles = if ($PreviousSetup) { '2147483647' } else { '3' }
+    $expectedProfiles = if (-not $PreviousSetup) { '3' } elseif ($script:PreviousFirewallProfiles) { $script:PreviousFirewallProfiles } else { '2147483647' }
     Check "setup remembers the firewall profiles ($expectedProfiles)" ([string]$remembered -eq $expectedProfiles) "found '$remembered'"
 
     # Setup restricts the data folder and the key store itself, before the service starts.
@@ -351,12 +357,20 @@ try {
         # retry slowly and at most 9 times.
         $loggedIn = Wait-Until { (Test-SmtpAuth $CaptureUser $CapturePassword) -eq 235 } 27 'armed user accepted' 3000
         Check 'old version accepts the armed user' $loggedIn
+        # Up to 1.7.0 a captured password is stored encrypted (ENC[...]); from 1.7.1 (config
+        # schema 16) as a PBKDF2 hash.
         $captured = Wait-Until {
             $u = Get-ConfigUser $CaptureUser
-            $u -and -not $u['CaptureNextPassword'] -and ([string]$u['Password']).StartsWith('ENC[')
+            $stored = if ($u) { [string]$u['Password'] } else { '' }
+            $u -and -not $u['CaptureNextPassword'] -and ($stored.StartsWith('ENC[') -or $stored.StartsWith('PBKDF2$'))
         } 30 'captured password written'
-        Check 'old version captured the SMTP password and stored it encrypted' $captured
+        $script:PreviousPasswordKind = if ($captured -and ([string](Get-ConfigUser $CaptureUser)['Password']).StartsWith('PBKDF2$')) { 'hash' } else { 'encrypted' }
+        Check "old version captured the SMTP password and stored it ($script:PreviousPasswordKind)" $captured
         Check 'old version accepts the captured password' ((Test-SmtpAuth $CaptureUser $CapturePassword) -eq 235)
+
+        # What the old version remembered for the firewall rule (none before 1.7.1).
+        $fw = Get-ItemProperty 'HKLM:\SOFTWARE\GraphMailer\Install' -Name FirewallProfiles -ErrorAction SilentlyContinue
+        $script:PreviousFirewallProfiles = if ($fw -and $fw.PSObject.Properties['FirewallProfiles']) { [string]$fw.FirewallProfiles } else { '' }
 
         $previousMarker = "previous-$([Guid]::NewGuid().ToString('N'))"
         $problem = Send-TestMail $previousMarker
@@ -375,9 +389,11 @@ try {
         try { $greeting = $s.Greeting.Text } finally { Close-Smtp $s }
         Check 'configuration kept and read by the new version (banner marker served)' ($greeting -like "*$BannerMarker*") "greeting '$greeting'"
         # Since config schema 16 the new version replaces the ENC[...] password by a PBKDF2 hash,
-        # which it can only compute after decrypting the old value with the kept key ring.
+        # which it can only compute after decrypting the old value with the kept key ring. A hash
+        # stored by the old version must stay as it is.
         $migrated = Wait-Until { ([string](Get-ConfigUser $CaptureUser)['Password']).StartsWith('PBKDF2$') } 30 'password stored as hash'
-        Check 'captured password migrated from ENC[...] to a PBKDF2 hash' $migrated
+        $hashCheck = if ($script:PreviousPasswordKind -eq 'hash') { 'captured password still stored as a PBKDF2 hash' } else { 'captured password migrated from ENC[...] to a PBKDF2 hash' }
+        Check $hashCheck $migrated
         Check 'captured password still authenticates (key ring and decryption survived)' ((Test-SmtpAuth $CaptureUser $CapturePassword) -eq 235)
         Check 'a wrong password is still rejected' ((Test-SmtpAuth $CaptureUser 'definitely-wrong') -eq 535)
         Check 'mail queued before the upgrade is still there' (Find-QueuedMail $previousMarker)

@@ -20,7 +20,7 @@ elevated, separate process). win-x64 only. How the code fits together:
 - **Zero warnings**: CI builds with `-warnaserror`. Fix new warnings; a deliberate exception is
   a local `[SuppressMessage(..., Justification = "...")]`, never a blanket switch.
 - **Schema changes go through versioned migrations**: `ConfigSchema.Current` for
-  `graphmailer.json`, `PRAGMA user_version` in `MetricsService` for `metrics.db`. Bump, add a
+  `graphmailer.json`, `PRAGMA user_version` in `MetricsSchema` for `metrics.db`. Bump, add a
   step, add tests. Never change a shape silently.
 - Prefer built-in .NET mechanisms (Options + `IOptionsMonitor`, `IValidateOptions`,
   `BackgroundService`/`PeriodicTimer`, Data Protection, X509 APIs) over own code. Serilog is the
@@ -36,7 +36,7 @@ elevated, separate process). win-x64 only. How the code fits together:
 | ConfigTool look and layout | `docs/design/configtool-ui.md` | `StyleLintTests` |
 | ConfigTool keyboard, screen readers, contrast | `docs/design/configtool-ui.md` (Keyboard and screen readers) | `AccessibilityLintTests` |
 | Settings search | every new setting gets an entry in `Helpers/SettingsIndex.cs` | `SettingsIndexTests` |
-| Config schema (both sides) | checklist below | `ConfigSchemaLoadTests`, `ConfigSchemaBindingTests` |
+| Config schema (both sides) | checklist below | `ConfigSchemaLoadTests`, `ConfigSchemaBindingTests`, `SettingDefaultsTests`, `SettingRangesTests` |
 | Tests | `docs/TEST_DOCUMENTATION.md` | — |
 | Installer | `installer/README.md` | `tools/Test-Installer.ps1` (release workflow) |
 
@@ -74,7 +74,7 @@ through `ConfigService`. For every added, renamed or removed setting:
 - [ ] `*Options` property, `ConfigDocument` property and `ConfigService` Read/Write use the same
       key and default (also `appsettings.json`)
 - [ ] page `LoadFrom`/`CollectTo`, range in the XAML and in the help table
-- [ ] restart needed? Then add it to `MainWindow.MakeRestartSnapshot`, otherwise not
+- [ ] restart needed? Then add it to `RestartSnapshot` (ConfigTool `Helpers/`), otherwise not
 - [ ] `SettingsIndex` entry, help page, changelog
 - [ ] tests in both ConfigSchema test files; a migration step if the shape changes
 

@@ -28,6 +28,15 @@
 
 ### Changed
 
+- **Mail is delivered faster.** New mail goes out at once instead of waiting for the next check
+  of the queue folder (up to 5 seconds), and up to four messages are delivered at the same time,
+  each through a different sender mailbox. Messages from one sender still go out one after the
+  other, in the order they arrived. Before, the queue sent one message after the other: at most
+  about two messages per second, and one large upload held up every other sender. A large
+  backlog no longer costs noticeable CPU, because the service keeps the queue in memory instead of
+  reading every waiting message on each check. The *Polling interval* now only sets how often the
+  queue folder is read again for changes made outside the service, such as *Retry delivery* on the
+  Messages page.
 - **Configuration Tool: contrast and screen sizes.** Badges stay readable in Windows contrast
   themes (they were white on white). Grey badges, chart labels and placeholders have more
   contrast. The window can be made as low as 480 px, so it fits 1366 × 768 at 125 % and Full HD
@@ -129,6 +138,14 @@
   allowed), the status colours on the Messages page, the installation steps for servers without
   internet access, and failed messages are reported by the *Delivery failed* notification (there
   is no separate alert for the failed folder).
+- **The Install button on the Status page sets the crash recovery.** A service installed there
+  now restarts 60 seconds after a crash, up to three times a day, like one installed by the setup.
+  Before, it stayed stopped after a crash. A service installed earlier through the button keeps its
+  settings; reinstall it there, or run the setup, to get the recovery actions.
+- **The TLS certificate row in the operations report uses the configured store and exact names.**
+  It looked in the computer's personal store only and accepted any certificate whose subject
+  contained the configured name, so it could report on a different certificate than the one the
+  SMTP listeners use.
 
 ## 1.7.1.1236 — 2026-12-20
 

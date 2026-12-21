@@ -136,7 +136,7 @@ try
 
     builder.Services.AddWindowsService(options =>
     {
-        options.ServiceName = "GraphMailer";
+        options.ServiceName = ServiceRegistration.Name;
     });
 
     // A single faulted background service (e.g. a monitoring worker) must not stop
@@ -250,6 +250,7 @@ try
     builder.Services.AddSingleton<MessageRuleProcessor>();
 
     // Phase 2 – Queue writer + SMTP relay service
+    builder.Services.AddSingleton<QueueWakeSignal>();
     builder.Services.AddSingleton<MailQueueWriter>();
     builder.Services.AddSingleton<PortProbeRegistry>();
 

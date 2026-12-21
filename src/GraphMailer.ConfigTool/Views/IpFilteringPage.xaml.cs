@@ -8,7 +8,7 @@ using GraphMailer.Service.Services;
 
 namespace GraphMailer.ConfigTool.Views;
 
-public partial class IpFilteringPage : UserControl
+public partial class IpFilteringPage : UserControl, ISettingsPage
 {
     private readonly Action _markDirty;
     private readonly ObservableCollection<IpEntryRow> _whitelist = [];
@@ -248,6 +248,11 @@ public partial class IpFilteringPage : UserControl
 
         return $"Last reported by the service {when}.";
     }
+
+    // ── ISettingsPage ─────────────────────────────────────────────────────
+
+    void ISettingsPage.LoadFrom(ConfigDocument doc) => LoadFrom(doc);
+    void ISettingsPage.CollectTo(ConfigDocument doc) => CollectTo(doc);
 }
 
 // ── Data models ──────────────────────────────────────────────────────────────

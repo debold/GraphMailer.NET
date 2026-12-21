@@ -1,8 +1,10 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net.NetworkInformation;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using GraphMailer.Service.Configuration;
+using GraphMailer.Service.Infrastructure.Certificates;
 using GraphMailer.Service.Infrastructure;
 using GraphMailer.Service.Infrastructure.Encryption;
 using GraphMailer.Service.Infrastructure.Metrics;
@@ -151,36 +153,30 @@ internal sealed class ReportDataCollector
             using var conn = new SqliteConnection(MetricsDatabase.ConnectionString(DbPath, readOnly: true));
             conn.Open();
 
-            var startIso = start.UtcDateTime.ToString("O");
-            var endIso = end.UtcDateTime.ToString("O");
-            var prevStartIso = prevStart.UtcDateTime.ToString("O");
-
-            var delivered = CountEvents(conn, "sent", startIso, endIso);
-            var failed = CountEvents(conn, "failed", startIso, endIso);
-            var total = delivered + failed;
+            var period = new MetricsWindow(start.UtcDateTime, end.UtcDateTime);
+            var previous = new MetricsWindow(prevStart.UtcDateTime, start.UtcDateTime);
+            var summary = MetricsQueries.ReadSummary(conn, period);
+            var memory = MetricsQueries.PerfStats(conn, "memory_mb", period);
+            var cpu = MetricsQueries.PerfStats(conn, "cpu_percent", period);
 
             data = data with
             {
-                Delivered = delivered,
-                Failed = failed,
-                PrevDelivered = CountEvents(conn, "sent", prevStartIso, startIso),
-                PrevFailed = CountEvents(conn, "failed", prevStartIso, startIso),
-                SuccessRatePercent = total > 0 ? delivered * 100.0 / total : null,
-                AvgDeliveryMs = QueryDouble(conn,
-                    "SELECT AVG(duration_ms) FROM email_events WHERE event_type='sent' AND duration_ms>0 AND occurred_at>=$s AND occurred_at<$e", startIso, endIso),
-                PeakDeliveryMs = QueryDouble(conn,
-                    "SELECT MAX(duration_ms) FROM email_events WHERE event_type='sent' AND occurred_at>=$s AND occurred_at<$e", startIso, endIso),
-                DistinctSenders = (int)QueryLong(conn,
-                    "SELECT COUNT(DISTINCT from_addr) FROM email_events WHERE event_type='sent' AND from_addr<>'' AND occurred_at>=$s AND occurred_at<$e", startIso, endIso),
-                VolumeBytes = QueryLong(conn,
-                    "SELECT COALESCE(SUM(size_bytes),0) FROM email_events WHERE event_type='sent' AND occurred_at>=$s AND occurred_at<$e", startIso, endIso),
+                Delivered = summary.Sent,
+                Failed = summary.Failed,
+                PrevDelivered = MetricsQueries.CountEvents(conn, MetricsQueries.Sent, previous),
+                PrevFailed = MetricsQueries.CountEvents(conn, MetricsQueries.Failed, previous),
+                SuccessRatePercent = summary.SuccessRatePercent,
+                AvgDeliveryMs = summary.AvgDurationMs,
+                PeakDeliveryMs = summary.MaxDurationMs,
+                DistinctSenders = (int)summary.DistinctSenders,
+                VolumeBytes = summary.VolumeBytes,
                 Daily = ReadDaily(conn, start, end),
-                TopSenders = ReadTopSenders(conn, startIso, endIso),
-                TopHosts = ReadTopHosts(conn, startIso, endIso),
-                MemAvgMb = QueryDouble(conn, "SELECT AVG(value) FROM perf_metrics WHERE metric_type='memory_mb' AND recorded_at>=$s AND recorded_at<$e", startIso, endIso),
-                MemPeakMb = QueryDouble(conn, "SELECT MAX(value) FROM perf_metrics WHERE metric_type='memory_mb' AND recorded_at>=$s AND recorded_at<$e", startIso, endIso),
-                CpuAvgPct = QueryDouble(conn, "SELECT AVG(value) FROM perf_metrics WHERE metric_type='cpu_percent' AND recorded_at>=$s AND recorded_at<$e", startIso, endIso),
-                CpuPeakPct = QueryDouble(conn, "SELECT MAX(value) FROM perf_metrics WHERE metric_type='cpu_percent' AND recorded_at>=$s AND recorded_at<$e", startIso, endIso),
+                TopSenders = ToNamed(MetricsQueries.TopSenders(conn, period, 5)),
+                TopHosts = ToNamed(MetricsQueries.TopClientIps(conn, period, 5)),
+                MemAvgMb = memory.Avg,
+                MemPeakMb = memory.Max,
+                CpuAvgPct = cpu.Avg,
+                CpuPeakPct = cpu.Max,
             };
         }
         catch (Exception ex)
@@ -193,121 +189,22 @@ internal sealed class ReportDataCollector
 
     // ── Metrics queries ──────────────────────────────────────────────────────
 
-    private static long CountEvents(SqliteConnection conn, string type, string startIso, string endIso)
-        => QueryLong(conn,
-            "SELECT COUNT(*) FROM email_events WHERE event_type=$t AND occurred_at>=$s AND occurred_at<$e",
-            startIso, endIso, type);
-
     private static List<DailyPoint> ReadDaily(SqliteConnection conn, DateTimeOffset start, DateTimeOffset end)
     {
         // One bucket per calendar day (UTC) across the period; missing days stay at zero.
-        var sent = ReadDayCounts(conn, "sent", start, end);
-        var failed = ReadDayCounts(conn, "failed", start, end);
+        var counts = MetricsQueries.CountsPerBucket(conn, new MetricsWindow(start.UtcDateTime, end.UtcDateTime), hourly: false);
 
         var points = new List<DailyPoint>();
         for (var day = DateOnly.FromDateTime(start.UtcDateTime); day <= DateOnly.FromDateTime(end.UtcDateTime); day = day.AddDays(1))
         {
-            var key = day.ToString("yyyy-MM-dd");
-            points.Add(new DailyPoint(day, sent.GetValueOrDefault(key), failed.GetValueOrDefault(key)));
+            var c = counts.GetValueOrDefault(day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            points.Add(new DailyPoint(day, c.Sent, c.Failed));
         }
         return points;
     }
 
-    private static Dictionary<string, long> ReadDayCounts(SqliteConnection conn, string type, DateTimeOffset start, DateTimeOffset end)
-    {
-        var result = new Dictionary<string, long>();
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = """
-            SELECT substr(occurred_at,1,10) AS day, COUNT(*) AS n
-            FROM email_events
-            WHERE event_type=$t AND occurred_at>=$s AND occurred_at<$e
-            GROUP BY day
-            """;
-        cmd.Parameters.AddWithValue("$t", type);
-        cmd.Parameters.AddWithValue("$s", start.UtcDateTime.ToString("O"));
-        cmd.Parameters.AddWithValue("$e", end.UtcDateTime.ToString("O"));
-        using var reader = cmd.ExecuteReader();
-        while (reader.Read())
-            result[reader.GetString(0)] = reader.GetInt64(1);
-        return result;
-    }
-
-    private static List<NamedCount> ReadTopSenders(SqliteConnection conn, string startIso, string endIso)
-        => ReadTopN(conn, """
-            SELECT from_addr, COUNT(*) AS n FROM email_events
-            WHERE event_type='sent' AND from_addr<>'' AND occurred_at>=$s AND occurred_at<$e
-            GROUP BY from_addr ORDER BY n DESC LIMIT 5
-            """, startIso, endIso);
-
-    private List<NamedCount> ReadTopHosts(SqliteConnection conn, string startIso, string endIso)
-    {
-        // Tolerate an older metrics DB that predates the client_ip column: degrade to an
-        // empty top-hosts list instead of failing the whole statistics block.
-        try
-        {
-            return ReadTopN(conn, """
-                SELECT client_ip, COUNT(*) AS n FROM email_events
-                WHERE event_type='received' AND client_ip IS NOT NULL AND client_ip<>'' AND occurred_at>=$s AND occurred_at<$e
-                GROUP BY client_ip ORDER BY n DESC LIMIT 5
-                """, startIso, endIso);
-        }
-        catch (SqliteException ex)
-        {
-            _logger.LogDebug(ex, "[Report] Top-hosts query skipped (client_ip column unavailable)");
-            return [];
-        }
-    }
-
-    private static List<NamedCount> ReadTopN(SqliteConnection conn, string sql, string startIso, string endIso)
-    {
-        var list = new List<NamedCount>();
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = sql;
-        cmd.Parameters.AddWithValue("$s", startIso);
-        cmd.Parameters.AddWithValue("$e", endIso);
-        using var reader = cmd.ExecuteReader();
-        while (reader.Read())
-            list.Add(new NamedCount(reader.GetString(0), reader.GetInt64(1)));
-        return list;
-    }
-
-    private static long QueryLong(SqliteConnection conn, string sql, string startIso, string endIso, string? type = null)
-    {
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = sql;
-        cmd.Parameters.AddWithValue("$s", startIso);
-        cmd.Parameters.AddWithValue("$e", endIso);
-        if (type is not null) cmd.Parameters.AddWithValue("$t", type);
-        var r = cmd.ExecuteScalar();
-        return r is long l ? l : 0;
-    }
-
-    private static double? QueryDouble(SqliteConnection conn, string sql, string startIso, string endIso)
-    {
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = sql;
-        cmd.Parameters.AddWithValue("$s", startIso);
-        cmd.Parameters.AddWithValue("$e", endIso);
-        var r = cmd.ExecuteScalar();
-        // SQLite keeps the column affinity for MAX/MIN: an INT column yields a long,
-        // while AVG always yields a double — accept both.
-        return r switch
-        {
-            double d => d,
-            long l => l,
-            _ => null,
-        };
-    }
-
-    private static long? LastSentAgoMinutes(SqliteConnection conn, DateTimeOffset now)
-    {
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT MAX(occurred_at) FROM email_events WHERE event_type='sent'";
-        var r = cmd.ExecuteScalar();
-        if (r is not string s || !DateTime.TryParse(s, null, System.Globalization.DateTimeStyles.RoundtripKind, out var last))
-            return null;
-        return (long)Math.Max(0, (now.UtcDateTime - last).TotalMinutes);
-    }
+    private static List<NamedCount> ToNamed(IReadOnlyList<(string Name, long Count)> rows)
+        => rows.Select(r => new NamedCount(r.Name, r.Count)).ToList();
 
     // ── Mail queue folders ───────────────────────────────────────────────────
 
@@ -326,20 +223,10 @@ internal sealed class ReportDataCollector
         {
             using var conn = new SqliteConnection(MetricsDatabase.ConnectionString(DbPath, readOnly: true));
             conn.Open();
-
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = """
-                SELECT COALESCE(SUM(CASE WHEN blocked = 1 THEN count ELSE 0 END), 0),
-                       COALESCE(SUM(CASE WHEN blocked = 0 THEN count ELSE 0 END), 0)
-                FROM malware_detections
-                WHERE bucket_hour >= $from AND bucket_hour < $to
-                """;
-            // Hourly bucket strings, matching MetricsService.BucketHour.
-            cmd.Parameters.AddWithValue("$from", periodStart.ToDateTime(TimeOnly.MinValue).ToString("yyyy-MM-dd'T'HH"));
-            cmd.Parameters.AddWithValue("$to", periodEnd.AddDays(1).ToDateTime(TimeOnly.MinValue).ToString("yyyy-MM-dd'T'HH"));
-
-            using var reader = cmd.ExecuteReader();
-            return reader.Read() ? ((int)reader.GetInt64(0), (int)reader.GetInt64(1)) : (0, 0);
+            var counts = MetricsQueries.MalwareDetections(conn, new MetricsWindow(
+                periodStart.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+                periodEnd.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)));
+            return ((int)counts.Blocked, (int)counts.Audited);
         }
         catch (Exception ex)
         {
@@ -585,16 +472,21 @@ internal sealed class ReportDataCollector
     {
         try
         {
-            var subject = _cert.CurrentValue.SubjectName;
+            var options = _cert.CurrentValue;
+            var subject = options.SubjectName;
             if (string.IsNullOrEmpty(subject))
                 return new HealthItem("TLS Certificate", HealthStatus.Unknown, "SubjectName not configured");
 
-            using var store = new X509Store(StoreName.My, StoreLocation.LocalMachine);
+            // Same store and the same exact name match as the SMTP listener's certificate
+            // selection (CertificateStoreService), so the report describes the certificate in use.
+            var location = Enum.TryParse<StoreLocation>(options.StoreLocation, true, out var l) ? l : StoreLocation.LocalMachine;
+            var name = Enum.TryParse<StoreName>(options.StoreName, true, out var n) ? n : StoreName.My;
+            using var store = new X509Store(name, location);
             store.Open(OpenFlags.ReadOnly);
             var cert = store.Certificates
                 .Cast<X509Certificate2>()
-                .Where(c => c.Subject.Contains(subject, StringComparison.OrdinalIgnoreCase)
-                         || c.GetNameInfo(X509NameType.DnsName, false).Contains(subject, StringComparison.OrdinalIgnoreCase))
+                .Where(c => CertificateStoreService.SubjectMatches(c, subject)
+                         && (string.IsNullOrWhiteSpace(options.Issuer) || CertificateStoreService.IssuerMatches(c, options.Issuer)))
                 .OrderByDescending(c => c.NotAfter)
                 .FirstOrDefault();
 
@@ -713,12 +605,12 @@ internal sealed class ReportDataCollector
 
             using var conn = new SqliteConnection(MetricsDatabase.ConnectionString(DbPath, readOnly: true));
             conn.Open();
-            var ago = LastSentAgoMinutes(conn, now);
-            if (ago is null)
+            var last = MetricsQueries.LastSentUtc(conn);
+            if (last is null)
                 return new HealthItem("Graph API", HealthStatus.Unknown, "No deliveries recorded");
 
-            var agoStr = ago >= 1440 ? $"{ago / 1440}d ago" : ago >= 60 ? $"{ago / 60}h ago" : $"{ago}m ago";
-            return new HealthItem("Graph API", HealthStatus.Ok, $"Last delivery: {agoStr}");
+            return new HealthItem("Graph API", HealthStatus.Ok,
+                $"Last delivery: {MetricsQueries.FormatAgo(now.UtcDateTime - last.Value)}");
         }
         catch (Exception ex)
         {

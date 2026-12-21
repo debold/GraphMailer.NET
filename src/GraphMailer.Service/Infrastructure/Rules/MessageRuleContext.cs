@@ -21,7 +21,7 @@ internal sealed record RuleSessionFacts
 /// Everything a rule evaluates against, plus the mutable state the actions change.
 ///
 /// The envelope is deliberately part of the mutable state: delivery follows the SMTP envelope,
-/// not the message headers (see <c>GraphApiClient.BuildMessage</c>), so a recipient action that
+/// not the message headers (see <c>GraphMessageBuilder.BuildMessage</c>), so a recipient action that
 /// only touched the headers would change what the mail <i>looks</i> like without changing where
 /// it goes.
 ///

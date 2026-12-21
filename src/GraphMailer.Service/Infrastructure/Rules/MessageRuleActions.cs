@@ -24,7 +24,7 @@ internal readonly record struct ActionEffect(
 ///
 /// Two rules run through all of this:
 ///   • Body edits target the parts <see cref="MimeMessageSplitter"/> picks, because those are
-///     the ones <c>GraphApiClient.BuildMessage</c> actually delivers. Editing a different text
+///     the ones <c>GraphMessageBuilder.BuildMessage</c> actually delivers. Editing a different text
 ///     part would produce a banner nobody ever sees.
 ///   • Recipient edits touch the headers <i>and</i> the envelope. Delivery follows the envelope,
 ///     so a header-only change would move a recipient rather than remove them.

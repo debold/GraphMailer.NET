@@ -343,7 +343,7 @@ internal sealed class MessageRuleProcessor
     }
 
     /// <summary>
-    /// Graph carries at most <c>GraphApiClient.MaxCustomHeaders</c> custom headers, and a message
+    /// Graph carries at most <c>GraphMessageBuilder.MaxCustomHeaders</c> custom headers, and a message
     /// that exceeds it is rejected — the retry then drops <i>all</i> of them plus the Sender. The
     /// count depends on the incoming message, so no config-time check can catch this; it has to
     /// be counted here, on the message as the rules left it.
@@ -355,10 +355,10 @@ internal sealed class MessageRuleProcessor
             && !h.Field.StartsWith("x-ms-exchange", StringComparison.OrdinalIgnoreCase)
             && !h.Field.Equals("x-priority", StringComparison.OrdinalIgnoreCase));
 
-        if (count > GraphApiClient.MaxCustomHeaders)
+        if (count > GraphMessageBuilder.MaxCustomHeaders)
             warnings.Add(
                 $"the message now carries {count} custom 'x-' headers — Microsoft 365 accepts " +
-                $"{GraphApiClient.MaxCustomHeaders}, and the retry after that rejection drops every " +
+                $"{GraphMessageBuilder.MaxCustomHeaders}, and the retry after that rejection drops every " +
                 "custom header and the Sender");
     }
 

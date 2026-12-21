@@ -78,11 +78,13 @@ on a test VM it needs `-AllowMachineChanges`.
 - **Service**: a message sent unauthenticated from localhost on port 25 is accepted and stored;
   implicit TLS on port 465 negotiates TLS 1.2+ and presents the self-signed certificate.
 - **Upgrade** (`-PreviousSetup`): before the upgrade the old version gets an SMTP banner marker,
-  an SMTP user whose password it captures and stores as `ENC[…]`, and a queued message. After
+  an SMTP user whose password it captures and stores (`ENC[…]` up to 1.7.0, a PBKDF2 hash from
+  1.7.1), and a queued message. After
   installing over it: the installation was replaced, not duplicated; the banner marker is served
   (configuration kept and read by the new version); the captured password still authenticates and
   a wrong one is rejected (the Data Protection key ring survived); the queued message is still
-  there.
+  there; the firewall rule keeps the profiles the previous version remembered (every profile when
+  it predates 1.7.1).
 - **Uninstall**: service, program files, shortcuts, firewall rule and *Programs and Features*
   entries are gone; `C:\ProgramData\GraphMailer` (configuration, keys, mail) is kept.
 

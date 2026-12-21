@@ -19,7 +19,7 @@ namespace GraphMailer.ConfigTool.Views;
 /// <summary>The Access Control sub-pages, one per navigation entry.</summary>
 internal enum AccessSection { Users, Senders, Recipients, Validation, Routing }
 
-public partial class AccessControlPage : UserControl
+public partial class AccessControlPage : UserControl, ISettingsPage
 {
     private readonly Action _markDirty;
     private readonly Func<ConfigDocument?>? _liveConfig;
@@ -798,6 +798,11 @@ public partial class AccessControlPage : UserControl
             sameList.Select(r => r.Pattern).ToList(),
             oppositeList?.Select(r => r.Pattern).ToList(),
             isAllowList);
+
+    // ── ISettingsPage ─────────────────────────────────────────────────────
+
+    void ISettingsPage.LoadFrom(ConfigDocument doc) => LoadFrom(doc);
+    void ISettingsPage.CollectTo(ConfigDocument doc) => CollectTo(doc);
 }
 
 // ── Data models ──────────────────────────────────────────────────────────────

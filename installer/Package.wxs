@@ -184,8 +184,8 @@
 
       <!-- Recovery actions: restart the service 60 s after a crash (up to three
            times; the failure counter resets daily) so a crashed service comes back
-           without operator intervention. Mirrors the sc.exe failure actions set by
-           the CLI install command of GraphMailer.exe. -->
+           without operator intervention. Same values as ServiceRegistration in the
+           service project (used by the install switch of GraphMailer.exe and the ConfigTool). -->
       <util:ServiceConfig ServiceName="GraphMailer"
                           FirstFailureActionType="restart"
                           SecondFailureActionType="restart"

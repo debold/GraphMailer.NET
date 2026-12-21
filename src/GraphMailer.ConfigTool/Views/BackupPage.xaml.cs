@@ -13,7 +13,7 @@ using Microsoft.Win32;
 
 namespace GraphMailer.ConfigTool.Views;
 
-public partial class BackupPage : UserControl
+public partial class BackupPage : UserControl, ISettingsPage
 {
     private const int MinKeep = 1;
     private const int MaxKeep = 365;
@@ -450,4 +450,13 @@ public partial class BackupPage : UserControl
 
     private static bool PathsEqual(string a, string b)
         => string.Equals(a.TrimEnd('\\', '/'), b.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
+
+    // ── ISettingsPage ─────────────────────────────────────────────────────
+
+    void ISettingsPage.LoadFrom(ConfigDocument doc) => LoadFrom(doc);
+    void ISettingsPage.CollectTo(ConfigDocument doc) => CollectTo(doc);
+
+    string? ISettingsPage.SaveBlocker => HasValidationErrors
+        ? "The Backup & restore page has invalid settings. They are marked in red there.\nCorrect them, then save again."
+        : null;
 }

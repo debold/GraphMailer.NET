@@ -9,7 +9,7 @@ namespace GraphMailer.Tests.Integration.Smtp;
 /// <summary>
 /// End-to-end fidelity tests: a real SMTP session delivers a message to a real queue, the
 /// queued .eml + .meta.json are read back from disk, and the result is run through the same
-/// translation the queue processor uses (<see cref="GraphApiClient.BuildMessage"/>).
+/// translation the queue processor uses (<see cref="GraphMessageBuilder.BuildMessage"/>).
 ///
 /// This is the only place where the whole chain — SMTP envelope, MailQueueWriter, MIME
 /// parsing, Graph mapping — is exercised together. The unit tests assert the translation in
@@ -52,7 +52,7 @@ public class SmtpFidelityTests
 
         // meta.To is what the client actually sent as RCPT TO — the envelope, not the headers.
         var queued = await MimeMessage.LoadAsync(emlPath);
-        return GraphApiClient.BuildMessage(queued, [], meta.To);
+        return GraphMessageBuilder.BuildMessage(queued, [], meta.To);
     }
 
     private static MimeMessage BuildMessage(Action<MimeMessage>? mutate = null)
@@ -199,6 +199,6 @@ public class SmtpFidelityTests
 
         var graph = await RelayAndTranslateAsync(host, message);
 
-        graph.InternetMessageHeaders.Should().HaveCount(GraphApiClient.MaxCustomHeaders);
+        graph.InternetMessageHeaders.Should().HaveCount(GraphMessageBuilder.MaxCustomHeaders);
     }
 }

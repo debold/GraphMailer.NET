@@ -107,7 +107,7 @@ internal static class SettingsIndex
         new("Tenant, app and sign-in", "Only needed without the automatic setup, or to switch the sign-in method.", "Graph API", "NavGraphApi", typeof(GraphApiPage), "ManualExpander"),
         new("Sign-in method", "A client secret, or a certificate from the computer store.", "Graph API", "NavGraphApi", typeof(GraphApiPage), "AuthMethodBox"),
         new("Client secret", "App registrations › your app › Certificates & secrets. Stored encrypted.", "Graph API", "NavGraphApi", typeof(GraphApiPage), "ClientSecretBox"),
-        new("Polling interval (seconds)", "How often the queue folder is checked for new mail. Lower picks mail up faster. 1 to 1440.", "Mail queue", "NavQueue", typeof(MailQueuePage), "PollingInterval"),
+        new("Polling interval (seconds)", "New mail goes out at once. This is how often the queue folder is read again to find other changes. 1 to 1440.", "Mail queue", "NavQueue", typeof(MailQueuePage), "PollingInterval"),
         new("Retry schedule", "", "Mail queue", "NavQueue", typeof(MailQueuePage), "RetryScheduleText"),
         new("Fast retries (count)", "Quick retries after a temporary error, before the slower interval starts. Exchange uses 6. 0 to 20.", "Mail queue", "NavQueue", typeof(MailQueuePage), "TransientCount"),
         new("Wait between fast retries (seconds)", "Exchange uses 300 (5 minutes). 10 to 3600.", "Mail queue", "NavQueue", typeof(MailQueuePage), "TransientInterval"),
