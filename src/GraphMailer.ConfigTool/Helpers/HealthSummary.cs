@@ -19,6 +19,19 @@ internal static class HealthTargets
 {
     /// <summary>The service card on the Status page (install/start live there).</summary>
     internal const string ServiceCard = "ServiceCard";
+
+    /// <summary>The Messages page with the "Failed" filter.</summary>
+    internal const string FailedMessages = "NavMessages?Failed";
+
+    /// <summary>The Messages page with the "Queue" filter.</summary>
+    internal const string QueuedMessages = "NavMessages?Queue";
+
+    /// <summary>Splits "NavMessages?Failed" into the sidebar entry and the list filter (null when none).</summary>
+    internal static (string NavName, string? Filter) Split(string target)
+    {
+        var i = target.IndexOf('?');
+        return i < 0 ? (target, null) : (target[..i], target[(i + 1)..]);
+    }
 }
 
 /// <summary>
@@ -170,11 +183,11 @@ internal static class HealthSummary
 
             case "Mail Queue" when detail.Contains(", oldest waiting ", StringComparison.Ordinal):
                 return Item(HealthArea.Delivery, "Failed messages", detail,
-                    "Check the last error of the waiting messages on the Messages page.", "NavMessages",
+                    "Check the last error of the waiting messages on the Messages page.", HealthTargets.QueuedMessages,
                     "Mail is waiting in the queue");
             case "Mail Queue":
                 return Item(HealthArea.Delivery, "Failed messages", detail,
-                    "Check the reason and retry them on the Messages page.", "NavMessages",
+                    "Check the reason and retry them on the Messages page.", HealthTargets.FailedMessages,
                     "Some messages could not be delivered");
 
             case "Config Secrets":

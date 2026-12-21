@@ -9,6 +9,39 @@
         <c:PageColumn>
             <StackPanel>
 
+                <!-- ── Get started: shown while the first setup is not complete ── -->
+                <StackPanel x:Name="SetupSection" Visibility="Collapsed">
+                    <TextBlock Text="Get started" Style="{StaticResource Text.SectionHeader}"/>
+                    <ItemsControl x:Name="SetupList" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <c:SettingsCard x:Name="Card"
+                                                Icon="{StaticResource Icon.Info}"
+                                                Header="{Binding Header}"
+                                                Description="{Binding Detail}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <c:StatusBadge x:Name="StateBadge" Severity="Informational" Text="To do" Margin="0,0,16,0"/>
+                                        <Button x:Name="SetUpButton" Content="Set up" Style="{StaticResource Button.Secondary}"
+                                                Click="SetUp_Click"/>
+                                    </StackPanel>
+                                </c:SettingsCard>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Done}" Value="True">
+                                        <Setter TargetName="Card" Property="Icon" Value="{StaticResource Icon.Success}"/>
+                                        <Setter TargetName="Card" Property="IconBrush" Value="{DynamicResource SystemFillColorSuccessBrush}"/>
+                                        <Setter TargetName="StateBadge" Property="Severity" Value="Success"/>
+                                        <Setter TargetName="StateBadge" Property="Text" Value="Done"/>
+                                        <Setter TargetName="SetUpButton" Property="Content" Value="Open"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsNext}" Value="True">
+                                        <Setter TargetName="SetUpButton" Property="Style" Value="{StaticResource Button.Primary}"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
                 <!-- ── Today ─────────────────────────────────────────────── -->
                 <TextBlock Text="Today" Style="{StaticResource Text.SectionHeader}"/>
                 <!-- Five in a row; 3 + 2 when a tile would get too narrow for "Stopped". -->
@@ -17,8 +50,11 @@
                                   ToolTip="Messages delivered through Microsoft Graph since midnight (UTC)."/>
                     <c:StatusTile x:Name="KpiQueued" Title="In queue" Icon="{StaticResource Icon.Queue}"
                                   ToolTip="Messages waiting in the queue for delivery."/>
-                    <c:StatusTile x:Name="KpiFailed" Title="Failed today" Icon="{StaticResource Icon.Error}"
-                                  ToolTip="Messages that failed permanently since midnight (UTC)."/>
+                    <!-- A button around the tile: opens the failed messages (mouse and keyboard). -->
+                    <Button Style="{StaticResource Button.Bare}" VerticalContentAlignment="Stretch" Cursor="Hand" Click="KpiFailed_Click"
+                            ToolTip="Messages that failed permanently since midnight (UTC). Select to open them.">
+                        <c:StatusTile x:Name="KpiFailed" Title="Failed today" Icon="{StaticResource Icon.Error}"/>
+                    </Button>
                     <!-- Malware next to Failed: both answer "what did not go through today". -->
                     <c:StatusTile x:Name="KpiMalware" Title="Malware" Icon="{StaticResource Icon.Malware}"/>
                     <c:StatusTile x:Name="KpiUptime" Title="Uptime" Icon="{StaticResource Icon.Status}"/>

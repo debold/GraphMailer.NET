@@ -267,10 +267,14 @@ public partial class MainWindow
     }
 
     /// <summary>Opens the page behind the sidebar entry named <paramref name="navName"/> (e.g. "NavSmtp").</summary>
+    /// <remarks>"NavMessages?Failed" also sets the list filter of the Messages page.</remarks>
     internal void OpenNavItem(string navName)
     {
-        if (FindName(navName) is ButtonBase item)
+        var (name, filter) = HealthTargets.Split(navName);
+        if (FindName(name) is ButtonBase item)
             item.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, item));
+        if (filter is not null && PageHost.Content is MessagesPage messages)
+            messages.ShowFolder(filter);
     }
 
     /// <summary>The inner panel of a nav entry that holds its label and badges.</summary>

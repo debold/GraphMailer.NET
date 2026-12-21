@@ -66,7 +66,7 @@ public sealed class HealthSummaryTests
         var problem = HealthSummary.Build(checks).Problems.Should().ContainSingle().Subject;
 
         problem.Headline.Should().Be("Mail is waiting in the queue");
-        problem.Target.Should().Be("NavMessages");
+        problem.Target.Should().Be(HealthTargets.QueuedMessages);
     }
 
     [Fact]

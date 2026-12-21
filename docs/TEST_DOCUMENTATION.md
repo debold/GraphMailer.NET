@@ -2093,6 +2093,25 @@ Checks an entry before the Access Control page adds it to the sender/recipient a
 
 ---
 
+### FirstSetup — "Get started" card on the Status page (`ConfigTool/FirstSetupTests.cs`)
+
+The card lists the first setup in order (Graph API, certificate, listeners, SMTP users, service) and shows while a step is open.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Build_NewInstallation_ListsFiveOpenStepsInSetupOrder` | Default configuration, service not installed | Five steps in setup order with their pages; Graph API, listeners and service open; card shows |
+| `Build_EverythingSetUpAndRunning_HasNoOpenStep` | Credentials, certificate, TLS listener with required sign-in, an enabled user, service running | Every step done; card hidden |
+| `Build_OnlyUnencryptedListenersWithoutSignIn_CertificateAndUsersAreNotNeeded` | Only an unencrypted listener with optional sign-in, no certificate, no users | Certificate and SMTP users done with "Not needed" |
+| `Build_TlsListenerWithoutCertificate_CertificateStepIsOpen` | STARTTLS listener, blank certificate subject | Certificate step open |
+| `Build_SignInRequiredButOnlyDisabledUsers_UsersStepIsOpen` | Sign-in required, the only user disabled | SMTP users step open |
+| `Build_OnlyDisabledListeners_ListenersStepIsOpen` | The only listener turned off | Listeners step open |
+| `Build_GraphApiWithAnyCredential_GraphStepIsDone` | Tenant and client ID with a secret, a thumbprint or a subject name | Graph API step done |
+| `Build_GraphApiWithoutCredential_GraphStepIsOpen` | Tenant and client ID, no credential | Graph API step open |
+| `Build_ServiceInstalledButStopped_ServiceStepIsOpenAndSaysStart` | Service installed, not running | Service step open, detail starts with "Start" |
+| `HealthTargets_Split_SeparatesPageAndFilter` | `NavMessages?Failed`, `NavGraphApi` | Sidebar entry and list filter (none for a plain entry) |
+
+---
+
 ### HealthSummary — Status page health section (`ConfigTool/HealthSummaryTests.cs`)
 
 Turns the eight raw Status page checks into four area tiles (Mail reception, Delivery, Configuration, Server), a card per problem with a short headline, the measured detail and a way to fix it, and a "checks passed" list for the rest. Pure logic, so the mapping is tested without WPF.
@@ -2101,7 +2120,7 @@ Turns the eight raw Status page checks into four area tiles (Mail reception, Del
 |---|---|---|
 | `AllOk_FourHealthyAreasAndNoProblems` | All eight checks `OK` | Four tiles in order Mail reception, Delivery, Configuration, Server, all "Healthy"; no problems; eight passed |
 | `Problems_ComeFirstByErrorThenArea_AndColourTheirArea` | Certificate `Warning`, Graph permissions `Error` with " — re-run …" instruction in the detail | Problems ordered errors first: Graph permissions, TLS certificate; detail cut at " — " (the card has its own fix line); target `NavGraphApi`; Delivery tile "Problem", Mail reception "Attention"; six passed |
-| `MailWaitingTooLong_GetsItsOwnHeadline` | Mail Queue warning with "oldest waiting" | Headline *Mail is waiting in the queue*, opens Messages |
+| `MailWaitingTooLong_GetsItsOwnHeadline` | Mail Queue warning with "oldest waiting" | Headline *Mail is waiting in the queue*, opens Messages with the *Queue* filter |
 | `DiskBelowReserve_PointsAtTheMailQueuePage` | Disk Space error "new mail is refused" | Headline *New mail is refused: disk almost full*, opens Mail queue |
 | `EveryProblemHasAFix` | Each of the eight checks as `Error`, then as `OK` | A fix text when failing, none when `OK` |
 | `ServiceNotInstalled_PointsAtTheServiceCard` | SMTP Service `Error`, "Not installed" | Target is the service card, fix mentions "Install", headline "Service is not installed", empty detail — the headline already says it |

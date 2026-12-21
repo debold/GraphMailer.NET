@@ -88,6 +88,13 @@ public partial class MessagesPage : UserControl
 
     private string DbPath => Path.Combine(_dataDir(), "metrics.db");
 
+    /// <summary>Selects a list filter by its label ("Failed", "Queue"); used by Resolve on the Status page.</summary>
+    internal void ShowFolder(string label)
+    {
+        var index = Array.FindIndex(Filters, f => f.Label.Equals(label, StringComparison.OrdinalIgnoreCase));
+        if (index >= 0) FolderSelect.SelectedIndex = index;
+    }
+
     private void Folder_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (!IsLoaded) return;   // ignore the initial selection during construction

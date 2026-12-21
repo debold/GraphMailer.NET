@@ -9,6 +9,20 @@ the Windows service.
 > [!NOTE]
 > This page is **read-only monitoring** plus service control. It does not change any configuration.
 
+## Get started
+
+While the first setup is not complete, the page starts with **Get started**: five steps in the
+order that works best. Each shows *Done* or *To do*, and **Set up** opens the page for it (the next
+open step is highlighted). The card disappears when every step is done.
+
+| Step | Done when |
+|---|---|
+| 1. Graph API | Tenant ID, client ID and a client secret or certificate are entered. |
+| 2. Certificate | A certificate is selected, or no listener uses TLS. |
+| 3. Listeners | At least one listener is turned on. |
+| 4. SMTP users | At least one account is turned on, or no listener requires sign-in. |
+| 5. Service | The service is installed and running. |
+
 ## Today
 
 Five tiles across the top summarise current activity:
@@ -17,7 +31,7 @@ Five tiles across the top summarise current activity:
 |---|---|
 | Sent today | Messages successfully sent to Microsoft 365 today. |
 | In queue | Messages currently waiting in the queue to be delivered. |
-| Failed today | Messages that failed delivery today. |
+| Failed today | Messages that failed delivery today. Select the tile to open them on the Messages page. |
 | Malware | Messages the malware scan blocked today. |
 | Uptime | How long the service has been running. |
 
@@ -61,7 +75,8 @@ which new mail is refused. Mail that has waited longer than the
 [mail queue check](../configuration/monitoring.md#mail-queue) allows needs attention.
 
 Below the tiles there is one card for every check that needs attention: what is wrong, what to do,
-and a **Resolve** button that opens the page where you fix it (highlighted for errors). Checks that
+and a **Resolve** button that opens the page where you fix it (highlighted for errors). For failed
+or waiting messages it opens the Messages page with the *Failed* or *Queue* filter already set. Checks that
 passed are folded into **Checks passed** at the bottom; open it to see them, aligned by area.
 
 > [!IMPORTANT]

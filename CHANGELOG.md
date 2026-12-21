@@ -25,6 +25,12 @@
   the selected entry. Dialogs start in their first field and put OK/Cancel last. Info bars, field
   errors and "Unsaved changes" are announced. The update badge and the recommendation badges
   work with the keyboard.
+- **Get started on the Status page.** Until the first setup is complete, the Status page lists
+  its five steps in order (Graph API, certificate, listeners, SMTP users, service), each marked
+  *Done* or *To do* with a button to the page. The card disappears when everything is set up.
+- **Failed messages one click away.** The *Failed today* tile opens the Messages page with the
+  *Failed* filter, and *Resolve* on a mail queue problem opens it with the *Failed* or *Queue*
+  filter set.
 
 ### Changed
 
