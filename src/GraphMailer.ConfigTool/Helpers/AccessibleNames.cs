@@ -51,6 +51,13 @@ internal static class AccessibleNames
     private static readonly DependencyProperty AutoHelpProperty = DependencyProperty.RegisterAttached(
         "AutoHelp", typeof(string), typeof(AccessibleNames), new PropertyMetadata(null));
 
+    private static readonly DependencyProperty VisibleHookedProperty = DependencyProperty.RegisterAttached(
+        "VisibleHooked", typeof(bool), typeof(AccessibleNames), new PropertyMetadata(false));
+
+    /// <summary>Set once the Loaded handler has seen the control (read by the A11y audit).</summary>
+    internal static readonly DependencyProperty SeenProperty = DependencyProperty.RegisterAttached(
+        "Seen", typeof(bool), typeof(AccessibleNames), new PropertyMetadata(false));
+
     private static readonly DependencyProperty LiveHookedProperty = DependencyProperty.RegisterAttached(
         "LiveHooked", typeof(bool), typeof(AccessibleNames), new PropertyMetadata(false));
 
@@ -58,7 +65,19 @@ internal static class AccessibleNames
     {
         // Loaded is a direct event, so sender is the element itself. (e.Source is the root of
         // the subtree that was loaded, not the element: do not filter on it.)
-        if (sender is Control control) Apply(control);
+        if (sender is Control control)
+        {
+            control.SetValue(SeenProperty, true);
+            Apply(control);
+            // Texts, tooltips and visibility often settle after Loaded (navigation labels, code
+            // that sets a tooltip): name again once layout is done and whenever it shows.
+            control.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, () => Apply(control));
+            if (!(bool)control.GetValue(VisibleHookedProperty))
+            {
+                control.SetValue(VisibleHookedProperty, true);
+                control.IsVisibleChanged += (_, args) => { if ((bool)args.NewValue) Apply(control); };
+            }
+        }
         if (sender is FrameworkElement fe && AutomationProperties.GetLiveSetting(fe) != AutomationLiveSetting.Off)
             HookLive(fe);
     }

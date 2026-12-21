@@ -65,6 +65,7 @@ internal static class A11yAudit
             prop = owner is null ? null : AutomationProperties.GetName(owner),
             computed = owner is System.Windows.Controls.Control ctl ? Try(() => GraphMailer.ConfigTool.Helpers.AccessibleNames.ComputeName(ctl)) : null,
             loaded = owner?.IsLoaded.ToString(),
+            seen = owner?.GetValue(GraphMailer.ConfigTool.Helpers.AccessibleNames.SeenProperty).ToString(),
         });
         List<AutomationPeer>? children = null;
         try { children = peer.GetChildren(); } catch { }
