@@ -40,7 +40,8 @@ checked at every start).
 client ──TCP──► GuardedEndpointListenerFactory   IP filter, blocking, connection limits (554/421)
           SMTP ► SmtpUserAuthenticator            AUTH against SMTP users (hash check)
                ► SmtpMailboxFilter                MAIL FROM / RCPT TO: sender and recipient lists,
-                                                  allowed senders per user, sender validation
+                                                  allowed senders per user, sender validation,
+                                                  disk space reserve (QueueStorageGuard, 452)
                ► SmtpMessageStore (DATA)          malware scan (AMSI) → message rules → MailQueueWriter
                                                   ──► mail\queue\{guid}.eml + .meta.json, reply 250
 QueueProcessor (polls the queue)
@@ -73,8 +74,8 @@ a steady interval, until the expiration time. Permanent Graph rejections fail at
 
 ## Background services in the service
 
-Besides `SmtpRelayService` and `QueueProcessor`: monitors for certificates, disk space, ports and
-the Graph connection; `SenderDirectorySyncService` (tenant mailboxes for sender validation and
+Besides `SmtpRelayService` and `QueueProcessor`: monitors for certificates, disk space, ports,
+the mail queue (`QueueMonitoringService`, fed by `QueueActivity`) and the Graph connection; `SenderDirectorySyncService` (tenant mailboxes for sender validation and
 routing); `AdminNotificationService` (alerts with reminders and all-clear); scheduled report;
 backup; update check; optional telemetry; secret integrity check. Each is a `BackgroundService`
 registered in `Program.cs`.

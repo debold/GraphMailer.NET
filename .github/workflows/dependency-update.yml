@@ -8,6 +8,8 @@
 #                 (then CI is started on main). Red: pushed to deps/<yyyy-MM> with a pull request.
 #   2. Major    - the remaining major jumps, always as a pull request on deps/<yyyy-MM>-major.
 #
+# After the first pass, a mutation test of the delivery path runs on main (Stryker.NET, report only).
+#
 # What may move and what stays (e.g. .NET 10, MimeKit 5 only from 5.0.1) is set in
 # tools/dependency-policy.json; the work itself is tools/Update-Dependencies.ps1, which also runs
 # by hand. Nothing here creates a release: that stays tools/New-Release.ps1.
@@ -71,3 +73,59 @@ jobs:
       pull-requests: write
       issues: write
       actions: write
+
+  # Mutation test of the delivery path, once a month on the updated main: Stryker changes the code
+  # in small ways (a > into >=, a call removed) and counts the changes no test notices. The score
+  # per file is in the run summary, every surviving mutant in the "stryker" artifact (HTML report).
+  # Informational: the run never fails on the score (--break-at 0). Read the surviving mutants
+  # in QueueProcessor, RetrySchedule, MailQueueWriter, AtomicFile, SmtpMessageStore and
+  # GraphApiClient as the list of tests still missing.
+  mutation-test:
+    needs: [gate, non-major]
+    if: ${{ !cancelled() && needs.gate.outputs.run == 'true' }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73   # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install Stryker.NET
+        run: dotnet tool install --global dotnet-stryker --version 5.2.0
+
+      - name: Restore (locked)
+        run: dotnet restore GraphMailer.sln -p:RestoreLockedMode=true
+
+      - name: Run Stryker on the delivery path
+        working-directory: tests/GraphMailer.Tests.Unit
+        shell: pwsh
+        run: |
+          dotnet stryker --project GraphMailer.Service.csproj --concurrency 4 `
+            --reporter json --reporter html --reporter markdown --reporter progress `
+            --mutate "**/Services/QueueProcessor.cs" --mutate "**/Services/RetrySchedule.cs" `
+            --mutate "**/Services/MailQueueWriter.cs" --mutate "**/Infrastructure/AtomicFile.cs" `
+            --mutate "**/Infrastructure/Smtp/SmtpMessageStore.cs" --mutate "**/Services/GraphApiClient.cs" `
+            --break-at 0
+          if ($LASTEXITCODE -ne 0) { throw "Stryker failed (exit $LASTEXITCODE)" }
+          $md = Get-ChildItem StrykerOutput -Recurse -Filter *.md | Select-Object -First 1
+          if ($md) {
+            "## Mutation test (delivery path)" | Add-Content $env:GITHUB_STEP_SUMMARY
+            Get-Content $md.FullName | Add-Content $env:GITHUB_STEP_SUMMARY
+          }
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: stryker
+          path: tests/GraphMailer.Tests.Unit/StrykerOutput/
+          retention-days: 30

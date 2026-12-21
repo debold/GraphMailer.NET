@@ -19,7 +19,7 @@ namespace GraphMailer.Service.Infrastructure.Config;
 internal static class ConfigSchema
 {
     /// <summary>Config schema version understood by this build.</summary>
-    internal const int Current = 16;
+    internal const int Current = 17;
 
     internal const string VersionKey = "SchemaVersion";
 
@@ -57,7 +57,8 @@ internal static class ConfigSchema
         if (from < 14) MigrateTo14(root);
         if (from < 15) MigrateTo15(root);
         if (from < 16) MigrateTo16(root, protector);
-        // if (from < 17) MigrateTo17(root);   // future steps go here, in order
+        if (from < 17) MigrateTo17(root);
+        // if (from < 18) MigrateTo18(root);   // future steps go here, in order
 
         root[VersionKey] = Current;
         return true;
@@ -333,6 +334,21 @@ internal static class ConfigSchema
 
     private static string? ReadString(JsonObject o, string key)
         => o[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+
+    /// <summary>
+    /// v16 → v17: additive only — <c>MailQueue.MinFreeDiskSpaceMb</c> (int, default 1024), the
+    /// <c>QueueMonitoring</c> section (<c>Enabled</c> true, <c>CheckIntervalMinutes</c> 5,
+    /// <c>MaxMessageAgeMinutes</c> 60) and
+    /// <c>AdminNotifications.NotificationTypes.QueueStalled.Enabled</c> (bool, default true) were
+    /// introduced. Older files without the keys are already valid (the option binder falls back to
+    /// the defaults), so there is nothing to transform; the version bump records which shape wrote
+    /// the file.
+    /// </summary>
+    private static void MigrateTo17(JsonObject root)
+    {
+        // Intentionally empty: purely additive schema change.
+        _ = root;
+    }
 
     /// <summary>
     /// v15 → v16: SMTP user passwords are stored as a salted hash

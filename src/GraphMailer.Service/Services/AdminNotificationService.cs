@@ -46,6 +46,15 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
     private readonly object _batchLock = new();
     private readonly List<string> _pendingFailures = [];
     private Timer? _batchFlushTimer;
+    private DateTime? _firstPendingFailureUtc;
+
+    /// <summary>
+    /// Longest a delivery failure waits for the batched notification. Each new failure restarts
+    /// the <c>BatchDelaySeconds</c> wait so that a burst ends up in one mail — but failures arriving
+    /// steadily, faster than that wait, would otherwise postpone the mail for as long as they keep
+    /// coming: exactly when the operator needs it most.
+    /// </summary>
+    internal TimeSpan MaxBatchWait { get; set; } = TimeSpan.FromMinutes(15);
 
     // --- Batching (MalwareDetected) — separate list and timer so a malware wave and a
     //     delivery outage cannot flush each other's pending items into the wrong mail.
@@ -89,19 +98,42 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         {
             _pendingFailures.Add($"{messageId}: {error}");
 
-            // Restart/start the flush timer on every new failure
-            _batchFlushTimer?.Dispose();
-            _batchFlushTimer = new Timer(
-                _ => Task.Run(async () =>
-                {
-                    try { await FlushFailureBatchAsync(); }
-                    catch (Exception ex) { _logger.LogError(ex, "[AdminNotify] Batch flush failed"); }
-                }),
-                null,
-                TimeSpan.FromSeconds(delay),
-                Timeout.InfiniteTimeSpan);
+            // Restart the flush timer on every new failure, so a burst becomes one mail — but never
+            // past MaxBatchWait after the first failure still waiting.
+            var now = DateTime.UtcNow;
+            _firstPendingFailureUtc ??= now;
+            var latest = _firstPendingFailureUtc.Value + (MaxBatchWait > TimeSpan.FromSeconds(delay) ? MaxBatchWait : TimeSpan.FromSeconds(delay));
+            var due = TimeSpan.FromSeconds(delay);
+            if (latest - now < due) due = latest - now;
+            ScheduleFailureFlush(due < TimeSpan.Zero ? TimeSpan.Zero : due);
         }
         return Task.CompletedTask;
+    }
+
+    /// <summary>(Re)starts the timer of the delivery-failure batch. Call under <c>_batchLock</c>.</summary>
+    private void ScheduleFailureFlush(TimeSpan due)
+    {
+        _batchFlushTimer?.Dispose();
+        _batchFlushTimer = new Timer(
+            _ => Task.Run(async () =>
+            {
+                try { await FlushFailureBatchAsync(); }
+                catch (Exception ex) { _logger.LogError(ex, "[AdminNotify] Batch flush failed"); }
+            }),
+            null,
+            due,
+            Timeout.InfiniteTimeSpan);
+    }
+
+    /// <summary>
+    /// Sends the batched notifications that are still waiting, now. Called when the service stops:
+    /// the batches live in memory only, and a delivery failure reported in the last minutes before
+    /// a restart would otherwise never reach the operator.
+    /// </summary>
+    public async Task FlushPendingAsync(CancellationToken ct = default)
+    {
+        await FlushFailureBatchAsync(ignoreCooldown: true, ct);
+        await FlushMalwareBatchAsync(ignoreCooldown: true, ct);
     }
 
     public Task NotifyMalwareDetectedAsync(
@@ -450,6 +482,49 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         return SendAsync(opts, $"Port {port} restored", mail, ct);
     }
 
+    public Task NotifyQueueStalledAsync(QueueProblem problem, string detail, CancellationToken ct = default)
+    {
+        var opts = _options.CurrentValue;
+        // The problem, not the detail: the detail holds a running wait time, which would make every
+        // check look like a new condition.
+        if (!ShouldRaise(opts, opts.NotificationTypes.QueueStalled, AlertKeys.Queue, problem.ToString()))
+            return Task.CompletedTask;
+
+        var (title, intro, subject) = problem switch
+        {
+            QueueProblem.ProcessingStopped => (
+                "Mail queue processing has stopped",
+                "The service is running, but it has stopped working through the mail queue. New mail is accepted and waits. Restart the GraphMailer service and check the error log.",
+                "Mail queue processing stopped"),
+            _ => (
+                "Mail is waiting in the queue",
+                "Mail has been in the queue longer than expected. Microsoft 365 may be refusing it or throttling the sending mailbox. The Messages page shows the last error of each message.",
+                "Mail waiting in the queue"),
+        };
+        var mail = new NotificationEmail
+        {
+            Severity = NotificationSeverity.Critical,
+            Title = title,
+            Intro = intro,
+            Fields = [new("Details", detail)],
+        };
+        return SendAsync(opts, subject, mail, ct);
+    }
+
+    public Task NotifyQueueRecoveredAsync(CancellationToken ct = default)
+    {
+        var opts = _options.CurrentValue;
+        if (!ShouldClear(opts, AlertKeys.Queue)) return Task.CompletedTask;
+
+        var mail = new NotificationEmail
+        {
+            Severity = NotificationSeverity.Success,
+            Title = "Mail queue is moving again",
+            Intro = "Queue processing is running and no mail has waited longer than the limit.",
+        };
+        return SendAsync(opts, "Mail queue moving again", mail, ct);
+    }
+
     public Task NotifyServiceStartedAsync(CancellationToken ct = default)
     {
         var opts = _options.CurrentValue;
@@ -650,6 +725,23 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         }
     }
 
+    /// <summary>Time left in the anti-flood gap of <paramref name="key"/>, or null when it may send.</summary>
+    private TimeSpan? CooldownRemaining(string key)
+    {
+        lock (_cooldownLock)
+        {
+            if (!_lastSent.TryGetValue(key, out var last)) return null;
+            var left = last + TimeSpan.FromSeconds(MinCooldownSeconds) - DateTime.UtcNow;
+            return left > TimeSpan.Zero ? left : null;
+        }
+    }
+
+    private void MarkSent(string key)
+    {
+        lock (_cooldownLock)
+            _lastSent[key] = DateTime.UtcNow;
+    }
+
     private bool IsInCooldown(string key)
     {
         lock (_cooldownLock)
@@ -696,21 +788,31 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         await _graph.SendHtmlNotificationAsync(opts.SenderAddress, opts.RecipientAddresses, fullSubject, html, ct: ct);
     }
 
-    private async Task FlushFailureBatchAsync()
+    private async Task FlushFailureBatchAsync(bool ignoreCooldown = false, CancellationToken ct = default)
     {
         List<string> lines;
         lock (_batchLock)
         {
             if (_pendingFailures.Count == 0) return;
+
+            // A batch inside the anti-flood gap (only possible with BatchDelaySeconds below it)
+            // waits for the gap to end instead of being dropped.
+            if (!ignoreCooldown && CooldownRemaining("delivery-failed-batch") is { } wait)
+            {
+                ScheduleFailureFlush(wait);
+                return;
+            }
+
             lines = [.. _pendingFailures];
             _pendingFailures.Clear();
+            _firstPendingFailureUtc = null;
             _batchFlushTimer?.Dispose();
             _batchFlushTimer = null;
+            MarkSent("delivery-failed-batch");
         }
 
         var opts = _options.CurrentValue;
         if (!opts.Enabled) return;
-        if (!CanSend("delivery-failed-batch")) return;
 
         var count = lines.Count;
         var subject = $"Email delivery failed ({count} message{(count == 1 ? "" : "s")})";
@@ -724,24 +826,39 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         };
 
         _logger.LogInformation("[AdminNotify] Flushing {Count} delivery failure(s) as batched notification", count);
-        await SendAsync(opts, subject, mail, CancellationToken.None);
+        await SendAsync(opts, subject, mail, ct);
     }
 
-    private async Task FlushMalwareBatchAsync()
+    private async Task FlushMalwareBatchAsync(bool ignoreCooldown = false, CancellationToken ct = default)
     {
         List<string> lines;
         lock (_batchLock)
         {
             if (_pendingMalware.Count == 0) return;
+
+            // Inside the anti-flood gap: wait for it to end instead of dropping the detections.
+            if (!ignoreCooldown && CooldownRemaining("malware-detected-batch") is { } wait)
+            {
+                _malwareBatchTimer?.Dispose();
+                _malwareBatchTimer = new Timer(
+                    _ => Task.Run(async () =>
+                    {
+                        try { await FlushMalwareBatchAsync(); }
+                        catch (Exception ex) { _logger.LogError(ex, "[AdminNotify] Malware batch flush failed"); }
+                    }),
+                    null, wait, Timeout.InfiniteTimeSpan);
+                return;
+            }
+
             lines = [.. _pendingMalware];
             _pendingMalware.Clear();
             _malwareBatchTimer?.Dispose();
             _malwareBatchTimer = null;
+            MarkSent("malware-detected-batch");
         }
 
         var opts = _options.CurrentValue;
         if (!opts.Enabled) return;
-        if (!CanSend("malware-detected-batch")) return;
 
         var count = lines.Count;
         var subject = $"Malware detected in {count} message{(count == 1 ? "" : "s")}";
@@ -758,6 +875,6 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         };
 
         _logger.LogInformation("[AdminNotify] Flushing {Count} malware detection(s) as batched notification", count);
-        await SendAsync(opts, subject, mail, CancellationToken.None);
+        await SendAsync(opts, subject, mail, ct);
     }
 }
