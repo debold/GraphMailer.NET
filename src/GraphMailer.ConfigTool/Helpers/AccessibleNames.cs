@@ -179,6 +179,11 @@ internal static class AccessibleNames
     {
         // A CheckBox with text content names itself; a ToggleSwitch has no content.
         if (FindCard(control) is { } card && HeaderText(card) is { } header) return header;
+        // A command-bar toggle: switch, then its text, in a horizontal StackPanel.
+        if (control is ToggleButton && control.Parent is StackPanel { Orientation: Orientation.Horizontal } row
+            && row.Children.IndexOf(control) is var i && i + 1 < row.Children.Count
+            && row.Children[i + 1] is TextBlock { Text: { Length: > 0 } after })
+            return after.Trim();
         if (LabelBefore(control) is { } label) return label;
         if (control.TemplatedParent is PasswordField pf && !string.IsNullOrWhiteSpace(pf.Placeholder)) return pf.Placeholder;
         return Placeholder.GetText(control);
