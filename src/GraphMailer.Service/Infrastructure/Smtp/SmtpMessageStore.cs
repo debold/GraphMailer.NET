@@ -142,6 +142,19 @@ internal sealed class SmtpMessageStore : MessageStore
                 from, recipients, remoteIp, emlBytes, messageId: messageId, ct: cancellationToken);
             sw.Stop();
         }
+        catch (UnreadableMessageException ex)
+        {
+            _logger.LogWarning(
+                "[SmtpRelay] Message from {From} rejected — its content could not be read as a mail message ({Error})",
+                from, ex.Message);
+            await RecordRejectionSafeAsync(RejectionReasons.UnreadableMessage, remoteIp, listenerPort);
+            trace.Add(new(DateTime.UtcNow, TraceStages.Smtp, TraceOutcomes.Failed,
+                "Not accepted: the message could not be read",
+                $"554 sent. The content is not a valid mail message (MIME), so it could never be delivered. {ex.Message}"));
+            await RecordTraceSafeAsync(messageId, receivedAt, from, recipients, remoteIp, emlBytes,
+                subject: string.Empty, TraceStatuses.Rejected, trace);
+            return new SmtpResponse(SmtpReplyCode.TransactionFailed, "5.6.0 Message content could not be read");
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "[SmtpRelay] Failed to queue message from {From}: {Error}", from, ex.Message);

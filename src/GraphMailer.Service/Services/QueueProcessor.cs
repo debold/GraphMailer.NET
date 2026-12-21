@@ -33,6 +33,14 @@ internal sealed class QueueProcessor : BackgroundService
     // the SDK's own HTTP timeout, but the whole upload can legitimately take minutes.
     private static readonly TimeSpan SendTimeout = TimeSpan.FromMinutes(15);
 
+    /// <summary>
+    /// How long a send already in flight may still run once the service is asked to stop. Graph
+    /// sendMail is not idempotent: a request cut off mid-flight may still have been accepted, and
+    /// the message would go out a second time after the restart. Well inside the host's 30-second
+    /// shutdown timeout; new attempts stop at once.
+    /// </summary>
+    internal TimeSpan ShutdownSendGrace { get; set; } = TimeSpan.FromSeconds(20);
+
     private readonly IOptionsMonitor<MailQueueOptions> _options;
     private readonly IOptionsMonitor<GraphApiOptions> _graphOptions;
     private readonly IGraphApiClient _graphClient;
@@ -53,6 +61,12 @@ internal sealed class QueueProcessor : BackgroundService
     // for every other sender. In-memory only — after a restart the first attempt simply
     // re-learns it. Touched only from the (sequential) polling loop, so no locking.
     private readonly Dictionary<string, MailboxHold> _throttledMailboxes = new(StringComparer.OrdinalIgnoreCase);
+
+    // Messages Graph has accepted whose queue files could not be completed yet (the SentAt marker
+    // or the cleanup failed: disk full, a scanner holding the file). The files on disk would make
+    // them look undelivered; this set keeps them from being sent again for as long as the process
+    // runs. An entry is dropped once the files are gone. Touched only from the polling loop.
+    private readonly HashSet<string> _deliveredPendingCleanup = new(StringComparer.OrdinalIgnoreCase);
 
     // A hold that keeps being renewed for this long is no longer a blip: from here on the operator
     // gets one Warning pointing at the usual causes (other clients loading the mailbox, an
@@ -84,9 +98,7 @@ internal sealed class QueueProcessor : BackgroundService
         _logger = logger;
 
         var opts = options.CurrentValue;
-        var mailDir = string.IsNullOrEmpty(opts.MailDir)
-            ? AppPaths.MailDir
-            : opts.MailDir;
+        var mailDir = AppPaths.ResolveMailDir(opts.MailDir);
         _queuePath = Path.Combine(mailDir, "queue");
         _sentPath = Path.Combine(mailDir, "sent");
         _failedPath = Path.Combine(mailDir, "failed");
@@ -243,7 +255,7 @@ internal sealed class QueueProcessor : BackgroundService
             };
             var orphanEml = Path.Combine(_queuePath, $"{messageId}.eml");
             await QuarantineAsync(metaPath, File.Exists(orphanEml) ? orphanEml : null, syntheticMeta,
-                syntheticMeta.LastError, ct);
+                syntheticMeta.LastError);
             return true;
         }
 
@@ -264,7 +276,7 @@ internal sealed class QueueProcessor : BackgroundService
             meta.LastAttemptAt = DateTime.UtcNow;
             meta.LastError = $"Meta file names a different message id ('{claimedId}') than its file name";
             var ownEml = Path.Combine(_queuePath, $"{fileId}.eml");
-            await QuarantineAsync(metaPath, File.Exists(ownEml) ? ownEml : null, meta, meta.LastError, ct);
+            await QuarantineAsync(metaPath, File.Exists(ownEml) ? ownEml : null, meta, meta.LastError);
             return true;
         }
 
@@ -272,13 +284,19 @@ internal sealed class QueueProcessor : BackgroundService
         // earlier attempt, but the process was interrupted (crash, shutdown) before the
         // queue files were removed. Finish the cleanup — never send again: Graph sendMail
         // is not idempotent and a re-send duplicates the mail at the recipient.
-        if (meta.SentAt.HasValue)
+        if (meta.SentAt.HasValue || _deliveredPendingCleanup.Contains(meta.MessageId))
         {
-            _logger.LogWarning(
-                "[QueueProcessor] {MessageId} was already delivered at {SentAt:yyyy-MM-dd HH:mm:ss zzz} — completing interrupted cleanup without re-sending",
-                meta.MessageId, ToLocal(meta.SentAt.Value));
+            if (meta.SentAt.HasValue)
+                _logger.LogWarning(
+                    "[QueueProcessor] {MessageId} was already delivered at {SentAt:yyyy-MM-dd HH:mm:ss zzz} — completing interrupted cleanup without re-sending",
+                    meta.MessageId, ToLocal(meta.SentAt.Value));
+            else
+                _logger.LogWarning(
+                    "[QueueProcessor] {MessageId} was already delivered, but its queue files could not be updated — completing the cleanup without re-sending",
+                    meta.MessageId);
+            meta.SentAt ??= DateTime.UtcNow;
             var deliveredEml = Path.Combine(_queuePath, $"{meta.MessageId}.eml");
-            await ArchiveOrDeleteAsync(deliveredEml, metaPath, meta, opts);
+            await CompleteDeliveredAsync(deliveredEml, metaPath, meta, opts);
             return true;
         }
 
@@ -333,7 +351,7 @@ internal sealed class QueueProcessor : BackgroundService
                 meta.MessageId);
             meta.LastAttemptAt = DateTime.UtcNow;
             meta.LastError = "EML file missing from queue directory";
-            await QuarantineAsync(metaPath, emlPath: null, meta, meta.LastError, ct);
+            await QuarantineAsync(metaPath, emlPath: null, meta, meta.LastError);
             return true;
         }
 
@@ -352,7 +370,7 @@ internal sealed class QueueProcessor : BackgroundService
                 meta.MessageId);
             meta.LastAttemptAt = DateTime.UtcNow;
             meta.LastError = $"Cannot read EML file: {ex.Message}";
-            await QuarantineAsync(metaPath, emlPath, meta, meta.LastError, ct);
+            await QuarantineAsync(metaPath, emlPath, meta, meta.LastError);
             return true;
         }
 
@@ -364,8 +382,10 @@ internal sealed class QueueProcessor : BackgroundService
                     meta.MessageId, meta.From, route.GraphUserKey, route.Reason);
 
             var sw = Stopwatch.StartNew();
-            using var sendCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            sendCts.CancelAfter(SendTimeout);
+            // Not linked to the shutdown token: a stop gives the send in flight ShutdownSendGrace
+            // to finish instead of cutting the request off (see ShutdownSendGrace).
+            using var sendCts = new CancellationTokenSource(SendTimeout);
+            using var shutdownRegistration = ct.Register(() => sendCts.CancelAfter(ShutdownSendGrace));
             GraphDeliveryResult delivery;
             try
             {
@@ -377,7 +397,16 @@ internal sealed class QueueProcessor : BackgroundService
                     !meta.IsNotification && !route.IsRelay,
                     route.FallbackRelayMailbox, route.IsRelay, sendCts.Token);
             }
-            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                // Stopping, and the send did not finish within the grace period.
+                _logger.LogWarning(
+                    "[QueueProcessor] {MessageId}: the service stopped while the message was being sent — it is sent again after the restart. " +
+                    "If Microsoft 365 had already accepted it, the recipient gets it twice",
+                    meta.MessageId);
+                throw;
+            }
+            catch (OperationCanceledException)
             {
                 // The per-send timeout fired (not a shutdown) — surface it as an
                 // ordinary transient failure so the message follows the retry schedule.
@@ -400,6 +429,7 @@ internal sealed class QueueProcessor : BackgroundService
             // earlier failed attempts (LastAttemptAt/LastError stay as history).
             meta.SentAt = DateTime.UtcNow;
             meta.NextRetryAt = null;
+            _deliveredPendingCleanup.Add(meta.MessageId);
 
             // Commit phase — Graph has accepted the message; from here on it must never
             // be sent again. Persist the SentAt marker first (a crash mid-commit is then
@@ -408,7 +438,18 @@ internal sealed class QueueProcessor : BackgroundService
             // message looking undelivered (it would be re-sent on the next start).
             try
             {
-                await WriteMetaAtomicAsync(metaPath, meta);
+                try
+                {
+                    await WriteMetaAtomicAsync(metaPath, meta);
+                }
+                catch (Exception markerEx)
+                {
+                    // Not fatal: the in-memory set above already keeps this process from sending
+                    // it again, and the cleanup below removes the queue files.
+                    _logger.LogWarning(markerEx,
+                        "[QueueProcessor] {MessageId} was delivered, but the queue file could not be marked as sent: {Error}",
+                        meta.MessageId, markerEx.Message);
+                }
 
                 _logger.LogInformation("[QueueProcessor] Delivered {MessageId} | From: {From} | To: {Recipients} | Subject: {Subject}",
                     meta.MessageId, meta.From, string.Join(", ", meta.To), meta.Subject);
@@ -453,12 +494,13 @@ internal sealed class QueueProcessor : BackgroundService
                         DescribeDelivery(delivery, route, sw.ElapsedMilliseconds),
                         meta.RetryCount + 1));
 
-                await ArchiveOrDeleteAsync(emlPath, metaPath, meta, opts);
+                await CompleteDeliveredAsync(emlPath, metaPath, meta, opts);
             }
             catch (Exception commitEx)
             {
-                // The message IS delivered — never schedule a retry here. The SentAt
-                // marker makes a later pass finish the cleanup instead of re-sending.
+                // The message IS delivered — never schedule a retry here. The SentAt marker,
+                // or failing that the in-memory set, makes a later pass finish the cleanup
+                // instead of re-sending.
                 _logger.LogError(commitEx,
                     "[QueueProcessor] Post-delivery cleanup failed for {MessageId} — will be completed on a later pass (no re-send)",
                     meta.MessageId);
@@ -508,7 +550,7 @@ internal sealed class QueueProcessor : BackgroundService
                     _logger.LogError(ex,
                         "[QueueProcessor] {MessageId} permanently failed after {Hours}h ({Attempts} attempt(s)), moving to failed",
                         meta.MessageId, opts.MessageExpirationHours, meta.RetryCount);
-                await QuarantineAsync(metaPath, emlPath, meta, ex.Message, ct, permanentRejection,
+                await QuarantineAsync(metaPath, emlPath, meta, ex.Message, permanentRejection,
                     traceDetail: permanentRejection
                         ? $"Microsoft 365 rejected the message permanently: {ex.Message}"
                         : $"Still not delivered after {opts.MessageExpirationHours} hours ({meta.RetryCount} attempts): {ex.Message}");
@@ -677,6 +719,31 @@ internal sealed class QueueProcessor : BackgroundService
         new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)).ToLocalTime();
 
     /// <summary>
+    /// Takes a delivered message out of the queue for good. The archive copy is the first choice;
+    /// when it cannot be written (disk full, a file held by another process) the queue files are
+    /// deleted without it — a missing archive copy is far better than a duplicate at the
+    /// recipient. Only if even that fails do the files stay, and the in-memory set keeps the
+    /// message from being sent again until the next pass cleans up.
+    /// </summary>
+    private async Task CompleteDeliveredAsync(string emlPath, string metaPath, MailMetadata meta, MailQueueOptions opts)
+    {
+        try
+        {
+            await ArchiveOrDeleteAsync(emlPath, metaPath, meta, opts);
+        }
+        catch (Exception ex) when (opts.ArchiveSentEmails)
+        {
+            _logger.LogWarning(ex,
+                "[QueueProcessor] {MessageId} was delivered, but its archive copy could not be written ({Error}) — removing it from the queue without one",
+                meta.MessageId, ex.Message);
+            File.Delete(metaPath);
+            File.Delete(emlPath);
+        }
+
+        _deliveredPendingCleanup.Remove(meta.MessageId);
+    }
+
+    /// <summary>
     /// Removes a delivered message from the queue (or archives it to mail/sent/).
     /// Runs in the post-delivery commit phase, so it is deliberately not cancellable
     /// and re-entrant: an earlier interrupted commit may already have moved the .eml.
@@ -691,7 +758,7 @@ internal sealed class QueueProcessor : BackgroundService
             var destEml = Path.Combine(_sentPath, Path.GetFileName(emlPath));
             var destMeta = Path.Combine(_sentPath, Path.GetFileName(metaPath));
 
-            await File.WriteAllTextAsync(destMeta, archivedJson);
+            await AtomicFile.WriteAllTextAsync(destMeta, archivedJson);
             if (File.Exists(emlPath))
                 File.Move(emlPath, destEml, overwrite: true);
             File.Delete(metaPath);
@@ -724,31 +791,58 @@ internal sealed class QueueProcessor : BackgroundService
     /// from the NDR (loop guard); the admin notification remains their operator signal.
     /// </summary>
     private async Task QuarantineAsync(
-        string metaPath, string? emlPath, MailMetadata meta, string reason, CancellationToken ct,
+        string metaPath, string? emlPath, MailMetadata meta, string reason,
         bool permanentRejection = false, string? traceDetail = null)
     {
-        await MoveToFailedAsync(metaPath, emlPath, meta, ct);
-        await _metrics.RecordEmailFailedAsync(meta.MessageId, reason, meta.From, meta.Subject,
-            retryCount: meta.RetryCount, permanent: permanentRejection, ct: ct);
+        // Not cancellable once started: the move takes the message out of the queue, so a stop
+        // between the move and the NDR would leave a given-up message nobody is ever told about.
+        // Every step is short; a restart re-runs nothing here.
+        await MoveToFailedAsync(metaPath, emlPath, meta);
+        try
+        {
+            await _metrics.RecordEmailFailedAsync(meta.MessageId, reason, meta.From, meta.Subject,
+                retryCount: meta.RetryCount, permanent: permanentRejection, ct: CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "[QueueProcessor] Failed to record the failed-mail metrics for {MessageId}", meta.MessageId);
+        }
         // The timeline may say more than the reason: the NDR and the admin notification below
         // keep the exact wording they always had.
         await TraceAsync(meta, TraceStatuses.Failed, meta.RetryCount, sizeBytes: 0,
             new MessageTraceEvent(DateTime.UtcNow, TraceStages.Queue, TraceOutcomes.Failed,
                 "Given up, moved to the failed folder", traceDetail ?? reason));
-        await _notify.NotifyEmailDeliveryFailedAsync(meta.MessageId, reason, ct);
+        try
+        {
+            await _notify.NotifyEmailDeliveryFailedAsync(meta.MessageId, reason, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "[QueueProcessor] Could not raise the delivery-failed notification for {MessageId}", meta.MessageId);
+        }
         if (!meta.IsNotification)
-            await _notify.SendNdrAsync(meta, reason, ct);
+        {
+            try
+            {
+                await _notify.SendNdrAsync(meta, reason, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex,
+                    "[QueueProcessor] Could not create the non-delivery report for {MessageId} — the sender is not told that it failed",
+                    meta.MessageId);
+            }
+        }
     }
 
-    private async Task MoveToFailedAsync(
-        string metaPath, string? emlPath, MailMetadata meta, CancellationToken ct)
+    private async Task MoveToFailedAsync(string metaPath, string? emlPath, MailMetadata meta)
     {
         meta.Status = "failed";
         meta.NextRetryAt = null;   // permanently failed — no further attempts are scheduled
         var failedJson = JsonSerializer.Serialize(meta, MailMetadataJsonContext.Default.MailMetadata);
         var destMeta = Path.Combine(_failedPath, Path.GetFileName(metaPath));
 
-        await File.WriteAllTextAsync(destMeta, failedJson, ct);
+        await AtomicFile.WriteAllTextAsync(destMeta, failedJson);
 
         if (emlPath is not null && File.Exists(emlPath))
         {

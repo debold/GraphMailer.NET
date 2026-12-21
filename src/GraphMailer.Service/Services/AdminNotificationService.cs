@@ -298,25 +298,6 @@ internal sealed class AdminNotificationService : IAdminNotificationService, IDis
         return SendAsync(opts, $"IP blocked: {ip}", mail, ct);
     }
 
-    public Task NotifyAuthFailureAsync(string ip, string username, CancellationToken ct = default)
-    {
-        var opts = _options.CurrentValue;
-        if (!opts.Enabled || !opts.NotificationTypes.AuthenticationFailureAlert.Enabled) return Task.CompletedTask;
-
-        var thr = opts.NotificationTypes.AuthenticationFailureAlert;
-        if (!IsAboveThreshold("auth-failure", thr.FailureThreshold, thr.TimeWindowSeconds)) return Task.CompletedTask;
-        if (!CanSend("auth-failure")) return Task.CompletedTask;
-
-        var mail = new NotificationEmail
-        {
-            Severity = NotificationSeverity.Critical,
-            Title = "Authentication failure threshold reached",
-            Intro = "Repeated SMTP authentication failures were detected. Check whether this is a misconfigured application or a password-guessing attempt.",
-            Fields = [new("IP", ip), new("Username", username)],
-        };
-        return SendAsync(opts, $"Failed sign-ins from {ip}", mail, ct);
-    }
-
     public Task NotifyGraphApiErrorAsync(string error, CancellationToken ct = default)
     {
         var opts = _options.CurrentValue;

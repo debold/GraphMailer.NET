@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using GraphMailer.ConfigTool.Data;
 using GraphMailer.ConfigTool;
 using GraphMailer.ConfigTool.Controls;
 using GraphMailer.ConfigTool.Helpers;

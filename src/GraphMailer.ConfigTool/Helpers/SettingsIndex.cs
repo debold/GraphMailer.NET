@@ -160,6 +160,7 @@ internal static class SettingsIndex
         new("New version available", "One email per new version. Needs the update check on the Monitoring page.", "Notifications", "NavNotifications", typeof(NotificationsPage), "NotifUpdateAvailable"),
         new("Malware detected", "Several detections come as one email. Includes detections in Audit mode, which are delivered.", "Notifications", "NavNotifications", typeof(NotificationsPage), "NotifMalwareDetected"),
         new("Malware scans failing", "The affected messages are delivered unscanned.", "Notifications", "NavNotifications", typeof(NotificationsPage), "NotifMalwareScanFailure"),
+        new("Secrets cannot be read", "A stored password or secret no longer decrypts, for example after a restore on another server.", "Notifications", "NavNotifications", typeof(NotificationsPage), "NotifConfigDecryption"),
         new("Reminders and all-clear", "How lasting problems such as low disk space are reported again and when they end.", "Notifications", "NavNotifications", typeof(NotificationsPage), "RenotifyMinutes"),
         new("Reminder interval (minutes)", "While a problem lasts. 0 reports it only once.", "Notifications", "NavNotifications", typeof(NotificationsPage), "RenotifyMinutes"),
         new("All-clear notification", "An email when a reported problem is resolved.", "Notifications", "NavNotifications", typeof(NotificationsPage), "SendRecoveryNotification"),

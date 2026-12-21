@@ -1,6 +1,6 @@
 # GraphMailer.NET – Test Documentation
 
-**Total: 2517 tests** (2403 unit · 114 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-12-20
+**Total: 2573 tests** (2454 unit · 119 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-12-21
 
 > **Maintenance rule**: Every new test must be documented in this file before the PR/commit is considered complete.  
 > Add a row to the matching section. If a new section is needed, follow the existing heading pattern.
@@ -89,6 +89,17 @@ the earlier `ENC[…]`, so the configuration only allows checking a presented pa
 
 ---
 
+### AppPaths — configured folders (`Infrastructure/AppPathsTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `ResolveMailDir_NotConfigured_ReturnsDefault` | Mail folder `null`, empty or blank (3 cases) | Default `%ProgramData%\GraphMailer\mail` |
+| `ResolveMailDir_Configured_ReturnsConfiguredFolder` | Mail folder set | The configured folder — every page and service reads the same folder |
+| `ResolveBackupsDir_NotConfigured_ReturnsDefault` | Backup folder `null`, empty or blank (3 cases) | Default `%ProgramData%\GraphMailer\backups` |
+| `ResolveBackupsDir_Configured_ReturnsConfiguredFolder` | Backup folder set | The configured folder |
+
+---
+
 ### BuildInfo (`Infrastructure/BuildInfoTests.cs`)
 
 | Test | Scenario | Expected result |
@@ -111,6 +122,7 @@ intact, the temporary file must have an unpredictable name (one no other account
 | `WriteAllText_OverwriteFalseAndTargetExists_ThrowsAndCleansUp` | `overwrite: false`, target exists | `IOException`; old content kept and no temp file left |
 | `TempPathFor_IsDifferentEveryTimeAndStaysNextToTheTarget` | 50 temp paths for one target | All unique, in the target's folder, `<target>.<random>.tmp` |
 | `WriteAllText_FileWaitingUnderTheFixedTempName_IsLeftAlone` | A file planted as `<target>.tmp` beforehand | Planted file untouched, target written — a prepared fixed-name temp file is never used |
+| `WriteAllText_TargetBrieflyHeldByAnotherProcess_SucceedsAfterItIsReleased` | Target opened with `FileShare.None`, released after 120 ms | Write succeeds after the short retries — a scanner or backup agent holding the queue's meta file must not fail it |
 | `WriteTempAsync_ThenCommit_MovesTheFileIntoPlace` | Write the temp file, then `Commit` | Nothing under the final name before the commit; afterwards the content is there and the temp file gone |
 | `WriteAllBytesAsync_WritesTheContent` | Write bytes `1 2 3` asynchronously | File holds `1 2 3` |
 
@@ -870,7 +882,8 @@ rule that already governed SAN matching applies to the CN too.
 | `WriteAsync_NoAttachments_CountsZero` | MIME message without attachments | `AttachmentCount` = 0, `AttachmentBytes` = 0 |
 | `WriteAsync_DerivesCcAndBccFromHeadersAndEnvelope` | To + Cc headers; envelope has one extra recipient | `CcCount` = 1; `BccCount` = 1 (envelope recipient in no header was blind-copied) |
 | `WriteAsync_BccDerivation_IsCaseInsensitive` | Envelope address differs from To header only by case | `BccCount` = 0 — matching ignores case |
-| `WriteAsync_UnparsableMime_DegradesToZeroCountsAndStillQueues` | Empty/broken message bytes | Counts degrade to 0; the message is still queued (statistics parse never fails the write) |
+| `WriteAsync_UnreadableContent_IsRefusedAndNothingIsQueued` | Empty message bytes (MimeKit cannot load them) | `UnreadableMessageException`; no file left in the queue — SMTP answers 554 instead of queueing a message that can never be delivered |
+| `WriteAsync_HeaderlessBodyOnly_IsStillQueued` | Body text without any header | Queued — only content MimeKit cannot load at all is refused |
 
 ---
 
@@ -960,6 +973,17 @@ the ordering guarantee against the malware scan.
 | `SaveAsync_MatchedRule_IsCounted` | Enforce rule that changes the message | `RecordRuleHitAsync(rule, "Enforce", "modified", …)` called once — one row per rule and message |
 | `SaveAsync_RulesRunAfterTheMalwareScan` | Enforce scan plus a subject rule | The scanner saw the original bytes, the rule still ran afterwards — regression guard for an antivirus bypass: a rule that strips attachments must not be able to delete the part the scan is meant to catch |
 | `SaveAsync_MalwareRejection_PreventsRulesFromRunning` | Detection in Enforce mode plus a rule | 554 and no rule-hit metric — a malware verdict outranks a policy verdict |
+
+---
+
+### HealthChecks — Status page thresholds (`ConfigTool/HealthChecksTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `DiskStatus_FollowsConfiguredThreshold` | Free space against warning threshold 10 % and 20 % (7 cases) | OK at or above the threshold, Warning below it, Error below half of it |
+| `CertificateStatus_FollowsConfiguredWarningDays` | Days left against 14 and 30 warning days (6 cases) | OK at or above the warning days, Warning below, Error once expired |
+| `Settings_FromConfig_UseConfiguredFolderAndThresholds` | Config with mail folder, disk threshold, warning days and certificate store | All taken from the config |
+| `Settings_FromConfig_NoMailFolder_UsesDefault` | No mail folder configured | Default mail folder |
 
 ---
 
@@ -1084,6 +1108,12 @@ Backs the ConfigTool's **Test scanner** button. The vector now lives in `AmsiSel
 | `ProcessMessage_MetaAlreadyMarkedSent_CompletesCleanupWithoutResending` | Meta in queue with `SentAt` set (previous run crashed after Graph accepted the message) | `SendAsync` NOT called; queue emptied (regression: idempotency guard against duplicate delivery) |
 | `ProcessMessage_MetaMarkedSentAndEmlAlreadyGone_ResumedArchiveCommitCompletes` | Archive mode; `SentAt` set, `.eml` already moved by the interrupted commit | `SendAsync` NOT called; meta lands in `mail/sent/`, queue emptied (re-entrant commit) |
 | `ProcessMessage_ShutdownStartsDuringSend_CommitStillCompletes` | Shutdown token cancelled while `SendAsync` is in flight | Queue emptied anyway (regression: post-send commit runs on `CancellationToken.None`, not the shutdown token) |
+| `ProcessMessage_ShutdownDuringSend_SendInFlightMayFinish` | Shutdown requested while `SendAsync` still runs for 300 ms | Send completes within the grace period and is committed (regression: the request was cancelled at once and the message re-sent after the restart) |
+| `ProcessMessage_ShutdownGraceExceeded_MessageStaysQueuedWithoutCountingAFailure` | Grace 100 ms, send needs 30 s | `OperationCanceledException`; meta unchanged (`RetryCount` 0, no `SentAt`) |
+| `ProcessMessage_SentMarkerCannotBeWritten_MessageIsNeverSentAgain` | Meta path blocked during the send, old meta restored before the second pass | One `SendAsync` call; the second pass completes the cleanup (regression: duplicate delivery) |
+| `ProcessMessage_ArchiveCannotBeWritten_QueueFilesAreRemovedWithoutCopy` | Archiving on, archive target blocked | One `SendAsync` call; queue emptied without the archive copy |
+| `ProcessMessage_ShutdownDuringPermanentFailure_NdrIsStillSent` | Shutdown requested, then a permanent Graph rejection | NDR and admin notification sent once, message in `failed/` (regression: both were skipped) |
+| `ProcessMessage_NdrCannotBeCreated_MessageIsStillQuarantined` | `SendNdrAsync` throws | Message moved to `failed/`, queue empty, no exception out of the batch |
 | `ProcessMessage_MetricsFailAfterSend_MessageIsStillCompletedAndNotRetried` | `RecordEmailSentAsync` throws after a successful send | Exactly one `SendAsync`; queue emptied; no retry scheduled (metrics are telemetry only) |
 | `ProcessMessage_PermanentGraphRejection_FailsImmediatelyAndSendsNdr` | `GraphDeliveryException(IsPermanent: true)`, expiration window NOT reached | Message moved to `failed/` on the first attempt; NDR sent (no 24 h retry churn) |
 | `ProcessMessage_TransientGraphRejection_IsRetriedNotFailed` | `GraphDeliveryException(IsPermanent: false)` | Message stays in queue; `RetryCount = 1`, `NextRetryAt` set |
@@ -1174,6 +1204,7 @@ Backs the ConfigTool's **Test scanner** button. The vector now lives in `AmsiSel
 | `Rebalance_HugeBodyAloneOverCap_MovesAllAttachmentsAndStops` | 5 MB body, one small attachment | Loop terminates; all attachments moved (body alone cannot be fixed) |
 | `Rebalance_MovedInlineAttachment_KeepsContentIdAndInlineFlag` | Inline attachment moved to the upload-session path | `ContentId` and `IsInline` survive the move (cid: reference keeps working) |
 | `SendAsync_TooManyRecipients_ThrowsPermanentWithoutGraphCall` | 11 envelope recipients against a configured `Smtp.MaxRecipients` of 10 | `GraphDeliveryException` with `IsPermanent == true`, thrown before any Graph call; the non-default limit proves the option is read instead of a hard-coded 500 |
+| `SendAsync_UnreadableContent_ThrowsPermanentWithoutGraphCall` | Empty `.eml` bytes | `GraphDeliveryException` with `IsPermanent == true` before any Graph call — the NDR comes now instead of after the expiration window |
 | `EnsureRecipientLimit_WithinConfiguredLimit_DoesNotThrow` (Theory, 4 cases) | 500/500, 499/500, 700/800 (tenant raised `RecipientLimits`), 1/1 | No throw — mail the tenant accepts must not be rejected here |
 | `EnsureRecipientLimit_AboveConfiguredLimit_ThrowsPermanent` (Theory, 3 cases) | 501/500, 200/100 (tenant lowered the limit), 1001/1000 | `GraphDeliveryException` with `IsPermanent == true` — fail fast instead of a doomed Graph call |
 | `BuildMessage_HighImportance_IsMapped` | MIME `Importance: high` | Graph `Importance.High` |
@@ -1954,6 +1985,8 @@ Checks an entry before the Access Control page adds it to the sender/recipient a
 | `GetInstalledMajors_MissingFrameworkFolder_ReturnsEmpty` | No shared folder | Empty |
 | `GetInstalledMajors_OtherFrameworkOnly_ReturnsEmpty` | Only WindowsDesktop.App present | Empty for NETCore.App query |
 | `IsServiceRuntimeInstalled_OnThisMachine_ReturnsTrue` | Real machine running the tests | `true` |
+| `RequiredMajor_MatchesTheRuntimeTheAppIsBuiltFor` | Required major against the test runtime | Same major — the check cannot fall behind the target framework again |
+| `DownloadUrl_PointsToTheRequiredVersion` | Download link and hint text | Both name the required major |
 
 ---
 
@@ -2053,6 +2086,24 @@ sidecars, so only new or changed ones may be read again — without missing a ch
 | `Size_is_capped_at_the_screen_and_kept_above_the_minimum` | Too large / too small size | Capped at the screen, raised to the window minimum |
 | `Nonsense_values_fall_back_to_the_default` (Theory) | NaN position, zero width, negative height | `null` |
 | `Second_monitor_left_of_the_primary_is_a_valid_place` | Monitor at negative x | Kept |
+
+### TextLint — ConfigTool texts follow docs/design/ui-texts.md (`ConfigTool/TextLintTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Texts_fit_the_length_of_their_kind` | Headers, descriptions, buttons and messages in the views | Each within the length limit of its kind |
+| `Views_use_the_glossary` | Text attributes and element text in every view | No retired term (whitelist, NDR, please, "...", " — ", …); failures list file, line and the word to use instead |
+| `Code_texts_use_the_glossary` | String literals in every ConfigTool `.cs` file | Same, except the listed code exceptions such as the raw health check texts that `HealthSummary` parses |
+
+---
+
+### TestDocumentation — every test is listed here (`TestDocumentationTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Every_test_method_is_documented` | Every `[Fact]`, `[Theory]` and `[LiveFact]` method in `tests/` | Its name appears in backticks in this file; failures list file and method |
+
+---
 
 ### StyleLint — ConfigTool look comes from the themes (`ConfigTool/StyleLintTests.cs`)
 
@@ -2820,6 +2871,7 @@ comes from actual `RCPT TO` commands rather than a literal in the test. No tenan
 | `Session_LogsSummaryWithClientAnnouncedHeloName` | Client greets with `LocalDomain = legacy-app.example.local` | Summary line contains `helo=legacy-app.example.local` (distinguishes clients behind one IP) |
 | `Session_ClientNeverGreets_LogsSummaryWithHeloNone` | Raw client sends QUIT without HELO/EHLO | Summary line contains `helo=(none)` instead of an empty field |
 | `OneSession_TwoMessagesToDifferentRecipients_BothQueued` | MailKit sends two messages on one connection, the second to two recipients | Two `.eml` in the queue; summary lists `MAIL,RCPT,DATA,MAIL,RCPT,RCPT,DATA,QUIT` |
+| `Data_ContentThatIsNoMailMessage_IsRejectedWith554AndNotQueued` | Raw session whose DATA starts with a line that is no header | `554` after the final dot; queue empty |
 | `OneSession_RsetBetweenTransactions_NextMessageQueued` | Raw client: MAIL, RSET, MAIL, RCPT, DATA | One message queued, outcome clean |
 | `IdleClient_IsClosedAfterIdleTimeout_AndLoggedWithReason` | Idle timeout 2 s; client sends HELO + MAIL FROM, then waits | Server answers `421 4.4.2 … Timeout: no command for 2 seconds …` and closes; Information summary `outcome=cancelled`, `commands=HELO,MAIL`, `reason=idle timeout … 2 s` |
 | `LongSession_IsEndedAtSessionTimeout_AndLoggedWithReason` | Session timeout 2 s, idle 30 s; client waits after MAIL FROM | Server answers `421 4.4.2 … Session time limit of 2 seconds reached …` (the library sent nothing); Information summary `outcome=cancelled … reason=session time limit of 2 s` |
@@ -3297,6 +3349,8 @@ Verifies that every JSON key written by the service (`graphmailer.json`) is corr
 
 | Test | Scenario | Expected result |
 |---|---|---|
+| `Load_AdminNotifications_ConfigDecryptionErrorDisabled_AppearsInDocNotification` | `ConfigDecryptionError.Enabled = false` | `doc.Notification.NotifConfigDecryption == false` |
+| `Load_AdminNotifications_ConfigDecryptionErrorAbsent_DefaultsToEnabled` | Key missing | `true` — the alert stays on by default |
 | `Load_Certificate_FailClosed_AppearsInDocCertificateFailClosed` | `Certificate.FailClosed = true` in JSON | `doc.Certificate.FailClosed == true` |
 | `Load_Certificate_FailClosedAbsent_DefaultsToFalse` | `Certificate` section without the key (pre-v2 config) | `doc.Certificate.FailClosed == false` |
 | `Load_CertificateMonitoring_WarningThresholdDays_AppearsInDocMonitoringCertWarnDays` | `CertificateMonitoring.WarningThresholdDays = 7` in JSON | `doc.Monitoring.CertWarnDays == 7` |
@@ -3395,6 +3449,7 @@ Verifies that `ConfigService.Save()` writes the correct JSON keys so that `Micro
 
 | Test | Scenario | Expected result |
 |---|---|---|
+| `Save_NotifConfigDecryption_False_BindsToConfigDecryptionErrorEnabled_False` | `NotifConfigDecryption = false` saved | Options bound: `AdminNotifications:NotificationTypes:ConfigDecryptionError:Enabled == false` |
 | `Save_CertificateFailClosed_BindsToCertificateFailClosed` | `doc.Certificate.FailClosed = true` saved | Options bound: `Certificate:FailClosed == true` |
 | `Save_FailedEmailRetentionDays_BindsToMailQueueFailedEmailRetentionDays` | `doc.MailQueue.FailedEmailRetentionDays = 14` saved | Options bound: `MailQueue:FailedEmailRetentionDays == 14` |
 | `Save_CertWarnDays_BindsToCertificateMonitoringWarningThresholdDays` | `doc.Monitoring.CertWarnDays = 7` saved | Options bound: `CertificateMonitoring:WarningThresholdDays == 7` |

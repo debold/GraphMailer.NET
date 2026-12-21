@@ -99,9 +99,7 @@ internal sealed class BlockedMessageRecorder
         _ruleOptions = ruleOptions;
         _logger = logger;
 
-        var mailDir = string.IsNullOrEmpty(queueOptions.CurrentValue.MailDir)
-            ? AppPaths.MailDir
-            : queueOptions.CurrentValue.MailDir;
+        var mailDir = AppPaths.ResolveMailDir(queueOptions.CurrentValue.MailDir);
         _blockedPath = Path.Combine(mailDir, "blocked");
         Directory.CreateDirectory(_blockedPath);
     }

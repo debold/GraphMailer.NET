@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using GraphMailer.ConfigTool.Controls;
+using GraphMailer.ConfigTool.Data;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.ConfigTool.Services;
 using GraphMailer.Service.Infrastructure;
@@ -120,7 +121,7 @@ public partial class MessagesPage : UserControl
         {
             var (mailDir, archiveSent) = _queueSettings();
             var filter = Filters[Math.Max(0, FolderSelect.SelectedIndex)].Filter;
-            var baseDir = string.IsNullOrEmpty(mailDir) ? AppPaths.MailDir : mailDir;
+            var baseDir = AppPaths.ResolveMailDir(mailDir);
             var search = SearchBox.Text.Trim();
             var limit = _limit;
             var dbPath = DbPath;

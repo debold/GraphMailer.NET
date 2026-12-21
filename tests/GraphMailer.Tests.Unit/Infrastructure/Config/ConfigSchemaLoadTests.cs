@@ -236,6 +236,22 @@ public sealed class ConfigSchemaLoadTests : IDisposable
     }
 
     [Fact]
+    public void Load_AdminNotifications_ConfigDecryptionErrorDisabled_AppearsInDocNotification()
+    {
+        WriteJson("""{ "AdminNotifications": { "NotificationTypes": { "ConfigDecryptionError": { "Enabled": false } } } }""");
+
+        _sut.Load().Notification.NotifConfigDecryption.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Load_AdminNotifications_ConfigDecryptionErrorAbsent_DefaultsToEnabled()
+    {
+        WriteJson("""{ "AdminNotifications": { "SubjectPrefix": "[GM]" } }""");
+
+        _sut.Load().Notification.NotifConfigDecryption.Should().BeTrue();
+    }
+
+    [Fact]
     public void Load_AdminNotifications_RepeatAndRecoveryAbsent_DefaultToDailyRepeatWithAllClear()
     {
         WriteJson("""{ "AdminNotifications": { "SubjectPrefix": "[GM]" } }""");

@@ -87,6 +87,7 @@ public partial class NotificationsPage : UserControl
         NotifUpdateAvailable.IsChecked = doc.Notification.NotifUpdateAvailable;
         NotifMalwareDetected.IsChecked = doc.Notification.NotifMalwareDetected;
         NotifMalwareScanFailure.IsChecked = doc.Notification.NotifMalwareScanFailure;
+        NotifConfigDecryption.IsChecked = doc.Notification.NotifConfigDecryption;
         NdrEnabled.IsChecked = doc.Ndr.NdrEnabled;
         NdrNotifySender.IsChecked = doc.Ndr.NdrNotifySender;
         NdrNotifyAdmin.IsChecked = doc.Ndr.NdrNotifyAdmin;
@@ -177,6 +178,7 @@ public partial class NotificationsPage : UserControl
         doc.Notification.NotifUpdateAvailable = NotifUpdateAvailable.IsChecked == true;
         doc.Notification.NotifMalwareDetected = NotifMalwareDetected.IsChecked == true;
         doc.Notification.NotifMalwareScanFailure = NotifMalwareScanFailure.IsChecked == true;
+        doc.Notification.NotifConfigDecryption = NotifConfigDecryption.IsChecked == true;
         doc.Ndr.NdrEnabled = NdrEnabled.IsChecked == true;
         doc.Ndr.NdrNotifySender = NdrNotifySender.IsChecked == true;
         doc.Ndr.NdrNotifyAdmin = NdrNotifyAdmin.IsChecked == true;
@@ -214,7 +216,8 @@ public partial class NotificationsPage : UserControl
     [
         NotifIpBlocked, NotifDeliveryFailed, NotifCertExpiring, NotifCertExpired,
         NotifGraphCertExpiring, NotifDiskSpace, NotifGraphDown, NotifPortDown,
-        NotifServiceStartStop, NotifBackup, NotifUpdateAvailable,
+        NotifServiceStartStop, NotifBackup, NotifUpdateAvailable, NotifMalwareDetected,
+        NotifMalwareScanFailure, NotifConfigDecryption,
     ];
 
     /// <summary>

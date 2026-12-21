@@ -4,7 +4,7 @@ using GraphMailer.ConfigTool.Services;
 using GraphMailer.Service.Infrastructure.Metrics;
 using Microsoft.Data.Sqlite;
 
-namespace GraphMailer.ConfigTool.Helpers;
+namespace GraphMailer.ConfigTool.Data;
 
 /// <summary>Which messages the Messages page lists.</summary>
 internal enum MessageListFilter

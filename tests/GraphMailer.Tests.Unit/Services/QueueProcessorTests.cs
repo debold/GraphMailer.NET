@@ -287,6 +287,145 @@ public sealed class QueueProcessorTests : IDisposable
             "a message accepted by Graph must be committed even when shutdown started during the send");
     }
 
+    private static IGraphApiClient ClientDoing(Func<CancellationToken, Task<GraphDeliveryResult>> send)
+    {
+        var client = Substitute.For<IGraphApiClient>();
+        client.SendAsync(Arg.Any<byte[]>(), Arg.Any<string>(), Arg.Any<IReadOnlyList<string>>(),
+                Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<string?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(ci => send(ci.ArgAt<CancellationToken>(7)));
+        return client;
+    }
+
+    private static Task SendCalls(IGraphApiClient client, int times) =>
+        client.Received(times).SendAsync(Arg.Any<byte[]>(), Arg.Any<string>(), Arg.Any<IReadOnlyList<string>>(),
+            Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<string?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
+
+    [Fact]
+    public async Task ProcessMessage_ShutdownDuringSend_SendInFlightMayFinish()
+    {
+        // A stop must not cut off a request Graph may already have accepted: the restart would
+        // send the message again. The send in flight gets the grace period to finish.
+        using var cts = new CancellationTokenSource();
+        var client = ClientDoing(async token =>
+        {
+            await cts.CancelAsync();                       // the service is asked to stop …
+            await Task.Delay(TimeSpan.FromMilliseconds(300), token);   // … while Graph still works on it
+            return SendOk;
+        });
+        var sut = CreateProcessor(graphClient: client);
+        await EnqueueMessageAsync("msg-grace");
+
+        await sut.ProcessBatchAsync(cts.Token);
+
+        Directory.GetFiles(Path.Combine(_tempDir, "queue"), "*").Should().BeEmpty(
+            "the send finished within the grace period, so the message is delivered and committed");
+    }
+
+    [Fact]
+    public async Task ProcessMessage_ShutdownGraceExceeded_MessageStaysQueuedWithoutCountingAFailure()
+    {
+        using var cts = new CancellationTokenSource();
+        var client = ClientDoing(async token =>
+        {
+            await cts.CancelAsync();
+            await Task.Delay(TimeSpan.FromSeconds(30), token);
+            return SendOk;
+        });
+        var sut = CreateProcessor(graphClient: client);
+        sut.ShutdownSendGrace = TimeSpan.FromMilliseconds(100);
+        var metaPath = await EnqueueMessageAsync("msg-grace-over");
+
+        var act = () => sut.ProcessBatchAsync(cts.Token);
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        var meta = JsonSerializer.Deserialize(await File.ReadAllTextAsync(metaPath), MailMetadataJsonContext.Default.MailMetadata)!;
+        meta.RetryCount.Should().Be(0, "a stop is not a failed delivery attempt");
+        meta.SentAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ProcessMessage_SentMarkerCannotBeWritten_MessageIsNeverSentAgain()
+    {
+        // Graph accepted the message, but the meta file cannot be replaced (disk full, a scanner
+        // holding it). The old meta without SentAt must not make the next pass send it again.
+        var metaPath = Path.Combine(_tempDir, "queue", "msg-marker.meta.json");
+        string? original = null;
+        var client = ClientDoing(_ =>
+        {
+            original = File.ReadAllText(metaPath);
+            File.Delete(metaPath);
+            Directory.CreateDirectory(metaPath);   // the rename onto the meta file now fails
+            return Task.FromResult(SendOk);
+        });
+        var sut = CreateProcessor(graphClient: client);
+        await EnqueueMessageAsync("msg-marker");
+
+        await sut.ProcessBatchAsync();
+        Directory.Delete(metaPath);                 // the obstacle is gone, the old meta is back
+        await File.WriteAllTextAsync(metaPath, original!);
+        await sut.ProcessBatchAsync();
+
+        await SendCalls(client, 1);
+        Directory.GetFiles(Path.Combine(_tempDir, "queue"), "*").Should().BeEmpty(
+            "the second pass completes the cleanup instead of sending");
+    }
+
+    [Fact]
+    public async Task ProcessMessage_ArchiveCannotBeWritten_QueueFilesAreRemovedWithoutCopy()
+    {
+        // Marc's call: a missing archive copy is better than a duplicate at the recipient.
+        var client = SucceedingClient();
+        var sut = CreateProcessor(
+            queueOpts: new MailQueueOptions { MailDir = _tempDir, ArchiveSentEmails = true },
+            graphClient: client);
+        await EnqueueMessageAsync("msg-noarchive");
+        Directory.CreateDirectory(Path.Combine(_tempDir, "sent", "msg-noarchive.meta.json"));   // archive write fails
+
+        await sut.ProcessBatchAsync();
+        await sut.ProcessBatchAsync();
+
+        await SendCalls(client, 1);
+        Directory.GetFiles(Path.Combine(_tempDir, "queue"), "*").Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ProcessMessage_ShutdownDuringPermanentFailure_NdrIsStillSent()
+    {
+        // The quarantine moves the message out of the queue first. A stop right then must not
+        // swallow the NDR: nothing would ever tell the sender.
+        using var cts = new CancellationTokenSource();
+        var client = ClientDoing(async _ =>
+        {
+            await cts.CancelAsync();
+            throw new GraphDeliveryException("HTTP 400 ErrorInvalidRecipients", isPermanent: true, errorCode: "ErrorInvalidRecipients");
+        });
+        var notify = Substitute.For<IAdminNotificationService>();
+        var sut = CreateProcessor(graphClient: client, notify: notify);
+        await EnqueueMessageAsync("msg-quarantine-stop");
+
+        await sut.ProcessBatchAsync(cts.Token);
+
+        await notify.Received(1).SendNdrAsync(Arg.Any<MailMetadata>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await notify.Received(1).NotifyEmailDeliveryFailedAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        Directory.GetFiles(Path.Combine(_tempDir, "failed"), "*.eml").Should().HaveCount(1);
+    }
+
+    [Fact]
+    public async Task ProcessMessage_NdrCannotBeCreated_MessageIsStillQuarantined()
+    {
+        var notify = Substitute.For<IAdminNotificationService>();
+        notify.SendNdrAsync(Arg.Any<MailMetadata>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new IOException("disk full"));
+        var client = ClientDoing(_ => throw new GraphDeliveryException("HTTP 404", isPermanent: true));
+        var sut = CreateProcessor(graphClient: client, notify: notify);
+        await EnqueueMessageAsync("msg-ndr-fails");
+
+        await sut.ProcessBatchAsync();
+
+        Directory.GetFiles(Path.Combine(_tempDir, "queue"), "*").Should().BeEmpty();
+        Directory.GetFiles(Path.Combine(_tempDir, "failed"), "*.meta.json").Should().HaveCount(1);
+    }
+
     [Fact]
     public async Task ProcessMessage_MetricsFailAfterSend_MessageIsStillCompletedAndNotRetried()
     {
