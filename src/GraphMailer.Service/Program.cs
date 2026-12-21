@@ -136,7 +136,7 @@ try
 
     builder.Services.AddWindowsService(options =>
     {
-        options.ServiceName = "GraphMailer";
+        options.ServiceName = ServiceRegistration.Name;
     });
 
     // A single faulted background service (e.g. a monitoring worker) must not stop

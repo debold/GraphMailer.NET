@@ -9,7 +9,7 @@ using GraphMailer.Service.Services.Advisor;
 
 namespace GraphMailer.ConfigTool.Views;
 
-public partial class NotificationsPage : UserControl
+public partial class NotificationsPage : UserControl, ISettingsPage
 {
     private readonly Action _markDirty;
     private readonly Func<bool>? _isBackupEmailEnabled;
@@ -403,4 +403,9 @@ public partial class NotificationsPage : UserControl
         if (e.OriginalSource is DependencyObject source && VisualTreeWalk.Ancestor<DataGridRow>(source) is { } row)
             EditRecipient_Click(row, e);
     }
+
+    // ── ISettingsPage ─────────────────────────────────────────────────────
+
+    void ISettingsPage.LoadFrom(ConfigDocument doc) => LoadFrom(doc);
+    void ISettingsPage.CollectTo(ConfigDocument doc) => CollectTo(doc);
 }

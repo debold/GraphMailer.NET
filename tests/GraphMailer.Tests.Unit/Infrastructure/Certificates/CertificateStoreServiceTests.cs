@@ -32,6 +32,14 @@ public sealed class CertificateStoreServiceTests
     // -------------------------------------------------------------------------
 
     [Fact]
+    public void FindByThumbprint_UnknownThumbprint_ReturnsNull()
+    {
+        // A thumbprint no certificate has: both stores are searched and nothing is found.
+        CertificateStoreService.FindByThumbprint("00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00")
+            .Should().BeNull();
+    }
+
+    [Fact]
     public void LoadCertificate_NoSelector_ReturnsNull()
     {
         var sut = BuildSut(new CertificateOptions());

@@ -69,6 +69,14 @@
   allowed), the status colours on the Messages page, the installation steps for servers without
   internet access, and failed messages are reported by the *Delivery failed* notification (there
   is no separate alert for the failed folder).
+- **The Install button on the Status page sets the crash recovery.** A service installed there
+  now restarts 60 seconds after a crash, up to three times a day, like one installed by the setup.
+  Before, it stayed stopped after a crash. A service installed earlier through the button keeps its
+  settings; reinstall it there, or run the setup, to get the recovery actions.
+- **The TLS certificate row in the operations report uses the configured store and exact names.**
+  It looked in the computer's personal store only and accepted any certificate whose subject
+  contained the configured name, so it could report on a different certificate than the one the
+  SMTP listeners use.
 
 ## 1.7.1.1236 — 2026-12-20
 

@@ -94,7 +94,7 @@
                     </Expander.Header>
                     <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Keep sent mail (days)"
                                     Description="Archived mail older than this is deleted. 1 to 9125.">
-                        <TextBox x:Name="RetentionDays" Style="{StaticResource SettingsCard.NumberBox}" Text="30"
+                        <TextBox x:Name="RetentionDays" Style="{StaticResource SettingsCard.NumberBox}" Text="7"
                                  h:NumericField.Min="1" h:NumericField.Max="9125" TextChanged="AnyField_Changed"/>
                     </c:SettingsCard>
                 </Expander>

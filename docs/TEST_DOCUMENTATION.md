@@ -1,6 +1,6 @@
 # GraphMailer.NET – Test Documentation
 
-**Total: 2563 tests** (2445 unit · 118 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-12-20
+**Total: 2598 tests** (2480 unit · 118 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-12-20
 
 > **Maintenance rule**: Every new test must be documented in this file before the PR/commit is considered complete.  
 > Add a row to the matching section. If a new section is needed, follow the existing heading pattern.
@@ -86,6 +86,16 @@ the earlier `ENC[…]`, so the configuration only allows checking a presented pa
 | `Verify_UsesTheIterationsStoredWithTheHash` | Hash made with 2500 iterations, password with umlauts | Value contains `$2500$` and verifies — raising the default later must not lock out passwords stored with the old figure |
 | `IsHash_AnythingElse_IsFalse_AndNeverVerifies` (Theory) | `null`, empty, plain text, `ENC[abc]`, bare `PBKDF2$`, `sha1` algorithm, 12 iterations (below the 1,000 minimum), salt that is not base64, hash of the wrong length | `IsHash` = `false` and `Verify` = `false` — a malformed or foreign value never counts as a match |
 | `IsHash_OwnOutput_IsTrue` | Output of `Create` | `IsHash` = `true` |
+
+---
+
+### ServiceRegistration — the service as installed without the MSI (`Infrastructure/ServiceRegistrationTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Name_display_name_and_description_match_the_msi` | `ServiceInstall` in `installer/Package.wxs` | Same name, display name and description as `ServiceRegistration` |
+| `Recovery_actions_match_the_msi` | `util:ServiceConfig` in `installer/Package.wxs` | Three restarts with the same delay and reset period as the sc.exe `failure` arguments used by `--install` and the Install button |
+| `CreateArguments_quote_the_path_and_start_automatically` | Path with spaces | Quoted `binPath`, `start= auto`, display name |
 
 ---
 
@@ -822,6 +832,7 @@ Password-based container: PBKDF2-HMAC-SHA256 + AES-256-GCM (header authenticated
 
 | Test | Scenario | Expected result |
 |---|---|---|
+| `FindByThumbprint_UnknownThumbprint_ReturnsNull` | Thumbprint no certificate has | `null` after searching LocalMachine\My and CurrentUser\My — the one thumbprint lookup for service and Configuration Tool |
 | `IsConfigured_NoSelector_ReturnsFalse` | `CertificateOptions` with no `SubjectName` / `FriendlyName` | `IsConfigured()` = `false` |
 | `IsConfigured_WithSubjectName_ReturnsTrue` | `SubjectName` set | `IsConfigured()` = `true` |
 | `LoadCertificate_NoSelector_ReturnsNull` | No selector configured | `null` |
@@ -1658,6 +1669,16 @@ synced when it is.
 
 ---
 
+### SettingDefaults — one default per setting (`Infrastructure/Config/SettingDefaultsTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `ConfigDocument_and_options_have_the_same_defaults` | 13 `ConfigDocument` sections against their `*Options` class, every same-named simple property (13 cases) | Equal defaults, and at least one shared property per section |
+| `Monitoring_defaults_match_the_monitoring_options` | Monitoring section against the four monitoring options classes (renamed properties) | Equal defaults |
+| `Appsettings_values_match_the_options_defaults` | Every value in the shipped `appsettings.json` for those sections (13 cases) | Equal to the options default — the file a fresh install starts with says what the code says |
+
+---
+
 ### DefaultConfiguration — shared first-run array defaults (`Infrastructure/Config/DefaultConfigurationTests.cs`)
 
 | Test | Scenario | Expected result |
@@ -2167,6 +2188,24 @@ The ConfigTool takes its whole look from `Themes/*.xaml` (docs/design/configtool
 | `Every_target_has_a_page` | Every `RecommendationTarget` | Maps to a ConfigTool page class |
 | `Unknown_recommendation_has_no_anchor` | An id not in the catalogue | `null` — the page then opens at the top |
 | `Targets_map_to_distinct_sidebar_entries` | All targets | No two targets share a sidebar entry |
+
+---
+
+### SettingRanges — number fields, descriptions and help agree (`ConfigTool/SettingRangesTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Number_settings_match_their_help` | Every settings card with a `NumericField` box on the ten settings pages (hour boxes exempt) | The help page has a row or `###` section with the card's name that states the field's range (`min–max` or `min to max`) and, where the help names one, the same default as the field |
+| `Card_descriptions_name_the_field_range` | Card descriptions that state a range ("1 to 1440") | The range is the one the field enforces |
+
+---
+
+### SettingsPage — every settings page is loaded and saved (`ConfigTool/SettingsPageTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Every_view_that_loads_and_collects_the_config_is_a_settings_page` | Views with `LoadFrom` and `CollectTo(ConfigDocument)` | All implement `ISettingsPage` |
+| `The_main_window_holds_every_settings_page` | `ISettingsPage` types against the main window's fields | Ten pages, each held by the main window |
 
 ---
 

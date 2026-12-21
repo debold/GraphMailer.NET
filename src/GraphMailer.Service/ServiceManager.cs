@@ -1,12 +1,11 @@
 using System.Diagnostics;
+using GraphMailer.Service.Infrastructure;
 
 namespace GraphMailer.Service;
 
 internal static class ServiceManager
 {
-    private const string ServiceName = "GraphMailer";
-    private const string ServiceDisplayName = "GraphMailer SMTP Relay";
-    private const string ServiceDescription = "SMTP relay service that delivers emails via Microsoft 365 Graph API";
+    private const string ServiceName = ServiceRegistration.Name;
 
     internal static int Install()
     {
@@ -15,14 +14,11 @@ internal static class ServiceManager
 
         Console.WriteLine($"Installing Windows Service '{ServiceName}'...");
 
-        int result = RunSc($"create \"{ServiceName}\" binPath= \"{exePath}\" start= auto DisplayName= \"{ServiceDisplayName}\"");
+        int result = RunSc(ServiceRegistration.CreateArguments(exePath));
         if (result == 0)
         {
-            RunSc($"description \"{ServiceName}\" \"{ServiceDescription}\"");
-            // Recovery actions: restart the service 60 s after a crash (up to three
-            // times; the failure counter resets after 24 h). Without this a crashed
-            // service stays stopped until an operator intervenes.
-            RunSc($"failure \"{ServiceName}\" reset= 86400 actions= restart/60000/restart/60000/restart/60000");
+            RunSc(ServiceRegistration.DescriptionArguments);
+            RunSc(ServiceRegistration.RecoveryArguments);
             result = RunSc($"start \"{ServiceName}\"");
             if (result == 0)
                 Console.WriteLine("Service installed and started successfully.");
