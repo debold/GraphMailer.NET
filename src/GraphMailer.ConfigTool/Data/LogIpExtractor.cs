@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 
-namespace GraphMailer.ConfigTool.Services;
+namespace GraphMailer.ConfigTool.Data;
 
 /// <summary>
 /// Pulls the IP addresses out of a log message so the log list can offer them for the IP filter

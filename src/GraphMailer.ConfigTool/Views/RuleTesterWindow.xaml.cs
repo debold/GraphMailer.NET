@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using GraphMailer.ConfigTool.Data;
 using GraphMailer.ConfigTool.Helpers;
 using GraphMailer.Service.Configuration;
 using GraphMailer.Service.Infrastructure.Config;
