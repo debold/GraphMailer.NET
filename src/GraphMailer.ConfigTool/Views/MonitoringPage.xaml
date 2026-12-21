@@ -72,6 +72,11 @@
                     <TextBox x:Name="ErrorLogRetentionDays" Style="{StaticResource SettingsCard.NumberBox}" Text="30"
                              h:NumericField.Min="1" h:NumericField.Max="3650" TextChanged="AnyField_Changed"/>
                 </c:SettingsCard>
+                <c:SettingsCard Icon="{StaticResource Icon.Eye}" Header="Subject and recipients in the log"
+                                Description="Adds the subject and every recipient address to the log lines of received and delivered mail. Applies right away.">
+                    <CheckBox x:Name="LogMessageDetails" Style="{StaticResource ToggleSwitch}"
+                              Checked="AnyCheckBox_Changed" Unchecked="AnyCheckBox_Changed"/>
+                </c:SettingsCard>
 
                 <TextBlock Text="Health checks" Style="{StaticResource Text.SectionHeader}"/>
                 <TextBlock Text="Problems they find show on the Status page and can be emailed (Notifications). Changes apply without a restart."

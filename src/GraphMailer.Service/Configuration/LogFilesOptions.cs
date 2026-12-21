@@ -28,6 +28,15 @@ public sealed class LogFilesOptions
     public int ErrorRetentionDays { get; init; } = DefaultErrorRetentionDays;
 
     /// <summary>
+    /// Writes the subject and every recipient address of each message into the
+    /// <c>Queued</c> and <c>Delivered</c> lines at Information level. Off by default, so the log
+    /// holds only the sender and the number of recipients; the message history keeps the full
+    /// details either way. Installations from before schema v18 keep it on (the migration sets
+    /// it), so their log does not change with the update. Applies without a restart.
+    /// </summary>
+    public bool MessageDetails { get; init; }
+
+    /// <summary>
     /// Clamps a configured value into the supported range. Out-of-range values never stop the
     /// service from starting: the logs are what the operator needs to see what went wrong.
     /// </summary>

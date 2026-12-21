@@ -43,6 +43,7 @@ internal sealed class SmtpUserAuthenticator : IUserAuthenticator
         string password,
         CancellationToken cancellationToken)
     {
+        using var sessionScope = SmtpSessionLog.Begin(_logger, context);
         var remoteIp = IpFilterService.GetRemoteIp(context) ?? "unknown";
         var listenerPort = SmtpMessageStore.GetListenerPort(context);
 

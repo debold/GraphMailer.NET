@@ -180,7 +180,7 @@ internal static class Catalog
             "Sequence contains no elements\n\nThe details are in:\nC:\\ProgramData\\GraphMailer\\logs\\configtool-crash.log",
             "Something went wrong", OK, E);
         yield return Box("start/newer-config", "Start: Konfiguration aus neuerer Version",
-            "This configuration was saved by a newer version of GraphMailer. It is shown, but settings that the newer version added cannot be edited here.\n\nUpdate GraphMailer on this server to edit them.",
+            "A newer version of GraphMailer saved this configuration. It is shown, but cannot be saved here, so no setting is lost.\n\nInstall that version again to make changes.",
             "Configuration is from a newer version", OK, W);
         yield return Box("start/config-unreadable", "Start: Konfiguration nicht lesbar",
             "The default settings are shown instead.\n\n'}' is invalid after a value. Expected either ',', '}', or ']'. LineNumber: 41 | BytePositionInLine: 3.",
@@ -188,6 +188,8 @@ internal static class Catalog
         yield return Box("start/undecryptable", "Start: Werte nicht entschlüsselbar",
             "These stored values could not be read and are shown empty:\n\n  • GraphApi.ClientSecret\n  • Users[0].Password\n\nEnter them again and save. This usually happens after the configuration was restored on another server.",
             "Some passwords or secrets could not be read", OK, W);
+        yield return Box("save/newer-config", "Speichern: Konfiguration aus neuerer Version",
+            "A newer version of GraphMailer saved this configuration. Saving it here could lose its settings.\n\nInstall that version again to make changes.", "Not saved", OK, W);
         yield return Box("save/invalid-fields", "Speichern: ungültige Felder",
             "Some fields have invalid values. They are marked in red.\nCorrect them, then save again.", "Not saved", OK, W);
         yield return Box("save/backup-invalid", "Speichern: Backup-Seite ungültig",

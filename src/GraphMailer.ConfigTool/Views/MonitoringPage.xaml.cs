@@ -92,6 +92,7 @@ public partial class MonitoringPage : UserControl, ISettingsPage
         LogLevel.SelectedIndex = idx >= 0 ? idx : 2;
         LogRetentionDays.Text = doc.Logging.RetentionDays.ToString();
         ErrorLogRetentionDays.Text = doc.Logging.ErrorRetentionDays.ToString();
+        LogMessageDetails.IsChecked = doc.Logging.MessageDetails;
     }
 
     internal void CollectTo(ConfigDocument doc)
@@ -125,6 +126,7 @@ public partial class MonitoringPage : UserControl, ISettingsPage
             doc.Logging.DefaultLevel = LogLevels[LogLevel.SelectedIndex];
         doc.Logging.RetentionDays = ParseRetention(LogRetentionDays.Text, LogFilesOptions.DefaultRetentionDays);
         doc.Logging.ErrorRetentionDays = ParseRetention(ErrorLogRetentionDays.Text, LogFilesOptions.DefaultErrorRetentionDays);
+        doc.Logging.MessageDetails = LogMessageDetails.IsChecked == true;
     }
 
     // Unparsable input falls back to the default; out-of-range input is clamped, matching what

@@ -127,6 +127,7 @@ internal static class SettingsIndex
         new("Log level", "The lowest level written to the log files. Applies right away.", "Monitoring", "NavMonitoring", typeof(MonitoringPage), "LogLevel"),
         new("Log retention (days)", "Older log files are deleted at the daily rollover. 1 to 3650. Needs a service restart.", "Monitoring", "NavMonitoring", typeof(MonitoringPage), "LogRetentionDays"),
         new("Error log retention (days)", "The error log holds errors only, so it can be kept longer. 1 to 3650. Needs a service restart.", "Monitoring", "NavMonitoring", typeof(MonitoringPage), "ErrorLogRetentionDays"),
+        new("Subject and recipients in the log", "Adds the subject and every recipient address to the log lines of received and delivered mail. Applies right away.", "Monitoring", "NavMonitoring", typeof(MonitoringPage), "LogMessageDetails"),
         new("Certificate expiry", "Watches the SMTP listener certificate and the Graph client certificate.", "Monitoring", "NavMonitoring", typeof(MonitoringPage), "CertMonitoringEnabled"),
         new("Check interval (hours)", "How often the certificates are checked. 1 to 168.", "Monitoring", "NavMonitoring", typeof(MonitoringPage), "CertCheckInterval"),
         new("Warning threshold (days)", "Warn when a certificate expires within this many days. 1 to 60.", "Monitoring", "NavMonitoring", typeof(MonitoringPage), "CertWarnDays"),

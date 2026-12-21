@@ -139,7 +139,7 @@ session limit is reached is disconnected without a reply, and the partial messag
 The log says so at the *Information* level, with the commands the client sent:
 
 ```text
-[SmtpRelay] Session ended for 192.0.2.10 on port 25: outcome=cancelled, helo=app01, last stage=mail, … commands=HELO,MAIL, duration=600000ms, reason=session time limit of 600 s reached (Smtp.SessionTimeoutSeconds)
+[SmtpRelay] Session ended for 192.0.2.10 on port 25: outcome=cancelled, helo=app01, last stage=mail, … commands=HELO,MAIL, messages=none, duration=600000ms, reason=session time limit of 600 s reached (Smtp.SessionTimeoutSeconds) (session 3f2a9c1e)
 ```
 
 - **Idle timeout.** Some programs open the connection for their next mail early, send HELO and
@@ -152,7 +152,8 @@ The log says so at the *Information* level, with the commands the client sent:
 > [!IMPORTANT]
 > A client that reports a message as sent although the server ended the session never received
 > `250` for that message. Look for its sender and time in the log: a `Session ended` line with a
-> `reason=` and no `Queued` line before it means the message never reached GraphMailer.
+> `reason=` whose session has no `Queued` line (`messages=none`) means the message never reached
+> GraphMailer.
 
 ## Windows Firewall
 

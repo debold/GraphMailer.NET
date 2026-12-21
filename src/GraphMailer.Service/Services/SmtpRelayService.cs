@@ -428,6 +428,7 @@ internal sealed class SmtpRelayService : BackgroundService
     private void OnSessionLimit(ISessionContext context, SessionTracker tracker, SessionLimit limit, bool busy,
         SessionTimeouts timeouts, string banner)
     {
+        using var sessionScope = SmtpSessionLog.Begin(_logger, context);
         tracker.EndReason = limit == SessionLimit.Idle
             ? DescribeIdleTimeout(timeouts.IdleSeconds)
             : DescribeCancellation(serviceStopping: false, timeouts.SessionSeconds);
@@ -525,24 +526,24 @@ internal sealed class SmtpRelayService : BackgroundService
             var greeting = tracker.GreetingName.Length > 0 ? tracker.GreetingName : "(none)";
             if (reason is null)
                 _logger.LogInformation(
-                    "[SmtpRelay] Session ended for {Ip} on port {Port}: outcome={Outcome}, helo={Greeting}, last stage={Stage}, tls={Tls}, auth={AuthUser}, commands={Commands}, duration={DurationMs}ms",
+                    "[SmtpRelay] Session ended for {Ip} on port {Port}: outcome={Outcome}, helo={Greeting}, last stage={Stage}, tls={Tls}, auth={AuthUser}, commands={Commands}, messages={Messages}, duration={DurationMs}ms",
                     ip, entry.Port,
                     outcome.ToString().ToLowerInvariant(),
                     greeting,
                     tracker.LastStage,
                     tls ? "yes" : "no",
                     authenticated ? authUser : "no",
-                    commands, tracker.Stopwatch.ElapsedMilliseconds);
+                    commands, SmtpSessionLog.QueuedMessages(context), tracker.Stopwatch.ElapsedMilliseconds);
             else
                 _logger.LogInformation(
-                    "[SmtpRelay] Session ended for {Ip} on port {Port}: outcome={Outcome}, helo={Greeting}, last stage={Stage}, tls={Tls}, auth={AuthUser}, commands={Commands}, duration={DurationMs}ms, reason={Reason}",
+                    "[SmtpRelay] Session ended for {Ip} on port {Port}: outcome={Outcome}, helo={Greeting}, last stage={Stage}, tls={Tls}, auth={AuthUser}, commands={Commands}, messages={Messages}, duration={DurationMs}ms, reason={Reason}",
                     ip, entry.Port,
                     outcome.ToString().ToLowerInvariant(),
                     greeting,
                     tracker.LastStage,
                     tls ? "yes" : "no",
                     authenticated ? authUser : "no",
-                    commands, tracker.Stopwatch.ElapsedMilliseconds, reason);
+                    commands, SmtpSessionLog.QueuedMessages(context), tracker.Stopwatch.ElapsedMilliseconds, reason);
         }
 
         // Fire-and-forget: metrics must never block or fault the SMTP event pipeline
@@ -564,6 +565,7 @@ internal sealed class SmtpRelayService : BackgroundService
     {
         server.SessionCreated += (_, e) =>
         {
+            using var sessionScope = SmtpSessionLog.Begin(_logger, e.Context);
             var ip = IpFilterService.GetRemoteIp(e.Context)?.ToString() ?? "unknown";
 
             // Local health-check probes (PortMonitor) announce themselves —
@@ -612,6 +614,7 @@ internal sealed class SmtpRelayService : BackgroundService
 
         server.SessionCompleted += (_, e) =>
         {
+            using var sessionScope = SmtpSessionLog.Begin(_logger, e.Context);
             var ip = IpFilterService.GetRemoteIp(e.Context)?.ToString() ?? "unknown";
             if (_probeRegistry.IsProbeConnection(entry.Port, ip))
                 _logger.LogDebug("[SmtpRelay] Health-probe session ended for {Ip} on port {Port}", ip, entry.Port);
@@ -621,6 +624,7 @@ internal sealed class SmtpRelayService : BackgroundService
 
         server.SessionFaulted += (_, e) =>
         {
+            using var sessionScope = SmtpSessionLog.Begin(_logger, e.Context);
             var ip = IpFilterService.GetRemoteIp(e.Context)?.ToString() ?? "unknown";
 
             // A health probe connects and drops without TLS/SMTP — the resulting
@@ -678,6 +682,7 @@ internal sealed class SmtpRelayService : BackgroundService
 
         server.SessionCancelled += (_, e) =>
         {
+            using var sessionScope = SmtpSessionLog.Begin(_logger, e.Context);
             var ip = IpFilterService.GetRemoteIp(e.Context)?.ToString() ?? "unknown";
             if (_probeRegistry.IsProbeConnection(entry.Port, ip))
             {

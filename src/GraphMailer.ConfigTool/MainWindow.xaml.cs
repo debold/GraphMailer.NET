@@ -84,8 +84,7 @@ public partial class MainWindow : Window
         var migration = ConfigMigrator.MigrateFile(configPath, protector: configProtector);
         if (migration.Incompatible)
             AppMessage.Show(
-                "This configuration was saved by a newer version of GraphMailer. It is shown, but settings that " +
-                "the newer version added cannot be edited here.\n\nUpdate GraphMailer on this server to edit them.",
+                "A newer version of GraphMailer saved this configuration. It is shown, but cannot be saved here, so no setting is lost.\n\nInstall that version again to make changes.",
                 "Configuration is from a newer version", MessageBoxButton.OK, MessageBoxImage.Warning);
         else if (migration.Migrated)
             new MigrationInfoDialog(migration.From, migration.To, migration.BackupPath!).ShowDialog();
@@ -360,6 +359,18 @@ public partial class MainWindow : Window
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
+        // A configuration from a newer version keeps settings this version does not know, and a
+        // save would stamp it with the older schema version: the next update would then migrate
+        // it a second time (SMTP password hashes would be hashed again). ConfigService.Save
+        // refuses it too; this check only gives the operator the reason up front.
+        if (_currentDoc.SchemaVersion > ConfigSchema.Current)
+        {
+            AppMessage.Show(
+                "A newer version of GraphMailer saved this configuration. Saving it here could lose its settings.\n\nInstall that version again to make changes.",
+                "Not saved", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         if (NumericField.SubtreeHasErrors(this))
         {
             AppMessage.Show(

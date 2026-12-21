@@ -1,5 +1,6 @@
 using GraphMailer.Service.Configuration;
 using GraphMailer.Service.Services;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
@@ -21,11 +22,58 @@ public sealed class MailQueueWriterTests : IDisposable
             Directory.Delete(_workDir, recursive: true);
     }
 
-    private MailQueueWriter CreateSut()
+    private MailQueueWriter CreateSut(ILogger<MailQueueWriter>? logger = null, LogFilesOptions? logFiles = null)
     {
         var monitor = Substitute.For<IOptionsMonitor<MailQueueOptions>>();
         monitor.CurrentValue.Returns(new MailQueueOptions { MailDir = _workDir });
-        return new MailQueueWriter(monitor, NullLogger<MailQueueWriter>.Instance);
+        IOptionsMonitor<LogFilesOptions>? logMonitor = null;
+        if (logFiles is not null)
+        {
+            logMonitor = Substitute.For<IOptionsMonitor<LogFilesOptions>>();
+            logMonitor.CurrentValue.Returns(logFiles);
+        }
+        return new MailQueueWriter(monitor, logger ?? NullLogger<MailQueueWriter>.Instance, logFiles: logMonitor);
+    }
+
+    [Fact]
+    public async Task WriteAsync_MessageDetailsOff_QueuedLineHasRecipientCountButNoAddressOrSubject()
+    {
+        var logger = new FakeLogger<MailQueueWriter>();
+        var sut = CreateSut(logger, new LogFilesOptions { MessageDetails = false });
+
+        await sut.WriteAsync("from@test.com", ["to1@test.com", "to2@test.com"], "1.2.3.4",
+            "Subject: Salary review\r\n\r\nBody"u8.ToArray());
+
+        var line = logger.EntriesAt(LogLevel.Information).Single(e => e.Message.Contains("[MailQueue] Queued"));
+        line.Message.Should().Contain("From: from@test.com").And.Contain("Recipients: 2");
+        line.Message.Should().NotContain("to1@test.com").And.NotContain("Salary review");
+    }
+
+    [Fact]
+    public async Task WriteAsync_MessageDetailsOn_QueuedLineNamesRecipientsAndSubject()
+    {
+        var logger = new FakeLogger<MailQueueWriter>();
+        var sut = CreateSut(logger, new LogFilesOptions { MessageDetails = true });
+
+        await sut.WriteAsync("from@test.com", ["to1@test.com", "to2@test.com"], "1.2.3.4",
+            "Subject: Salary review\r\n\r\nBody"u8.ToArray());
+
+        logger.EntriesAt(LogLevel.Information).Should().ContainSingle(e =>
+            e.Message.Contains("[MailQueue] Queued") &&
+            e.Message.Contains("To: to1@test.com, to2@test.com") &&
+            e.Message.Contains("Subject: Salary review"));
+    }
+
+    [Fact]
+    public async Task WriteAsync_NoLogFilesOptions_LeavesSubjectOutOfTheLog()
+    {
+        var logger = new FakeLogger<MailQueueWriter>();
+        var sut = CreateSut(logger);
+
+        await sut.WriteAsync("from@test.com", ["to1@test.com"], "1.2.3.4",
+            "Subject: Salary review\r\n\r\nBody"u8.ToArray());
+
+        logger.Entries.Should().NotContain(e => e.Message.Contains("Salary review"));
     }
 
     [Fact]

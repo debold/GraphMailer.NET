@@ -2,6 +2,7 @@ using System.Text.Json;
 using GraphMailer.Service.Configuration;
 using GraphMailer.Service.Infrastructure.Metrics;
 using GraphMailer.Service.Services;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
@@ -57,7 +58,9 @@ public sealed class QueueProcessorTests : IDisposable
         IAdminNotificationService? notify = null,
         ISenderRouter? router = null,
         QueueActivity? activity = null,
-        QueueWakeSignal? wake = null)
+        QueueWakeSignal? wake = null,
+        ILogger<QueueProcessor>? logger = null,
+        LogFilesOptions? logFiles = null)
     {
         var opts = queueOpts ?? new MailQueueOptions { MailDir = _tempDir };
         // Ensure MailDir is set when caller provides opts without it
@@ -105,8 +108,42 @@ public sealed class QueueProcessorTests : IDisposable
                 Monitor(new MessageRulesOptions()),
                 NullLogger<BlockedMessageRecorder>.Instance),
             activity ?? new QueueActivity(),
-            NullLogger<QueueProcessor>.Instance,
-            wake);
+            logger ?? NullLogger<QueueProcessor>.Instance,
+            wake,
+            logFiles is null ? null : Monitor(logFiles));
+    }
+
+    // =========================================================================
+    // Delivered log line: subject and recipients only on request
+    // =========================================================================
+
+    [Fact]
+    public async Task ProcessBatch_MessageDetailsOff_DeliveredLineHasRecipientCountButNoAddressOrSubject()
+    {
+        var logger = new FakeLogger<QueueProcessor>();
+        var sut = CreateProcessor(logger: logger, logFiles: new LogFilesOptions { MessageDetails = false });
+        await EnqueueMessageAsync("msg-log-off");
+
+        await sut.ProcessBatchAsync();
+
+        var line = logger.EntriesAt(LogLevel.Information).Single(e => e.Message.Contains("Delivered msg-log-off"));
+        line.Message.Should().Contain("From: sender@example.com").And.Contain("Recipients: 1");
+        line.Message.Should().NotContain("rcpt@example.com").And.NotContain("Subject");
+    }
+
+    [Fact]
+    public async Task ProcessBatch_MessageDetailsOn_DeliveredLineNamesRecipientsAndSubject()
+    {
+        var logger = new FakeLogger<QueueProcessor>();
+        var sut = CreateProcessor(logger: logger, logFiles: new LogFilesOptions { MessageDetails = true });
+        await EnqueueMessageAsync("msg-log-on");
+
+        await sut.ProcessBatchAsync();
+
+        logger.EntriesAt(LogLevel.Information).Should().ContainSingle(e =>
+            e.Message.Contains("Delivered msg-log-on") &&
+            e.Message.Contains("To: rcpt@example.com") &&
+            e.Message.Contains("Subject:"));
     }
 
     /// <summary>Writes a meta.json and an .eml file pair into queue/.</summary>
