@@ -75,11 +75,13 @@ internal sealed class QueueStorageGuard
 
         freeMb = free.Value / (1024 * 1024);
         var hasRoom = freeMb >= opts.MinFreeDiskSpaceMb;
-        LogStateChange(hasRoom, freeMb, opts.MinFreeDiskSpaceMb, mailDir);
+        LogStateChange(hasRoom, freeMb, opts.MinFreeDiskSpaceMb);
         return hasRoom;
     }
 
-    private void LogStateChange(bool hasRoom, long freeMb, int minMb, string mailDir)
+    // The folder is not named: the operator knows it from the configuration, and the path stays
+    // out of the log.
+    private void LogStateChange(bool hasRoom, long freeMb, int minMb)
     {
         bool changed;
         lock (_lock)
@@ -91,12 +93,12 @@ internal sealed class QueueStorageGuard
 
         if (hasRoom)
             _logger.LogInformation(
-                "[QueueStorage] Accepting new mail again: {FreeMb} MB free for {MailDir} (reserve {MinMb} MB)",
-                freeMb, mailDir, minMb);
+                "[QueueStorage] Accepting new mail again: {FreeMb} MB free on the mail folder's drive (reserve {MinMb} MB)",
+                freeMb, minMb);
         else
             _logger.LogError(
-                "[QueueStorage] Refusing new mail with 452: only {FreeMb} MB free for {MailDir} (reserve {MinMb} MB). Free disk space or lower MailQueue.MinFreeDiskSpaceMb",
-                freeMb, mailDir, minMb);
+                "[QueueStorage] Refusing new mail with 452: only {FreeMb} MB free on the mail folder's drive (reserve {MinMb} MB). Free disk space or lower MailQueue.MinFreeDiskSpaceMb",
+                freeMb, minMb);
     }
 
     private static long? MeasureFreeBytes(string mailDir)
