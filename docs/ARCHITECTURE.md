@@ -46,17 +46,22 @@ client ──TCP──► GuardedEndpointListenerFactory   IP filter, blocking, 
                                                   ──► mail\queue\{guid}.eml + .meta.json, reply 250
 QueueProcessor (QueueIndex in memory, woken by QueueWakeSignal; up to 4 sends, 1 per mailbox)
                ► SenderRouter / TenantSenderDirectory   which mailbox sends (alias → owner, relay mailbox)
-               ► GraphApiClient                   sendMail (< 3 MB) or draft + upload session
+               ► GraphApiClient                   sendMail (< 3 MB) or draft + upload session;
+                                                  GraphMessageBuilder builds the Graph message,
+                                                  GraphErrorClassifier sorts the errors
                ► success: delete or move to sent\ │ failure: RetrySchedule, Retry-After, mailbox hold
                  give up after MessageExpirationHours → failed\ + non-delivery report
 ```
 
 Every step writes to the message history in `metrics.db` (`MessageTrace`), which the Messages
-page shows as a timeline. A statistics write never changes the SMTP outcome.
+page shows as a timeline. A statistics write never changes the SMTP outcome. `MetricsSchema`
+creates and migrates the tables (`PRAGMA user_version`); `MetricsQueries` holds the read queries
+that the weekly report and the ConfigTool's Status and Metrics pages share, so they count alike.
 
 Retries are time-based (`RetrySchedule`, also used by the ConfigTool preview): fast retries, then
 a steady interval, until the expiration time. Permanent Graph rejections fail at once
-(`GraphDeliveryException.IsPermanent`). Throttling holds only the affected mailbox.
+(`GraphDeliveryException.IsPermanent`). Throttling holds only the affected mailbox
+(`MailboxHolds`). `QueueRetention` cleans up `sent\`, `failed\` and orphaned queue files hourly.
 
 ## Configuration
 
@@ -68,7 +73,7 @@ a steady interval, until the expiration time. Permanent Graph rejections fail at
   Every setting therefore exists twice; `ConfigSchemaLoadTests` and `ConfigSchemaBindingTests`
   keep the two sides in step.
 - `ConfigSchema` migrates older files on service start and ConfigTool open, with a backup.
-- Settings that need a restart are listed in `MainWindow.MakeRestartSnapshot`; the ConfigTool
+- Settings that need a restart are listed in `RestartSnapshot` (ConfigTool `Helpers/`); the ConfigTool
   shows a restart hint when they differ from what the service runs with.
 - Validators (`Infrastructure/Validation`) reject bad values when the options are read.
 
@@ -83,13 +88,14 @@ registered in `Program.cs`.
 ## ConfigTool structure
 
 - `MainWindow`: shell with navigation, title-bar settings search (`SettingsIndex`), save bar and
-  service status. Pages live in `Views/` (code-behind, no MVVM); the ten settings pages
+  service status, split into partial files by topic (`MainWindow.Navigation.cs`, `.Search.cs`,
+  `.ServiceStatus.cs`, `.Recommendations.cs`). Pages live in `Views/` (code-behind, no MVVM); the ten settings pages
   implement `ISettingsPage` (`LoadFrom`, `CollectTo`, `SaveBlocker`) for their part of
   `ConfigDocument`, and the main window loads, checks and saves them in one loop.
 - `Controls/` and `Themes/`: own components on top of the WPF Fluent theme (see
   `docs/design/configtool-ui.md`).
 - `Data/`: read-only access to what the service writes: mail folders, logs, `metrics.db`
-  (message trace, rule and malware statistics).
+  (message trace, rule statistics; shared figures come from `MetricsQueries` in the service).
 - `Services/`: Graph test and lookup, Entra setup wizard, script generators, requeue of failed
   mail.
 - `Helpers/`: UI and validation helpers, `ServiceControl` (sc.exe) and the Status page health

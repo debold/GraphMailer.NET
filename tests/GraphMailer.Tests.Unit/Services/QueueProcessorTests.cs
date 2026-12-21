@@ -998,7 +998,7 @@ public sealed class QueueProcessorTests : IDisposable
         await File.WriteAllTextAsync(fresh, "partial");
         File.SetLastWriteTimeUtc(stale, DateTime.UtcNow.AddDays(-2));
 
-        await sut.CleanupOrphanedEmlsAsync();
+        await sut.Retention.CleanupOrphanedEmlsAsync();
 
         File.Exists(stale).Should().BeFalse();
         File.Exists(fresh).Should().BeTrue("a write may still be in progress");
@@ -1016,7 +1016,7 @@ public sealed class QueueProcessorTests : IDisposable
         await File.WriteAllTextAsync(orphanPath, "Subject: Orphan\r\n\r\nBody");
         File.SetCreationTimeUtc(orphanPath, DateTime.UtcNow.AddMinutes(-10));
 
-        await sut.CleanupOrphanedEmlsAsync();
+        await sut.Retention.CleanupOrphanedEmlsAsync();
 
         var failedDir = Path.Combine(_tempDir, "failed");
         File.Exists(Path.Combine(failedDir, "orphan.eml")).Should().BeTrue();
@@ -1035,7 +1035,7 @@ public sealed class QueueProcessorTests : IDisposable
         var orphanPath = Path.Combine(queueDir, "fresh-orphan.eml");
         await File.WriteAllTextAsync(orphanPath, "Subject: Fresh\r\n\r\nBody");
 
-        await sut.CleanupOrphanedEmlsAsync();
+        await sut.Retention.CleanupOrphanedEmlsAsync();
 
         File.Exists(orphanPath).Should().BeTrue("orphans inside the grace period are left alone");
     }
@@ -1046,7 +1046,7 @@ public sealed class QueueProcessorTests : IDisposable
         var sut = CreateProcessor();
         await EnqueueMessageAsync("msg-complete");
 
-        await sut.CleanupOrphanedEmlsAsync();
+        await sut.Retention.CleanupOrphanedEmlsAsync();
 
         // Both files must remain in queue – the pair is complete
         var queueDir = Path.Combine(_tempDir, "queue");
@@ -1639,7 +1639,7 @@ public sealed class QueueProcessorTests : IDisposable
         File.WriteAllText(emlPath, "data");
         File.SetLastWriteTimeUtc(metaPath, DateTime.UtcNow.AddDays(-31));
 
-        sut.CleanupFailedEmails();
+        sut.Retention.CleanupFailedEmails();
 
         File.Exists(metaPath).Should().BeFalse();
         File.Exists(emlPath).Should().BeFalse();
@@ -1652,7 +1652,7 @@ public sealed class QueueProcessorTests : IDisposable
         var metaPath = Path.Combine(_tempDir, "failed", "recent.meta.json");
         File.WriteAllText(metaPath, "{}");
 
-        sut.CleanupFailedEmails();
+        sut.Retention.CleanupFailedEmails();
 
         File.Exists(metaPath).Should().BeTrue();
     }
@@ -1665,7 +1665,7 @@ public sealed class QueueProcessorTests : IDisposable
         File.WriteAllText(metaPath, "{}");
         File.SetLastWriteTimeUtc(metaPath, DateTime.UtcNow.AddYears(-1));
 
-        sut.CleanupFailedEmails();
+        sut.Retention.CleanupFailedEmails();
 
         File.Exists(metaPath).Should().BeTrue("0 disables the failed-mail cleanup (keep forever)");
     }
@@ -1684,7 +1684,7 @@ public sealed class QueueProcessorTests : IDisposable
         await File.WriteAllTextAsync(Path.Combine(sentDir, "old.meta.json"), "{}");
         await File.WriteAllTextAsync(Path.Combine(sentDir, "old.eml"), "data");
 
-        await sut.CleanupSentEmailsAsync();
+        await sut.Retention.CleanupSentEmailsAsync();
 
         // Nothing deleted – archiving is off
         File.Exists(Path.Combine(sentDir, "old.meta.json")).Should().BeTrue();
@@ -1701,7 +1701,7 @@ public sealed class QueueProcessorTests : IDisposable
         await File.WriteAllTextAsync(metaPath, "{}");
         // mtime = now → well within 7-day window, no manipulation needed
 
-        await sut.CleanupSentEmailsAsync();
+        await sut.Retention.CleanupSentEmailsAsync();
 
         File.Exists(metaPath).Should().BeTrue();
     }
@@ -1722,7 +1722,7 @@ public sealed class QueueProcessorTests : IDisposable
         var expired = DateTime.UtcNow.AddDays(-8);
         File.SetLastWriteTimeUtc(metaPath, expired);
 
-        await sut.CleanupSentEmailsAsync();
+        await sut.Retention.CleanupSentEmailsAsync();
 
         File.Exists(metaPath).Should().BeFalse();
         File.Exists(emlPath).Should().BeFalse();

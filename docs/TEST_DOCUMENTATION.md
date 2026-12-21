@@ -1212,6 +1212,21 @@ Backs the ConfigTool's **Test scanner** button. The vector now lives in `AmsiSel
 
 ---
 
+### MailboxHolds — per-mailbox hold after throttling (`Services/MailboxHoldsTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `IsHeld_NoHold_ReturnsFalse` | Mailbox never held | `false`, no end time |
+| `IsHeld_HoldInTheFuture_ReturnsTrueWithEnd` | Hold 5 minutes ahead, queried in other letter case | `true` with the end time |
+| `IsHeld_HoldElapsed_ReturnsFalseSoTheNextMessageProbes` | Hold end in the past | `false`: the next message goes out as a probe |
+| `End_AfterHold_RemovesItAndReturnsTheStart` | Delivery went through after a hold | Returns the hold with its start; a second call returns `null` |
+| `NextEnd_SeveralHolds_ReturnsTheEarliestFutureEnd` | Holds ending in 10 min, 3 min and in the past | 3 minutes |
+| `NextEnd_NoHolds_ReturnsNull` | No holds | `null` |
+| `Hold_FirstHold_LogsOneWarningNamingTheCause` | First hold for a rate-limited and an unavailable mailbox | One Warning each: "throttled" and "temporarily unavailable" |
+| `Hold_RenewedPastThreshold_WarnsOnceAboutPersistence` | Hold renewed before and after `PersistentHoldThreshold` | One first-hold Warning and one persistence Warning; the hold keeps its start |
+
+---
+
 ### QueueProcessor — message history (`Services/QueueProcessorTests.cs`)
 
 | Test | Scenario | Expected result |
@@ -1965,6 +1980,17 @@ Builds the Exchange Online PowerShell script that limits the app registration's 
 | `Generate_SaysThatEntraStillHasToBeChanged` | Any input | Says "The limit is NOT in effect yet" and to remove Mail.Send and Mail.ReadWrite; contains no `Remove-MgServicePrincipalAppRoleAssignment` — the script changes nothing in Entra ID |
 | `Generate_NoGroupYet_LeavesAPlaceholder` | Blank group | `$ScopeGroup = 'graphmailer-senders@contoso.com'` |
 | `Generate_QuoteInAGroupName_CannotEndTheString` | Group `o'brien@contoso.com'; Remove-Mailbox x; '` | Every `'` doubled inside the single-quoted literal — the injected command stays text |
+
+---
+
+### RestartSnapshot — restart badge (`ConfigTool/RestartSnapshotTests.cs`)
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Of_SameSettings_ReturnsSameFingerprint` | Two equal documents | Same fingerprint |
+| `Of_SettingReadAtStartChanged_ReturnsDifferentFingerprint` (Theory) | Each of banner, size limit, both SMTP timeouts, certificate subject and fail-closed, mail folder, polling interval, both log retentions, listener port, listener enabled, listener added | Fingerprint changes |
+| `Of_LogLevelChanged_ReturnsSameFingerprint` | Log level changed (hot-reloaded) | Same fingerprint |
+| `Of_ListenersInOtherOrder_ReturnsSameFingerprint` | Same listeners in reverse order | Same fingerprint |
 
 ---
 
@@ -2852,7 +2878,7 @@ the two things a sending application and an operator actually observe.
 
 The only place the whole chain runs together: a real SMTP session queues the message, the
 queued `.eml` + `.meta.json` are read back from disk, and the result goes through the same
-`GraphApiClient.BuildMessage` translation the queue processor uses. The envelope therefore
+`GraphMessageBuilder.BuildMessage` translation the queue processor uses. The envelope therefore
 comes from actual `RCPT TO` commands rather than a literal in the test. No tenant required.
 
 | Test | Scenario | Expected result |
@@ -3054,6 +3080,35 @@ A semicolon is legal in a Windows folder name, and the data directory can be mov
 | `ConnectionString_Default_OpensReadWriteCreate` | No `readOnly` argument | Mode `ReadWriteCreate` (the service creates the file on first use) |
 | `ConnectionString_ReadOnly_OpensReadOnly` | `readOnly: true` | Mode `ReadOnly` (statistics pages and reports never modify the file) |
 | `MetricsService_BasePathWithSemicolon_WritesEventsThatReadOnlyConnectionsCanRead` | `MetricsService` with a `BasePath` containing `;`, one received event | The event is written and read back through a read-only connection |
+
+---
+
+### MetricsQueries — shared statistics queries (`Infrastructure/Metrics/MetricsQueriesTests.cs`)
+
+The read queries the weekly report, the Status page and the Metrics page share. Each test builds an
+in-memory database with the real schema (`MetricsSchema.Apply`).
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `ReadSummary_EventsInsideAndOutsideWindow_CountsOnlyTheWindow` | Received, sent and failed events in the window, one sent event the day before | Counts, volume, average and peak duration and distinct senders cover the window only; success rate 66.67 % |
+| `ReadSummary_EmptyDatabase_ReturnsZerosAndNoDurations` | No events | All counts 0, durations and success rate `null` |
+| `ReadSummary_ZeroDuration_LeftOutOfTheAverage` | Deliveries with 0 ms and 500 ms | Average 500 ms (0 means not measured) |
+| `CountEvents_EventAtUpperBound_IsExcluded` | Event exactly at the window end | Not counted in `[from, to)`; counted in an open window |
+| `TopSenders_MoreSendersThanLimit_ReturnsBusiestFirst` | Three senders and an empty sender, limit 2 | The two busiest, most first; empty sender ignored |
+| `TopClientIps_ReceivedEvents_CountsPerAddress` | Received events from two addresses, one sent event | Counts per address from received events only |
+| `TopClientIps_DatabaseWithoutClientIpColumn_ReturnsEmpty` | Table from an old build without `client_ip` | Empty list, no exception |
+| `CountPermanentFailures_DatabaseWithoutPermanentColumn_ReturnsNull` | Table without `permanent` | `null`, no exception |
+| `CountPermanentFailures_MixedFailures_CountsOnlyPermanent` | One permanent and one transient failure | 1 |
+| `CountsPerBucket_Daily_GroupsSentAndFailedPerDay` | Sent and failed events on two days, one received | Two day keys with sent/failed counts; received ignored |
+| `CountsPerBucket_Hourly_GroupsPerHour` | Events in two hours | Keys `yyyy-MM-ddTHH` with the counts per hour |
+| `PerfStats_Samples_ReturnsAverageAndPeak` | Two memory samples and a CPU sample | Memory average 150, peak 200 |
+| `PerfStats_NoSamples_ReturnsNulls` | No samples | `(null, null)` |
+| `MalwareDetections_FindingsInsideAndOutsideWindow_SplitsBlockedAndAudited` | Findings in the window and on both sides of it | 2 blocked, 1 audited; buckets outside ignored |
+| `MalwareDetections_DatabaseWithoutTable_ReturnsZeros` | No `malware_detections` table | Zeros, no exception |
+| `LastSentUtc_SeveralDeliveries_ReturnsTheLatest` | Two deliveries and a later failure | Time of the later delivery |
+| `LastSentUtc_NoDeliveries_ReturnsNull` | Only a failure | `null` |
+| `FormatAgo_Minutes_UsesLargestWholeUnit` (Theory) | 0, 59, 60, 1439, 1440 and −5 minutes | `0m ago`, `59m ago`, `1h ago`, `23h ago`, `1d ago`, `0m ago` |
+| `MetricsWindow_Bounds_UseStoredTimestampAndBucketFormats` | Window 05:00 to next midnight | Round-trip timestamp and hourly bucket strings; open window has no upper bound |
 
 ---
 
