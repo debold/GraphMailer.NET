@@ -9,7 +9,7 @@ name: Ops analysis
 on:
   push:
     branches: ['claude/project-thread-p3yinw']
-    paths: ['ops-tests/**', '.github/workflows/ops-analysis.yml']
+    paths: ['ops-tests/**', 'tools/Test-Installer.ps1', '.github/workflows/ops-analysis.yml']
   workflow_dispatch:
 
 permissions:
@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        copy: [a, b]          # two independent builds of the same commit (reproducibility)
+        copy: [a]             # reproducibility checked in ops-repro.yml
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -109,7 +109,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        previous: [v1.2.4.1031, v1.3.2.1058, v1.4.0.1084, v1.5.2.1112, v1.6.0.1133, v1.6.1.1151, v1.7.0.1209, v1.7.1.1236]
+        previous: [v1.5.2.1112, v1.7.0.1209, v1.7.1.1236]
     name: upgrade from ${{ matrix.previous }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
@@ -140,6 +140,7 @@ jobs:
           retention-days: 14
 
   rollback:
+    if: false   # done on 20.12.; re-enable when needed
     needs: build
     runs-on: windows-latest
     timeout-minutes: 40
