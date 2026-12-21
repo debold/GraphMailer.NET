@@ -1,6 +1,6 @@
 # GraphMailer.NET – Test Documentation
 
-**Total: 2652 tests** (2532 unit · 120 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-12-21
+**Total: 2716 tests** (2596 unit · 120 integration) plus **13 opt-in live tests** against a real M365 test tenant — last updated 2026-12-21
 
 > **Maintenance rule**: Every new test must be documented in this file before the PR/commit is considered complete.  
 > Add a row to the matching section. If a new section is needed, follow the existing heading pattern.
