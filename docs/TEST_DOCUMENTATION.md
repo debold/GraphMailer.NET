@@ -2100,6 +2100,25 @@ Checks an entry before the Access Control page adds it to the sender/recipient a
 
 ---
 
+### FirstSetup — "Get started" card on the Status page (`ConfigTool/FirstSetupTests.cs`)
+
+The card lists the first setup in order (Graph API, certificate, listeners, SMTP users, service) and shows while a step is open.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Build_NewInstallation_ListsFiveOpenStepsInSetupOrder` | Default configuration, service not installed | Five steps in setup order with their pages; Graph API, listeners and service open; card shows |
+| `Build_EverythingSetUpAndRunning_HasNoOpenStep` | Credentials, certificate, TLS listener with required sign-in, an enabled user, service running | Every step done; card hidden |
+| `Build_OnlyUnencryptedListenersWithoutSignIn_CertificateAndUsersAreNotNeeded` | Only an unencrypted listener with optional sign-in, no certificate, no users | Certificate and SMTP users done with "Not needed" |
+| `Build_TlsListenerWithoutCertificate_CertificateStepIsOpen` | STARTTLS listener, blank certificate subject | Certificate step open |
+| `Build_SignInRequiredButOnlyDisabledUsers_UsersStepIsOpen` | Sign-in required, the only user disabled | SMTP users step open |
+| `Build_OnlyDisabledListeners_ListenersStepIsOpen` | The only listener turned off | Listeners step open |
+| `Build_GraphApiWithAnyCredential_GraphStepIsDone` | Tenant and client ID with a secret, a thumbprint or a subject name | Graph API step done |
+| `Build_GraphApiWithoutCredential_GraphStepIsOpen` | Tenant and client ID, no credential | Graph API step open |
+| `Build_ServiceInstalledButStopped_ServiceStepIsOpenAndSaysStart` | Service installed, not running | Service step open, detail starts with "Start" |
+| `HealthTargets_Split_SeparatesPageAndFilter` | `NavMessages?Failed`, `NavGraphApi` | Sidebar entry and list filter (none for a plain entry) |
+
+---
+
 ### HealthSummary — Status page health section (`ConfigTool/HealthSummaryTests.cs`)
 
 Turns the eight raw Status page checks into four area tiles (Mail reception, Delivery, Configuration, Server), a card per problem with a short headline, the measured detail and a way to fix it, and a "checks passed" list for the rest. Pure logic, so the mapping is tested without WPF.
@@ -2108,7 +2127,7 @@ Turns the eight raw Status page checks into four area tiles (Mail reception, Del
 |---|---|---|
 | `AllOk_FourHealthyAreasAndNoProblems` | All eight checks `OK` | Four tiles in order Mail reception, Delivery, Configuration, Server, all "Healthy"; no problems; eight passed |
 | `Problems_ComeFirstByErrorThenArea_AndColourTheirArea` | Certificate `Warning`, Graph permissions `Error` with " — re-run …" instruction in the detail | Problems ordered errors first: Graph permissions, TLS certificate; detail cut at " — " (the card has its own fix line); target `NavGraphApi`; Delivery tile "Problem", Mail reception "Attention"; six passed |
-| `MailWaitingTooLong_GetsItsOwnHeadline` | Mail Queue warning with "oldest waiting" | Headline *Mail is waiting in the queue*, opens Messages |
+| `MailWaitingTooLong_GetsItsOwnHeadline` | Mail Queue warning with "oldest waiting" | Headline *Mail is waiting in the queue*, opens Messages with the *Queue* filter |
 | `DiskBelowReserve_PointsAtTheMailQueuePage` | Disk Space error "new mail is refused" | Headline *New mail is refused: disk almost full*, opens Mail queue |
 | `EveryProblemHasAFix` | Each of the eight checks as `Error`, then as `OK` | A fix text when failing, none when `OK` |
 | `ServiceNotInstalled_PointsAtTheServiceCard` | SMTP Service `Error`, "Not installed" | Target is the service card, fix mentions "Install", headline "Service is not installed", empty detail — the headline already says it |
@@ -2227,6 +2246,20 @@ The ConfigTool takes its whole look from `Themes/*.xaml` (docs/design/configtool
 | `Code_uses_theme_resources_instead_of_literal_colours_and_font_sizes` | Every ConfigTool `.cs` file outside `bin`/`obj`, commented lines skipped | No `Color.FromRgb`, literal `Color.FromArgb`, `"#RRGGBB"` string, `Brushes.X`/`Colors.X` other than `Transparent`, or `FontSize = <number>` |
 | `The_legacy_dictionary_stays_gone` | `Themes/Legacy.xaml` | Does not exist |
 | `Theme_resources_are_defined_before_they_are_used` | Every `Themes/*.xaml`, XML comments blanked | No `{StaticResource key}` above the `x:Key` it names — such a reference fails when the style is first used and breaks every window |
+
+---
+
+### AccessibilityLint — keyboard and screen reader rules (`ConfigTool/AccessibilityLintTests.cs`)
+
+Keeps the rules of docs/design/configtool-ui.md ("Keyboard and screen readers") by scanning the ConfigTool source files.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Clickable_things_are_controls_the_keyboard_can_reach` | Every `Views/*.xaml` plus `MainWindow.xaml` | No mouse button event handler on a `Border`, `TextBlock`, panel, shape or image; failures list file, line, element and event |
+| `Field_errors_are_announced` | Style `Text.FieldError` in `Themes/Components.xaml` | Sets `AutomationProperties.LiveSetting`, so validation messages reach screen readers |
+| `The_app_registers_automatic_screen_reader_names` | `App.xaml.cs` | Calls `AccessibleNames.Register()` |
+| `Count_badges_are_read_after_the_label` | Visible texts of a navigation entry such as `2, Recommendations` | Numbers move behind the label (`Recommendations, 2`); texts without a pure number stay as they are |
+| `Icon_glyphs_are_not_names` | Icon-font glyphs (private use area), words, empty and null | Only glyph-only text counts as a glyph, so a button showing just a glyph is named by its tooltip |
 
 ---
 

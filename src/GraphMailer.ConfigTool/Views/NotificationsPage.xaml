@@ -32,10 +32,12 @@
                                         Header="Admin recipients"
                                         Description="Receive alerts, copies of non-delivery reports and the periodic report.">
                             <StackPanel Orientation="Horizontal">
-                                <Border x:Name="AdminNotificationsRecBadge" Style="{StaticResource Badge.Info}" Visibility="Collapsed"
-                                        Cursor="Hand" MouseLeftButtonUp="RecommendationBadge_Click" ToolTip="Open the Recommendations page.">
-                                    <TextBlock x:Name="AdminNotificationsRecBadgeText" Text="Recommendation"/>
-                                </Border>
+                                <Button Style="{StaticResource Button.Bare}" Visibility="Collapsed" ToolTip="Open the Recommendations page."
+                                        Cursor="Hand" Click="RecommendationBadge_Click">
+                                    <Border x:Name="AdminNotificationsRecBadge" Style="{StaticResource Badge.Info}" Visibility="Collapsed">
+                                        <TextBlock x:Name="AdminNotificationsRecBadgeText" Text="Recommendation"/>
+                                    </Border>
+                                </Button>
                                 <Border Style="{StaticResource Badge.Count}"><TextBlock Text="{Binding Items.Count, ElementName=RecipientsGrid}"/></Border>
                             </StackPanel>
                         </c:SettingsCard>
@@ -82,10 +84,12 @@
 
                 <StackPanel Style="{StaticResource SectionHeader.Row}">
                     <TextBlock Text="Alerts" Style="{StaticResource Text.SectionHeader.InRow}"/>
-                    <Border x:Name="CriticalNotificationsRecBadge" Style="{StaticResource Badge.Info}" Visibility="Collapsed" Margin="12,0,0,0"
-                                Cursor="Hand" MouseLeftButtonUp="RecommendationBadge_Click" ToolTip="Open the Recommendations page.">
-                            <TextBlock x:Name="CriticalNotificationsRecBadgeText" Text="Recommendation"/>
-                        </Border>
+                    <Button Style="{StaticResource Button.Bare}" Visibility="Collapsed" Margin="12,0,0,0" ToolTip="Open the Recommendations page."
+                            Cursor="Hand" Click="RecommendationBadge_Click">
+                        <Border x:Name="CriticalNotificationsRecBadge" Style="{StaticResource Badge.Info}" Visibility="Collapsed">
+                                <TextBlock x:Name="CriticalNotificationsRecBadgeText" Text="Recommendation"/>
+                            </Border>
+                    </Button>
                 </StackPanel>
                 <c:SettingsCard Icon="{StaticResource Icon.Notifications}"
                                 Header="Send admin notifications"
@@ -210,10 +214,12 @@
 
                 <StackPanel Style="{StaticResource SectionHeader.Row}">
                     <TextBlock Text="Delivery reports" Style="{StaticResource Text.SectionHeader.InRow}"/>
-                    <Border x:Name="NdrRecBadge" Style="{StaticResource Badge.Info}" Visibility="Collapsed" Margin="12,0,0,0"
-                                Cursor="Hand" MouseLeftButtonUp="RecommendationBadge_Click" ToolTip="Open the Recommendations page.">
-                            <TextBlock x:Name="NdrRecBadgeText" Text="Recommendation"/>
-                        </Border>
+                    <Button Style="{StaticResource Button.Bare}" Visibility="Collapsed" Margin="12,0,0,0" ToolTip="Open the Recommendations page."
+                            Cursor="Hand" Click="RecommendationBadge_Click">
+                        <Border x:Name="NdrRecBadge" Style="{StaticResource Badge.Info}" Visibility="Collapsed">
+                                <TextBlock x:Name="NdrRecBadgeText" Text="Recommendation"/>
+                            </Border>
+                    </Button>
                 </StackPanel>
                 <Expander Style="{StaticResource SettingsExpander}">
                     <Expander.Header>

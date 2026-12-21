@@ -53,7 +53,7 @@ public partial class MonitoringPage : UserControl, ISettingsPage
             [.. open.Where(r => r.Id == RecommendationIds.Telemetry)]);
     }
 
-    private void RecommendationBadge_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private void RecommendationBadge_Click(object sender, RoutedEventArgs e)
         => _openRecommendations?.Invoke();
 
     // All valid Serilog levels; sole source of the LogLevel ComboBox items.

@@ -17,6 +17,20 @@
   stopped* or *Mail waiting in the queue*, and *Mail queue moving again* when it clears). Before,
   a stopped queue was visible only in the log while the service looked healthy. The Status page
   shows mail waiting longer than the limit.
+- **Configuration Tool: keyboard and screen readers.** Fields, switches, lists and icon buttons
+  now have names that Narrator and other screen readers read out. The navigation is one Tab
+  stop (arrow keys move inside it), so Tab reaches the page after at most a few steps; F6 jumps
+  between search, navigation, page and save bar. New shortcuts: Ctrl+S (save), Ctrl+F (settings
+  search), Alt+Left (back), F5 (refresh). Lists are one Tab stop; Enter edits and Delete removes
+  the selected entry. Dialogs start in their first field and put OK/Cancel last. Info bars, field
+  errors and "Unsaved changes" are announced. The update badge and the recommendation badges
+  work with the keyboard.
+- **Get started on the Status page.** Until the first setup is complete, the Status page lists
+  its five steps in order (Graph API, certificate, listeners, SMTP users, service), each marked
+  *Done* or *To do* with a button to the page. The card disappears when everything is set up.
+- **Failed messages one click away.** The *Failed today* tile opens the Messages page with the
+  *Failed* filter, and *Resolve* on a mail queue problem opens it with the *Failed* or *Queue*
+  filter set.
 
 - **Session id in the log.** Every log line written for an SMTP connection ends with
   `(session …)`, a short id of that connection, so the lines of several connections from the same
@@ -37,6 +51,10 @@
   reading every waiting message on each check. The *Polling interval* now only sets how often the
   queue folder is read again for changes made outside the service, such as *Retry delivery* on the
   Messages page.
+- **Configuration Tool: contrast and screen sizes.** Badges stay readable in Windows contrast
+  themes (they were white on white). Grey badges, chart labels and placeholders have more
+  contrast. The window can be made as low as 480 px, so it fits 1366 × 768 at 125 % and Full HD
+  at 200 % scaling; it stays sharp when moved between screens with different scaling.
 - **New installations no longer write subjects and recipient addresses to the log.** The `Queued`
   and `Delivered` lines name the sender and the number of recipients; the Messages page keeps the
   full details. Installations updated from an earlier version keep logging them (the update turns

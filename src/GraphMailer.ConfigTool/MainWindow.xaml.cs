@@ -66,6 +66,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        TrackNavTabStop();
         foreach (var (group, _) in NavGroups)
         {
             group.Checked += (_, _) => UpdateNavGroupBadges();

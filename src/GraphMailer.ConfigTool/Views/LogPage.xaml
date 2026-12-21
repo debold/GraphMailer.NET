@@ -27,6 +27,7 @@
                         <c:AppBarButton DockPanel.Dock="Right" Icon="{StaticResource Icon.Sync}" Label="Refresh"
                                         Click="BtnRefresh_Click"/>
                         <ComboBox x:Name="LevelFilter" DockPanel.Dock="Left" Style="{StaticResource ComboBox.InCommandBar}"
+                                  AutomationProperties.Name="Level"
                                   SelectedIndex="0"
                                   ToolTip="Shows entries of this level and above."
                                   SelectionChanged="Filter_Changed">
@@ -38,6 +39,7 @@
                             <ComboBoxItem Content="Fatal only" Tag="Fatal"/>
                         </ComboBox>
                         <ComboBox x:Name="ComponentFilter" DockPanel.Dock="Left" Style="{StaticResource ComboBox.InCommandBar}"
+                                  AutomationProperties.Name="Component"
                                   SelectedIndex="0" ToolTip="Shows entries of one component only."
                                   SelectionChanged="Filter_Changed"/>
                         <c:SearchField x:Name="SearchBox" Style="{StaticResource SearchField.InCommandBar}"

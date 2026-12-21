@@ -22,7 +22,7 @@
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Style="{StaticResource CommandBar.Toggle}"
                             ToolTip="Shows what Audit rules would do if they were in Enforce mode.">
-                    <CheckBox x:Name="SimulateEnforce" Style="{StaticResource ToggleSwitch}"/>
+                    <CheckBox x:Name="SimulateEnforce" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Treat Audit rules as Enforce"/>
                     <TextBlock Text="Treat Audit rules as Enforce" Style="{StaticResource Text.CommandBarToggleLabel}"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
@@ -135,10 +135,11 @@
             </ScrollViewer>
 
             <GridSplitter Grid.Row="1" Style="{StaticResource GridSplitter.Horizontal}"
-                          ToolTip="Drag to give the result more or less room."/>
+                          ToolTip="Drag to give the result more or less room."
+                          AutomationProperties.Name="Resize the result area"/>
 
             <!-- Views of the same test message, and the result: tabs (docs/design/configtool-ui.md). -->
-            <TabControl Grid.Row="2" x:Name="ContentTabs" Style="{StaticResource TabControl.Flat}">
+            <TabControl Grid.Row="2" x:Name="ContentTabs" Style="{StaticResource TabControl.Flat}" AutomationProperties.Name="Test message and result">
                 <TabItem Header="Text body" Style="{StaticResource TabItem.Flat}">
                     <TextBox x:Name="TestBodyText" Style="{StaticResource TextBox.Editor}" Text="Message body" h:Placeholder.Text="Message body"/>
                 </TabItem>

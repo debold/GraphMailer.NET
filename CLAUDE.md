@@ -34,6 +34,7 @@ elevated, separate process). win-x64 only. How the code fits together:
 |---|---|---|
 | Visible texts (UI, emails, installer, help) | `docs/design/ui-texts.md` | `TextLintTests` |
 | ConfigTool look and layout | `docs/design/configtool-ui.md` | `StyleLintTests` |
+| ConfigTool keyboard, screen readers, contrast | `docs/design/configtool-ui.md` (Keyboard and screen readers) | `AccessibilityLintTests` |
 | Settings search | every new setting gets an entry in `Helpers/SettingsIndex.cs` | `SettingsIndexTests` |
 | Config schema (both sides) | checklist below | `ConfigSchemaLoadTests`, `ConfigSchemaBindingTests`, `SettingDefaultsTests`, `SettingRangesTests` |
 | Tests | `docs/TEST_DOCUMENTATION.md` | — |

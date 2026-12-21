@@ -139,7 +139,7 @@ public partial class AccessControlPage : UserControl, ISettingsPage
             [.. open.Where(r => r.Id == RecommendationIds.SenderValidation)]);
     }
 
-    private void RecommendationBadge_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private void RecommendationBadge_Click(object sender, RoutedEventArgs e)
         => _openRecommendations?.Invoke();
 
     // ── Sender validation sync status ─────────────────────────────────────

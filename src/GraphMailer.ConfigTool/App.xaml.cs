@@ -37,6 +37,10 @@ public partial class App : Application
 
     private SingleInstanceGuard? _singleInstance;
 
+    // Screen-reader names for every control (see AccessibleNames); in the constructor so the
+    // UI snapshot renderer, which never runs OnStartup, gets them too.
+    public App() => AccessibleNames.Register();
+
     protected override void OnStartup(StartupEventArgs e)
     {
         // Machine-wide single-instance lock: two ConfigTool instances would race

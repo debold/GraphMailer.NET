@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace GraphMailer.ConfigTool.Controls;
@@ -147,6 +148,18 @@ public class ContentDialogWindow : Window
     }
 
     /// <summary>The owner's client area in screen DIPs (the overlay covers title bar and content).</summary>
+    /// <summary>
+    /// Keyboard focus starts in the first field (or the first button of a message), unless the
+    /// dialog's own Loaded handler already put it somewhere: screen readers then read the dialog
+    /// from its title and first field, and Tab starts at the top.
+    /// </summary>
+    protected override void OnContentRendered(EventArgs e)
+    {
+        base.OnContentRendered(e);
+        if (IsKeyboardFocusWithin && Keyboard.FocusedElement is not Window) return;
+        MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+    }
+
     private static Rect? OwnerClientArea(Window owner)
     {
         if (owner is ContentDialogWindow { HasOverlay: true } dialog)

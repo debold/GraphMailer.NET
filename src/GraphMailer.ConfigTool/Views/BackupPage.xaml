@@ -11,10 +11,12 @@
 
                 <StackPanel Style="{StaticResource SectionHeader.Row}">
                     <TextBlock Text="Scheduled backups" Style="{StaticResource Text.SectionHeader.InRow}"/>
-                    <Border x:Name="ConfigBackupRecBadge" Style="{StaticResource Badge.Info}" Visibility="Collapsed" Margin="12,0,0,0"
-                            Cursor="Hand" MouseLeftButtonUp="RecommendationBadge_Click" ToolTip="Open the Recommendations page.">
-                        <TextBlock x:Name="ConfigBackupRecBadgeText" Text="Recommendation"/>
-                    </Border>
+                    <Button Style="{StaticResource Button.Bare}" Visibility="Collapsed" Margin="12,0,0,0" ToolTip="Open the Recommendations page."
+                            Cursor="Hand" Click="RecommendationBadge_Click">
+                        <Border x:Name="ConfigBackupRecBadge" Style="{StaticResource Badge.Info}" Visibility="Collapsed">
+                            <TextBlock x:Name="ConfigBackupRecBadgeText" Text="Recommendation"/>
+                        </Border>
+                    </Button>
                 </StackPanel>
                 <Expander Style="{StaticResource SettingsExpander}">
                     <Expander.Header>

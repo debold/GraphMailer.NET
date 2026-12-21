@@ -16,7 +16,7 @@
         <TextBlock x:Name="SubtitleText" Style="{StaticResource Text.Body}" Margin="0,0,0,16"/>
 
         <!-- One row per step: state icon, name, and while running or failed the details. -->
-        <ItemsControl x:Name="StepsList">
+        <ItemsControl x:Name="StepsList" AutomationProperties.Name="Setup steps">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
                     <Border Style="{StaticResource Card.Step}" BorderBrush="{Binding ItemBorderBrush}">

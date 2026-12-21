@@ -1,0 +1,93 @@
+# Accessibility audit (docs/design/configtool-ui.md, "Keyboard and screen readers").
+# Renders the ConfigTool with tools/UiSnapshots in several accessibility settings (standard, Windows
+# high contrast, Fluent high contrast, 125 % and 200 % scaling at the smallest window) and pushes
+# each render (PNG files, manifest.json, a11y.jsonl with the UI Automation tree and the Tab order)
+# to the branch a11y/<key>. Start it by hand for the branch to check.
+
+name: A11y audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: a11y-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  render:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { key: standard,  a11y: '1', hc: '0', variant: '',                                   size: '' }
+          - { key: hc-system, a11y: '0', hc: '1', variant: '',                                   size: '' }
+          - { key: hc-fluent, a11y: '0', hc: '1', variant: 'tools/UiSnapshots/variants/a11y-hc.xaml', size: '' }
+          - { key: s125,      a11y: '0', hc: '0', variant: '',                                   size: '1092x566' }
+          - { key: s200,      a11y: '0', hc: '0', variant: '',                                   size: '960x492' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73   # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Enlarge the screen
+        shell: pwsh
+        continue-on-error: true
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - name: Turn on high contrast
+        if: matrix.hc == '1'
+        shell: pwsh
+        run: |
+          Add-Type -TypeDefinition @"
+          using System; using System.Runtime.InteropServices;
+          public static class Hc {
+            [StructLayout(LayoutKind.Sequential)] public struct HIGHCONTRAST { public int cbSize; public int dwFlags; public IntPtr lpszDefaultScheme; }
+            [DllImport("user32.dll", SetLastError=true)] public static extern bool SystemParametersInfo(int action, int param, ref HIGHCONTRAST hc, int winIni);
+            [DllImport("user32.dll")] public static extern int GetSysColor(int index);
+          }
+          "@
+          $hc = New-Object Hc+HIGHCONTRAST
+          $hc.cbSize = [Runtime.InteropServices.Marshal]::SizeOf($hc)
+          $hc.dwFlags = 1   # HCF_HIGHCONTRASTON
+          $hc.lpszDefaultScheme = [Runtime.InteropServices.Marshal]::StringToHGlobalUni("High Contrast Black")
+          $ok = [Hc]::SystemParametersInfo(0x43, $hc.cbSize, [ref]$hc, 3)
+          Write-Host "SPI_SETHIGHCONTRAST: $ok, last error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())"
+          Start-Sleep -Seconds 5
+          Write-Host ("COLOR_WINDOW = 0x{0:X6}, COLOR_WINDOWTEXT = 0x{1:X6}" -f [Hc]::GetSysColor(5), [Hc]::GetSysColor(8))
+      - name: Build renderer
+        run: dotnet build tools/UiSnapshots/GraphMailer.UiSnapshots.csproj -c Debug -o "${{ runner.temp }}/bin"
+      - name: Render
+        shell: pwsh
+        timeout-minutes: 25
+        env:
+          UISNAPSHOT_A11Y: ${{ matrix.a11y }}
+          UISNAPSHOT_SIZE: ${{ matrix.size }}
+          VARIANT: ${{ matrix.variant }}
+          KEY: ${{ matrix.key }}
+        run: |
+          $args2 = @('render', '--out', "${{ runner.temp }}/out", '--label', "a11y $env:KEY")
+          if ($env:VARIANT) { $args2 += @('--variant', $env:VARIANT) }
+          & "${{ runner.temp }}/bin/GraphMailer.UiSnapshots.exe" @args2
+          if ($LASTEXITCODE -ne 0) { throw "render failed ($LASTEXITCODE)" }
+      - name: Push result branch
+        shell: pwsh
+        env:
+          KEY: ${{ matrix.key }}
+        run: |
+          Set-Location "${{ runner.temp }}/out"
+          git init -q -b result
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -q -m "a11y audit $env:KEY @ ${{ github.sha }}"
+          $auth = 'AUTHORIZATION: basic ' + [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:${{ github.token }}"))
+          git -c "http.extraheader=$auth" push --force "https://github.com/${{ github.repository }}.git" "result:refs/heads/a11y/$env:KEY"
+          if ($LASTEXITCODE -ne 0) { throw "push failed" }

@@ -57,11 +57,23 @@ public class AppBarButton : Button
         set => SetValue(SelectionTargetProperty, value);
     }
 
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Selector, List<WeakReference<AppBarButton>>> ByTarget = [];
+
+    /// <summary>The command bar buttons that act on <paramref name="list"/> (Helpers/ListKeyboard: Enter = Edit, Delete = Remove).</summary>
+    internal static IEnumerable<AppBarButton> For(Selector list)
+        => ByTarget.TryGetValue(list, out var buttons)
+            ? buttons.Select(w => w.TryGetTarget(out var b) ? b : null).OfType<AppBarButton>().Where(b => ReferenceEquals(b.SelectionTarget, list))
+            : [];
+
     private static void OnSelectionTargetChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var button = (AppBarButton)d;
         if (e.OldValue is Selector old) old.SelectionChanged -= button.TargetSelectionChanged;
-        if (e.NewValue is Selector target) target.SelectionChanged += button.TargetSelectionChanged;
+        if (e.NewValue is Selector target)
+        {
+            target.SelectionChanged += button.TargetSelectionChanged;
+            ByTarget.GetOrCreateValue(target).Add(new WeakReference<AppBarButton>(button));
+        }
         button.UpdateEnabled();
     }
 

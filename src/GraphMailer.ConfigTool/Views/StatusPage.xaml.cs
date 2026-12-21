@@ -205,19 +205,16 @@ public partial class StatusPage : UserControl
         "NavSmtpListeners" => "Open the listeners",
         "NavSmtpCertificate" => "Open the certificate",
         "NavGraphApi" => "Open Graph API",
-        "NavMessages" => "Open Messages",
+        HealthTargets.FailedMessages => "Open the failed messages",
+        HealthTargets.QueuedMessages => "Open the messages in the queue",
         _ => "Open the page",
     };
 
     private void Resolve_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is not HealthItemView { Target: { } target }) return;
-        if (target == HealthTargets.ServiceCard)
-        {
-            ServiceCard.BringIntoView();
-            return;
-        }
-        (Window.GetWindow(this) as MainWindow)?.OpenNavItem(target);
+        // Keyboard users land on the first button they can use (Install, Start, …).
+        GoTo(target);
     }
 
     /// <summary>
@@ -274,6 +271,49 @@ public partial class StatusPage : UserControl
         BtnInstall.IsEnabled = !exists;
         BtnUninstall.IsEnabled = exists;
         UpdateServiceAccount(exists);
+        ShowSetup(exists, running);
+    }
+
+    // ── Get started ──────────────────────────────────────────────────────
+
+    /// <summary>A step of the "Get started" card; the first open step gets the accent button.</summary>
+    private sealed record SetupItemView(string Header, string Detail, bool Done, bool IsNext, string Target);
+
+    private void ShowSetup(bool serviceInstalled, bool serviceRunning)
+    {
+        var steps = FirstSetup.Build(_currentConfig?.Invoke() ?? new ConfigDocument(), serviceInstalled, serviceRunning);
+        if (!FirstSetup.AnyOpen(steps))
+        {
+            SetupSection.Visibility = Visibility.Collapsed;
+            SetupList.ItemsSource = null;
+            return;
+        }
+        var next = steps.First(s => !s.Done);
+        var items = steps.Select((s, i) => new SetupItemView($"{i + 1}. {s.Title}", s.Detail, s.Done, ReferenceEquals(s, next), s.Target)).ToList();
+        // Refreshed every 5 seconds: only rebind when something changed, so keyboard focus stays.
+        if (SetupList.ItemsSource is not List<SetupItemView> shown || !shown.SequenceEqual(items))
+            SetupList.ItemsSource = items;
+        SetupSection.Visibility = Visibility.Visible;
+    }
+
+    private void KpiFailed_Click(object sender, RoutedEventArgs e) => GoTo(HealthTargets.FailedMessages);
+
+    private void SetUp_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not SetupItemView { Target: var target }) return;
+        GoTo(target);
+    }
+
+    /// <summary>Opens a page, or for the service card scrolls to it and focuses its first usable button.</summary>
+    private void GoTo(string target)
+    {
+        if (target == HealthTargets.ServiceCard)
+        {
+            ServiceCard.BringIntoView();
+            VisualTreeWalk.Descendants<Button>(ServiceCard).FirstOrDefault(b => b.IsEnabled && b.IsVisible)?.Focus();
+            return;
+        }
+        (Window.GetWindow(this) as MainWindow)?.OpenNavItem(target);
     }
 
     // ── Service account ──────────────────────────────────────────────────

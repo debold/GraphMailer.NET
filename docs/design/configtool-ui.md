@@ -57,8 +57,9 @@ Modelled on the WinUI Gallery:
 
 ### Smallest window (960 × 680)
 
-Every page, list and dialog has to work at the window's minimum size, where the content is only
-about 670 px wide. Check it with the `UI snapshots` workflow (input `size` = `960x680`; the
+Every page, list and dialog has to work at 960 × 680, where the content is only
+about 670 px wide. The window itself may get as low as 960 × 480 (1366 × 768 at 125 %, Full HD
+at 200 %): pages scroll, the save bar and dialog buttons stay visible. Check it with the `UI snapshots` workflow (input `size` = `960x680`; the
 baseline renders at the same size).
 - **SettingsCard**: when the control does not fit next to the header (header keeps 200 px), it
   moves under the description (`IsWrapped`, like the Toolkit card).
@@ -233,6 +234,36 @@ keeps its own palette.
 1. Window, core components, pilot pages Status, Access Control (with sub-pages) and About.
 2. Remaining pages in batches of two or three, each checked in the comparison gallery.
 3. Polish: texts, empty and error states. Done: `Themes/Legacy.xaml` is deleted.
+
+## Keyboard and screen readers
+
+- **Names**: `Helpers/AccessibleNames` gives inputs, toggles and icon buttons their UI Automation
+  name automatically (card header, else the label before the field, else the placeholder; icon
+  buttons: label or tooltip). Set `AutomationProperties.Name` yourself only where none of that
+  fits; a value set in XAML always wins.
+- **Clickable things are controls**: a badge or text that opens something is a `Button` with
+  style `Button.Bare` and a `Click` handler, never a `Border`/`TextBlock` with a mouse event.
+- **Tab order** in the window: search, navigation (one stop; arrow keys, Home/End, Enter), page
+  header, page, save bar. F6 / Shift+F6 jump between these regions. Dialogs: fields first, then
+  OK/Cancel; the first field has focus when the dialog opens.
+- **Lists** (`DataGrid`) are one Tab stop. Inside: arrows move, Space selects, Enter runs the
+  list's "Edit" button and Delete its "Remove" button (`Helpers/ListKeyboard`, found through
+  `AppBarButton.SelectionTarget`).
+- **Shortcuts**: Ctrl+S save, Ctrl+F settings search, Alt+Left back, F5 the page's "Refresh".
+- **Announcements**: InfoBars, field errors (`Text.FieldError`) and the save bar's state carry
+  `AutomationProperties.LiveSetting`; Narrator reads them when they appear.
+- **High contrast**: Windows contrast themes replace the Fluent colours. Anything with its own
+  fill (badges, logo) needs a `SystemParameters.HighContrast` trigger that switches to
+  `SystemColors` (Highlight/HighlightText, WindowText). Check with the `A11y audit` workflow
+  (started by hand; it also records every control's screen reader name and the Tab order).
+- **Contrast**: text at least 4.5:1, so secondary text uses `TextFillColorSecondaryBrush`, not
+  tertiary; no text below 11 px.
+- **DPI**: the manifest declares PerMonitorV2, so the window stays sharp when moved between
+  screens with different scaling.
+
+`tests/GraphMailer.Tests.Unit/ConfigTool/AccessibilityLintTests.cs` fails when a view puts a
+mouse click handler on an element that cannot take keyboard focus, when field errors lose their
+`LiveSetting`, or when the automatic names are no longer registered.
 
 ## Style lint
 

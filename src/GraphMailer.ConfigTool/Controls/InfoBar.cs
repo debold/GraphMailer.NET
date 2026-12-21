@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 
@@ -21,10 +23,10 @@ public class InfoBar : Control
         nameof(Severity), typeof(Severity), typeof(InfoBar), new FrameworkPropertyMetadata(Severity.Informational));
 
     public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(
-        nameof(Title), typeof(string), typeof(InfoBar), new FrameworkPropertyMetadata(string.Empty));
+        nameof(Title), typeof(string), typeof(InfoBar), new FrameworkPropertyMetadata(string.Empty, (d, _) => ((InfoBar)d).AnnounceIfShown()));
 
     public static readonly DependencyProperty MessageProperty = DependencyProperty.Register(
-        nameof(Message), typeof(string), typeof(InfoBar), new FrameworkPropertyMetadata(string.Empty));
+        nameof(Message), typeof(string), typeof(InfoBar), new FrameworkPropertyMetadata(string.Empty, (d, _) => ((InfoBar)d).AnnounceIfShown()));
 
     public static readonly DependencyProperty IsOpenProperty = DependencyProperty.Register(
         nameof(IsOpen), typeof(bool), typeof(InfoBar),
@@ -39,7 +41,39 @@ public class InfoBar : Control
     public static readonly RoutedEvent ClosedEvent = EventManager.RegisterRoutedEvent(
         nameof(Closed), RoutingStrategy.Bubble, typeof(RoutedEventHandler), typeof(InfoBar));
 
-    public InfoBar() => UpdateVisibility();
+    public InfoBar()
+    {
+        UpdateVisibility();
+        // Screen readers announce an InfoBar when it opens or its text changes (results of a
+        // test, save feedback, warnings); errors interrupt, everything else waits its turn.
+        IsVisibleChanged += (_, e) => { if ((bool)e.NewValue) AnnounceIfShown(); };
+    }
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new InfoBarAutomationPeer(this);
+
+    private void AnnounceIfShown()
+    {
+        if (!IsVisible) return;
+        AutomationProperties.SetLiveSetting(this,
+            Severity == Severity.Critical ? AutomationLiveSetting.Assertive : AutomationLiveSetting.Polite);
+        Helpers.AccessibleNames.Announce(this);
+    }
+
+    /// <summary>What a screen reader reads for an InfoBar: its title and message, as a status bar.</summary>
+    private sealed class InfoBarAutomationPeer(InfoBar owner) : FrameworkElementAutomationPeer(owner)
+    {
+        protected override string GetNameCore()
+        {
+            var explicitName = base.GetNameCore();
+            if (!string.IsNullOrEmpty(explicitName)) return explicitName;
+            var bar = (InfoBar)Owner;
+            return string.Join(" ", new[] { bar.Title, bar.Message }.Where(t => !string.IsNullOrWhiteSpace(t)));
+        }
+
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.StatusBar;
+
+        protected override string GetClassNameCore() => nameof(InfoBar);
+    }
 
     public Severity Severity
     {
