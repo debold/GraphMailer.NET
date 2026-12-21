@@ -76,6 +76,9 @@ internal sealed class QueueProcessor : BackgroundService
     // Guards _deliveredPendingCleanup and _retryNotBefore: the delivery workers run in parallel.
     private readonly Lock _stateLock = new();
 
+    // LogFiles.MessageDetails: subject and recipient addresses in the Delivered line.
+    private readonly IOptionsMonitor<LogFilesOptions>? _logFiles;
+
     // Messages Graph has accepted whose queue files could not be completed yet (the SentAt marker
     // or the cleanup failed: disk full, a scanner holding the file). The files on disk would make
     // them look undelivered; this set keeps them from being sent again for as long as the process
@@ -98,9 +101,11 @@ internal sealed class QueueProcessor : BackgroundService
         BlockedMessageRecorder blockedRecorder,
         QueueActivity activity,
         ILogger<QueueProcessor> logger,
-        QueueWakeSignal? wakeSignal = null)
+        QueueWakeSignal? wakeSignal = null,
+        IOptionsMonitor<LogFilesOptions>? logFiles = null)
     {
         _wakeSignal = wakeSignal ?? new QueueWakeSignal();
+        _logFiles = logFiles;
         _options = options;
         _graphOptions = graphOptions;
         _graphClient = graphClient;
@@ -663,8 +668,12 @@ internal sealed class QueueProcessor : BackgroundService
                         meta.MessageId, markerEx.Message);
                 }
 
-                _logger.LogInformation("[QueueProcessor] Delivered {MessageId} | From: {From} | To: {Recipients} | Subject: {Subject}",
-                    meta.MessageId, meta.From, string.Join(", ", meta.To), meta.Subject);
+                if (_logFiles?.CurrentValue.MessageDetails == true)
+                    _logger.LogInformation("[QueueProcessor] Delivered {MessageId} | From: {From} | To: {Recipients} | Subject: {Subject}",
+                        meta.MessageId, meta.From, string.Join(", ", meta.To), meta.Subject);
+                else
+                    _logger.LogInformation("[QueueProcessor] Delivered {MessageId} | From: {From} | Recipients: {RecipientCount}",
+                        meta.MessageId, meta.From, meta.To.Count);
 
                 // A late delivery closes the story the earlier "failed (attempt n)" warnings
                 // started: how long the recipient waited and what held the message up.

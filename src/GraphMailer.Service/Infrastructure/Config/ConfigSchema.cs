@@ -19,7 +19,7 @@ namespace GraphMailer.Service.Infrastructure.Config;
 internal static class ConfigSchema
 {
     /// <summary>Config schema version understood by this build.</summary>
-    internal const int Current = 17;
+    internal const int Current = 18;
 
     internal const string VersionKey = "SchemaVersion";
 
@@ -58,7 +58,8 @@ internal static class ConfigSchema
         if (from < 15) MigrateTo15(root);
         if (from < 16) MigrateTo16(root, protector);
         if (from < 17) MigrateTo17(root);
-        // if (from < 18) MigrateTo18(root);   // future steps go here, in order
+        if (from < 18) MigrateTo18(root);
+        // if (from < 19) MigrateTo19(root);   // future steps go here, in order
 
         root[VersionKey] = Current;
         return true;
@@ -348,6 +349,20 @@ internal static class ConfigSchema
     {
         // Intentionally empty: purely additive schema change.
         _ = root;
+    }
+
+    /// <summary>
+    /// v17 → v18: <c>LogFiles.MessageDetails</c> (bool) was introduced. It decides whether the
+    /// <c>Queued</c> and <c>Delivered</c> log lines carry the subject and every recipient address.
+    /// A new installation starts without them (default false); an existing file always logged them,
+    /// so the step sets the switch to true and the log of an updated installation stays as it was.
+    /// A value already in the file (written by hand) is kept.
+    /// </summary>
+    private static void MigrateTo18(JsonObject root)
+    {
+        if (root["LogFiles"] is not JsonObject files)
+            root["LogFiles"] = files = new JsonObject();
+        files["MessageDetails"] ??= true;
     }
 
     /// <summary>

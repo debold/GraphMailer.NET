@@ -103,6 +103,7 @@ internal sealed class SmtpMailboxFilter : MailboxFilter
         int size,
         CancellationToken cancellationToken)
     {
+        using var sessionScope = SmtpSessionLog.Begin(_logger, context);
         var opts = _access.CurrentValue;
         var remoteIp = IpFilterService.GetRemoteIp(context) ?? "unknown";
         var listenerPort = SmtpMessageStore.GetListenerPort(context);
@@ -279,6 +280,7 @@ internal sealed class SmtpMailboxFilter : MailboxFilter
         IMailbox from,
         CancellationToken cancellationToken)
     {
+        using var sessionScope = SmtpSessionLog.Begin(_logger, context);
         var opts = _access.CurrentValue;
         var address = $"{to.User}@{to.Host}";
         var remoteIp = IpFilterService.GetRemoteIp(context) ?? "unknown";

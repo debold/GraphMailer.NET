@@ -66,6 +66,11 @@ What the levels mean:
 | Error | An infrastructure failure needing operator action (cannot write the queue, certificate missing, decryption failure). |
 | Fatal | The service cannot continue. |
 
+Every line written for an SMTP connection ends with `(session …)`, a short id of that connection.
+Search for it to see one connection on its own, even when a program keeps several open at the
+same time. The connection's last line, `Session ended`, lists the queue ids of the messages it
+handed over under `messages=`; search for one of them to follow that message to its delivery.
+
 > [!NOTE]
 > Errors always include the full error detail in the log files, regardless of the
 > configured log level. The Debug level adds per-request flow, not more error detail.

@@ -91,20 +91,32 @@ try
     // inside host.Build() on EVERY start — quarantine it and start on built-in defaults
     // (first-run provisioning below re-seeds the listeners) instead of staying down.
     var quarantined = GraphMailer.Service.Infrastructure.Config.ConfigMigrator.QuarantineIfCorrupt(userConfigPath);
+    // These notices are logged before the configured logger exists, so they are kept and written
+    // again to the main log (and, from Warning up, the event log) once the host is built.
+    void Notice(HardeningSeverity severity, string message)
+    {
+        LogHardening(severity, message);
+        startupNotices.Add(severity, message);
+    }
+
     if (quarantined is not null)
-        Log.Error("[GraphMailer] graphmailer.json contains invalid JSON and was quarantined to {Path} — " +
-                  "starting with built-in defaults. Repair the quarantined file and rename it back to restore the configuration.",
-            quarantined);
+        Notice(HardeningSeverity.Error,
+            $"[GraphMailer] graphmailer.json contains invalid JSON and was quarantined to {quarantined} — " +
+            "starting with built-in defaults. Repair the quarantined file and rename it back to restore the configuration.");
 
     // Migrate the config schema up to the version this build understands BEFORE it is read.
     // Backs up the original; no-op when already current. Newer-than-build is used as-is.
     var configMigration = GraphMailer.Service.Infrastructure.Config.ConfigMigrator.MigrateFile(userConfigPath, protector: configProtector);
     if (configMigration.Incompatible)
-        Log.Error("[GraphMailer] graphmailer.json schema v{Found} is newer than this build (v{Supported}) — used as-is; upgrade the service",
-            configMigration.From, GraphMailer.Service.Infrastructure.Config.ConfigSchema.Current);
+        Notice(HardeningSeverity.Error,
+            $"[GraphMailer] graphmailer.json schema v{configMigration.From} is newer than this build " +
+            $"(v{GraphMailer.Service.Infrastructure.Config.ConfigSchema.Current}): it was written by a newer version of GraphMailer. " +
+            "The service runs with it as it is, but settings this version does not know are ignored, and the " +
+            "Configuration Tool will not save it. " +
+            "Install the newer version again, or restore the configuration backup from before the update (config\\backups, if there is one).");
     else if (configMigration.Migrated)
-        Log.Information("[GraphMailer] Migrated graphmailer.json schema v{From} → v{To} (backup: {Backup})",
-            configMigration.From, configMigration.To, configMigration.BackupPath);
+        Notice(HardeningSeverity.Information,
+            $"[GraphMailer] Migrated graphmailer.json schema v{configMigration.From} → v{configMigration.To} (backup: {configMigration.BackupPath})");
 
     // First run (no graphmailer.json yet): seed the default listeners + IP whitelist and
     // generate/bind a self-signed TLS certificate, so the service starts with a sensible,
@@ -170,7 +182,8 @@ try
             retainedFileCountLimit: LogFilesOptions.FileCountLimit(logFiles.RetentionDays),
             retainedFileTimeLimit: LogFilesOptions.TimeLimit(logFiles.RetentionDays),
             fileSizeLimitBytes: 104_857_600,
-            rollOnFileSizeLimit: true)
+            rollOnFileSizeLimit: true,
+            outputTemplate: SmtpSessionLog.FileOutputTemplate)
         .WriteTo.File(
             Path.Combine(AppPaths.LogsDir, "error-.log"),
             rollingInterval: Serilog.RollingInterval.Day,
@@ -178,6 +191,7 @@ try
             retainedFileTimeLimit: LogFilesOptions.TimeLimit(logFiles.ErrorRetentionDays),
             fileSizeLimitBytes: 104_857_600,
             rollOnFileSizeLimit: true,
+            outputTemplate: SmtpSessionLog.FileOutputTemplate,
             restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Error));
 
     // Register all strongly-typed options sections
@@ -202,6 +216,7 @@ try
     builder.Services.Configure<RecommendationOptions>(builder.Configuration.GetSection(RecommendationOptions.SectionName));
     builder.Services.Configure<MalwareScanOptions>(builder.Configuration.GetSection(MalwareScanOptions.SectionName));
     builder.Services.Configure<MessageRulesOptions>(builder.Configuration.GetSection(MessageRulesOptions.SectionName));
+    builder.Services.Configure<LogFilesOptions>(builder.Configuration.GetSection(LogFilesOptions.SectionName));
 
     // Servers list (not a single-section option – bound directly as IList)
     builder.Services.Configure<List<SmtpServerEntry>>(builder.Configuration.GetSection("Servers"));

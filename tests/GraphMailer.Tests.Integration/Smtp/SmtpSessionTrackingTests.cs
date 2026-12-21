@@ -187,6 +187,48 @@ public class SmtpSessionTrackingTests
     }
 
     [Fact]
+    public async Task Session_EveryLineCarriesTheSessionIdAndTheSummaryListsTheQueuedMessage()
+    {
+        // Several connections from one program interleave in the log; the session id keeps them
+        // apart, and the summary's messages= ties the session to the Queued/Delivered lines.
+        var logs = new CapturingLoggerProvider();
+        await using var host = await SmtpTestHost.StartAsync(loggerProvider: logs);
+
+        using var client = new SmtpClient();
+        await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
+        await client.SendAsync(new SmtpSendRequest(BuildMessage()));
+        await client.DisconnectAsync(quit: true);
+
+        // The host's readiness check opens a session of its own: find this one by its message.
+        await WaitUntilAsync(() => logs.Entries.Any(e =>
+            e.Message.Contains("Session ended") && !e.Message.Contains("messages=none")));
+
+        var queued = logs.Entries.Single(e => e.Message.StartsWith("[MailQueue] Queued ", StringComparison.Ordinal));
+        var queueId = queued.Message["[MailQueue] Queued ".Length..].Split(' ')[0];
+        var summary = logs.Entries.Single(e => e.Message.Contains("Session ended") && e.Session == queued.Session);
+
+        queued.Session.Should().MatchRegex("^ \\(session [0-9a-f]{8}\\)$");
+        logs.Entries.Where(e => e.Message.StartsWith("[SmtpRelay] Connection accepted", StringComparison.Ordinal)
+                                && e.Session == queued.Session)
+            .Should().ContainSingle();
+        summary.Message.Should().Contain($"messages={queueId},");
+    }
+
+    [Fact]
+    public async Task Session_NothingQueued_SummarySaysMessagesNone()
+    {
+        var logs = new CapturingLoggerProvider();
+        await using var host = await SmtpTestHost.StartAsync(loggerProvider: logs);
+
+        using var client = new SmtpClient();
+        await client.ConnectAsync("127.0.0.1", host.Port, SecureSocketOptions.None);
+        await client.DisconnectAsync(quit: true);
+
+        await WaitUntilAsync(() => logs.Entries.Any(e =>
+            e.Message.Contains("Session ended") && e.Message.Contains("messages=none,")));
+    }
+
+    [Fact]
     public async Task Session_LogsSummaryWithClientAnnouncedHeloName()
     {
         // The HELO/EHLO name is often the only way to tell apart several clients
@@ -702,26 +744,40 @@ public class SmtpSessionTrackingTests
     }
 
     /// <summary>Captures all host log output for asserting the session summary line.</summary>
-    private sealed class CapturingLoggerProvider : ILoggerProvider
+    private sealed class CapturingLoggerProvider : ILoggerProvider, ISupportExternalScope
     {
-        public record Entry(LogLevel Level, string Message);
+        /// <param name="Session">The SMTP session suffix from the logging scope, or null.</param>
+        public record Entry(LogLevel Level, string Message, string? Session = null);
 
         private readonly ConcurrentQueue<Entry> _entries = new();
+        private IExternalScopeProvider _scopes = new LoggerExternalScopeProvider();
 
         public IReadOnlyCollection<Entry> Entries => _entries;
 
-        public ILogger CreateLogger(string categoryName) => new CapturingLogger(_entries);
+        public ILogger CreateLogger(string categoryName) => new CapturingLogger(_entries, () => _scopes);
+
+        public void SetScopeProvider(IExternalScopeProvider scopeProvider) => _scopes = scopeProvider;
 
         public void Dispose() { }
 
-        private sealed class CapturingLogger(ConcurrentQueue<Entry> entries) : ILogger
+        private sealed class CapturingLogger(ConcurrentQueue<Entry> entries, Func<IExternalScopeProvider> scopes) : ILogger
         {
-            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => scopes().Push(state);
             public bool IsEnabled(LogLevel logLevel) => true;
 
             public void Log<TState>(LogLevel logLevel, EventId eventId, TState state,
                 Exception? exception, Func<TState, Exception?, string> formatter)
-                => entries.Enqueue(new Entry(logLevel, formatter(state, exception)));
+            {
+                string? session = null;
+                scopes().ForEachScope((scope, _) =>
+                {
+                    if (scope is IEnumerable<KeyValuePair<string, object>> pairs)
+                        foreach (var (key, value) in pairs)
+                            if (key == GraphMailer.Service.Infrastructure.Smtp.SmtpSessionLog.Property)
+                                session = value as string;
+                }, (object?)null);
+                entries.Enqueue(new Entry(logLevel, formatter(state, exception), session));
+            }
         }
     }
 }

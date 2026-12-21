@@ -237,6 +237,9 @@ internal sealed class ConfigDocument
 
         /// <summary><c>LogFiles.ErrorRetentionDays</c>: days to keep error-*.log.</summary>
         public int ErrorRetentionDays { get; set; } = LogFilesOptions.DefaultErrorRetentionDays;
+
+        /// <summary><c>LogFiles.MessageDetails</c>: subject and recipient addresses in the log.</summary>
+        public bool MessageDetails { get; set; }
     }
 
     internal sealed class RecommendationsSection

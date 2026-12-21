@@ -14,6 +14,12 @@ public class LogFilesOptionsTests
         opts.ErrorRetentionDays.Should().Be(30);
     }
 
+    [Fact]
+    public void Defaults_LeaveSubjectAndRecipientsOutOfTheLog()
+    {
+        new LogFilesOptions().MessageDetails.Should().BeFalse();
+    }
+
     [Theory]
     [InlineData(-5, 1)]
     [InlineData(0, 1)]
