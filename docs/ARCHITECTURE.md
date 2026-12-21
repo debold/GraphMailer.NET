@@ -43,7 +43,7 @@ client ──TCP──► GuardedEndpointListenerFactory   IP filter, blocking, 
                                                   allowed senders per user, sender validation
                ► SmtpMessageStore (DATA)          malware scan (AMSI) → message rules → MailQueueWriter
                                                   ──► mail\queue\{guid}.eml + .meta.json, reply 250
-QueueProcessor (polls the queue)
+QueueProcessor (QueueIndex in memory, woken by QueueWakeSignal; up to 4 sends, 1 per mailbox)
                ► SenderRouter / TenantSenderDirectory   which mailbox sends (alias → owner, relay mailbox)
                ► GraphApiClient                   sendMail (< 3 MB) or draft + upload session
                ► success: delete or move to sent\ │ failure: RetrySchedule, Retry-After, mailbox hold

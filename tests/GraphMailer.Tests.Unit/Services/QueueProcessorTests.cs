@@ -55,7 +55,8 @@ public sealed class QueueProcessorTests : IDisposable
         IGraphApiClient? graphClient = null,
         IMetricsService? metrics = null,
         IAdminNotificationService? notify = null,
-        ISenderRouter? router = null)
+        ISenderRouter? router = null,
+        QueueWakeSignal? wake = null)
     {
         var opts = queueOpts ?? new MailQueueOptions { MailDir = _tempDir };
         // Ensure MailDir is set when caller provides opts without it
@@ -102,7 +103,8 @@ public sealed class QueueProcessorTests : IDisposable
                 Monitor(new MalwareScanOptions()),
                 Monitor(new MessageRulesOptions()),
                 NullLogger<BlockedMessageRecorder>.Instance),
-            NullLogger<QueueProcessor>.Instance);
+            NullLogger<QueueProcessor>.Instance,
+            wake);
     }
 
     /// <summary>Writes a meta.json and an .eml file pair into queue/.</summary>
@@ -1063,7 +1065,7 @@ public sealed class QueueProcessorTests : IDisposable
                 Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<string?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(ci =>
             {
-                attempts.Add(ci.ArgAt<string>(3));
+                lock (attempts) attempts.Add(ci.ArgAt<string>(3));   // deliveries run in parallel
                 return ci.ArgAt<string>(1) == throttledSender
                     ? Task.FromException<GraphDeliveryResult>(failure ?? Throttled())
                     : Task.FromResult(SendOk);
@@ -1102,7 +1104,7 @@ public sealed class QueueProcessorTests : IDisposable
 
         await sut.ProcessBatchAsync();
 
-        attempts.Should().Equal(["busy-1", "other-1"], "one throttled attempt holds the rest of that mailbox");
+        attempts.Should().BeEquivalentTo(["busy-1", "other-1"], "one throttled attempt holds the rest of that mailbox");
         File.Exists(Path.Combine(_tempDir, "queue", "other-1.meta.json")).Should().BeFalse("the other sender is delivered");
         ReadQueuedMeta("busy-1").RetryCount.Should().Be(1);
         foreach (var held in new[] { "busy-2", "busy-3" })
@@ -1271,7 +1273,7 @@ public sealed class QueueProcessorTests : IDisposable
         var before = DateTime.UtcNow;
         await sut.ProcessBatchAsync();
 
-        attempts.Should().Equal(["busy-1", "other-1"], "the mailbox is still held while the server's wait runs");
+        attempts.Should().BeEquivalentTo(["busy-1", "other-1"], "the mailbox is still held while the server's wait runs");
         ReadQueuedMeta("busy-1").NextRetryAt!.Value.Should().BeCloseTo(before.AddSeconds(30), TimeSpan.FromSeconds(5));
         ReadQueuedMeta("busy-2").RetryCount.Should().Be(0);
     }
@@ -1307,6 +1309,175 @@ public sealed class QueueProcessorTests : IDisposable
         await sut.ProcessBatchAsync();
 
         deliveredOrder.Should().Equal("zzz-first", "aaa-second");
+    }
+
+    // =========================================================================
+    // Parallel delivery — one at a time per mailbox
+    // =========================================================================
+
+    /// <summary>
+    /// Client whose sends wait until <paramref name="release"/> completes and that records how many
+    /// run at the same time, overall and per sender mailbox.
+    /// </summary>
+    private sealed class ConcurrencyProbe
+    {
+        private readonly Lock _lock = new();
+        private readonly Dictionary<string, int> _perMailbox = new(StringComparer.OrdinalIgnoreCase);
+        private int _running;
+
+        public int MaxRunning { get; private set; }
+        public int MaxPerMailbox { get; private set; }
+        public List<string> Started { get; } = [];
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Saturated { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public int SaturateAt { get; init; } = int.MaxValue;
+
+        public IGraphApiClient Client()
+        {
+            var client = Substitute.For<IGraphApiClient>();
+            client.SendAsync(Arg.Any<byte[]>(), Arg.Any<string>(), Arg.Any<IReadOnlyList<string>>(),
+                    Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<string?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+                .Returns(ci => SendAsync(ci.ArgAt<string>(1), ci.ArgAt<string>(3)));
+            return client;
+        }
+
+        private async Task<GraphDeliveryResult> SendAsync(string mailbox, string messageId)
+        {
+            lock (_lock)
+            {
+                Started.Add(messageId);
+                _running++;
+                MaxRunning = Math.Max(MaxRunning, _running);
+                _perMailbox[mailbox] = _perMailbox.GetValueOrDefault(mailbox) + 1;
+                MaxPerMailbox = Math.Max(MaxPerMailbox, _perMailbox[mailbox]);
+                if (_running >= SaturateAt) Saturated.TrySetResult();
+            }
+            await Release.Task;
+            lock (_lock)
+            {
+                _running--;
+                _perMailbox[mailbox]--;
+            }
+            return SendOk;
+        }
+    }
+
+    [Fact]
+    public async Task ProcessBatch_TwoSenders_AreDeliveredAtTheSameTime()
+    {
+        // Regression: the queue sent strictly one message after the other — at most one message per
+        // Graph round trip, and one slow upload held up every other sender.
+        var probe = new ConcurrencyProbe { SaturateAt = 2 };
+        var sut = CreateProcessor(graphClient: probe.Client());
+        await EnqueueInOrderAsync(("a-1", "a@example.com"), ("b-1", "b@example.com"));
+
+        var pass = sut.ProcessBatchAsync();
+        await probe.Saturated.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        probe.Release.SetResult();
+        await pass;
+
+        probe.MaxRunning.Should().Be(2);
+        Directory.GetFiles(Path.Combine(_tempDir, "queue")).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ProcessBatch_SameSender_NeverTwoAtOnceAndInArrivalOrder()
+    {
+        var probe = new ConcurrencyProbe();
+        probe.Release.SetResult();
+        var sut = CreateProcessor(graphClient: probe.Client());
+        await EnqueueInOrderAsync(("s-1", "same@example.com"), ("s-2", "same@example.com"), ("s-3", "same@example.com"));
+
+        await sut.ProcessBatchAsync();
+
+        probe.MaxPerMailbox.Should().Be(1, "Exchange's per-mailbox limits see one request at a time from us");
+        probe.Started.Should().Equal("s-1", "s-2", "s-3");
+    }
+
+    [Fact]
+    public async Task ProcessBatch_MoreSendersThanWorkers_ConcurrencyCappedAtMaxParallelSends()
+    {
+        var probe = new ConcurrencyProbe { SaturateAt = 2 };
+        var sut = CreateProcessor(graphClient: probe.Client());
+        sut.MaxParallelSends = 2;
+        await EnqueueInOrderAsync(
+            ("m-1", "one@example.com"), ("m-2", "two@example.com"), ("m-3", "three@example.com"),
+            ("m-4", "four@example.com"), ("m-5", "five@example.com"));
+
+        var pass = sut.ProcessBatchAsync();
+        await probe.Saturated.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await Task.Delay(100);                    // room for a third start, if the cap failed
+        probe.MaxRunning.Should().Be(2);
+        probe.Release.SetResult();
+        await pass;
+
+        probe.Started.Should().HaveCount(5);
+        probe.MaxRunning.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task ProcessBatch_RetryDueAtOnce_AttemptedOncePerPass()
+    {
+        // A failure whose retry is due immediately must not be retried in a tight loop.
+        var attempts = new List<string>();
+        var sut = CreateProcessor(
+            queueOpts: new MailQueueOptions { TransientRetryIntervalSeconds = 0 },
+            graphClient: ThrottlingClient("busy@example.com", attempts,
+                new GraphDeliveryException("HTTP 500 InternalServerError", isPermanent: false)));
+        await EnqueueInOrderAsync(("fail-1", "busy@example.com"));
+
+        await sut.ProcessBatchAsync();
+
+        attempts.Should().Equal("fail-1");
+    }
+
+    [Fact]
+    public async Task ProcessBatch_MessageRemovedSinceListing_SkippedWithoutQuarantine()
+    {
+        // The index still lists a message an operator removed meanwhile: not a damaged message.
+        var notify = Substitute.For<IAdminNotificationService>();
+        var queueDir = Path.Combine(_tempDir, "queue");
+        var client = ClientDoing(_ =>
+        {
+            File.Delete(Path.Combine(queueDir, "same-2.meta.json"));
+            File.Delete(Path.Combine(queueDir, "same-2.eml"));
+            return Task.FromResult(SendOk);
+        });
+        var sut = CreateProcessor(graphClient: client, notify: notify);
+        await EnqueueInOrderAsync(("same-1", "same@example.com"), ("same-2", "same@example.com"));
+
+        await sut.ProcessBatchAsync();
+
+        await SendCalls(client, 1);
+        Directory.GetFiles(Path.Combine(_tempDir, "failed")).Should().BeEmpty();
+        await notify.DidNotReceive().NotifyEmailDeliveryFailedAsync(
+            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_MessageQueued_DeliveredWithoutWaitingForThePollingInterval()
+    {
+        // Regression: new mail waited for the next polling tick (median 4 s queue latency).
+        var wake = new QueueWakeSignal();
+        var delivered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var client = ClientDoing(_ => { delivered.TrySetResult(); return Task.FromResult(SendOk); });
+        var queueOpts = new MailQueueOptions { MailDir = _tempDir, PollingIntervalSeconds = 3600 };
+        var sut = CreateProcessor(queueOpts: queueOpts, graphClient: client, wake: wake);
+        var writer = new MailQueueWriter(Monitor(queueOpts), NullLogger<MailQueueWriter>.Instance, wake);
+
+        await sut.StartAsync(CancellationToken.None);
+        try
+        {
+            await Task.Delay(200);                // the first full look at the (empty) queue is done
+            await writer.WriteAsync("sender@example.com", ["rcpt@example.com"], "127.0.0.1",
+                "Subject: Test\r\n\r\nHello"u8.ToArray());
+
+            await delivered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        finally
+        {
+            await sut.StopAsync(CancellationToken.None);
+        }
     }
 
     // =========================================================================

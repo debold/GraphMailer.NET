@@ -248,6 +248,7 @@ try
     builder.Services.AddSingleton<MessageRuleProcessor>();
 
     // Phase 2 – Queue writer + SMTP relay service
+    builder.Services.AddSingleton<QueueWakeSignal>();
     builder.Services.AddSingleton<MailQueueWriter>();
     builder.Services.AddSingleton<PortProbeRegistry>();
 

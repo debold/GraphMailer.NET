@@ -140,6 +140,7 @@ internal static class ServiceUnderTest
         sv.AddSingleton<IMailContentScanner>(new NoScanner());
         sv.AddSingleton<BlockedMessageRecorder>();
         sv.AddSingleton<MessageRuleProcessor>();
+        sv.AddSingleton<QueueWakeSignal>();
         sv.AddSingleton<MailQueueWriter>();
         sv.AddSingleton<PortProbeRegistry>();
         sv.AddSingleton<ConnectionGate>();
