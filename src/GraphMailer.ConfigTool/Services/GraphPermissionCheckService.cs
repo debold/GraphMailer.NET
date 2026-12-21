@@ -56,7 +56,7 @@ internal static class GraphPermissionCheckService
 
         try
         {
-            var token = await GraphApiTestService.AcquireTokenAsync(
+            var token = await GraphAppSignIn.AcquireTokenAsync(
                 tenantId, clientId, clientSecret, certThumbprint, ct);
 
             var granted = GraphConnectivityProbe.ParseRoles(token.AccessToken);

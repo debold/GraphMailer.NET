@@ -145,6 +145,34 @@ public sealed class ConfigSchemaLoadTests : IDisposable
     }
 
     // =========================================================================
+    // QueueMonitoring  (SectionName = "QueueMonitoring")
+    // =========================================================================
+
+    [Fact]
+    public void Load_QueueMonitoring_AllKeys_AppearInDocMonitoring()
+    {
+        WriteJson("""{ "QueueMonitoring": { "Enabled": false, "CheckIntervalMinutes": 7, "MaxMessageAgeMinutes": 120 } }""");
+
+        var doc = _sut.Load();
+
+        doc.Monitoring.QueueMonitoringEnabled.Should().BeFalse();
+        doc.Monitoring.QueueCheckIntervalMinutes.Should().Be(7);
+        doc.Monitoring.QueueMaxMessageAgeMinutes.Should().Be(120);
+    }
+
+    [Fact]
+    public void Load_QueueMonitoring_Absent_UsesDefaults()
+    {
+        WriteJson("""{ }""");
+
+        var doc = _sut.Load();
+
+        doc.Monitoring.QueueMonitoringEnabled.Should().BeTrue();
+        doc.Monitoring.QueueCheckIntervalMinutes.Should().Be(5);
+        doc.Monitoring.QueueMaxMessageAgeMinutes.Should().Be(60);
+    }
+
+    // =========================================================================
     // GraphApiMonitoring  (SectionName = "GraphApiMonitoring")
     // =========================================================================
 
@@ -241,6 +269,22 @@ public sealed class ConfigSchemaLoadTests : IDisposable
         WriteJson("""{ "AdminNotifications": { "NotificationTypes": { "ConfigDecryptionError": { "Enabled": false } } } }""");
 
         _sut.Load().Notification.NotifConfigDecryption.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Load_AdminNotifications_QueueStalledDisabled_AppearsInDocNotification()
+    {
+        WriteJson("""{ "AdminNotifications": { "NotificationTypes": { "QueueStalled": { "Enabled": false } } } }""");
+
+        _sut.Load().Notification.NotifQueueStalled.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Load_AdminNotifications_QueueStalledAbsent_DefaultsToEnabled()
+    {
+        WriteJson("""{ "AdminNotifications": { "Enabled": true } }""");
+
+        _sut.Load().Notification.NotifQueueStalled.Should().BeTrue();
     }
 
     [Fact]
@@ -509,6 +553,22 @@ public sealed class ConfigSchemaLoadTests : IDisposable
         var doc = _sut.Load();
 
         doc.MailQueue.MailDir.Should().Be("D:\\MailStorage");
+    }
+
+    [Fact]
+    public void Load_MailQueue_MinFreeDiskSpaceMb_AppearsInDocMailQueue()
+    {
+        WriteJson("""{ "MailQueue": { "MinFreeDiskSpaceMb": 2048 } }""");
+
+        _sut.Load().MailQueue.MinFreeDiskSpaceMb.Should().Be(2048);
+    }
+
+    [Fact]
+    public void Load_MailQueue_MinFreeDiskSpaceMbAbsent_DefaultsTo1024()
+    {
+        WriteJson("""{ "MailQueue": { "BatchSize": 10 } }""");
+
+        _sut.Load().MailQueue.MinFreeDiskSpaceMb.Should().Be(1024);
     }
 
     [Fact]

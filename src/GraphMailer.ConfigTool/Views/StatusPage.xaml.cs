@@ -677,9 +677,10 @@ public partial class StatusPage : UserControl
             ShowFeedback("Installing service\u2026");
             var (phase, code, scMsg) = await Task.Run<(string phase, int code, string scMsg)>(() =>
             {
-                var (createOut, createExit) = RunSc($"create \"{SvcName}\" binPath= \"{svcExe}\" start= auto DisplayName= \"GraphMailer SMTP Relay\"");
+                var (createOut, createExit) = RunSc(ServiceRegistration.CreateArguments(svcExe));
                 if (createExit != 0) return ("install_failed", createExit, createOut);
-                RunSc($"description \"{SvcName}\" \"Receives mail over SMTP and delivers it through Microsoft Graph.\"");
+                RunSc(ServiceRegistration.DescriptionArguments);
+                RunSc(ServiceRegistration.RecoveryArguments);
                 var (startOut, startExit) = RunSc($"start \"{SvcName}\"");
                 if (startExit != 0 && startExit != 1053) return ("start_failed", startExit, startOut);
                 return ("starting", 0, "");

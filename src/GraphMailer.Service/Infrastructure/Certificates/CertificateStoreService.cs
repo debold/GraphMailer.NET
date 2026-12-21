@@ -124,6 +124,31 @@ internal sealed class CertificateStoreService(
         return true;
     }
 
+    /// <summary>
+    /// The certificate with this thumbprint from LocalMachine\My, else CurrentUser\My (for
+    /// development), or null. Spaces in the thumbprint are ignored, case does not matter, and a
+    /// store that cannot be opened is skipped. The one lookup for the Graph client certificate,
+    /// used by the service and by the Configuration Tool's connection test.
+    /// </summary>
+    internal static X509Certificate2? FindByThumbprint(string thumbprint)
+    {
+        var normalized = thumbprint.Replace(" ", "", StringComparison.Ordinal).ToUpperInvariant();
+
+        foreach (var location in (StoreLocation[])[StoreLocation.LocalMachine, StoreLocation.CurrentUser])
+        {
+            using var store = new X509Store(StoreName.My, location);
+            try { store.Open(OpenFlags.ReadOnly | OpenFlags.OpenExistingOnly); }
+            catch (CryptographicException) { continue; }
+
+            var match = store.Certificates
+                .Find(X509FindType.FindByThumbprint, normalized, validOnly: false)
+                .FirstOrDefault();
+            if (match is not null) return match;
+        }
+
+        return null;
+    }
+
     /// <summary>OID of the Common Name attribute in a distinguished name.</summary>
     private const string CommonNameOid = "2.5.4.3";
 

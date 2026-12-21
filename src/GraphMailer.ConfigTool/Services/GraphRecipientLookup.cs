@@ -1,8 +1,5 @@
 ﻿using Microsoft.Graph;
 using Microsoft.Graph.Models;
-using Microsoft.Identity.Client;
-using Microsoft.Kiota.Abstractions.Authentication;
-using System.Security.Cryptography.X509Certificates;
 using System.Threading;
 
 namespace GraphMailer.ConfigTool.Services;
@@ -22,8 +19,6 @@ internal sealed record MailEnabledGroup(string DisplayName, string Address);
 /// </summary>
 internal static class GraphRecipientLookup
 {
-    private static readonly string[] Scopes = ["https://graph.microsoft.com/.default"];
-
     internal static async Task<IReadOnlyList<MailEnabledGroup>> ListMailEnabledGroupsAsync(
         string tenantId,
         string clientId,
@@ -31,7 +26,7 @@ internal static class GraphRecipientLookup
         string? certThumbprint,
         CancellationToken ct)
     {
-        using var graph = await BuildClientAsync(tenantId, clientId, clientSecret, certThumbprint, ct);
+        using var graph = await GraphAppSignIn.CreateClientAsync(tenantId, clientId, clientSecret, certThumbprint, ct);
 
         var page = await graph.Groups.GetAsync(rc =>
         {
@@ -55,87 +50,5 @@ internal static class GraphRecipientLookup
         await iterator.IterateAsync(ct);
 
         return [.. groups.OrderBy(g => g.DisplayName, StringComparer.OrdinalIgnoreCase)];
-    }
-
-    /// <summary>
-    /// Client-credentials Graph client from the credentials currently in the config —
-    /// same construction as <see cref="GraphApiTestService"/>.
-    /// </summary>
-    private static async Task<GraphServiceClient> BuildClientAsync(
-        string tenantId,
-        string clientId,
-        string? clientSecret,
-        string? certThumbprint,
-        CancellationToken ct)
-    {
-        IConfidentialClientApplication msal;
-
-        if (!string.IsNullOrWhiteSpace(certThumbprint))
-        {
-            var cert = FindCertificate(certThumbprint)
-                ?? throw new InvalidOperationException(
-                    $"Certificate with thumbprint '{certThumbprint}' was not found " +
-                    "in the certificate store.");
-
-            msal = ConfidentialClientApplicationBuilder
-                .Create(clientId)
-                .WithTenantId(tenantId)
-                .WithCertificate(cert)
-                .Build();
-        }
-        else if (!string.IsNullOrWhiteSpace(clientSecret))
-        {
-            msal = ConfidentialClientApplicationBuilder
-                .Create(clientId)
-                .WithTenantId(tenantId)
-                .WithClientSecret(clientSecret)
-                .Build();
-        }
-        else
-        {
-            throw new InvalidOperationException(
-                "No sign-in method is set. Enter a client secret or select a certificate " +
-                "on the Graph API page first.");
-        }
-
-        var token = await msal.AcquireTokenForClient(Scopes).ExecuteAsync(ct);
-
-        return new GraphServiceClient(
-            new BaseBearerTokenAuthenticationProvider(new StaticBearerProvider(token.AccessToken)));
-    }
-
-    private static X509Certificate2? FindCertificate(string thumbprint)
-    {
-        var normalized = thumbprint.Replace(" ", "").ToUpperInvariant();
-
-        foreach (var (location, name) in new[]
-                 {
-                     (StoreLocation.LocalMachine, StoreName.My),
-                     (StoreLocation.CurrentUser, StoreName.My),
-                 })
-        {
-            using var store = new X509Store(name, location);
-            store.Open(OpenFlags.ReadOnly);
-
-            foreach (var cert in store.Certificates)
-            {
-                if (cert.Thumbprint.Equals(normalized, StringComparison.OrdinalIgnoreCase))
-                    return cert;
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>Returns the pre-acquired token for every request (see GraphApiTestService).</summary>
-    private sealed class StaticBearerProvider(string accessToken) : IAccessTokenProvider
-    {
-        public Task<string> GetAuthorizationTokenAsync(
-            Uri uri,
-            Dictionary<string, object>? additionalAuthenticationContext = null,
-            CancellationToken ct = default)
-            => Task.FromResult(accessToken);
-
-        public AllowedHostsValidator AllowedHostsValidator { get; } = new();
     }
 }

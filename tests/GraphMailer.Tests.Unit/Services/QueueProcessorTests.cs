@@ -56,6 +56,7 @@ public sealed class QueueProcessorTests : IDisposable
         IMetricsService? metrics = null,
         IAdminNotificationService? notify = null,
         ISenderRouter? router = null,
+        QueueActivity? activity = null,
         QueueWakeSignal? wake = null)
     {
         var opts = queueOpts ?? new MailQueueOptions { MailDir = _tempDir };
@@ -103,6 +104,7 @@ public sealed class QueueProcessorTests : IDisposable
                 Monitor(new MalwareScanOptions()),
                 Monitor(new MessageRulesOptions()),
                 NullLogger<BlockedMessageRecorder>.Instance),
+            activity ?? new QueueActivity(),
             NullLogger<QueueProcessor>.Instance,
             wake);
     }
@@ -370,6 +372,74 @@ public sealed class QueueProcessorTests : IDisposable
         await SendCalls(client, 1);
         Directory.GetFiles(Path.Combine(_tempDir, "queue"), "*").Should().BeEmpty(
             "the second pass completes the cleanup instead of sending");
+    }
+
+    [Fact]
+    public async Task ProcessMessage_RetryTimeCannotBeWritten_MessageWaitsInsteadOfRetryingEveryTick()
+    {
+        // Disk full after a failed attempt: the new retry time cannot be saved, and the old one on
+        // disk has already elapsed. The message must wait for its retry anyway, not go to Graph on
+        // every polling tick.
+        var metaPath = Path.Combine(_tempDir, "queue", "msg-noretrytime.meta.json");
+        string? original = null;
+        var client = ClientDoing(_ =>
+        {
+            original = File.ReadAllText(metaPath);
+            File.Delete(metaPath);
+            Directory.CreateDirectory(metaPath);   // the rename onto the meta file now fails
+            throw new GraphDeliveryException("HTTP 503", isPermanent: false);
+        });
+        var sut = CreateProcessor(graphClient: client);
+        await EnqueueMessageAsync("msg-noretrytime");
+
+        await sut.ProcessBatchAsync();
+        Directory.Delete(metaPath);
+        await File.WriteAllTextAsync(metaPath, original!);
+        await sut.ProcessBatchAsync();
+        await sut.ProcessBatchAsync();
+
+        await SendCalls(client, 1);
+        File.Exists(metaPath).Should().BeTrue("the message stays queued for its retry");
+    }
+
+    [Fact]
+    public async Task ProcessMessage_RetryTimeCannotBeWritten_RestOfTheBatchIsStillSent()
+    {
+        var metaPath = Path.Combine(_tempDir, "queue", "msg-a-blocked.meta.json");
+        var calls = 0;
+        var client = ClientDoing(_ =>
+        {
+            if (++calls == 1)
+            {
+                File.Delete(metaPath);
+                Directory.CreateDirectory(metaPath);
+                throw new GraphDeliveryException("HTTP 503", isPermanent: false);
+            }
+            return Task.FromResult(SendOk);
+        });
+        var sut = CreateProcessor(graphClient: client);
+        await EnqueueMessageAsync("msg-a-blocked");
+        await EnqueueMessageAsync("msg-b-fine");
+        // Queue order is the .eml creation time: the blocked message goes first.
+        File.SetCreationTimeUtc(Path.Combine(_tempDir, "queue", "msg-a-blocked.eml"), DateTime.UtcNow.AddMinutes(-2));
+
+        await sut.ProcessBatchAsync();
+
+        await SendCalls(client, 2);
+        File.Exists(Path.Combine(_tempDir, "queue", "msg-b-fine.meta.json")).Should().BeFalse(
+            "a write failure for one message must not end the batch");
+    }
+
+    [Fact]
+    public async Task ProcessBatch_Pass_ReportsQueueActivity()
+    {
+        var activity = new QueueActivity();
+        activity.Beat(DateTime.UtcNow.AddHours(-1));
+        var sut = CreateProcessor(activity: activity);
+
+        await sut.ProcessBatchAsync();
+
+        activity.LastBeatUtc.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
     }
 
     [Fact]

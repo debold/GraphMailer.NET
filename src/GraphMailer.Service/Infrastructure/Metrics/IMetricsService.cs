@@ -108,6 +108,9 @@ internal static class RejectionReasons
     public const string SizeExceeded = "size_exceeded";
     public const string QueueError = "queue_error";
 
+    /// <summary>Less free disk space than <c>MailQueue.MinFreeDiskSpaceMb</c> (452 4.3.1).</summary>
+    public const string InsufficientStorage = "insufficient_storage";
+
     /// <summary>The DATA content could not be parsed as a mail message at all (554 5.6.0).</summary>
     public const string UnreadableMessage = "unreadable_message";
 

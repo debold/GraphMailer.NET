@@ -85,6 +85,23 @@ read-only):
 Each message is stored as an `{id}.eml` file plus an `{id}.meta.json` sidecar. You can browse these
 folders from the [Messages](../monitoring/messages.md) page.
 
+### Disk space reserve
+
+| Setting | Default | Range | Meaning |
+|---|---|---|---|
+| Disk space reserve (MB) | `1024` | 0–1048576 | Free space the drive of the mail folder must keep. Below it, new mail is refused. `0` turns the reserve off. |
+
+While less space is free, every sender gets `452 4.3.1 Insufficient system storage` at `MAIL FROM`.
+The reply is temporary: the sending program keeps the message and tries again later, so nothing
+is lost. The reserve leaves room for what the queue still has to write: retry times, failed
+mail and notifications. Free space is measured at most every 10 seconds. The change applies
+without a restart.
+
+The log shows one error when GraphMailer starts refusing mail (*“Refusing new mail with 452”*) and
+one information line when it accepts mail again. Each refused session is counted on the
+[Metrics](../monitoring/metrics.md) page as *Not enough disk space*. The
+[disk space check](monitoring.md#disk-space) warns earlier, at a percentage you choose.
+
 > [!TIP]
 > Moving the mail folder to a dedicated drive can help on a busy relay. Remember it requires a
 > restart, and the [service account](service-account.md) must be able to write to the new location.

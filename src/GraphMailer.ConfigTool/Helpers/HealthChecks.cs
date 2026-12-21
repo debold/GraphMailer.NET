@@ -31,7 +31,9 @@ internal sealed record HealthCheckSettings(
     string? CertSubjectName,
     string? CertIssuer,
     string CertStoreLocation,
-    string CertStoreName)
+    string CertStoreName,
+    int MinFreeDiskSpaceMb = 0,
+    int QueueMaxMessageAgeMinutes = 0)
 {
     internal static HealthCheckSettings From(ConfigDocument doc) => new(
         AppPaths.ResolveMailDir(doc.MailQueue.MailDir),
@@ -40,7 +42,9 @@ internal sealed record HealthCheckSettings(
         doc.Certificate.SubjectName,
         doc.Certificate.Issuer,
         doc.Certificate.StoreLocation,
-        doc.Certificate.StoreName);
+        doc.Certificate.StoreName,
+        doc.MailQueue.MinFreeDiskSpaceMb,
+        doc.Monitoring.QueueMonitoringEnabled ? doc.Monitoring.QueueMaxMessageAgeMinutes : 0);
 }
 
 /// <summary>
@@ -373,7 +377,10 @@ internal static class HealthChecks
 
             var freePct = drive.AvailableFreeSpace * 100.0 / drive.TotalSize;
             var freeGb = drive.AvailableFreeSpace / 1_073_741_824.0;
+            var freeMb = drive.AvailableFreeSpace / (1024 * 1024);
             var detail = $"{freeGb:F1} GB free ({freePct:F1}%) on {root}";
+            if (BelowReserve(freeMb, settings.MinFreeDiskSpaceMb))
+                return new HealthRow("Disk Space", "Error", detail + ", below the reserve: new mail is refused", checkTime);
             return new HealthRow("Disk Space", DiskStatus(freePct, settings.DiskWarnPercent), detail, checkTime);
         }
         catch (Exception ex)
@@ -391,6 +398,19 @@ internal static class HealthChecks
     internal static string DiskStatus(double freePercent, int warnPercent) =>
         freePercent < warnPercent / 2.0 ? "Error" : freePercent < warnPercent ? "Warning" : "OK";
 
+    /// <summary>
+    /// Below <c>MailQueue.MinFreeDiskSpaceMb</c> the service refuses new mail with 452, whatever the
+    /// percentage says. <c>0</c> turns the reserve off.
+    /// </summary>
+    internal static bool BelowReserve(long freeMb, int reserveMb) => reserveMb > 0 && freeMb < reserveMb;
+
+    /// <summary>
+    /// Failed mail, or mail waiting longer than the queue check's limit (<c>0</c> = not checked),
+    /// is a warning.
+    /// </summary>
+    internal static string QueueStatus(int failed, double oldestWaitMinutes, int maxWaitMinutes) =>
+        failed > 0 || (maxWaitMinutes > 0 && oldestWaitMinutes > maxWaitMinutes) ? "Warning" : "OK";
+
     private static HealthRow CheckQueueHealth(HealthCheckSettings settings, string checkTime)
     {
         try
@@ -400,9 +420,15 @@ internal static class HealthChecks
             var queued = Directory.Exists(queueDir) ? Directory.GetFiles(queueDir, "*.meta.json").Length : 0;
             var failed = Directory.Exists(failedDir) ? Directory.GetFiles(failedDir, "*.meta.json").Length : 0;
             var detail = $"{queued} queued, {failed} failed";
-            return failed > 0
-                ? new HealthRow("Mail Queue", "Warning", detail, checkTime)
-                : new HealthRow("Mail Queue", "OK", detail, checkTime);
+            // The .eml creation time is the receipt time, as in the service's queue check.
+            var oldest = Directory.Exists(queueDir)
+                ? new DirectoryInfo(queueDir).EnumerateFiles("*.eml")
+                    .Select(f => (DateTime.UtcNow - f.CreationTimeUtc).TotalMinutes)
+                    .DefaultIfEmpty(0).Max()
+                : 0;
+            if (settings.QueueMaxMessageAgeMinutes > 0 && oldest > settings.QueueMaxMessageAgeMinutes)
+                detail += $", oldest waiting {oldest:F0} min";
+            return new HealthRow("Mail Queue", QueueStatus(failed, oldest, settings.QueueMaxMessageAgeMinutes), detail, checkTime);
         }
         catch (Exception ex)
         {

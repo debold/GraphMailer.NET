@@ -40,7 +40,8 @@ checked at every start).
 client ──TCP──► GuardedEndpointListenerFactory   IP filter, blocking, connection limits (554/421)
           SMTP ► SmtpUserAuthenticator            AUTH against SMTP users (hash check)
                ► SmtpMailboxFilter                MAIL FROM / RCPT TO: sender and recipient lists,
-                                                  allowed senders per user, sender validation
+                                                  allowed senders per user, sender validation,
+                                                  disk space reserve (QueueStorageGuard, 452)
                ► SmtpMessageStore (DATA)          malware scan (AMSI) → message rules → MailQueueWriter
                                                   ──► mail\queue\{guid}.eml + .meta.json, reply 250
 QueueProcessor (QueueIndex in memory, woken by QueueWakeSignal; up to 4 sends, 1 per mailbox)
@@ -73,8 +74,8 @@ a steady interval, until the expiration time. Permanent Graph rejections fail at
 
 ## Background services in the service
 
-Besides `SmtpRelayService` and `QueueProcessor`: monitors for certificates, disk space, ports and
-the Graph connection; `SenderDirectorySyncService` (tenant mailboxes for sender validation and
+Besides `SmtpRelayService` and `QueueProcessor`: monitors for certificates, disk space, ports,
+the mail queue (`QueueMonitoringService`, fed by `QueueActivity`) and the Graph connection; `SenderDirectorySyncService` (tenant mailboxes for sender validation and
 routing); `AdminNotificationService` (alerts with reminders and all-clear); scheduled report;
 backup; update check; optional telemetry; secret integrity check. Each is a `BackgroundService`
 registered in `Program.cs`.
@@ -82,8 +83,9 @@ registered in `Program.cs`.
 ## ConfigTool structure
 
 - `MainWindow`: shell with navigation, title-bar settings search (`SettingsIndex`), save bar and
-  service status. Pages live in `Views/` (code-behind, no MVVM) and implement `LoadFrom` and
-  `CollectTo` for their part of `ConfigDocument`.
+  service status. Pages live in `Views/` (code-behind, no MVVM); the ten settings pages
+  implement `ISettingsPage` (`LoadFrom`, `CollectTo`, `SaveBlocker`) for their part of
+  `ConfigDocument`, and the main window loads, checks and saves them in one loop.
 - `Controls/` and `Themes/`: own components on top of the WPF Fluent theme (see
   `docs/design/configtool-ui.md`).
 - `Data/`: read-only access to what the service writes: mail folders, logs, `metrics.db`

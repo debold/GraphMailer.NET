@@ -60,6 +60,7 @@ internal sealed class QueueProcessor : BackgroundService
     private readonly IMetricsService _metrics;
     private readonly IAdminNotificationService _notify;
     private readonly BlockedMessageRecorder _blockedRecorder;
+    private readonly QueueActivity _activity;
     private readonly ILogger<QueueProcessor> _logger;
 
     private readonly string _queuePath;
@@ -85,6 +86,12 @@ internal sealed class QueueProcessor : BackgroundService
     // runs. An entry is dropped once the files are gone. Guarded by _stateLock.
     private readonly HashSet<string> _deliveredPendingCleanup = new(StringComparer.OrdinalIgnoreCase);
 
+    // Next attempt of messages whose new retry time could not be written to their meta file (disk
+    // full, a scanner holding the file). Without it the old, already elapsed NextRetryAt on disk
+    // would send such a message again on every polling tick. Lost on restart, which only costs one
+    // early attempt. Guarded by _stateLock.
+    private readonly Dictionary<string, DateTime> _retryNotBefore = new(StringComparer.OrdinalIgnoreCase);
+
     // A hold that keeps being renewed for this long is no longer a blip: from here on the operator
     // gets one Warning pointing at the usual causes (other clients loading the mailbox, an
     // Exchange Online incident). Shorter holds stay a single first-hold warning.
@@ -103,6 +110,7 @@ internal sealed class QueueProcessor : BackgroundService
         IMetricsService metrics,
         IAdminNotificationService notify,
         BlockedMessageRecorder blockedRecorder,
+        QueueActivity activity,
         ILogger<QueueProcessor> logger,
         QueueWakeSignal? wakeSignal = null)
     {
@@ -114,6 +122,7 @@ internal sealed class QueueProcessor : BackgroundService
         _metrics = metrics;
         _notify = notify;
         _blockedRecorder = blockedRecorder;
+        _activity = activity;
         _logger = logger;
 
         var opts = options.CurrentValue;
@@ -220,6 +229,7 @@ internal sealed class QueueProcessor : BackgroundService
         {
             while (true)
             {
+                _activity.Beat();   // the queue monitor's sign of life: every wake, every finished delivery
                 var opts = _options.CurrentValue;
                 var configured = _graphOptions.CurrentValue.IsConfigured;
                 var now = DateTime.UtcNow;
@@ -516,6 +526,21 @@ internal sealed class QueueProcessor : BackgroundService
             await WriteMetaAtomicAsync(metaPath, meta);
         }
 
+        // A retry time that only lives in memory because the meta file could not be updated.
+        DateTime notBefore;
+        bool hasNotBefore;
+        lock (_stateLock) hasNotBefore = _retryNotBefore.TryGetValue(meta.MessageId, out notBefore);
+        if (hasNotBefore)
+        {
+            if (notBefore > DateTime.UtcNow)
+            {
+                _logger.LogDebug("[QueueProcessor] {MessageId} back-off not elapsed (next: {Next:yyyy-MM-dd HH:mm:ss zzz}, not saved to disk), skipping",
+                    meta.MessageId, ToLocal(notBefore));
+                return false;
+            }
+            lock (_stateLock) _retryNotBefore.Remove(meta.MessageId);
+        }
+
         // Honour exponential back-off window
         if (meta.NextRetryAt.HasValue && meta.NextRetryAt.Value > DateTime.UtcNow)
         {
@@ -781,7 +806,20 @@ internal sealed class QueueProcessor : BackgroundService
                         "[QueueProcessor] {MessageId} failed (attempt {Attempt}), retry after {RetryAt:yyyy-MM-dd HH:mm:ss zzz}",
                         meta.MessageId, meta.RetryCount, ToLocal(meta.NextRetryAt.Value));
 
-                await WriteMetaAtomicAsync(metaPath, meta);
+                try
+                {
+                    await WriteMetaAtomicAsync(metaPath, meta);
+                }
+                catch (Exception writeEx) when (writeEx is IOException or UnauthorizedAccessException)
+                {
+                    // The attempt counts, but the file still holds the old retry time. Keep the
+                    // new one in memory so the message waits as scheduled instead of going to
+                    // Graph again on every tick, and let the rest of the batch go on.
+                    lock (_stateLock) _retryNotBefore[meta.MessageId] = nextAttempt;
+                    _logger.LogError(writeEx,
+                        "[QueueProcessor] Could not save the retry time of {MessageId} — keeping it in memory until {RetryAt:yyyy-MM-dd HH:mm:ss zzz}",
+                        meta.MessageId, ToLocal(nextAttempt));
+                }
             }
         }
 

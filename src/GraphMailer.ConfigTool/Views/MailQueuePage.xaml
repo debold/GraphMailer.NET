@@ -94,7 +94,7 @@
                     </Expander.Header>
                     <c:SettingsCard Style="{StaticResource SettingsCard.Nested}" Header="Keep sent mail (days)"
                                     Description="Archived mail older than this is deleted. 1 to 9125.">
-                        <TextBox x:Name="RetentionDays" Style="{StaticResource SettingsCard.NumberBox}" Text="30"
+                        <TextBox x:Name="RetentionDays" Style="{StaticResource SettingsCard.NumberBox}" Text="7"
                                  h:NumericField.Min="1" h:NumericField.Max="9125" TextChanged="AnyField_Changed"/>
                     </c:SettingsCard>
                 </Expander>
@@ -102,6 +102,11 @@
                                 Description="Failed mail is kept for diagnosis, then deleted. 0 keeps it forever. Up to 9125.">
                     <TextBox x:Name="FailedRetentionDays" Style="{StaticResource SettingsCard.NumberBox}" Text="60"
                              h:NumericField.Min="0" h:NumericField.Max="9125" TextChanged="AnyField_Changed"/>
+                </c:SettingsCard>
+                <c:SettingsCard Icon="{StaticResource Icon.Folder}" Header="Disk space reserve (MB)"
+                                Description="Below this much free space, new mail is refused for now and senders try again later. 0 turns it off. Up to 1048576.">
+                    <TextBox x:Name="MinFreeDiskSpaceMb" Style="{StaticResource SettingsCard.NumberBox}" Text="1024"
+                             h:NumericField.Min="0" h:NumericField.Max="1048576" TextChanged="AnyField_Changed"/>
                 </c:SettingsCard>
 
             </StackPanel>

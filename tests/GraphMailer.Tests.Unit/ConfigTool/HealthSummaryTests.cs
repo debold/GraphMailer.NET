@@ -57,6 +57,32 @@ public sealed class HealthSummaryTests
     }
 
     [Fact]
+    public void MailWaitingTooLong_GetsItsOwnHeadline()
+    {
+        var checks = AllOk.Select(c => c.Component == "Mail Queue"
+            ? Check("Mail Queue", "Warning", "3 queued, 0 failed, oldest waiting 95 min")
+            : c);
+
+        var problem = HealthSummary.Build(checks).Problems.Should().ContainSingle().Subject;
+
+        problem.Headline.Should().Be("Mail is waiting in the queue");
+        problem.Target.Should().Be("NavMessages");
+    }
+
+    [Fact]
+    public void DiskBelowReserve_PointsAtTheMailQueuePage()
+    {
+        var checks = AllOk.Select(c => c.Component == "Disk Space"
+            ? Check("Disk Space", "Error", @"0.8 GB free (2.0%) on C:\, below the reserve: new mail is refused")
+            : c);
+
+        var problem = HealthSummary.Build(checks).Problems.Should().ContainSingle().Subject;
+
+        problem.Headline.Should().Be("New mail is refused: disk almost full");
+        problem.Target.Should().Be("NavQueue");
+    }
+
+    [Fact]
     public void EveryProblemHasAFix()
     {
         foreach (var c in AllOk)

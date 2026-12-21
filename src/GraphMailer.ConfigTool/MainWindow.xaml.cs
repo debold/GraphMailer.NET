@@ -62,6 +62,8 @@ public partial class MainWindow : Window
     private MonitoringPage _monitoringPage = null!;
     private NotificationsPage _notificationsPage = null!;
     private BackupPage _backupPage = null!;
+    /// <summary>The ten settings pages in navigation order, for load, check and collect loops.</summary>
+    private ISettingsPage[] _settingsPages = [];
     private MetricsPage? _metricsPage;
     private MessagesPage? _messagesPage;
     private LogPage? _logPage;
@@ -153,6 +155,13 @@ public partial class MainWindow : Window
             _notificationsPage.LoadFrom(_currentDoc);
             _backupPage = new BackupPage(MarkDirty, _backupService, OnConfigRestored, () => _notificationsPage.HasSenderAddress);
             _backupPage.LoadFrom(_currentDoc);
+
+            // Navigation order: the first page with a save blocker is the one reported.
+            _settingsPages =
+            [
+                _smtpPage, _accessPage, _ipFilteringPage, _malwareScanPage, _messageRulesPage,
+                _graphApiPage, _queuePage, _monitoringPage, _notificationsPage, _backupPage,
+            ];
         }
         finally
         {
@@ -701,43 +710,17 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (_backupPage.HasValidationErrors)
+        // Checked for every page, not only through NumericField.SubtreeHasErrors: that walks the
+        // visual tree, and a page the user never opened is not in it.
+        if (_settingsPages.Select(p => p.SaveBlocker).FirstOrDefault(m => m is not null) is { } blocker)
         {
-            AppMessage.Show(
-                "The Backup & restore page has invalid settings. They are marked in red there.\nCorrect them, then save again.",
-                "Not saved", MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppMessage.Show(blocker, "Not saved", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
-        // Checked separately from NumericField.SubtreeHasErrors: that walks the visual tree, and
-        // a page the user never opened is not in it.
-        if (_malwareScanPage.HasValidationErrors)
-        {
-            AppMessage.Show(
-                "The Malware scan page has a value outside its allowed range. It is marked in red there.\nCorrect it, then save again.",
-                "Not saved", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        if (_messageRulesPage.HasValidationErrors)
-        {
-            AppMessage.Show(
-                "The Message rules page has a value outside its allowed range. It is marked in red there.\nCorrect it, then save again.",
-                "Not saved", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        // Collect changes from all open pages into _currentDoc
-        _smtpPage.CollectTo(_currentDoc);
-        _accessPage.CollectTo(_currentDoc);
-        _ipFilteringPage.CollectTo(_currentDoc);
-        _malwareScanPage.CollectTo(_currentDoc);
-        _messageRulesPage.CollectTo(_currentDoc);
-        _graphApiPage.CollectTo(_currentDoc);
-        _queuePage.CollectTo(_currentDoc);
-        _monitoringPage.CollectTo(_currentDoc);
-        _notificationsPage.CollectTo(_currentDoc);
-        _backupPage.CollectTo(_currentDoc);
+        // Collect changes from all pages into _currentDoc
+        foreach (var page in _settingsPages)
+            page.CollectTo(_currentDoc);
 
         // Cross-page rule: several features (notifications, NDRs, reports, emailed
         // backups) can only send with a configured sender mailbox — Graph app-only
@@ -814,16 +797,8 @@ public partial class MainWindow : Window
         _suppressDirty = true;
         try
         {
-            _smtpPage.LoadFrom(_currentDoc);
-            _accessPage.LoadFrom(_currentDoc);
-            _ipFilteringPage.LoadFrom(_currentDoc);
-            _malwareScanPage.LoadFrom(_currentDoc);
-            _messageRulesPage.LoadFrom(_currentDoc);
-            _graphApiPage.LoadFrom(_currentDoc);
-            _queuePage.LoadFrom(_currentDoc);
-            _monitoringPage.LoadFrom(_currentDoc);
-            _notificationsPage.LoadFrom(_currentDoc);
-            _backupPage.LoadFrom(_currentDoc);
+            foreach (var page in _settingsPages)
+                page.LoadFrom(_currentDoc);
         }
         catch { _suppressDirty = false; throw; }
 

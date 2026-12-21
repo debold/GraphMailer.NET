@@ -8,7 +8,7 @@ using Microsoft.Win32;
 
 namespace GraphMailer.ConfigTool.Views;
 
-public partial class MailQueuePage : UserControl
+public partial class MailQueuePage : UserControl, ISettingsPage
 {
     private readonly Action _markDirty;
 
@@ -29,6 +29,7 @@ public partial class MailQueuePage : UserControl
         ArchivingEnabled.IsChecked = doc.MailQueue.ArchiveSentEmails;
         RetentionDays.Text = doc.MailQueue.SentEmailRetentionDays.ToString();
         FailedRetentionDays.Text = doc.MailQueue.FailedEmailRetentionDays.ToString();
+        MinFreeDiskSpaceMb.Text = doc.MailQueue.MinFreeDiskSpaceMb.ToString();
         // QueueDir stores the configurable mail base directory; SentDir/FailedDir are derived.
         QueueDir.Text = doc.MailQueue.MailDir;
         UpdateDerivedDirs();
@@ -45,6 +46,7 @@ public partial class MailQueuePage : UserControl
         doc.MailQueue.ArchiveSentEmails = ArchivingEnabled.IsChecked == true;
         doc.MailQueue.SentEmailRetentionDays = int.TryParse(RetentionDays.Text, out var rt) ? rt : 7;
         doc.MailQueue.FailedEmailRetentionDays = int.TryParse(FailedRetentionDays.Text, out var frt) ? frt : 60;
+        doc.MailQueue.MinFreeDiskSpaceMb = int.TryParse(MinFreeDiskSpaceMb.Text, out var mfd) ? mfd : 1024;
         doc.MailQueue.MailDir = QueueDir.Text.Trim();
     }
 
@@ -119,4 +121,9 @@ public partial class MailQueuePage : UserControl
 
     private void Clear(TextBox target)
     { target.Text = ""; _markDirty(); }
+
+    // ── ISettingsPage ─────────────────────────────────────────────────────
+
+    void ISettingsPage.LoadFrom(ConfigDocument doc) => LoadFrom(doc);
+    void ISettingsPage.CollectTo(ConfigDocument doc) => CollectTo(doc);
 }
