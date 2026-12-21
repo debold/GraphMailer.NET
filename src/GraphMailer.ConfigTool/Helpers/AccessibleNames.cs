@@ -37,18 +37,14 @@ internal static class AccessibleNames
         if (_registered) return;
         _registered = true;
         ListKeyboard.Register();
-        // Registered per type, not only on Control: a class handler on a base class does not
-        // reach every derived control (the A11y audit showed buttons, toggles and combo boxes
-        // never getting it). Double calls are harmless: Apply is idempotent.
-        foreach (var type in new[]
-                 {
-                     typeof(Control), typeof(TextBlock),
-                     typeof(ButtonBase), typeof(Button), typeof(ToggleButton), typeof(RadioButton), typeof(CheckBox),
-                     typeof(Selector), typeof(ComboBox), typeof(ListBox), typeof(TabControl), typeof(DataGrid),
-                     typeof(TextBoxBase), typeof(TextBox), typeof(PasswordBox), typeof(Slider),
-                 })
+        // WPF raises Loaded only on elements that have an instance Loaded handler (or one in their
+        // style/template), so a class handler for Loaded misses most controls. SizeChanged is
+        // raised for every element on its first layout, so it is the hook; Loaded stays for
+        // elements that are re-attached without changing size.
+        foreach (var type in new[] { typeof(Control), typeof(TextBlock) })
         {
-            EventManager.RegisterClassHandler(type, FrameworkElement.LoadedEvent, new RoutedEventHandler(OnLoaded));
+            EventManager.RegisterClassHandler(type, FrameworkElement.SizeChangedEvent, new SizeChangedEventHandler((s, _) => OnShown(s)));
+            EventManager.RegisterClassHandler(type, FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) => OnShown(s)));
         }
         EventManager.RegisterClassHandler(typeof(Control), UIElement.GotKeyboardFocusEvent,
             new System.Windows.Input.KeyboardFocusChangedEventHandler((s, _) => Apply(s as Control)));
@@ -63,23 +59,21 @@ internal static class AccessibleNames
     private static readonly DependencyProperty VisibleHookedProperty = DependencyProperty.RegisterAttached(
         "VisibleHooked", typeof(bool), typeof(AccessibleNames), new PropertyMetadata(false));
 
-    /// <summary>Set once the Loaded handler has seen the control (read by the A11y audit).</summary>
+    /// <summary>Set once the control has been named on its first layout (read by the A11y audit).</summary>
     internal static readonly DependencyProperty SeenProperty = DependencyProperty.RegisterAttached(
         "Seen", typeof(bool), typeof(AccessibleNames), new PropertyMetadata(false));
 
     private static readonly DependencyProperty LiveHookedProperty = DependencyProperty.RegisterAttached(
         "LiveHooked", typeof(bool), typeof(AccessibleNames), new PropertyMetadata(false));
 
-    private static void OnLoaded(object sender, RoutedEventArgs e)
+    private static void OnShown(object sender)
     {
-        // Loaded is a direct event, so sender is the element itself. (e.Source is the root of
-        // the subtree that was loaded, not the element: do not filter on it.)
+        // Both events are direct, so sender is the element itself.
         if (sender is Control control)
         {
-            var first = !(bool)control.GetValue(SeenProperty);
+            if ((bool)control.GetValue(SeenProperty)) return;   // later changes: IsVisibleChanged, focus
             control.SetValue(SeenProperty, true);
             Apply(control);
-            if (!first && control.IsLoaded) return;
             // Texts, tooltips and visibility often settle after Loaded (navigation labels, code
             // that sets a tooltip): name again once layout is done and whenever it shows.
             control.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, () => Apply(control));
