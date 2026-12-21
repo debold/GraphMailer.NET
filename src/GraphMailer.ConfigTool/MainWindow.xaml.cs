@@ -1022,7 +1022,7 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 break;
             case Key.F5 when mods == ModifierKeys.None:
-                // The page's own "Refresh" (Messages, Logs, Metrics), if it has one.
+                // The page's own "Refresh" button (Logs, IP filtering, Malware scan, …), if it has one.
                 if (PageHost.Content is DependencyObject page
                     && VisualTreeWalk.Descendants<AppBarButton>(page).FirstOrDefault(b => b.Label == "Refresh" && b.IsVisible && b.IsEnabled) is { } refresh)
                     refresh.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, refresh));

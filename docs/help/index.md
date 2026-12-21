@@ -11,6 +11,22 @@ This help covers installation, first-time setup, and a reference page for every 
 > Every page in the Configuration Tool has an (i) icon next to its title (and the **F1** key) that
 > opens the matching page here. So you can jump straight from a setting to its documentation.
 
+## Keyboard and screen readers
+
+The Configuration Tool works without a mouse and with Narrator or other screen readers.
+
+| Key | What it does |
+|---|---|
+| **Tab** / **Shift+Tab** | Next or previous area. The navigation and each list are one stop. |
+| **Arrow keys**, **Home**, **End** | Move inside the navigation or a list. **Enter** opens the page. |
+| **F6** / **Shift+F6** | Jump between search, navigation, page and the save bar |
+| **Ctrl+F** | Search the settings |
+| **Ctrl+S** | Save |
+| **Alt+Left** | Back |
+| **F5** | Run the page's **Refresh** button (Logs, blocked addresses, detections) |
+| **Enter** / **Delete** in a list | Edit or remove the selected entry. **Space** selects. |
+| **F1** | Open the help for the current page |
+
 ## New here? Start with these
 
 1. **[Installation](getting-started/installation.md)**: install the service and the Configuration Tool.

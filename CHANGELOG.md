@@ -17,9 +17,21 @@
   stopped* or *Mail waiting in the queue*, and *Mail queue moving again* when it clears). Before,
   a stopped queue was visible only in the log while the service looked healthy. The Status page
   shows mail waiting longer than the limit.
+- **Configuration Tool: keyboard and screen readers.** Fields, switches, lists and icon buttons
+  now have names that Narrator and other screen readers read out. The navigation is one Tab
+  stop (arrow keys move inside it), so Tab reaches the page after at most a few steps; F6 jumps
+  between search, navigation, page and save bar. New shortcuts: Ctrl+S (save), Ctrl+F (settings
+  search), Alt+Left (back), F5 (refresh). Lists are one Tab stop; Enter edits and Delete removes
+  the selected entry. Dialogs start in their first field and put OK/Cancel last. Info bars, field
+  errors and "Unsaved changes" are announced. The update badge and the recommendation badges
+  work with the keyboard.
 
 ### Changed
 
+- **Configuration Tool: contrast and screen sizes.** Badges stay readable in Windows contrast
+  themes (they were white on white). Grey badges, chart labels and placeholders have more
+  contrast. The window can be made as low as 480 px, so it fits 1366 × 768 at 125 % and Full HD
+  at 200 % scaling; it stays sharp when moved between screens with different scaling.
 - **Messages whose content is not a readable mail message are refused with `554 5.6.0`.** Until
   now GraphMailer accepted them with `250`, retried them for the whole expiration window and then
   sent a non-delivery report, because a message that cannot be read can never be handed to

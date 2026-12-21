@@ -2153,6 +2153,18 @@ The ConfigTool takes its whole look from `Themes/*.xaml` (docs/design/configtool
 
 ---
 
+### AccessibilityLint — keyboard and screen reader rules (`ConfigTool/AccessibilityLintTests.cs`)
+
+Keeps the rules of docs/design/configtool-ui.md ("Keyboard and screen readers") by scanning the ConfigTool source files.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `Clickable_things_are_controls_the_keyboard_can_reach` | Every `Views/*.xaml` plus `MainWindow.xaml` | No mouse button event handler on a `Border`, `TextBlock`, panel, shape or image; failures list file, line, element and event |
+| `Field_errors_are_announced` | Style `Text.FieldError` in `Themes/Components.xaml` | Sets `AutomationProperties.LiveSetting`, so validation messages reach screen readers |
+| `The_app_registers_automatic_screen_reader_names` | `App.xaml.cs` | Calls `AccessibleNames.Register()` |
+
+---
+
 ### MessageTimeline — Messages page list and timeline (`ConfigTool/MessageTimelineTests.cs`)
 
 | Test | Scenario | Expected result |
