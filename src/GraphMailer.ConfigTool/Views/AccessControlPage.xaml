@@ -337,15 +337,15 @@
                                     Header="Validate senders against the Microsoft 365 tenant"
                                     Description="Rejects unknown sender addresses with 550 during the SMTP session instead of failing later. Needs the User.Read.All permission.">
                         <StackPanel Orientation="Horizontal">
-                            <Border x:Name="SenderValidationRecBadge"
-                                    Style="{StaticResource Badge.Info}"
-                                    Visibility="Collapsed"
+                            <Button Style="{StaticResource Button.Bare}" Visibility="Collapsed"
                                     Margin="0,0,16,0"
-                                    Cursor="Hand"
-                                    MouseLeftButtonUp="RecommendationBadge_Click"
-                                    ToolTip="Open the Recommendations page.">
-                                <TextBlock x:Name="SenderValidationRecBadgeText" Text="Recommendation"/>
-                            </Border>
+                                    ToolTip="Open the Recommendations page."
+                                    Cursor="Hand" Click="RecommendationBadge_Click">
+                                <Border x:Name="SenderValidationRecBadge"
+                                    Style="{StaticResource Badge.Info}" Visibility="Collapsed">
+                                    <TextBlock x:Name="SenderValidationRecBadgeText" Text="Recommendation"/>
+                                </Border>
+                            </Button>
                             <CheckBox x:Name="SvEnabled" Style="{StaticResource ToggleSwitch}"
                                       Checked="SvField_Changed" Unchecked="SvField_Changed"/>
                         </StackPanel>

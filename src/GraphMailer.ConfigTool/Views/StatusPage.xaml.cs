@@ -223,6 +223,8 @@ public partial class StatusPage : UserControl
         if (target == HealthTargets.ServiceCard)
         {
             ServiceCard.BringIntoView();
+            // Keyboard users land on the first button they can use (Install, Start, …).
+            VisualTreeWalk.Descendants<Button>(ServiceCard).FirstOrDefault(b => b.IsEnabled && b.IsVisible)?.Focus();
             return;
         }
         (Window.GetWindow(this) as MainWindow)?.OpenNavItem(target);

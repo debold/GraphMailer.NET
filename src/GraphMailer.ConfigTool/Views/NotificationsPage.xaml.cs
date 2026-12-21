@@ -51,7 +51,7 @@ public partial class NotificationsPage : UserControl
             [.. open.Where(r => r.Id == RecommendationIds.CriticalNotifications)]);
     }
 
-    private void RecommendationBadge_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private void RecommendationBadge_Click(object sender, RoutedEventArgs e)
         => _openRecommendations?.Invoke();
 
     /// <summary>Live sender state for cross-page validation (used by the Backup page).</summary>

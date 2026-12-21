@@ -15,15 +15,15 @@
                 <StackPanel x:Name="SectionListeners">
                     <StackPanel Style="{StaticResource SectionHeader.Row}">
                         <TextBlock Text="Ports" Style="{StaticResource Text.SectionHeader.InRow}"/>
-                        <Border x:Name="TlsListenerRecBadge"
-                                Style="{StaticResource Badge.Info}"
-                                Visibility="Collapsed"
+                        <Button Style="{StaticResource Button.Bare}" Visibility="Collapsed"
                                 Margin="12,0,0,0"
-                                Cursor="Hand"
-                                MouseLeftButtonUp="RecommendationBadge_Click"
-                                ToolTip="Open the Recommendations page.">
-                            <TextBlock x:Name="TlsListenerRecBadgeText" Text="Recommendation"/>
-                        </Border>
+                                ToolTip="Open the Recommendations page."
+                                Cursor="Hand" Click="RecommendationBadge_Click">
+                            <Border x:Name="TlsListenerRecBadge"
+                                Style="{StaticResource Badge.Info}" Visibility="Collapsed">
+                                <TextBlock x:Name="TlsListenerRecBadgeText" Text="Recommendation"/>
+                            </Border>
+                        </Button>
                     </StackPanel>
                     <TextBlock Text="The ports devices and applications send mail to. Each one decides about encryption and sign-in."
                                Style="{StaticResource Text.SectionDescription}"/>
@@ -158,15 +158,15 @@
                     <StackPanel x:Name="FirewallSection" Visibility="Collapsed">
                         <StackPanel Style="{StaticResource SectionHeader.Row}">
                             <TextBlock Text="Windows Firewall" Style="{StaticResource Text.SectionHeader.InRow}"/>
-                            <Border x:Name="FirewallRecBadge"
-                                    Style="{StaticResource Badge.Info}"
-                                    Visibility="Collapsed"
+                            <Button Style="{StaticResource Button.Bare}" Visibility="Collapsed"
                                     Margin="12,0,0,0"
-                                    Cursor="Hand"
-                                    MouseLeftButtonUp="RecommendationBadge_Click"
-                                    ToolTip="Open the Recommendations page.">
-                                <TextBlock x:Name="FirewallRecBadgeText" Text="Recommendation"/>
-                            </Border>
+                                    ToolTip="Open the Recommendations page."
+                                    Cursor="Hand" Click="RecommendationBadge_Click">
+                                <Border x:Name="FirewallRecBadge"
+                                    Style="{StaticResource Badge.Info}" Visibility="Collapsed">
+                                    <TextBlock x:Name="FirewallRecBadgeText" Text="Recommendation"/>
+                                </Border>
+                            </Button>
                         </StackPanel>
                         <c:SettingsCard x:Name="FirewallRuleCard" Icon="{StaticResource Icon.Globe}"
                                         Header="Rule created by setup">

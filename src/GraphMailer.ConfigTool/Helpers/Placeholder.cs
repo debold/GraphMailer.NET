@@ -88,7 +88,7 @@ internal static class Placeholder
         {
             var text = GetText(_box);
             if (string.IsNullOrEmpty(text)) return;
-            if (_box.TryFindResource("TextFillColorTertiaryBrush") is not Brush brush) return;
+            if (_box.TryFindResource("TextFillColorSecondaryBrush") is not Brush brush) return;
             var room = Math.Max(1, _box.ActualWidth - _box.Padding.Left - _box.Padding.Right - 8);
             // Too narrow for the full text: the short one, if there is one.
             if (GetShortText(_box) is { Length: > 0 } shortText && Format(text, brush).Width > room)

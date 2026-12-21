@@ -91,13 +91,23 @@
         <Setter Property="TextElement.FontSize" Value="11"/>
         <Setter Property="TextElement.FontWeight" Value="SemiBold"/>
         <Setter Property="TextElement.Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
-        <Setter Property="Background" Value="{DynamicResource SystemFillColorSolidNeutralBrush}"/>
+        <!-- Neutral fill: the secondary text colour keeps white text above 4.5 : 1 (the solid
+             neutral fill reaches only 3.4 : 1). -->
+        <Setter Property="Background" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
         <Style.Resources>
             <Style TargetType="TextBlock">
                 <Setter Property="HorizontalAlignment" Value="Center"/>
                 <Setter Property="VerticalAlignment" Value="Center"/>
             </Style>
         </Style.Resources>
+        <Style.Triggers>
+            <!-- Contrast themes: the fill colours all turn into the text colour, so a badge would
+                 be white on white. Highlight colours keep it readable. -->
+            <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True">
+                <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"/>
+                <Setter Property="TextElement.Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/>
+            </DataTrigger>
+        </Style.Triggers>
     </Style>
     <Style x:Key="Badge.Neutral" TargetType="Border" BasedOn="{StaticResource Badge.Base}"/>
     <Style x:Key="Badge.Info" TargetType="Border" BasedOn="{StaticResource Badge.Base}">
@@ -179,6 +189,12 @@
         <Setter Property="Fill" Value="{DynamicResource Brand.LogoBrush}"/>
         <Setter Property="Stretch" Value="Uniform"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
+        <Style.Triggers>
+            <!-- Navy disappears on a black contrast theme: the logo takes the text colour there. -->
+            <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True">
+                <Setter Property="Fill" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}"/>
+            </DataTrigger>
+        </Style.Triggers>
     </Style>
     <Style x:Key="Logo.MD.Large" TargetType="Path" BasedOn="{StaticResource Logo.MD}">
         <Setter Property="Height" Value="36"/>
@@ -379,10 +395,12 @@
                             <Border.Effect>
                                 <DropShadowEffect BlurRadius="32" ShadowDepth="8" Direction="270" Opacity="0.22"/>
                             </Border.Effect>
-                            <DockPanel>
-                                <Border DockPanel.Dock="Bottom" Style="{StaticResource Dialog.Footer}" CornerRadius="0,0,8,8">
-                                    <ContentPresenter Content="{TemplateBinding Footer}"/>
-                                </Border>
+                            <!-- Content before footer, so Tab reaches the fields before OK and Cancel. -->
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
                                 <Border Style="{StaticResource Dialog.Content}" CornerRadius="8,8,0,0">
                                     <DockPanel>
                                         <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Title}" Style="{StaticResource Dialog.Title}"/>
@@ -392,7 +410,10 @@
                                         </ScrollViewer>
                                     </DockPanel>
                                 </Border>
-                            </DockPanel>
+                                <Border Grid.Row="1" Style="{StaticResource Dialog.Footer}" CornerRadius="0,0,8,8">
+                                    <ContentPresenter Content="{TemplateBinding Footer}"/>
+                                </Border>
+                            </Grid>
                         </Border>
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -561,8 +582,9 @@
 
     <!-- ── Charts (Metrics) ── colours are Fluent brushes, set in code from the same keys. -->
     <Style x:Key="Text.ChartLabel" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
-        <Setter Property="FontSize" Value="10"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}"/>
+        <!-- Secondary, not tertiary: axis labels are information and need 4.5 : 1. -->
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
     </Style>
     <!-- Label above a chart. -->
     <Style x:Key="Text.ChartTitle" TargetType="TextBlock" BasedOn="{StaticResource Text.FieldLabel}">
@@ -662,6 +684,8 @@
         <Setter Property="TextWrapping" Value="Wrap"/>
         <Setter Property="Margin" Value="0,4,0,0"/>
         <Setter Property="Visibility" Value="Collapsed"/>
+        <!-- Screen readers read the error as soon as it appears (Helpers/AccessibleNames). -->
+        <Setter Property="AutomationProperties.LiveSetting" Value="Assertive"/>
     </Style>
 
     <!-- ── Page header ───────────────────────────────────────────────────── -->
@@ -714,11 +738,22 @@
 
     <!-- ── Title bar ─────────────────────────────────────────────────────── -->
     <!-- Back / hamburger: 40×36 subtle buttons, icon 16. -->
-    <Style x:Key="Button.TitleBar" TargetType="Button">
+    <!-- A button that only shows its content (the update badge in the title bar): Fluent's
+         focus rectangle, no frame or fill of its own. -->
+    <Style x:Key="Button.Bare" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <ContentPresenter VerticalAlignment="Center"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Button.TitleBar" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Width" Value="40"/>
         <Setter Property="Height" Value="36"/>
         <Setter Property="Cursor" Value="Arrow"/>
-        <Setter Property="Focusable" Value="False"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -880,7 +915,7 @@
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Padding" Value="8,1,8,2"/>
-        <Setter Property="Background" Value="{DynamicResource SystemFillColorSolidNeutralBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -909,6 +944,11 @@
             <Trigger Property="Severity" Value="Critical">
                 <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
             </Trigger>
+            <!-- Contrast themes: see Badge.Base. Last, so it wins over the severity colours. -->
+            <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True">
+                <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"/>
+                <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/>
+            </DataTrigger>
         </Style.Triggers>
     </Style>
 
@@ -1345,6 +1385,7 @@
                         <ToggleButton x:Name="Trigger"
                                       IsChecked="{Binding IsOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                                       Cursor="Hand" ToolTip="{TemplateBinding Title}"
+                                      AutomationProperties.Name="{Binding Title, RelativeSource={RelativeSource TemplatedParent}, StringFormat=More information: {0}}"
                                       Width="28" Height="28">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="ToggleButton">

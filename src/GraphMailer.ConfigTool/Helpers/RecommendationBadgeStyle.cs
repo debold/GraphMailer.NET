@@ -32,13 +32,13 @@ internal static class RecommendationBadgeStyle
     {
         if (count <= 0)
         {
-            badge.Visibility = Visibility.Collapsed;
+            SetVisible(badge, false);
             return;
         }
 
         Paint(badge, text, maxSeverity);
         text.Text = count.ToString();
-        badge.Visibility = Visibility.Visible;
+        SetVisible(badge, true);
     }
 
     /// <summary>
@@ -53,12 +53,24 @@ internal static class RecommendationBadgeStyle
     {
         if (recommendations.Count == 0)
         {
-            badge.Visibility = Visibility.Collapsed;
+            SetVisible(badge, false);
             return;
         }
 
         Paint(badge, text, recommendations.Min(r => r.Severity));
-        badge.Visibility = Visibility.Visible;
+        SetVisible(badge, true);
+    }
+
+    /// <summary>
+    /// Shows or hides the badge. A card badge sits inside a bare <see cref="System.Windows.Controls.Button"/>
+    /// so that it can be reached and activated with the keyboard; that button follows the badge.
+    /// </summary>
+    private static void SetVisible(Border badge, bool visible)
+    {
+        var visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        badge.Visibility = visibility;
+        if (badge.Parent is System.Windows.Controls.Primitives.ButtonBase host)
+            host.Visibility = visibility;
     }
 
     private static void Paint(Border badge, TextBlock text, RecommendationSeverity severity)

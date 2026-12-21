@@ -70,6 +70,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        TrackNavTabStop();
         foreach (var (group, _) in NavGroups)
         {
             group.Checked += (_, _) => UpdateNavGroupBadges();
@@ -547,7 +548,7 @@ public partial class MainWindow : Window
 
     // ── Navigation handlers ──────────────────────────────────────────────────
 
-    private void UpdateBadge_Click(object s, MouseButtonEventArgs e) => NavAbout_Click(s, e);
+    private void UpdateBadge_Click(object s, RoutedEventArgs e) => NavAbout_Click(s, e);
 
     private void NavStatus_Click(object s, RoutedEventArgs e)
         => NavigateTo(NavStatus, "Status", "monitoring/status.html", () => _statusPage ??= CreateStatusPage());
@@ -989,6 +990,129 @@ public partial class MainWindow : Window
             label.Visibility = hidden;
         ServiceStatusTexts.Visibility = hidden;
         NavBrand.Visibility = hidden;
+    }
+
+    // ── Keyboard ─────────────────────────────────────────────────────────────
+    // The window has four regions in reading order: title bar (search), navigation pane, page,
+    // save bar. Tab enters the navigation pane once, at the open page's entry; the arrow keys
+    // move inside it. F6 / Shift+F6 jump between the regions (as in Explorer), Ctrl+S saves,
+    // Ctrl+F goes to the settings search, Alt+Left goes back.
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        if (e.Handled) return;
+        var mods = Keyboard.Modifiers;
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        switch (key)
+        {
+            case Key.S when mods == ModifierKeys.Control:
+                if (SaveBar.IsVisible && SaveButton.IsVisible && SaveButton.IsEnabled)
+                    Save_Click(SaveButton, new RoutedEventArgs());
+                e.Handled = true;
+                break;
+            case Key.F when mods == ModifierKeys.Control:
+                SearchBox.Focus();
+                SearchBox.SelectAll();
+                e.Handled = true;
+                break;
+            case Key.Left when mods == ModifierKeys.Alt:
+                if (BackButton.IsEnabled) Back_Click(BackButton, new RoutedEventArgs());
+                e.Handled = true;
+                break;
+            case Key.F5 when mods == ModifierKeys.None:
+                // The page's own "Refresh" (Messages, Logs, Metrics), if it has one.
+                if (PageHost.Content is DependencyObject page
+                    && VisualTreeWalk.Descendants<AppBarButton>(page).FirstOrDefault(b => b.Label == "Refresh" && b.IsVisible && b.IsEnabled) is { } refresh)
+                    refresh.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, refresh));
+                e.Handled = true;
+                break;
+            case Key.F6 when mods is ModifierKeys.None or ModifierKeys.Shift:
+                FocusNextRegion(backwards: mods == ModifierKeys.Shift);
+                e.Handled = true;
+                break;
+        }
+    }
+
+    private void FocusNextRegion(bool backwards)
+    {
+        var regions = new List<(UIElement Region, Func<bool> Enter)>
+        {
+            (SearchBox, () => SearchBox.Focus()),
+            (NavPane, () => CurrentNavEntry()?.Focus() == true),
+            (PageHost, () => PageHost.Content is UIElement page && page.MoveFocus(new TraversalRequest(FocusNavigationDirection.First))),
+            (SaveBar, () => SaveBar.IsVisible && SaveBar.MoveFocus(new TraversalRequest(FocusNavigationDirection.First))),
+        };
+        var count = regions.Count;
+        var current = regions.FindIndex(r => r.Region.IsKeyboardFocusWithin);
+        var start = current >= 0 ? current : backwards ? 0 : -1;
+        for (var step = 1; step <= count; step++)
+        {
+            var next = ((start + (backwards ? -step : step)) % count + count) % count;
+            if (regions[next].Enter()) return;
+        }
+    }
+
+    /// <summary>The navigation entry of the open page (or the first entry).</summary>
+    private ButtonBase? CurrentNavEntry()
+        => NavEntries().FirstOrDefault(b => b is RadioButton { IsChecked: true }) ?? NavEntries().FirstOrDefault();
+
+    /// <summary>Visible, enabled entries of the navigation pane, top to bottom.</summary>
+    private IEnumerable<ButtonBase> NavEntries()
+        => VisualTreeWalk.Descendants<ButtonBase>(NavPane).Where(b => b.IsVisible && b.IsEnabled && b.Focusable);
+
+    /// <summary>
+    /// Inside the navigation pane: Up/Down move between entries (the pane scrolls along), Home/End
+    /// jump to the first/last, Enter opens the entry like Space. The scroll viewer would otherwise
+    /// take the arrow keys for scrolling.
+    /// </summary>
+    private void NavPane_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.FocusedElement is not ButtonBase focused || Keyboard.Modifiers != ModifierKeys.None) return;
+        var entries = NavEntries().ToList();
+        var index = entries.IndexOf(focused);
+        if (index < 0) return;
+        ButtonBase? target = e.Key switch
+        {
+            Key.Down => entries[Math.Min(index + 1, entries.Count - 1)],
+            Key.Up => entries[Math.Max(index - 1, 0)],
+            Key.Home => entries[0],
+            Key.End => entries[^1],
+            _ => null,
+        };
+        if (target is not null)
+        {
+            target.Focus();
+            target.BringIntoView();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter)
+        {
+            focused.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, focused));
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>
+    /// Tab (or Shift+Tab) into the navigation pane lands on the open page's entry, not on the
+    /// first one. Only for keyboard focus from outside the pane: a click keeps its target.
+    /// </summary>
+    private void TrackNavTabStop()
+    {
+        NavPane.AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, e) =>
+        {
+            if (e.OldFocus is DependencyObject old && IsInside(old, NavPane)) return;
+            if (InputManager.Current.MostRecentInputDevice is not KeyboardDevice) return;
+            if (CurrentNavEntry() is { } entry && !ReferenceEquals(entry, e.NewFocus))
+                Dispatcher.BeginInvoke(() => entry.Focus(), DispatcherPriority.Input);
+        }));
+    }
+
+    private static bool IsInside(DependencyObject element, DependencyObject container)
+    {
+        for (DependencyObject? d = element; d is not null; d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
+            if (ReferenceEquals(d, container)) return true;
+        return false;
     }
 
     /// <summary>Opens the page behind the sidebar entry named <paramref name="navName"/> (e.g. "NavSmtp").</summary>

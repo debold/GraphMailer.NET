@@ -14,10 +14,12 @@
                 <c:SettingsCard Icon="{StaticResource Icon.Update}" Header="Check for updates"
                                 Description="Looks at the GitHub releases once a week. A newer version shows on the About page.">
                     <StackPanel Orientation="Horizontal">
-                                <Border x:Name="UpdateCheckRecBadge" Style="{StaticResource Badge.Info}" Visibility="Collapsed"
-                                        Cursor="Hand" MouseLeftButtonUp="RecommendationBadge_Click" ToolTip="Open the Recommendations page.">
-                                    <TextBlock x:Name="UpdateCheckRecBadgeText" Text="Recommendation"/>
-                                </Border>
+                                <Button Style="{StaticResource Button.Bare}" Visibility="Collapsed" ToolTip="Open the Recommendations page."
+                                        Cursor="Hand" Click="RecommendationBadge_Click">
+                                    <Border x:Name="UpdateCheckRecBadge" Style="{StaticResource Badge.Info}" Visibility="Collapsed">
+                                        <TextBlock x:Name="UpdateCheckRecBadgeText" Text="Recommendation"/>
+                                    </Border>
+                                </Button>
                         <CheckBox x:Name="UpdateCheckEnabled" Style="{StaticResource ToggleSwitch.InHeader}"
                                   Checked="AnyCheckBox_Changed" Unchecked="AnyCheckBox_Changed"/>
                     </StackPanel>
@@ -35,10 +37,12 @@
                                 </StackPanel>
                             </c:SettingsCard.Header>
                             <StackPanel Orientation="Horizontal">
-                                <Border x:Name="TelemetryRecBadge" Style="{StaticResource Badge.Info}" Visibility="Collapsed"
-                                        Cursor="Hand" MouseLeftButtonUp="RecommendationBadge_Click" ToolTip="Open the Recommendations page.">
-                                    <TextBlock x:Name="TelemetryRecBadgeText" Text="Recommendation"/>
-                                </Border>
+                                <Button Style="{StaticResource Button.Bare}" Visibility="Collapsed" ToolTip="Open the Recommendations page."
+                                        Cursor="Hand" Click="RecommendationBadge_Click">
+                                    <Border x:Name="TelemetryRecBadge" Style="{StaticResource Badge.Info}" Visibility="Collapsed">
+                                        <TextBlock x:Name="TelemetryRecBadgeText" Text="Recommendation"/>
+                                    </Border>
+                                </Button>
                                 <CheckBox x:Name="TelemetryEnabled" Style="{StaticResource ToggleSwitch.InHeader}"
                                           Checked="AnyCheckBox_Changed" Unchecked="AnyCheckBox_Changed"/>
                             </StackPanel>
@@ -52,10 +56,12 @@
 
                 <StackPanel Style="{StaticResource SectionHeader.Row}">
                     <TextBlock Text="Logging" Style="{StaticResource Text.SectionHeader.InRow}"/>
-                    <Border x:Name="LogLevelRecBadge" Style="{StaticResource Badge.Info}" Visibility="Collapsed" Margin="12,0,0,0"
-                            Cursor="Hand" MouseLeftButtonUp="RecommendationBadge_Click" ToolTip="Open the Recommendations page.">
-                        <TextBlock x:Name="LogLevelRecBadgeText" Text="Recommendation"/>
-                    </Border>
+                    <Button Style="{StaticResource Button.Bare}" Visibility="Collapsed" Margin="12,0,0,0" ToolTip="Open the Recommendations page."
+                            Cursor="Hand" Click="RecommendationBadge_Click">
+                        <Border x:Name="LogLevelRecBadge" Style="{StaticResource Badge.Info}" Visibility="Collapsed">
+                            <TextBlock x:Name="LogLevelRecBadgeText" Text="Recommendation"/>
+                        </Border>
+                    </Button>
                 </StackPanel>
                 <c:SettingsCard Icon="{StaticResource Icon.Logs}" Header="Log level"
                                 Description="The lowest level written to the log files. Applies right away.">

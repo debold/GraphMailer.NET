@@ -9,7 +9,7 @@
         Width="1180"
         Height="860"
         MinWidth="960"
-        MinHeight="680"
+        MinHeight="480"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
         StateChanged="Window_StateChanged">
@@ -55,7 +55,7 @@
                                         Style="{StaticResource Button.TitleBar}"
                                         WindowChrome.IsHitTestVisibleInChrome="True"
                                         IsEnabled="False"
-                                        ToolTip="Back"
+                                        ToolTip="Back (Alt+Left)"
                                         Click="Back_Click">
                                         <Path Data="{StaticResource Icon.Back}"/>
                                 </Button>
@@ -77,15 +77,18 @@
                                            Margin="12,0,0,0"/>
                                 <!-- Update-available badge: fed by data\update-status.json via the
                                      5s status poller; click opens the Status page. -->
-                                <Border x:Name="UpdateBadge"
-                                        Style="{StaticResource Badge.Success}"
+                                <!-- A button, so it is reachable with Tab and read by screen readers. -->
+                                <Button x:Name="UpdateBadge"
+                                        Style="{StaticResource Button.Bare}"
                                         Visibility="Collapsed"
                                         Margin="8,0,0,0"
                                         Cursor="Hand"
                                         WindowChrome.IsHitTestVisibleInChrome="True"
-                                        MouseLeftButtonUp="UpdateBadge_Click">
-                                        <TextBlock x:Name="UpdateBadgeText" Text="&#x2191;"/>
-                                </Border>
+                                        Click="UpdateBadge_Click">
+                                        <Border Style="{StaticResource Badge.Success}">
+                                                <TextBlock x:Name="UpdateBadgeText" Text="&#x2191;"/>
+                                        </Border>
+                                </Button>
                         </StackPanel>
 
                         <!-- Settings search, centred as in the Windows title-bar guidance. -->
@@ -133,61 +136,20 @@
                 </Grid>
 
                 <!-- ════════ NAVIGATION PANE (base layer) ════════ -->
-                <DockPanel x:Name="NavPane" Grid.Row="1" Grid.Column="0" LastChildFill="True">
-
-                        <!-- Author's website (MD>_ logo), the last line of the pane. -->
-                        <Button x:Name="NavBrand"
-                                DockPanel.Dock="Bottom"
-                                Style="{StaticResource Nav.Brand}"
-                                ToolTip="Visit team-debold.de: more free tools and articles by the author"
-                                Click="NavBrand_Click">
-                                <StackPanel Orientation="Horizontal">
-                                        <Path Style="{StaticResource Nav.BrandLogo}"/>
-                                        <TextBlock Text="team-debold.de" Style="{StaticResource Nav.BrandText}"/>
-                                </StackPanel>
-                        </Button>
-
-                        <!-- Service status -->
-                        <Border x:Name="ServiceStatusPanel"
-                                DockPanel.Dock="Bottom"
-                                Style="{StaticResource Nav.ServiceStatus}">
-                                <Grid>
-                                        <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <Ellipse x:Name="ServiceStatusDot"
-                                                 Width="10"
-                                                 Height="10"
-                                                 Margin="3,5,15,0"
-                                                 VerticalAlignment="Top"
-                                                 Fill="{DynamicResource SystemFillColorNeutralBrush}"/>
-                                        <StackPanel x:Name="ServiceStatusTexts" Grid.Column="1">
-                                                <TextBlock x:Name="ServiceStatusText"
-                                                           Text="Checking…"
-                                                           Style="{StaticResource BodyStrongTextBlockStyle}"
-                                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
-                                                <TextBlock x:Name="ServiceSinceText"
-                                                           Text="—"
-                                                           Style="{StaticResource CaptionTextBlockStyle}"
-                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                           TextWrapping="Wrap"/>
-                                        </StackPanel>
-                                </Grid>
-                        </Border>
-
-                        <!-- About: bottom of the pane, like Settings in a NavigationView footer. -->
-                        <RadioButton x:Name="NavAbout" DockPanel.Dock="Bottom" Style="{StaticResource NavItem}" Click="NavAbout_Click">
-                                <DockPanel>
-                                        <Path Data="{StaticResource Icon.Info}"/>
-                                        <DockPanel Tag="NavLabel" Style="{StaticResource NavItem.Label}">
-                                                <TextBlock Text="About" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                        </DockPanel>
-                                </DockPanel>
-                        </RadioButton>
-
-                        <!-- Sets About apart from the scrolling page entries above it. -->
-                        <Border DockPanel.Dock="Bottom" Style="{StaticResource Nav.Separator}"/>
+                <!-- Navigation pane: one Tab stop (Tab enters at the open page's entry, the arrow
+                     keys move between entries; MainWindow NavPane_PreviewKeyDown). Entries in
+                     reading order, so screen readers and the arrow keys go top to bottom. -->
+                <Grid x:Name="NavPane" Grid.Row="1" Grid.Column="0"
+                      KeyboardNavigation.TabNavigation="Once"
+                      KeyboardNavigation.DirectionalNavigation="Contained"
+                      PreviewKeyDown="NavPane_PreviewKeyDown">
+                        <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
 
                         <!-- Navigation items: one RadioButton group, the checked one is the open page. -->
                         <ScrollViewer VerticalScrollBarVisibility="Auto"
@@ -499,53 +461,77 @@
                                 </StackPanel>
                         </StackPanel>
                         </ScrollViewer>
-                </DockPanel>
 
-                <!-- ════════ CONTENT LAYER ════════ -->
-                <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Shell.ContentLayer}">
-                <DockPanel LastChildFill="True">
+                        <!-- Sets About apart from the scrolling page entries above it. -->
+                        <Border Grid.Row="1" Style="{StaticResource Nav.Separator}"/>
 
-                        <!-- Save bar: only while something is unsaved or the service needs a restart. -->
-                        <Border x:Name="SaveBar"
-                                DockPanel.Dock="Bottom"
-                                Visibility="Collapsed"
-                                Style="{StaticResource Shell.SaveBar}">
+
+                        <!-- About: bottom of the pane, like Settings in a NavigationView footer. -->
+                        <RadioButton x:Name="NavAbout" Grid.Row="2" Style="{StaticResource NavItem}" Click="NavAbout_Click">
+                                <DockPanel>
+                                        <Path Data="{StaticResource Icon.Info}"/>
+                                        <DockPanel Tag="NavLabel" Style="{StaticResource NavItem.Label}">
+                                                <TextBlock Text="About" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        </DockPanel>
+                                </DockPanel>
+                        </RadioButton>
+
+                        <!-- Service status -->
+                        <Border x:Name="ServiceStatusPanel"
+                                Grid.Row="3"
+                                Style="{StaticResource Nav.ServiceStatus}">
                                 <Grid>
                                         <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <Border x:Name="UnsavedBadge"
-                                                Style="{StaticResource Badge.Info}"
-                                                Margin="0,0,8,0"
-                                                Visibility="Collapsed">
-                                                <TextBlock Text="Unsaved changes"/>
-                                        </Border>
-                                        <Border x:Name="RestartBadge"
-                                                Grid.Column="1"
-                                                Style="{StaticResource Badge.Warning}"
-                                                Visibility="Collapsed">
-                                                <TextBlock Text="Restart the service to apply the saved changes"/>
-                                        </Border>
-                                        <Button x:Name="DiscardButton"
-                                                Grid.Column="3"
-                                                Content="Discard"
-                                                Margin="0,0,8,0"
-                                                Style="{StaticResource Button.Secondary}"
-                                                Click="Discard_Click"/>
-                                        <Button x:Name="SaveButton"
-                                                Grid.Column="4"
-                                                Content="Save"
-                                                Style="{StaticResource Button.Primary}"
-                                                Click="Save_Click"/>
+                                        <Ellipse x:Name="ServiceStatusDot"
+                                                 Width="10"
+                                                 Height="10"
+                                                 Margin="3,5,15,0"
+                                                 VerticalAlignment="Top"
+                                                 Fill="{DynamicResource SystemFillColorNeutralBrush}"/>
+                                        <StackPanel x:Name="ServiceStatusTexts" Grid.Column="1">
+                                                <TextBlock x:Name="ServiceStatusText"
+                                                           Text="Checking…"
+                                                           Style="{StaticResource BodyStrongTextBlockStyle}"
+                                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                                <TextBlock x:Name="ServiceSinceText"
+                                                           Text="—"
+                                                           Style="{StaticResource CaptionTextBlockStyle}"
+                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                           TextWrapping="Wrap"/>
+                                        </StackPanel>
                                 </Grid>
                         </Border>
 
+
+                        <!-- Author's website (MD>_ logo), the last line of the pane. -->
+                        <Button x:Name="NavBrand"
+                                Grid.Row="4"
+                                Style="{StaticResource Nav.Brand}"
+                                ToolTip="Visit team-debold.de: more free tools and articles by the author"
+                                Click="NavBrand_Click">
+                                <StackPanel Orientation="Horizontal">
+                                        <Path Style="{StaticResource Nav.BrandLogo}"/>
+                                        <TextBlock Text="team-debold.de" Style="{StaticResource Nav.BrandText}"/>
+                                </StackPanel>
+                        </Button>
+                </Grid>
+
+                <!-- ════════ CONTENT LAYER ════════ -->
+                <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Shell.ContentLayer}">
+                <!-- Header, page, save bar in reading order: Tab and screen readers reach the page
+                     before Discard and Save. -->
+                <Grid>
+                        <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
                         <!-- Page header: title with (i) for the help, one or two lines of intro. -->
-                        <c:PageColumn DockPanel.Dock="Top"
+                        <c:PageColumn Grid.Row="0"
                                       Margin="{DynamicResource Layout.PageHeaderPadding}">
                         <StackPanel>
                                 <StackPanel Orientation="Horizontal">
@@ -576,10 +562,52 @@
 
                         <!-- Page host -->
                         <ContentControl x:Name="PageHost"
+                                        Grid.Row="1"
+                                        Focusable="False"
                                         Margin="0"
                                         HorizontalContentAlignment="Stretch"
                                         VerticalContentAlignment="Stretch"/>
-                </DockPanel>
+
+                        <!-- Save bar: only while something is unsaved or the service needs a restart. -->
+                        <Border x:Name="SaveBar"
+                                Grid.Row="2"
+                                Visibility="Collapsed"
+                                Style="{StaticResource Shell.SaveBar}">
+                                <Grid>
+                                        <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border x:Name="UnsavedBadge"
+                                                Style="{StaticResource Badge.Info}"
+                                                Margin="0,0,8,0"
+                                                Visibility="Collapsed">
+                                                <TextBlock Text="Unsaved changes" AutomationProperties.LiveSetting="Polite"/>
+                                        </Border>
+                                        <Border x:Name="RestartBadge"
+                                                Grid.Column="1"
+                                                Style="{StaticResource Badge.Warning}"
+                                                Visibility="Collapsed">
+                                                <TextBlock Text="Restart the service to apply the saved changes" AutomationProperties.LiveSetting="Polite"/>
+                                        </Border>
+                                        <Button x:Name="DiscardButton"
+                                                Grid.Column="3"
+                                                Content="Discard"
+                                                Margin="0,0,8,0"
+                                                Style="{StaticResource Button.Secondary}"
+                                                Click="Discard_Click"/>
+                                        <Button x:Name="SaveButton"
+                                                Grid.Column="4"
+                                                Content="Save"
+                                                ToolTip="Save (Ctrl+S)"
+                                                Style="{StaticResource Button.Primary}"
+                                                Click="Save_Click"/>
+                                </Grid>
+                        </Border>
+                </Grid>
                 </Border>
         </Grid>
 </Window>

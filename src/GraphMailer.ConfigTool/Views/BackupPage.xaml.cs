@@ -55,7 +55,7 @@ public partial class BackupPage : UserControl
             [.. open.Where(r => r.Id == RecommendationIds.ConfigBackup)]);
     }
 
-    private void RecommendationBadge_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private void RecommendationBadge_Click(object sender, RoutedEventArgs e)
         => _openRecommendations?.Invoke();
 
     /// <summary>Live toggle state for cross-page validation (used by the Notifications page).</summary>
