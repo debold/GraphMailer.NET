@@ -62,6 +62,9 @@ internal static class A11yAudit
             tip = owner?.ToolTip as string,
             labeledBy = Try(() => peer.GetLabeledBy()?.GetName()),
             live = owner is null ? null : AutomationProperties.GetLiveSetting(owner).ToString(),
+            prop = owner is null ? null : AutomationProperties.GetName(owner),
+            computed = owner is System.Windows.Controls.Control ctl ? Try(() => GraphMailer.ConfigTool.Helpers.AccessibleNames.ComputeName(ctl)) : null,
+            loaded = owner?.IsLoaded.ToString(),
         });
         List<AutomationPeer>? children = null;
         try { children = peer.GetChildren(); } catch { }
