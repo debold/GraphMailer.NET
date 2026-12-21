@@ -191,7 +191,9 @@ internal static class AccessibleNames
     /// </summary>
     private static string? LabelBefore(FrameworkElement element)
     {
-        DependencyObject current = element.TemplatedParent as FrameworkElement ?? element;
+        // Inside a control's template (PasswordField) the label sits next to the control; inside a
+        // DataTemplate the templated parent is a ContentPresenter and the label is right here.
+        DependencyObject current = element.TemplatedParent as Control ?? element;
         for (var level = 0; level < 3 && current is FrameworkElement fe; level++)
         {
             if (fe.Parent is Panel panel)

@@ -90,11 +90,18 @@ internal static class A11yAudit
             list.Add(new { error = "KeyboardNavigation.GetNextTab not found" });
             return list;
         }
+        // As KeyboardNavigation.Navigate does: each step starts in the group of the current
+        // element, so Once/Contained/Cycle groups behave as they do for the Tab key.
+        var groupParent = kn.GetMethod("GetGroupParent", BindingFlags.Instance | BindingFlags.NonPublic,
+            [typeof(DependencyObject), typeof(bool)]);
         DependencyObject? e = null;
         var seen = new HashSet<DependencyObject>();
         for (var i = 0; i < 400; i++)
         {
-            e = (DependencyObject?)getNext.Invoke(current, [e ?? window, window, false]);
+            var container = e is null || groupParent is null
+                ? window
+                : (DependencyObject?)groupParent.Invoke(current, [e, true]) ?? window;
+            e = (DependencyObject?)getNext.Invoke(current, [e ?? window, container, false]);
             if (e is null || !seen.Add(e)) break;
             var fe = e as FrameworkElement;
             var peer = e is UIElement ue ? UIElementAutomationPeer.CreatePeerForElement(ue) : null;

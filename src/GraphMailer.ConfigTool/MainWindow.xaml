@@ -153,8 +153,11 @@
                         </Grid.RowDefinitions>
 
                         <!-- Navigation items: one RadioButton group, the checked one is the open page. -->
+                        <!-- The ScrollViewer is a tab group of its own: it needs "Once" too, or Tab
+                             walks every entry before it leaves the navigation. -->
                         <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                      HorizontalScrollBarVisibility="Disabled">
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      KeyboardNavigation.TabNavigation="Once">
                         <StackPanel Margin="0,0,0,8">
                                 <RadioButton x:Name="NavStatus" Style="{StaticResource NavItem}" Click="NavStatus_Click">
                                         <DockPanel>
