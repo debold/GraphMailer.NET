@@ -8,8 +8,10 @@ on:
   push:
     branches: ['claude/project-thread-mf1eyd']
     paths:
+      - 'src/GraphMailer.ConfigTool/**'
       - 'tools/UiSnapshots/**'
       - '.github/workflows/a11y-audit.yml'
+  workflow_dispatch:
 
 permissions:
   contents: write
