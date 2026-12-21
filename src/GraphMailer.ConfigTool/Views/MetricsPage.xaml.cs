@@ -476,6 +476,7 @@ public partial class MetricsPage : UserControl
         "size_exceeded" => "Message size exceeded",
         "queue_error" => "Message could not be queued",
         "unreadable_message" => "Message could not be read",
+        "insufficient_storage" => "Not enough disk space",
         _ => reason,
     };
 

@@ -27,6 +27,22 @@ public sealed class PortMonitoringOptions
     public int OutageAlertThresholdMinutes { get; init; } = 10;
 }
 
+/// <summary>
+/// Watches the mail queue itself: queue processing that has stopped, and mail that has waited
+/// longer than <see cref="MaxMessageAgeMinutes"/>. Both mean mail is not leaving although the
+/// service runs.
+/// </summary>
+public sealed class QueueMonitoringOptions
+{
+    public const string SectionName = "QueueMonitoring";
+
+    public bool Enabled { get; init; } = true;
+    public int CheckIntervalMinutes { get; init; } = 5;
+
+    /// <summary>Report when the oldest message in the queue has waited longer than this.</summary>
+    public int MaxMessageAgeMinutes { get; init; } = 60;
+}
+
 public sealed class GraphApiMonitoringOptions
 {
     public const string SectionName = "GraphApiMonitoring";

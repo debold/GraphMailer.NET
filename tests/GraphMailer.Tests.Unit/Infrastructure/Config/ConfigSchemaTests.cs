@@ -720,11 +720,24 @@ public sealed class ConfigMigratorTests : IDisposable
     public void Migrate_Current_IsNotMigratedAgain()
     {
         var root = JsonNode.Parse("""
-            { "SchemaVersion": 16, "Servers": [ { "Port": 587, "Mode": "StartTls", "AuthMode": "Required" } ] }
+            { "SchemaVersion": 17, "Servers": [ { "Port": 587, "Mode": "StartTls", "AuthMode": "Required" } ] }
             """)!.AsObject();
 
         ConfigSchema.Migrate(root).Should().BeFalse();
         root["Servers"]![0]!.AsObject().ContainsKey("RequireTls").Should().BeFalse();
+    }
+
+    [Fact]
+    public void Migrate_V16_AddsNoKeysForTheDiskReserveAndQueueMonitor()
+    {
+        var root = JsonNode.Parse("""{ "SchemaVersion": 16, "MailQueue": { "BatchSize": 10 } }""")!.AsObject();
+
+        ConfigSchema.Migrate(root).Should().BeTrue();
+
+        ConfigSchema.ReadVersion(root).Should().Be(17);
+        root["MailQueue"]!.AsObject().ContainsKey("MinFreeDiskSpaceMb").Should().BeFalse(
+            "the new settings are additive: the defaults apply without a key");
+        root.ContainsKey("QueueMonitoring").Should().BeFalse();
     }
 
     // ── v16: SMTP passwords as hashes ────────────────────────────────────────
@@ -756,7 +769,7 @@ public sealed class ConfigMigratorTests : IDisposable
         var stored = PasswordOf(root, 0);
         stored.Should().StartWith(PasswordHash.Prefix);
         PasswordHash.Verify("device-pw-1", stored).Should().BeTrue("the device keeps signing in with the password it has");
-        ConfigSchema.ReadVersion(root).Should().Be(16);
+        ConfigSchema.ReadVersion(root).Should().Be(ConfigSchema.Current);
     }
 
     [Fact]
@@ -791,7 +804,7 @@ public sealed class ConfigMigratorTests : IDisposable
         ConfigSchema.Migrate(root).Should().BeTrue();
 
         PasswordOf(root, 0).Should().Be(encrypted);
-        ConfigSchema.ReadVersion(root).Should().Be(16);
+        ConfigSchema.ReadVersion(root).Should().Be(ConfigSchema.Current);
     }
 
     [Fact]
@@ -821,7 +834,7 @@ public sealed class ConfigMigratorTests : IDisposable
             var result = ConfigMigrator.MigrateFile(file, protector: Protector);
 
             result.Migrated.Should().BeTrue();
-            result.To.Should().Be(16);
+            result.To.Should().Be(ConfigSchema.Current);
             File.ReadAllText(file).Should().NotContain("ENC[").And.Contain(PasswordHash.Prefix);
             File.ReadAllText(result.BackupPath!).Should().Contain(encrypted, "the backup is the way back to an older version");
         }

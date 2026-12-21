@@ -486,6 +486,22 @@ public class SmtpSessionTrackingTests
         Directory.GetFiles(host.QueueDirectory).Should().BeEmpty("a refused message must leave nothing in the queue");
     }
 
+    [Fact]
+    public async Task MailFrom_LessFreeDiskSpaceThanTheReserve_IsRefusedWith452AndClientCanRetry()
+    {
+        // A reserve no build disk can meet. 452 is temporary: the client keeps the message and
+        // tries again later, instead of the queue filling the disk until nothing can be written.
+        await using var host = await SmtpTestHost.StartAsync(minFreeDiskSpaceMb: int.MaxValue);
+
+        await using var smtp = await RawSmtp.ConnectAsync(host.Port);
+        await smtp.SendAsync("HELO client.example", "250");
+        await smtp.SendAsync("MAIL FROM:<sender@example.com>", "452");
+        await smtp.SendAsync("QUIT", "221");
+
+        (Directory.Exists(host.QueueDirectory) ? Directory.GetFiles(host.QueueDirectory) : [])
+            .Should().BeEmpty();
+    }
+
     /// <summary>Minimal line-based SMTP client for sessions MailKit cannot produce (stalls, RSET).</summary>
     /// <summary>A line-based SMTP client over TLS (STARTTLS or implicit), for reading the server's
     /// own replies without sending a command first.</summary>

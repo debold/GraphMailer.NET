@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Added
+
+- **Disk space reserve for the mail queue (*Mail queue → Disk space reserve (MB)*,
+  `MailQueue.MinFreeDiskSpaceMb`, default 1024).** When less space is free on the drive of the
+  mail folder, new mail is refused at `MAIL FROM` with `452 4.3.1 Insufficient system storage`.
+  The reply is temporary, so the sending program keeps the message and tries again later. Until
+  now the queue filled the disk until it could no longer write retry times, failed mail or
+  notifications. `0` turns the reserve off. The refusal is counted on the Metrics page as *Not
+  enough disk space*, and the Status page shows it as a problem.
+- **Mail queue check (*Monitoring → Mail queue*).** It reports when queue processing has stopped
+  (no activity for 20 minutes) or when mail has waited longer than *Maximum wait* (default 60
+  minutes), as the new notification *Mail queue not moving* (subject *Mail queue processing
+  stopped* or *Mail waiting in the queue*, and *Mail queue moving again* when it clears). Before,
+  a stopped queue was visible only in the log while the service looked healthy. The Status page
+  shows mail waiting longer than the limit.
+
 ### Changed
 
 - **Messages whose content is not a readable mail message are refused with `554 5.6.0`.** Until
@@ -58,6 +74,16 @@
   The message was moved to the failed folder, but the report to the sender and the administrator
   notification were skipped. Both are now sent, and a failure to create them is logged as an
   error instead of stopping the queue pass.
+- **The *Delivery failed* notification is no longer postponed for as long as failures keep
+  coming.** Every new failure restarted the 5-minute wait, so during an outage with failures more
+  often than that, the email was never sent. It now goes out at the latest 15 minutes after the
+  first failure. Failures still waiting when the service stops are sent at once instead of being
+  lost, and a batch that falls due within a minute of the previous one is sent a little later
+  instead of being dropped.
+- **A full disk no longer sends a failed message to Microsoft 365 on every queue pass.** When the
+  new retry time could not be saved, the old one, already elapsed, made the next pass a few
+  seconds later try again. The retry time is now kept in memory as well, and the rest of the
+  queue pass goes on.
 - **Queue files are written to disk before they count as stored.** A power loss right after the
   `250` reply could leave an empty or incomplete message file behind.
 - **The Configuration Tool fits its smallest window size (960 × 680).** Lists no longer break
