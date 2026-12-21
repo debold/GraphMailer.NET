@@ -49,6 +49,10 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      # global.json pins the SDK; the runner image may carry a newer one beside it.
+      - name: Show .NET SDK
+        run: dotnet --version
+
       - name: Show version
         shell: pwsh
         run: '& ./tools/Get-BuildFileVersion.ps1 | Format-List'

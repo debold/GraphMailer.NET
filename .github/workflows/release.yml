@@ -52,6 +52,10 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      # global.json pins the SDK; the runner image may carry a newer one beside it.
+      - name: Show .NET SDK
+        run: dotnet --version
+
       # A release tag must name exactly the version this commit builds, and the changelog must
       # have its section — otherwise the published version, the installer and the notes disagree.
       - name: Determine and verify version
