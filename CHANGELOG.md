@@ -4,6 +4,13 @@
 
 ### Changed
 
+- **Messages whose content is not a readable mail message are refused with `554 5.6.0`.** Until
+  now GraphMailer accepted them with `250`, retried them for the whole expiration window and then
+  sent a non-delivery report, because a message that cannot be read can never be handed to
+  Microsoft 365. The sending program now gets the error at once. The refusal is counted on the
+  Metrics page as *Message could not be read*. Such a message already in the queue fails at the
+  next attempt with a non-delivery report instead of being retried.
+
 - **The texts of the Configuration Tool were reviewed from end to end.** Pages, dialogs, messages,
   the settings search, the recommendations, the emails GraphMailer sends and the installer now use
   one word per thing (for example *allowed* and *blocked* instead of whitelist and blacklist,
@@ -38,6 +45,21 @@
 
 ### Fixed
 
+- **A delivered message is no longer sent a second time when its queue file cannot be updated.**
+  If the queue file could not be marked as sent right after Microsoft 365 accepted the message (a
+  full disk, or a virus scanner or backup agent holding the file), the next pass sent the message
+  again. The service now remembers delivered messages until their files are gone and removes the
+  files from the queue even when the archive copy in `mail\sent` cannot be written. Replacing a
+  file that another process holds for a moment is retried briefly.
+- **Stopping or restarting the service no longer cuts off a message that is being sent.** The send
+  in progress may finish for up to 20 seconds. Before, the request was cancelled immediately,
+  and a message Microsoft 365 had already accepted was sent again after the restart.
+- **A non-delivery report is no longer lost when the service stops while a message is given up.**
+  The message was moved to the failed folder, but the report to the sender and the administrator
+  notification were skipped. Both are now sent, and a failure to create them is logged as an
+  error instead of stopping the queue pass.
+- **Queue files are written to disk before they count as stored.** A power loss right after the
+  `250` reply could leave an empty or incomplete message file behind.
 - **The Configuration Tool fits its smallest window size (960 × 680).** Lists no longer break
   names letter by letter: they hide less important columns instead (*When* and *Hits* in Message
   rules, *Attempts* in Messages), and the message details pane gets narrower. Command bars put

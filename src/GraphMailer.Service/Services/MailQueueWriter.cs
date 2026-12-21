@@ -111,6 +111,12 @@ internal sealed class MailQueueWriter
         messageId ??= Guid.NewGuid().ToString("N");
         var info = ExtractMessageInfo(emlData, recipients);
 
+        // A message MimeKit cannot read at all can never be delivered: GraphApiClient builds the
+        // Graph request from the parsed message. Queueing it would only end in a non-delivery
+        // report much later — refusing it now tells the sending program while it can still react.
+        if (!info.Readable)
+            throw new UnreadableMessageException(info.ReadError);
+
         string? tmpEml = null, tmpMeta = null;
         var finalEml = Path.Combine(_queuePath, $"{messageId}.eml");
         var finalMeta = Path.Combine(_queuePath, $"{messageId}.meta.json");
@@ -162,14 +168,14 @@ internal sealed class MailQueueWriter
     /// <summary>Metadata extracted from the raw EML for logs, metrics and the ConfigTool.</summary>
     internal readonly record struct MessageInfo(
         string Subject, string SmtpMessageId, int CcCount, int BccCount,
-        int AttachmentCount, long AttachmentBytes);
+        int AttachmentCount, long AttachmentBytes, bool Readable = true, string? ReadError = null);
 
     /// <summary>
     /// Parses the EML once with MimeKit and extracts Subject, Message-ID, recipient header
     /// counts and attachment statistics. BCC is derived, not read from a header: envelope
     /// recipients that appear in neither the To nor the Cc header were blind-copied.
-    /// Metadata only — a parse failure degrades to header-less defaults and never fails
-    /// the queue write.
+    /// Metadata only — an error while collecting the statistics degrades to header-less defaults.
+    /// A message MimeKit cannot load at all is reported as not <see cref="MessageInfo.Readable"/>.
     /// </summary>
     internal static MessageInfo ExtractMessageInfo(ReadOnlyMemory<byte> emlData, IReadOnlyList<string> envelopeRecipients)
     {
@@ -180,7 +186,15 @@ internal sealed class MailQueueWriter
                 ? new MemoryStream(segment.Array!, segment.Offset, segment.Count, writable: false)
                 : new MemoryStream(emlData.ToArray(), writable: false);
 
-            var mime = MimeKit.MimeMessage.Load(stream);
+            MimeKit.MimeMessage mime;
+            try
+            {
+                mime = MimeKit.MimeMessage.Load(stream);
+            }
+            catch (FormatException ex)
+            {
+                return new MessageInfo(string.Empty, string.Empty, 0, 0, 0, 0, Readable: false, ReadError: ex.Message);
+            }
 
             var headerAddresses = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var mailbox in mime.To.Mailboxes) headerAddresses.Add(mailbox.Address);
@@ -216,3 +230,10 @@ internal sealed class MailQueueWriter
         }
     }
 }
+
+/// <summary>
+/// The message could not be parsed as MIME at all, so it can never be delivered through Graph.
+/// The SMTP layer answers it with a permanent 554 instead of queueing it.
+/// </summary>
+internal sealed class UnreadableMessageException(string? detail)
+    : Exception($"The message content could not be read: {detail}");

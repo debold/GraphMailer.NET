@@ -108,6 +108,9 @@ internal static class RejectionReasons
     public const string SizeExceeded = "size_exceeded";
     public const string QueueError = "queue_error";
 
+    /// <summary>The DATA content could not be parsed as a mail message at all (554 5.6.0).</summary>
+    public const string UnreadableMessage = "unreadable_message";
+
     /// <summary>
     /// Written only when the malware scan actually rejected the message. Audit-mode detections
     /// are recorded under <c>mail\blocked\</c> instead — counting them here would report

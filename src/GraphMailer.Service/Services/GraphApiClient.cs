@@ -90,7 +90,20 @@ internal sealed class GraphApiClient : IGraphApiClient
         var sendAs = senderAddress;
 
         using var stream = new MemoryStream(emlContent);
-        var mime = await MimeMessage.LoadAsync(stream, ct);
+        MimeMessage mime;
+        try
+        {
+            mime = await MimeMessage.LoadAsync(stream, ct);
+        }
+        catch (FormatException ex)
+        {
+            // The same bytes will fail the same way on every retry: permanent, so the sender gets
+            // the non-delivery report now instead of after the whole expiration window. New mail
+            // like this is refused at SMTP already; this covers messages queued before that and
+            // a queue file damaged on disk (an empty .eml after a power loss).
+            throw new GraphDeliveryException(
+                $"The message content could not be read: {ex.Message}", isPermanent: true, ex);
+        }
 
         var split = MimeMessageSplitter.Split(mime);
         if (split.DroppedAlternativeBodies > 0)
