@@ -605,6 +605,10 @@ Password-based container: PBKDF2-HMAC-SHA256 + AES-256-GCM (header authenticated
 | `BuildBackup_ThenReadManifest_RoundTrips` | Build a backup, read its manifest | Manifest has source machine + recent timestamp |
 | `ReadManifest_WrongPassword_Throws` | Read manifest with wrong password | `BackupDecryptionException` |
 | `Restore_RewritesConfig_WithSecretsReEncryptedUnderLocalKey` | Restore to a fresh path | Secrets written as `ENC[...]` and decrypt back to originals |
+| `Restore_BackupFromAnOlderVersion_RunsTheSchemaMigrations` | v14 backup: StartTls listener with required sign-in, plaintext user password, no `LogFiles` | Restored at the current schema; `RequireTls = true`, `LogFiles.MessageDetails = true`, password stored as a hash of the same password |
+| `Restore_BackupFromTheCurrentVersion_KeepsItsValues` | Current backup with `MessageDetails = false` | Stays `false` — no migration step runs |
+| `Restore_BackupFromANewerVersion_IsRefusedAndTheConfigStays` | Backup at `Current + 1` | `ConfigSchemaTooNewException`; the existing configuration is unchanged |
+| `MigrateToCurrent_TextThatIsNotAJsonObject_IsPassedOnUnchanged` | `not json`, `[1,2]` | Returned unchanged, so loading reports the error |
 | `Rotate_KeepsNewest_DeletesOldest` | 5 backups, max 3 | 2 oldest deleted, 3 newest kept |
 | `Rotate_FewerThanMax_DeletesNothing` | 1 backup, max 5 | Nothing deleted |
 

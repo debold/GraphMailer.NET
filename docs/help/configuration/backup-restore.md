@@ -64,6 +64,11 @@ Optionally email each scheduled backup to a list of recipients (separate from th
 - **Restore…**: pick a backup file and restore the configuration from it. You will need
   the password that backup was created with.
 
+A backup made by an older version of GraphMailer is brought up to date while it is restored, in
+the same way an update converts the configuration. Settings added since then get the values an
+update would give them. A backup made by a newer version cannot be restored; install that version
+first.
+
 > [!IMPORTANT]
 > Restoring **replaces** the current configuration. After a restore, review the settings and
 > restart the service if any restart-required settings (listeners, TLS certificate, mail folder,

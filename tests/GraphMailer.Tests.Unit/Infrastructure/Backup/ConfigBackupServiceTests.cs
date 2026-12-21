@@ -92,6 +92,71 @@ public sealed class ConfigBackupServiceTests : IDisposable
         doc.GraphApi.TenantId.Should().Be("tenant-1");
     }
 
+    private static byte[] BackupOf(string configJson) =>
+        BackupCrypto.Encrypt(
+            BackupArchive.Build(new BackupManifest { CreatedUtc = DateTimeOffset.UtcNow }, configJson),
+            "backup-pass");
+
+    [Fact]
+    public void Restore_BackupFromAnOlderVersion_RunsTheSchemaMigrations()
+    {
+        // A v14 backup: a StartTls listener with required sign-in and no RequireTls, no LogFiles.
+        // The update to v15 keeps STARTTLS required there, v16 hashes the password, v18 keeps
+        // subjects and recipients in the log, exactly as for a graphmailer.json updated in place.
+        var bytes = BackupOf("""
+            {
+              "SchemaVersion": 14,
+              "Servers": [ { "Port": 587, "Mode": "StartTls", "AuthMode": "Required" } ],
+              "Users": [ { "Username": "alice", "Password": "pw1" } ]
+            }
+            """);
+        var targetPath = Path.Combine(_dir, "restored", "graphmailer.json");
+
+        new ConfigBackupService(_protector, targetPath).Restore(bytes, "backup-pass");
+
+        var raw = JsonNode.Parse(File.ReadAllText(targetPath))!;
+        raw["SchemaVersion"]!.GetValue<int>().Should().Be(ConfigSchema.Current);
+        raw["Servers"]![0]!["RequireTls"]!.GetValue<bool>().Should().BeTrue();
+        raw["LogFiles"]!["MessageDetails"]!.GetValue<bool>().Should().BeTrue();
+        var password = raw["Users"]![0]!["Password"]!.GetValue<string>();
+        GraphMailer.Service.Infrastructure.Security.PasswordHash.Verify("pw1", password).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Restore_BackupFromTheCurrentVersion_KeepsItsValues()
+    {
+        // No migration step may touch a current backup: MessageDetails stays off.
+        var bytes = BackupOf($$"""{ "SchemaVersion": {{ConfigSchema.Current}}, "LogFiles": { "MessageDetails": false } }""");
+        var targetPath = Path.Combine(_dir, "restored", "graphmailer.json");
+
+        new ConfigBackupService(_protector, targetPath).Restore(bytes, "backup-pass");
+
+        var raw = JsonNode.Parse(File.ReadAllText(targetPath))!;
+        raw["LogFiles"]!["MessageDetails"]!.GetValue<bool>().Should().BeFalse();
+    }
+
+    [Fact]
+    public void Restore_BackupFromANewerVersion_IsRefusedAndTheConfigStays()
+    {
+        var targetPath = Path.Combine(_dir, "graphmailer.json");
+        File.WriteAllText(targetPath, """{ "Smtp": { "Banner": "Current" } }""");
+        var bytes = BackupOf($$"""{ "SchemaVersion": {{ConfigSchema.Current + 1}} }""");
+
+        var act = () => new ConfigBackupService(_protector, targetPath).Restore(bytes, "backup-pass");
+
+        act.Should().Throw<ConfigSchemaTooNewException>();
+        File.ReadAllText(targetPath).Should().Contain("Current");
+    }
+
+    [Fact]
+    public void MigrateToCurrent_TextThatIsNotAJsonObject_IsPassedOnUnchanged()
+    {
+        var sut = new ConfigBackupService(_protector, Path.Combine(_dir, "graphmailer.json"));
+
+        sut.MigrateToCurrent("not json").Should().Be("not json");
+        sut.MigrateToCurrent("[1,2]").Should().Be("[1,2]");
+    }
+
     [Fact]
     public void Rotate_KeepsNewest_DeletesOldest()
     {

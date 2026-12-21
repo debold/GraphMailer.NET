@@ -89,6 +89,11 @@
 
 ### Fixed
 
+- **A backup made by an older version is brought up to date when it is restored.** Until now the
+  configuration was restored as it was, without the conversions an update applies. Settings
+  added since that version then missed the values an update gives them: for example, a listener
+  that required sign-in no longer required STARTTLS, and the log stopped showing subjects and
+  recipients.
 - **A delivered message is no longer sent a second time when its queue file cannot be updated.**
   If the queue file could not be marked as sent right after Microsoft 365 accepted the message (a
   full disk, or a virus scanner or backup agent holding the file), the next pass sent the message

@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using GraphMailer.Service.Infrastructure.Config;
 using Microsoft.AspNetCore.DataProtection;
 
@@ -60,9 +62,35 @@ internal sealed class ConfigBackupService : IConfigBackupService
         var (_, configJson) = BackupArchive.Read(payload);
 
         var config = new ConfigService(_configFilePath, _protector);
-        var doc = config.LoadFromJson(configJson);   // bundled secrets are plaintext, accepted
+        var doc = config.LoadFromJson(MigrateToCurrent(configJson));   // bundled secrets are plaintext, accepted
         Directory.CreateDirectory(Path.GetDirectoryName(_configFilePath)!);
         config.Save(doc);                            // re-encrypts secrets with the local key
+    }
+
+    /// <summary>
+    /// Brings a backup made by an older version up to this build's schema, as the start-up
+    /// migration does for <c>graphmailer.json</c>. Without it, settings an older version left
+    /// unset would not get the values an update gives them (for example STARTTLS staying required
+    /// where it was, or the log keeping subjects and recipients). A backup from a newer version is
+    /// left as it is; saving it is refused (<see cref="ConfigSchemaTooNewException"/>). Text that
+    /// is not a JSON object is passed on unchanged, so <see cref="ConfigService.LoadFromJson"/>
+    /// reports it.
+    /// </summary>
+    internal string MigrateToCurrent(string configJson)
+    {
+        JsonObject root;
+        try
+        {
+            if (JsonNode.Parse(configJson) is not JsonObject obj)
+                return configJson;
+            root = obj;
+        }
+        catch (JsonException)
+        {
+            return configJson;
+        }
+
+        return ConfigSchema.Migrate(root, _protector) ? root.ToJsonString() : configJson;
     }
 
     public int Rotate(string directory, int maxBackups)
