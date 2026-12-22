@@ -47,7 +47,14 @@ internal static class AccessibleNames
             EventManager.RegisterClassHandler(type, FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) => OnShown(s)));
         }
         EventManager.RegisterClassHandler(typeof(Control), UIElement.GotKeyboardFocusEvent,
-            new System.Windows.Input.KeyboardFocusChangedEventHandler((s, _) => Apply(s as Control)));
+            new System.Windows.Input.KeyboardFocusChangedEventHandler((s, _) =>
+            {
+                Apply(s as Control);
+                // A row's texts change when an edit ends (the focus goes back to the cell while
+                // the editor is still shown): name the row again once the cell shows its text.
+                if (s is DataGridRow row)
+                    row.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, () => Apply(row));
+            }));
     }
 
     private static readonly DependencyProperty AutoNameProperty = DependencyProperty.RegisterAttached(
@@ -139,7 +146,8 @@ internal static class AccessibleNames
                 if (cell.Column is not DataGridTemplateColumn) return null;
                 return NullIfEmpty(VisibleText(cell))
                     ?? cell.Column.Header as string
-                    ?? (VisualTreeWalk.Descendants<CheckBox>(cell).Any() ? "Selected" : null);
+                    ?? (VisualTreeWalk.Descendants<CheckBox>(cell).Any() ? "Selected"
+                        : VisualTreeWalk.Descendants<ButtonBase>(cell).Any() ? "Actions" : null);
             case DataGrid grid when LabelFor(grid) is null:
                 // A list in an expander: the expander's card header ("Allowed attachments").
                 return VisualTreeWalk.Ancestor<Expander>(grid) is { Header: SettingsCard headerCard }
