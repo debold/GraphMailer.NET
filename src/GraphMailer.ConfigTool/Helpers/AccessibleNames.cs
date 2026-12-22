@@ -84,7 +84,11 @@ internal static class AccessibleNames
                 // A table row is recycled for other items while scrolling: name it again.
                 if (control is DataGridRow row)
                     row.DataContextChanged += (_, _) =>
-                        row.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, () => Apply(row));
+                        row.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, () =>
+                        {
+                            Apply(row);
+                            foreach (var cell in VisualTreeWalk.Descendants<DataGridCell>(row)) Apply(cell);
+                        });
             }
         }
         if (sender is FrameworkElement fe && AutomationProperties.GetLiveSetting(fe) != AutomationLiveSetting.Off)
@@ -128,10 +132,18 @@ internal static class AccessibleNames
             case DataGridRow row:
                 return RowText(row);
             case DataGridCell cell:
-                // A text cell names itself; a cell with only a switch or a selection box gets
-                // its column's name instead of WPF's "item, column display index".
-                return NullIfEmpty(VisibleText(cell)) is null
-                    ? cell.Column?.Header as string ?? (VisualTreeWalk.Descendants<CheckBox>(cell).Any() ? "Selected" : null)
+                // A text column's cell (a TextBlock, or the TextBox while editing) names itself,
+                // and its text changes with an edit. A template cell (a badge, a switch, the
+                // selection box) has no name of its own: WPF would read "item, column display
+                // index". It gets its visible text, else its column's name.
+                if (cell.Column is not DataGridTemplateColumn) return null;
+                return NullIfEmpty(VisibleText(cell))
+                    ?? cell.Column.Header as string
+                    ?? (VisualTreeWalk.Descendants<CheckBox>(cell).Any() ? "Selected" : null);
+            case DataGrid grid when LabelFor(grid) is null:
+                // A list in an expander: the expander's card header ("Allowed attachments").
+                return VisualTreeWalk.Ancestor<Expander>(grid) is { Header: SettingsCard headerCard }
+                    ? HeaderText(headerCard)
                     : null;
             case TextBoxBase box when GridCellLabel(box) is { } cellLabel:
                 return cellLabel;   // the editor of an editable cell
