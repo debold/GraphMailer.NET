@@ -23,8 +23,13 @@
         <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}"/>
         <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
         <Setter Property="BorderThickness" Value="0"/>
-        <!-- One Tab stop per list; the arrow keys move between rows (Helpers/ListKeyboard). -->
-        <Setter Property="KeyboardNavigation.TabNavigation" Value="Once"/>
+        <!-- One Tab stop per list: the list itself, which hands the focus on to its current cell;
+             the arrow keys move between rows (Helpers/ListKeyboard). Not TabNavigation "Once":
+             it remembers the last focused cell, and after a refresh discarded that cell, Tab
+             skipped the whole list. -->
+        <Setter Property="IsTabStop" Value="True"/>
+        <Setter Property="Focusable" Value="True"/>
+        <Setter Property="KeyboardNavigation.TabNavigation" Value="None"/>
     </Style>
     <!-- A list inside a Card.List under its command bar: the card draws frame and fill. -->
     <Style x:Key="DataGrid.InCard" TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">

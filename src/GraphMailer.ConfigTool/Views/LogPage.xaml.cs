@@ -142,11 +142,14 @@ public partial class LogPage : UserControl
         if (LogGrid is null) return;
 
         var result = _result.Entries;
+        using var keep = ListKeyboard.KeepFocus(LogGrid);
 
         var selected = LogGrid.SelectedItem as LogEntry;
         var widths = LogGrid.Columns.Select(c => c.Width).ToList();
 
-        ListKeyboard.ReplaceRows(LogGrid, () => LogGrid.ItemsSource = result);
+        // An unchanged log keeps its rows: nothing to re-read for a screen reader, no focus to move.
+        if (LogGrid.ItemsSource is not IEnumerable<LogEntry> shown || !shown.SequenceEqual(result))
+            LogGrid.ItemsSource = result;
 
         for (int i = 0; i < widths.Count; i++)
             LogGrid.Columns[i].Width = widths[i];
