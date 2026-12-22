@@ -110,6 +110,7 @@
 
 - **Configuration Tool: the minimise button in the title bar is visible again.** Its line was
   drawn thinner than one pixel and almost disappeared at 100 % display scaling.
+- **Malware scan: Esc discards a change to a hash note.** The typed text stayed in the note.
 - **A backup made by an older version is brought up to date when it is restored.** Until now the
   configuration was restored as it was, without the conversions an update applies. Settings
   added since that version then missed the values an update gives them: for example, a listener

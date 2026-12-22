@@ -81,6 +81,10 @@ internal static class AccessibleNames
             {
                 control.SetValue(VisibleHookedProperty, true);
                 control.IsVisibleChanged += (_, args) => { if ((bool)args.NewValue) Apply(control); };
+                // A table row is recycled for other items while scrolling: name it again.
+                if (control is DataGridRow row)
+                    row.DataContextChanged += (_, _) =>
+                        row.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, () => Apply(row));
             }
         }
         if (sender is FrameworkElement fe && AutomationProperties.GetLiveSetting(fe) != AutomationLiveSetting.Off)
@@ -121,6 +125,16 @@ internal static class AccessibleNames
     {
         switch (control)
         {
+            case DataGridRow row:
+                return RowText(row);
+            case DataGridCell cell:
+                // A text cell names itself; a cell with only a switch or a selection box gets
+                // its column's name instead of WPF's "item, column display index".
+                return NullIfEmpty(VisibleText(cell)) is null
+                    ? cell.Column?.Header as string ?? (VisualTreeWalk.Descendants<CheckBox>(cell).Any() ? "Selected" : null)
+                    : null;
+            case TextBoxBase box when GridCellLabel(box) is { } cellLabel:
+                return cellLabel;   // the editor of an editable cell
             case AppBarButton bar:
                 return string.IsNullOrWhiteSpace(bar.Label) ? ToolTipText(bar) : bar.Label;
             case CheckBox box when box.Content is null:
@@ -190,6 +204,21 @@ internal static class AccessibleNames
             .Select(content => content is null ? null : NullIfEmpty(VisibleText(content)))
             .FirstOrDefault(text => text is not null);
         return first is null ? header : $"{header}: {first}";
+    }
+
+    /// <summary>
+    /// A table row's name: the texts of its cells in column order, such as "Submission, 587,
+    /// STARTTLS". Without it a screen reader reads the row object's type name.
+    /// </summary>
+    private static string? RowText(DataGridRow row)
+    {
+        if (VisualTreeWalk.Ancestor<DataGrid>(row) is not { } grid || row.Item is null) return null;
+        var texts = grid.Columns.Where(c => c.Visibility == Visibility.Visible)
+            .OrderBy(c => c.DisplayIndex)
+            .Select(c => c.GetCellContent(row.Item))
+            .Select(content => content is null ? null : NullIfEmpty(VisibleText(content)))
+            .OfType<string>();
+        return NullIfEmpty(string.Join(", ", texts));
     }
 
     /// <summary>The visible label of an input: card header, label before it, or placeholder.</summary>

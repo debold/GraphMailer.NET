@@ -136,6 +136,9 @@ public partial class LogPage : UserControl
     /// re-applies the column widths declared in XAML — restore both so an auto-refresh does not
     /// disturb the user (same pattern as the Messages page).
     /// </summary>
+    // More changes than this (a new filter, another day) and a fresh list is cheaper.
+    private const int MaxInPlaceChanges = 200;
+
     private void ShowEntries()
     {
         // Guard: the search debounce can fire before the grid exists
@@ -147,9 +150,11 @@ public partial class LogPage : UserControl
         var selected = LogGrid.SelectedItem as LogEntry;
         var widths = LogGrid.Columns.Select(c => c.Width).ToList();
 
-        // An unchanged log keeps its rows: nothing to re-read for a screen reader, no focus to move.
-        if (LogGrid.ItemsSource is not IEnumerable<LogEntry> shown || !shown.SequenceEqual(result))
-            LogGrid.ItemsSource = result;
+        // New lines are inserted into the shown list rather than replacing it: the rows that stay
+        // keep their cells, so the keyboard focus and a screen reader's position stay put.
+        if (LogGrid.ItemsSource is not System.Collections.ObjectModel.ObservableCollection<LogEntry> shown
+            || !RowSync.TryApply(shown, result, MaxInPlaceChanges))
+            LogGrid.ItemsSource = new System.Collections.ObjectModel.ObservableCollection<LogEntry>(result);
 
         for (int i = 0; i < widths.Count; i++)
             LogGrid.Columns[i].Width = widths[i];
