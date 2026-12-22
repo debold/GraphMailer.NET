@@ -18,7 +18,7 @@ The Configuration Tool works without a mouse and with Narrator or other screen r
 | Key | What it does |
 |---|---|
 | **Tab** / **Shift+Tab** | Next or previous area. The navigation and each list are one stop. |
-| **Arrow keys**, **Home**, **End** | Move inside the navigation or a list. **Enter** opens the page. |
+| **Arrow keys**, **Home**, **End** | Move inside the navigation or a list. **Enter** opens the page or group. |
 | **F6** / **Shift+F6** | Jump between search, navigation, page and the save bar |
 | **Ctrl+F** | Search the settings |
 | **Ctrl+S** | Save |

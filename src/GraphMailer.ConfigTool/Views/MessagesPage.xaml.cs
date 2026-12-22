@@ -214,7 +214,7 @@ public partial class MessagesPage : UserControl
         var alsoSelected = MessagesGrid.SelectedItems.OfType<MessageRow>()
             .Select(r => r.MessageId).Where(id => id != selectedId).ToHashSet(StringComparer.Ordinal);
 
-        MessagesGrid.ItemsSource = rows;
+        ListKeyboard.ReplaceRows(MessagesGrid, () => MessagesGrid.ItemsSource = rows);
 
         for (int i = 0; i < widths.Count; i++)
             MessagesGrid.Columns[i].Width = widths[i];

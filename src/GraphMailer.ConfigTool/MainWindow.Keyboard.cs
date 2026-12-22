@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using GraphMailer.ConfigTool.Controls;
 using GraphMailer.ConfigTool.Helpers;
 
@@ -36,7 +37,11 @@ public partial class MainWindow
                 e.Handled = true;
                 break;
             case Key.Left when mods == ModifierKeys.Alt:
-                if (BackButton.IsEnabled) Back_Click(BackButton, new RoutedEventArgs());
+                if (BackButton.IsEnabled)
+                {
+                    Back_Click(BackButton, new RoutedEventArgs());
+                    FocusPageWhenShown();
+                }
                 e.Handled = true;
                 break;
             case Key.F5 when mods == ModifierKeys.None:
@@ -107,10 +112,22 @@ public partial class MainWindow
         }
         else if (e.Key == Key.Enter)
         {
+            // A group entry toggles in ToggleButton.OnClick, which a raised Click event skips:
+            // toggle it here, as Space does.
+            if (focused is ToggleButton { } toggle and not RadioButton)
+                toggle.IsChecked = toggle.IsChecked != true;
             focused.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, focused));
             e.Handled = true;
         }
     }
+
+    /// <summary>After Back the old focus target is gone: put the focus on the page that is shown now.</summary>
+    private void FocusPageWhenShown()
+        => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            if (PageHost.Content is UIElement page && !page.IsKeyboardFocusWithin)
+                page.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+        });
 
     /// <summary>
     /// The navigation pane is one Tab stop ("roving tab stop"): only one entry is a tab stop, the
@@ -123,6 +140,13 @@ public partial class MainWindow
         NavPane.AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, e) =>
         {
             if (e.NewFocus is ButtonBase entry && IsInside(entry, NavPane)) SetNavTabStop(entry);
+        }));
+        // Leaving the pane: the Tab stop goes back to the open page's entry (not About or the
+        // brand link that was focused last).
+        NavPane.AddHandler(UIElement.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, e) =>
+        {
+            if (e.NewFocus is DependencyObject next && IsInside(next, NavPane)) return;
+            if (CurrentNavEntry() is { } current) SetNavTabStop(current);
         }));
         NavPane.AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler((_, e) =>
         {

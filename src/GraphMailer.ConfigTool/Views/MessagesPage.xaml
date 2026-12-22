@@ -42,6 +42,7 @@
                 </StackPanel>
 
                 <DataGrid x:Name="MessagesGrid" Style="{StaticResource DataGrid.DataView}"
+                          AutomationProperties.Name="Messages"
                           SelectionChanged="MessagesGrid_SelectionChanged">
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Width="56" CanUserResize="False"

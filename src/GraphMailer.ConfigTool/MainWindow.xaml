@@ -125,7 +125,10 @@
                         <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Top"
                                     WindowChrome.IsHitTestVisibleInChrome="True">
                                 <Button Style="{StaticResource Button.Caption}" ToolTip="Minimize" Click="Minimize_Click">
-                                        <Path Data="{StaticResource Icon.Minimize}"/>
+                                        <!-- The glyph is a bare line: scaled into the 10 px icon box it came out
+                                             under one pixel thick and nearly invisible. One device pixel, sharp. -->
+                                        <Path Data="{StaticResource Icon.Minimize}" Height="1" Stretch="Fill"
+                                              SnapsToDevicePixels="True" UseLayoutRounding="True"/>
                                 </Button>
                                 <Button x:Name="MaximizeButton" Style="{StaticResource Button.Caption}" ToolTip="Maximize" Click="Maximize_Click">
                                         <Path x:Name="MaximizeGlyph" Data="{StaticResource Icon.Maximize}"/>
@@ -141,7 +144,6 @@
                      keys move between entries; MainWindow NavPane_PreviewKeyDown). Entries in
                      reading order, so screen readers and the arrow keys go top to bottom. -->
                 <Grid x:Name="NavPane" Grid.Row="1" Grid.Column="0"
-                      KeyboardNavigation.TabNavigation="Once"
                       KeyboardNavigation.DirectionalNavigation="Contained"
                       PreviewKeyDown="NavPane_PreviewKeyDown">
                         <Grid.RowDefinitions>
@@ -153,11 +155,12 @@
                         </Grid.RowDefinitions>
 
                         <!-- Navigation items: one RadioButton group, the checked one is the open page. -->
-                        <!-- The ScrollViewer is a tab group of its own: it needs "Once" too, or Tab
-                             walks every entry before it leaves the navigation. -->
+                        <!-- One Tab stop comes from the code (roving IsTabStop, MainWindow.Keyboard),
+                             not from TabNavigation="Once": a Once group remembers the entry focused
+                             last and skipped the whole pane once that entry was no tab stop. -->
                         <ScrollViewer VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled"
-                                      KeyboardNavigation.TabNavigation="Once">
+                                      KeyboardNavigation.TabNavigation="Continue">
                         <StackPanel Margin="0,0,0,8">
                                 <RadioButton x:Name="NavStatus" Style="{StaticResource NavItem}" Click="NavStatus_Click">
                                         <DockPanel>

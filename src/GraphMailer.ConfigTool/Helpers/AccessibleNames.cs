@@ -124,7 +124,7 @@ internal static class AccessibleNames
             case AppBarButton bar:
                 return string.IsNullOrWhiteSpace(bar.Label) ? ToolTipText(bar) : bar.Label;
             case CheckBox box when box.Content is null:
-                return LabelFor(box);   // a ToggleSwitch: named by its card or row text
+                return GridCellLabel(box) ?? LabelFor(box);   // a ToggleSwitch: named by its card or row text
             case ButtonBase button:
             {
                 var own = button.Content as string;
@@ -172,6 +172,24 @@ internal static class AccessibleNames
         }
         if (FindCard(control) is { } card && TextOf(card.Description) is { } description) parts.Insert(0, description);
         return parts.Count == 0 ? null : string.Join(". ", parts);
+    }
+
+    /// <summary>
+    /// A switch in a table cell ("Enabled" in the listener list): the column header and the text
+    /// of the row's first column, such as "Enabled: Port 25".
+    /// </summary>
+    private static string? GridCellLabel(Control control)
+    {
+        var cell = VisualTreeWalk.Ancestor<DataGridCell>(control);
+        if (cell?.Column?.Header is not string header) return null;
+        var row = VisualTreeWalk.Ancestor<DataGridRow>(cell);
+        var grid = row is null ? null : VisualTreeWalk.Ancestor<DataGrid>(row);
+        var first = grid?.Columns.Where(c => c != cell.Column && c.Visibility == Visibility.Visible)
+            .OrderBy(c => c.DisplayIndex)
+            .Select(c => c.GetCellContent(row!.Item))
+            .Select(content => content is null ? null : NullIfEmpty(VisibleText(content)))
+            .FirstOrDefault(text => text is not null);
+        return first is null ? header : $"{header}: {first}";
     }
 
     /// <summary>The visible label of an input: card header, label before it, or placeholder.</summary>
