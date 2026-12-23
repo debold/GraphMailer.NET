@@ -2104,6 +2104,19 @@ Checks an entry before the Access Control page adds it to the sender/recipient a
 
 ---
 
+### RowSync — Logs refresh in place (`ConfigTool/RowSyncTests.cs`)
+
+The Logs page updates its shown rows in place so the focused row keeps its cell and a screen
+reader its position.
+
+| Test | Scenario | Expected result |
+|---|---|---|
+| `TryApply_NewRowsOnTop_InsertsThemAndKeepsTheOthers` | New entries above the shown ones | New rows inserted; the existing rows are the same objects |
+| `TryApply_RowsDroppedAndAdded_MatchesTheTarget` | Rows removed and added in the middle and at the end | Shown list equals the target |
+| `TryApply_Unchanged_RaisesNoChange` | Same rows again | No change notification |
+| `TryApply_MoreChangesThanAllowed_ReturnsFalseAndLeavesTheList` | More changes than the limit | False, list unchanged (caller shows a fresh list) |
+| `TryApply_TargetEmpty_RemovesAll` | Empty target | All rows removed |
+
 ### FirstSetup — "Get started" card on the Status page (`ConfigTool/FirstSetupTests.cs`)
 
 The card lists the first setup in order (Graph API, certificate, listeners, SMTP users, service) and shows while a step is open.

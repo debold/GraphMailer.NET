@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using GraphMailer.ConfigTool.Controls;
 
 namespace GraphMailer.ConfigTool.Helpers;
@@ -24,6 +25,7 @@ internal static class ListKeyboard
         if (_registered) return;
         _registered = true;
         EventManager.RegisterClassHandler(typeof(DataGrid), UIElement.PreviewKeyDownEvent, new KeyEventHandler(OnPreviewKeyDown));
+        EventManager.RegisterClassHandler(typeof(DataGrid), UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnGotKeyboardFocus));
     }
 
     private static void OnPreviewKeyDown(object sender, KeyEventArgs e)
@@ -81,32 +83,76 @@ internal static class ListKeyboard
     }
 
     /// <summary>
-    /// Replaces a list's rows (the 5-second refresh of Logs and Messages) without losing the
-    /// keyboard focus: a new ItemsSource throws away the focused cell, and the focus would fall
-    /// back to the window, where the arrow keys do nothing.
+    /// Keeps the keyboard focus in a list while its rows are replaced (the 5-second refresh of
+    /// Logs and Messages): a new ItemsSource throws away the focused cell, and the focus would
+    /// fall back to the window, where the arrow keys do nothing. Wrap the whole refresh,
+    /// selection restore included: <c>using var keep = ListKeyboard.KeepFocus(grid);</c>
     /// </summary>
-    internal static void ReplaceRows(DataGrid grid, Action replace)
+    internal static IDisposable KeepFocus(DataGrid grid) => new FocusKeeper(grid);
+
+    private sealed class FocusKeeper(DataGrid grid) : IDisposable
     {
-        var hadFocus = grid.IsKeyboardFocusWithin;
-        var column = grid.CurrentCell.Column?.DisplayIndex ?? 0;
-        replace();
-        if (!hadFocus) return;
-        grid.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+        private readonly bool _hadFocus = grid.IsKeyboardFocusWithin;
+        private readonly int _column = grid.CurrentCell.Column?.DisplayIndex ?? 0;
+
+        public void Dispose()
         {
-            if (grid.IsKeyboardFocusWithin || !grid.IsVisible) return;
-            var item = grid.SelectedItem ?? (grid.Items.Count > 0 ? grid.Items[0] : null);
-            var col = grid.Columns.FirstOrDefault(c => c.DisplayIndex == column && c.Visibility == Visibility.Visible)
-                      ?? grid.Columns.FirstOrDefault(c => c.Visibility == Visibility.Visible);
-            if (item is null || col is null)
-            {
-                grid.Focus();
-                return;
-            }
-            grid.CurrentCell = new DataGridCellInfo(item, col);
-            grid.ScrollIntoView(item, col);
+            if (!_hadFocus) return;
+            // At this point WPF may still report the old, discarded cell as focused; the focus
+            // only falls to the window during the next layout. Lay out now, then check whether
+            // the focused cell still belongs to a live row, and again once the refresh settled.
             grid.UpdateLayout();
-            if (col.GetCellContent(item)?.Parent is DataGridCell cell) cell.Focus();
-            else grid.Focus();
+            Restore();
+            grid.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, Restore);
+        }
+
+        private void Restore()
+        {
+            if (!grid.IsVisible || FocusIsLive(grid)) return;
+            FocusCell(grid, _column);
+        }
+    }
+
+    /// <summary>True if the focused element is the grid or sits in a row the grid still shows.</summary>
+    private static bool FocusIsLive(DataGrid grid)
+    {
+        if (Keyboard.FocusedElement is not DependencyObject focused) return false;
+        if (ReferenceEquals(focused, grid)) return true;
+        if (focused is not Visual visual || !grid.IsAncestorOf(visual)) return false;
+        if (VisualTreeWalk.Ancestor<DataGridRow>(focused) is not { } row) return true;   // header, scroll bar
+        return ReferenceEquals(grid.ItemContainerGenerator.ContainerFromItem(row.Item), row);
+    }
+
+    /// <summary>Focuses the cell of the selected (else first) row in the given column.</summary>
+    private static void FocusCell(DataGrid grid, int column)
+    {
+        var item = grid.SelectedItem ?? (grid.Items.Count > 0 ? grid.Items[0] : null);
+        var col = grid.Columns.FirstOrDefault(c => c.DisplayIndex == column && c.Visibility == Visibility.Visible)
+                  ?? grid.Columns.Where(c => c.Visibility == Visibility.Visible).OrderBy(c => c.DisplayIndex).FirstOrDefault();
+        if (item is null || col is null)
+        {
+            grid.Focus();
+            return;
+        }
+        grid.CurrentCell = new DataGridCellInfo(item, col);
+        grid.ScrollIntoView(item, col);
+        grid.UpdateLayout();
+        if (col.GetCellContent(item)?.Parent is DataGridCell cell) cell.Focus();
+        else grid.Focus();
+    }
+
+    /// <summary>
+    /// The list itself is the Tab stop (TabNavigation None in the implicit style, so a refresh
+    /// cannot leave a remembered but discarded cell behind that makes Tab skip the list). When
+    /// the list gets the focus, it goes on to the current or selected cell.
+    /// </summary>
+    private static void OnGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (sender is not DataGrid grid || !ReferenceEquals(e.NewFocus, grid)) return;
+        var column = grid.CurrentCell.Column?.DisplayIndex ?? 0;
+        grid.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () =>
+        {
+            if (ReferenceEquals(Keyboard.FocusedElement, grid)) FocusCell(grid, column);
         });
     }
 

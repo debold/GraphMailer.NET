@@ -209,12 +209,13 @@ public partial class MessagesPage : UserControl
     {
         // Replacing the ItemsSource must not throw away user-resized column
         // widths or the current selection (the details panel depends on it).
+        using var keep = ListKeyboard.KeepFocus(MessagesGrid);
         var widths = MessagesGrid.Columns.Select(c => c.Width).ToList();
         var selectedId = (MessagesGrid.SelectedItem as MessageRow)?.MessageId;
         var alsoSelected = MessagesGrid.SelectedItems.OfType<MessageRow>()
             .Select(r => r.MessageId).Where(id => id != selectedId).ToHashSet(StringComparer.Ordinal);
 
-        ListKeyboard.ReplaceRows(MessagesGrid, () => MessagesGrid.ItemsSource = rows);
+        MessagesGrid.ItemsSource = rows;
 
         for (int i = 0; i < widths.Count; i++)
             MessagesGrid.Columns[i].Width = widths[i];
